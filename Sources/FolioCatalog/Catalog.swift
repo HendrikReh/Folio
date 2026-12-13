@@ -130,6 +130,17 @@ public final class Catalog: Sendable {
             try SearchIndex.create(db)
         }
 
+        migrator.registerMigration("v5-previews") { db in
+            // Previews that are still to be made, see PreviewRequest. Which previews
+            // exist is not in the catalog: the files in `previews/` say so.
+            try db.create(table: "previewRequest") { t in
+                t.primaryKey("assetId", .integer)
+                    .references("asset", onDelete: .cascade)
+                // A PreviewLevel: 1 for standard, 2 for full size.
+                t.column("level", .integer).notNull()
+            }
+        }
+
         return migrator
     }
 }

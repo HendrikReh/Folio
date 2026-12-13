@@ -43,11 +43,15 @@ public struct ImportProgress: Sendable, Equatable {
 ///
 /// Runs in one pass: metadata, partial hash and a thumbnail from the embedded
 /// preview. Unchanged files are skipped, so an interrupted import can simply be
-/// started again.
+/// started again. Larger previews are a second pass that `PreviewGenerator` runs
+/// afterwards: the importer only puts the photos it read on the list for it.
 public struct Importer: Sendable {
     public let catalog: Catalog
     public var thumbnailSize = 320
     public var batchSize = 64
+    /// The largest preview the photos read by this import should get. For anything
+    /// above the thumbnail they go on the `PreviewRequest` list.
+    public var previewLevel = PreviewLevel.thumbnail
 
     public init(catalog: Catalog) {
         self.catalog = catalog
@@ -147,6 +151,10 @@ public struct Importer: Sendable {
             to: previews.thumbnailURL(for: uuid),
             maxPixelSize: thumbnailSize
         )
+        if item.existing != nil {
+            // The file changed, so its larger previews show an old picture.
+            previews.remove([.standard, .full], for: uuid)
+        }
         return ProcessedFile(
             file: item.file,
             existing: item.existing,
@@ -161,7 +169,9 @@ public struct Importer: Sendable {
         // The task group delivers files in the order they finish. Saving by name keeps
         // the result the same from run to run, e.g. which spelling of a keyword is first.
         let processed = processed.sorted { $0.file.name < $1.file.name }
+        let previewLevel = previewLevel
         try await catalog.dbPool.write { db in
+            var assetIds: [Int64] = []
             for item in processed {
                 let meta = item.metadata
                 var file = FileRecord(
@@ -212,7 +222,9 @@ public struct Importer: Sendable {
                 // Import only ever adds keywords. What the user assigned in Folio stays,
                 // also when the file is read again without it.
                 try Keyword.assign(db, names: meta.keywords, to: [assetId])
+                assetIds.append(assetId)
             }
+            try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)
         }
     }
 }

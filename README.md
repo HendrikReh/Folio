@@ -14,7 +14,7 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
 - App mit Ordnerliste und Raster (`NSCollectionView`).
 - Kommandozeile `folio-cli` für Import-Tests mit dem echten Bestand.
 
-## Meilenstein 2 (Sichten), begonnen
+## Meilenstein 2 (Sichten)
 
 - Filterleiste über dem Raster: Freitext (Dateiname, Ordner, Kamera, Objektiv),
   Kamera und Objektiv als Menü. Alle Filter lassen sich kombinieren.
@@ -23,7 +23,8 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
 - Lupe: ein Foto groß, mit Einpassen und 100-%-Ansicht. Öffnen mit E, Eingabetaste
   oder Doppelklick, zurück mit G oder Esc. Pfeiltasten blättern, Leertaste, Z oder
   Klick wechseln zwischen Einpassen und 100 %, Ziehen verschiebt den Ausschnitt.
-  Ist das Laufwerk mit dem Original nicht angeschlossen, zeigt die Lupe die Miniatur.
+  Ist das Laufwerk mit dem Original nicht angeschlossen, zeigt die Lupe die größte
+  Vorschau, die es im Katalog gibt.
 - Bewertungen: Sterne mit den Tasten 0 bis 5, Markierung mit P (ausgewählt),
   X (abgelehnt) und U (entfernen). Im Raster gelten sie für alle ausgewählten Fotos,
   in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“.
@@ -62,6 +63,23 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
   Ordner jeder Kopie. „Überzählige ablehnen“ markiert aus jeder Gruppe alle Kopien
   bis auf eine als abgelehnt; die verbleibende übernimmt Stichwörter, Sammlungen
   und die beste Bewertung. `folio-cli stats` nennt beide Zahlen.
+- Vorschauen: Neben der Miniatur (320 px) hält der Katalog Standard-Vorschauen
+  (2560 px) für die Lupe und 1:1-Vorschauen in voller Auflösung für die 100-%-Ansicht,
+  beide als HEIC. Die Lupe liest sie statt des Originals und funktioniert damit auch
+  ohne das Laufwerk. Fehlt eine Vorschau, entsteht sie beim Ansehen und für die beiden
+  Nachbarfotos gleich mit.
+  - Nach einem Import folgen die Vorschauen im Hintergrund. Die Einstellungen (⌘,)
+    legen fest, welche: nur Miniaturen, Standard (Vorgabe) oder Standard und 1:1.
+    Die Arbeit lässt sich abbrechen. Wird Folio vorher beendet, geht sie beim
+    nächsten Start weiter.
+  - „Foto → Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“ gelten für
+    die Auswahl, ohne Auswahl für alle gezeigten Fotos.
+  - Standard-Vorschauen belegen höchstens den eingestellten Platz (Vorgabe 20 GB);
+    ist er voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen werden
+    1, 7 oder 30 Tage nach dem letzten Ansehen gelöscht (Vorgabe 7 Tage).
+    Miniaturen bleiben immer.
+  - Die Einstellungen zeigen, wie viel jede Stufe belegt, und leeren Standard- und
+    1:1-Vorschauen einzeln.
 
 ## Sprache
 
@@ -91,6 +109,9 @@ swift run Folio
 swift run -c release folio-cli import ~/Pictures/Raw/2016
 swift run -c release folio-cli stats
 
+# Fehlende Vorschauen für den ganzen Katalog erstellen (standard oder full)
+swift run -c release folio-cli previews --level standard
+
 # Eigener Katalog statt Standardpfad
 swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Fotos/2016
 
@@ -102,8 +123,8 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 
 | Modul | Inhalt |
 | --- | --- |
-| `FolioCore` | Dateiformate, EXIF-Datum, Pfade der Vorschauen |
+| `FolioCore` | Dateiformate, EXIF-Datum, Vorschau-Cache |
 | `FolioCatalog` | Datenbankschema, Migrationen, Abfragen |
-| `FolioImport` | Ordner-Scan, Metadaten, Teil-Hash, Miniaturen, Importer |
+| `FolioImport` | Ordner-Scan, Metadaten, Teil-Hash, Miniaturen, Importer, Vorschauen |
 | `Folio` | SwiftUI-App mit AppKit-Raster |
-| `folio-cli` | Kommandozeile: `import`, `stats` |
+| `folio-cli` | Kommandozeile: `import`, `previews`, `stats` |

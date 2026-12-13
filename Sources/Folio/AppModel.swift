@@ -29,6 +29,14 @@ enum ViewMode: Hashable {
     case loupe
 }
 
+/// Previews the user asked for with a menu command.
+struct PreviewOrder: Equatable {
+    var level: PreviewLevel
+    var assetIds: [Int64]
+    /// True if nothing was selected, so the order is for every photo shown.
+    var isWholeView: Bool
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -53,6 +61,42 @@ final class AppModel {
         }
     }
 
+    /// The largest preview an import makes for the photos it reads.
+    var importPreviewLevel: PreviewLevel = AppModel.storedImportPreviewLevel {
+        didSet {
+            guard oldValue != importPreviewLevel else { return }
+            UserDefaults.standard.set(importPreviewLevel.rawValue, forKey: Self.importPreviewLevelKey)
+        }
+    }
+    /// How much room the standard previews may take, in GB. Beyond it the ones used
+    /// longest ago go.
+    var standardPreviewLimitGB: Int = AppModel.stored(
+        standardPreviewLimitKey, among: standardPreviewLimitChoices, default: 20)
+    {
+        didSet {
+            guard oldValue != standardPreviewLimitGB else { return }
+            UserDefaults.standard.set(standardPreviewLimitGB, forKey: Self.standardPreviewLimitKey)
+            tidyPreviews()
+        }
+    }
+    /// How many days a full-size preview stays after it was last used.
+    var fullPreviewDays: Int = AppModel.stored(fullPreviewDaysKey, among: fullPreviewDayChoices, default: 7) {
+        didSet {
+            guard oldValue != fullPreviewDays else { return }
+            UserDefaults.standard.set(fullPreviewDays, forKey: Self.fullPreviewDaysKey)
+            tidyPreviews()
+        }
+    }
+    /// The run that makes previews in the background, while it runs and its result after.
+    private(set) var previewProgress: PreviewProgress?
+    private(set) var isMakingPreviews = false
+    /// What each level of the preview cache holds, for the settings window.
+    private(set) var previewUsage: [PreviewLevel: PreviewStore.Usage] = [:]
+    /// A preview command that waits for the user's go-ahead.
+    var previewsPendingConfirmation: PreviewOrder?
+    /// The level the settings window is asked to empty.
+    var previewLevelPendingClear: PreviewLevel?
+
     /// The photos selected in the grid. Ratings and flags set in the grid go to these.
     private(set) var selectedIDs: Set<Int64> = []
     /// The photo the loupe shows, and the one clicked last in the grid.
@@ -61,10 +105,16 @@ final class AppModel {
             guard oldValue != focusedID else { return }
             if let focusedID, let index = indexByID[focusedID] { lastFocusedIndex = index }
             loadFocusedDetail()
+            prepareNeighbourPreviews()
         }
     }
     private(set) var focusedDetail: PhotoDetail?
-    private(set) var viewMode = ViewMode.grid
+    private(set) var viewMode = ViewMode.grid {
+        didSet {
+            guard oldValue != viewMode else { return }
+            prepareNeighbourPreviews()
+        }
+    }
 
     private(set) var timeline: [TimelineBucket] = []
     private(set) var facets = FilterFacets()
@@ -167,6 +217,11 @@ final class AppModel {
     @ObservationIgnored private var facetsTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
+    @ObservationIgnored private var tidyTask: Task<Void, Never>?
+    @ObservationIgnored private var neighbourTask: Task<Void, Never>?
+    /// True if previews were asked for while a run was under way, so another follows.
+    @ObservationIgnored private var previewWorkWasAdded = false
     @ObservationIgnored private var indexByID: [Int64: Int] = [:]
     /// Where the focused photo was in the grid, to pick a neighbour when it disappears.
     @ObservationIgnored private var lastFocusedIndex = 0
@@ -182,6 +237,9 @@ final class AppModel {
             observeItems()
             observeTimeline()
             observeFacets()
+            // Previews an earlier session did not get to, and a cache within its bounds.
+            startPreviewWork()
+            tidyPreviews()
         } catch {
             errorMessage = L10n.text(
                 "Katalog konnte nicht geöffnet werden: \(error.localizedDescription)",
@@ -191,6 +249,25 @@ final class AppModel {
     }
 
     private static let languageKey = "language"
+    private static let importPreviewLevelKey = "importPreviewLevel"
+    private static let standardPreviewLimitKey = "standardPreviewLimitGB"
+    private static let fullPreviewDaysKey = "fullPreviewDays"
+
+    static let standardPreviewLimitChoices = [5, 10, 20, 50, 100, 200]
+    static let fullPreviewDayChoices = [1, 7, 30]
+    /// A preview command for more photos than this asks first.
+    private static let unconfirmedPreviewCount = 500
+
+    /// The spec's default is the standard preview.
+    private static var storedImportPreviewLevel: PreviewLevel {
+        (UserDefaults.standard.object(forKey: importPreviewLevelKey) as? Int).flatMap(PreviewLevel.init(rawValue:))
+            ?? .standard
+    }
+
+    private static func stored(_ key: String, among choices: [Int], default fallback: Int) -> Int {
+        let value = UserDefaults.standard.integer(forKey: key)
+        return choices.contains(value) ? value : fallback
+    }
 
     /// `FOLIO_LANGUAGE` for this launch, else the language chosen earlier, else the
     /// system language.
@@ -411,6 +488,141 @@ final class AppModel {
         guard !isTrashing else { return }
         trashStatus = nil
         cleanupNote = nil
+    }
+
+    // MARK: Previews
+
+    var canMakePreviews: Bool { !items.isEmpty }
+
+    /// A preview command from the menu: for the selection, or for every photo shown if
+    /// nothing is selected. Large orders and those for the whole view ask first.
+    func requestPreviews(_ level: PreviewLevel) {
+        let targets = commandTargets
+        let order = PreviewOrder(
+            level: level,
+            assetIds: targets.isEmpty ? items.map(\.id) : targets,
+            isWholeView: targets.isEmpty
+        )
+        guard !order.assetIds.isEmpty else { return }
+        if order.isWholeView || order.assetIds.count > Self.unconfirmedPreviewCount {
+            previewsPendingConfirmation = order
+        } else {
+            makePreviews(order)
+        }
+    }
+
+    func makePreviews(_ order: PreviewOrder) {
+        guard let catalog else { return }
+        Task { [weak self] in
+            do {
+                try await catalog.dbPool.write { db in
+                    try PreviewRequest.add(db, assetIds: order.assetIds, level: order.level)
+                }
+                self?.startPreviewWork()
+            } catch {
+                self?.reportFailedWrite(error)
+            }
+        }
+    }
+
+    /// Works off the catalog's list of requested previews in the background: the second
+    /// pass of an import, a menu command, or what was left when the app last quit.
+    func startPreviewWork() {
+        guard let catalog else { return }
+        guard !isMakingPreviews else {
+            previewWorkWasAdded = true
+            return
+        }
+        isMakingPreviews = true
+        var generator = PreviewGenerator(catalog: catalog)
+        generator.standardByteLimit = standardPreviewLimitBytes
+
+        previewTask = Task { [self] in
+            do {
+                repeat {
+                    previewWorkWasAdded = false
+                    let result = try await generator.run { [weak self] progress in
+                        Task { @MainActor in
+                            guard let self, self.isMakingPreviews, progress.total > 0 else { return }
+                            self.previewProgress = progress
+                        }
+                    }
+                    // An empty list is the normal case at launch and needs no message.
+                    if result.total > 0 { previewProgress = result }
+                } while previewWorkWasAdded
+            } catch {
+                previewProgress = nil
+                if !(error is CancellationError), !Task.isCancelled {
+                    errorMessage = L10n.text(
+                        "Vorschauen konnten nicht erstellt werden: \(error.localizedDescription)",
+                        en: "Could not make previews: \(error.localizedDescription)"
+                    )
+                }
+            }
+            isMakingPreviews = false
+            tidyPreviews()
+        }
+    }
+
+    /// Stops the run and empties the list, so the work does not start again by itself.
+    /// Previews that are made already stay.
+    func stopPreviewWork() {
+        guard isMakingPreviews else { return }
+        previewWorkWasAdded = false
+        previewTask?.cancel()
+        writeCatalog { db in try PreviewRequest.removeAll(db) }
+    }
+
+    func dismissPreviewStatus() {
+        guard !isMakingPreviews else { return }
+        previewProgress = nil
+    }
+
+    /// Empties one level of the preview cache.
+    func clearPreviews(_ level: PreviewLevel) {
+        guard let previews = catalog?.previews else { return }
+        Task { [weak self] in
+            await Task.detached(priority: .utility) { _ = previews.clear(level) }.value
+            self?.tidyPreviews()
+        }
+    }
+
+    /// Keeps the preview cache within the bounds from the settings and measures it:
+    /// standard previews by size, the ones used longest ago first, full-size previews
+    /// by the days since their last use. Thumbnails always stay.
+    func tidyPreviews() {
+        guard let previews = catalog?.previews else { return }
+        let limit = standardPreviewLimitBytes
+        let cutoff = Date.now.addingTimeInterval(-Double(fullPreviewDays) * 86_400)
+        tidyTask?.cancel()
+        tidyTask = Task { [weak self] in
+            let usage = await Task.detached(priority: .utility) {
+                previews.shrink(.standard, toBytes: limit)
+                previews.removeUnused(.full, since: cutoff)
+                return Dictionary(
+                    uniqueKeysWithValues: PreviewLevel.allCases.map { ($0, previews.usage(of: $0)) })
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.previewUsage = usage
+        }
+    }
+
+    private var standardPreviewLimitBytes: Int64 { Int64(standardPreviewLimitGB) * 1_000_000_000 }
+
+    /// Makes the standard previews of the photos next to the one the loupe shows, so
+    /// the arrow keys find them ready.
+    private func prepareNeighbourPreviews() {
+        neighbourTask?.cancel()
+        guard viewMode == .loupe, let catalog, let focusedID, let index = indexByID[focusedID] else { return }
+        let ids = [index + 1, index - 1].filter { items.indices.contains($0) }.map { items[$0].id }
+        guard !ids.isEmpty else { return }
+        neighbourTask = Task.detached(priority: .utility) {
+            // The photo that is showing goes first, and holding an arrow key down must
+            // not start a decode for every photo passed.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            await PreviewGenerator(catalog: catalog).ensure(.standard, assetIds: ids)
+        }
     }
 
     // MARK: Keywords
@@ -698,8 +910,10 @@ final class AppModel {
         isImporting = true
         importProgress = ImportProgress()
 
+        let previewLevel = importPreviewLevel
         Task { [self] in
-            let importer = Importer(catalog: catalog)
+            var importer = Importer(catalog: catalog)
+            importer.previewLevel = previewLevel
             do {
                 let result = try await importer.addFolder(folder) { [weak self] progress in
                     Task { @MainActor in
@@ -708,6 +922,8 @@ final class AppModel {
                     }
                 }
                 importProgress = result
+                // The second pass: the previews the import put on the list.
+                startPreviewWork()
             } catch {
                 errorMessage = L10n.text(
                     "Import fehlgeschlagen: \(error.localizedDescription)",

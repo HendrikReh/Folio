@@ -58,7 +58,7 @@ public struct TrashResult: Sendable, Equatable {
 }
 
 /// Moves the originals of rejected photos to the macOS Trash and takes the photos out
-/// of the catalog. This is the one place where Folio touches an original, and only on
+/// of the catalog, with their previews. This is the one place where Folio touches an original, and only on
 /// the user's explicit word. Nothing is deleted for good: the Finder can put the files
 /// back, though the catalog only gets them back by importing the folder again.
 public struct PhotoTrasher: Sendable {
@@ -141,7 +141,7 @@ public struct PhotoTrasher: Sendable {
                 try Asset.remove(db, assetIds: removed.map(\.assetId))
             }
             for location in removed {
-                try? FileManager.default.removeItem(at: catalog.previews.thumbnailURL(for: location.uuid))
+                catalog.previews.remove(for: location.uuid)
             }
             progress(result)
         }

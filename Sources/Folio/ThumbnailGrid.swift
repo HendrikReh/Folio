@@ -1,6 +1,7 @@
 import AppKit
 import FolioCatalog
 import FolioCore
+import FolioImport
 import ImageIO
 import SwiftUI
 
@@ -336,6 +337,6 @@ final class ThumbnailLoader {
         else {
             return nil
         }
-        return DecodedImage(image: image)
+        return DecodedImage(image)
     }
 }

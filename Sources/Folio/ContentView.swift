@@ -131,9 +131,11 @@ struct ContentView: View {
                     if let progress = model.importProgress {
                         ImportStatusBar(progress: progress, isRunning: model.isImporting)
                     }
+                    PreviewStatusBar()
                 }
             }
             .cleanupAlerts()
+            .previewAlerts()
             .toolbar {
                 ToolbarItem {
                     Picker(

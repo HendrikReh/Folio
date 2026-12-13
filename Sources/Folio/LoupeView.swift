@@ -1,7 +1,7 @@
 import AppKit
 import FolioCatalog
 import FolioCore
-import ImageIO
+import FolioImport
 import SwiftUI
 
 /// What the loupe currently shows, for the info bar below it.
@@ -12,7 +12,8 @@ enum LoupeStatus: Equatable {
     case fitted
     case loadingFullSize
     case fullSize
-    /// The volume is not connected or the file is gone. The thumbnail stays.
+    /// The volume is not connected or the file is gone. The largest preview in the
+    /// cache stays.
     case offline
     case unreadable
 }
@@ -43,14 +44,15 @@ struct LoupeView: NSViewRepresentable {
 /// The document view always has the size of the full image, whatever is loaded. A
 /// thumbnail or a reduced image is stretched over it, so magnification 1 means 100 %
 /// of the original's pixels at every stage and nothing jumps when a better image arrives.
+///
+/// The stages: the thumbnail, then the standard preview, then the full-size preview once
+/// the user zooms in. The two large ones come from the preview cache. If one is missing
+/// it is decoded from the original and stored, so the next visit and a visit without
+/// the volume find it.
 @MainActor
 final class LoupeNSView: NSView {
     var onCommand: ((PhotoCommand) -> Void)?
     var onStatus: ((LoupeStatus) -> Void)?
-
-    /// Long edge of the image that is loaded for the fitted view. The same size the
-    /// spec plans for standard previews.
-    private static let fittedPixelSize = 2560
 
     private enum Level: Int, Comparable {
         case none, thumbnail, fitted, full
@@ -62,7 +64,11 @@ final class LoupeNSView: NSView {
 
     private var photoID: Int64?
     private var detail: PhotoDetail?
+    private var previews: PreviewStore?
     private var originalURL: URL?
+    /// True once it is known whether the original can be reached. `originalURL` is nil
+    /// before that and also when the volume is not connected.
+    private var originalLocated = false
     private var level = Level.none
     /// True while the image is kept fitted to the view, also across window resizes.
     private var isFitted = true
@@ -118,7 +124,9 @@ final class LoupeNSView: NSView {
             fullSizeTask = nil
             photoID = photo.id
             self.detail = nil
+            self.previews = previews
             originalURL = nil
+            originalLocated = false
             level = .none
             isFitted = true
             hasRealSize = false
@@ -144,64 +152,114 @@ final class LoupeNSView: NSView {
                 hasRealSize = true
                 setDocumentSize(pixelWidth: size.width, pixelHeight: size.height)
             }
-            loadOriginal(detail)
+            loadLarge(detail)
         }
     }
 
-    private func loadOriginal(_ detail: PhotoDetail) {
+    /// The image that fills the view: the standard preview from the cache, else a
+    /// decode of the original, which then goes into the cache for the next time.
+    private func loadLarge(_ detail: PhotoDetail) {
         let id = detail.id
-        let fittedSize = Self.fittedPixelSize
+        let uuid = detail.uuid
+        let previews = previews
         loadTask = Task { [weak self] in
+            // The cached preview needs no volume, so it comes first.
+            let cached = await Task.detached(priority: .userInitiated) {
+                previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
+            }.value
+            guard let self, !Task.isCancelled, self.photoID == id else { return }
+            if let cached {
+                self.showLarge(cached.image, detail: detail)
+            }
+
             let url = await Task.detached {
                 VolumeLocator.fileURL(volumeUUID: detail.volumeUUID, relativePath: detail.relativePath)
             }.value
-            guard let self, !Task.isCancelled, self.photoID == id else { return }
-            guard let url else {
-                self.report(.offline)
-                return
-            }
-            self.originalURL = url
-
-            let decoded = await Task.detached(priority: .userInitiated) {
-                LoupeDecoder.fitted(url, maxPixelSize: fittedSize)
-            }.value
             guard !Task.isCancelled, self.photoID == id else { return }
-            guard let decoded else {
-                self.report(.unreadable)
-                return
+            self.originalURL = url
+            self.originalLocated = true
+
+            if cached == nil, let url {
+                let decoded = await Task.detached(priority: .userInitiated) {
+                    PreviewRenderer.render(url, level: .standard)
+                }.value
+                guard !Task.isCancelled, self.photoID == id else { return }
+                guard let decoded else {
+                    self.report(.unreadable)
+                    return
+                }
+                self.showLarge(decoded.image, detail: detail)
+                self.store(decoded, as: .standard, for: uuid)
             }
 
-            // An original no larger than the fitted size is already complete.
-            let longEdge = max(decoded.image.width, decoded.image.height)
-            let original = detail.displaySize.map { max($0.width, $0.height) }
-            let isComplete = original.map { longEdge >= $0 } ?? false
-            self.setImage(decoded.image, level: isComplete ? .full : .fitted)
-
-            if self.level == .full {
-                self.report(.fullSize)
-            } else if self.isFitted {
-                self.report(.fitted)
-            } else {
+            if self.level < .fitted || !self.isFitted {
+                // Without the original and a standard preview a full-size preview is
+                // the best there can be. Zoomed in, full size is what is wanted anyway.
                 self.loadFullSizeIfNeeded()
+            } else {
+                self.reportSettled()
             }
         }
     }
 
+    /// An image no smaller than the original is already complete.
+    private func showLarge(_ image: CGImage, detail: PhotoDetail) {
+        let longEdge = max(image.width, image.height)
+        let original = detail.displaySize.map { max($0.width, $0.height) }
+        let isComplete = original.map { longEdge >= $0 } ?? false
+        setImage(image, level: isComplete ? .full : .fitted)
+    }
+
+    /// Every pixel, for the 100 % view: the full-size preview from the cache, else a
+    /// decode of the original, which then goes into the cache.
     private func loadFullSizeIfNeeded() {
-        guard level < .full, fullSizeTask == nil, let url = originalURL, let id = photoID else { return }
-        report(.loadingFullSize)
+        guard level < .full, fullSizeTask == nil, originalLocated, let id = photoID, let uuid = detail?.uuid
+        else { return }
+        let url = originalURL
+        let previews = previews
+        if !isFitted {
+            report(.loadingFullSize)
+        }
         fullSizeTask = Task { [weak self] in
-            let decoded = await Task.detached(priority: .userInitiated) {
-                LoupeDecoder.fullSize(url)
+            let cached = await Task.detached(priority: .userInitiated) {
+                previews.flatMap { PreviewRenderer.cached(.full, for: uuid, in: $0) }
             }.value
+            var decoded = cached
+            if decoded == nil, let url, !Task.isCancelled {
+                decoded = await Task.detached(priority: .userInitiated) {
+                    PreviewRenderer.render(url, level: .full)
+                }.value
+            }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
             self.fullSizeTask = nil
             guard let decoded else {
-                self.report(.unreadable)
+                self.report(url == nil ? .offline : .unreadable)
                 return
             }
             self.setImage(decoded.image, level: .full)
             self.report(.fullSize)
+            if cached == nil {
+                self.store(decoded, as: .full, for: uuid)
+            }
+        }
+    }
+
+    /// Puts an image decoded for the loupe into the preview cache, in the background.
+    private func store(_ image: DecodedImage, as level: PreviewLevel, for uuid: String) {
+        guard let previews else { return }
+        Task.detached(priority: .utility) {
+            _ = try? PreviewRenderer.store(image, as: level, for: uuid, in: previews)
+        }
+    }
+
+    /// The status once nothing is loading.
+    private func reportSettled() {
+        if level == .full {
+            report(.fullSize)
+        } else if originalLocated, originalURL == nil {
+            report(.offline)
+        } else if level == .fitted {
+            report(.fitted)
         }
     }
 
@@ -275,8 +333,8 @@ final class LoupeNSView: NSView {
         } else {
             isFitted = true
             scrollView.magnification = fitMagnification
-            if level == .fitted, fullSizeTask == nil {
-                report(.fitted)
+            if fullSizeTask == nil {
+                reportSettled()
             }
         }
     }
@@ -365,46 +423,5 @@ private final class CenteringClipView: NSClipView {
             rect.origin.y = document.midY - rect.height / 2
         }
         return rect
-    }
-}
-
-/// Decodes originals for the loupe. Runs off the main thread.
-enum LoupeDecoder {
-    /// An image with a long edge of about `maxPixelSize`, upright.
-    ///
-    /// Tries the preview embedded in the file first, which is quick even for RAW files,
-    /// and decodes the image itself when that preview is too small to fill the view.
-    static func fitted(_ url: URL, maxPixelSize: Int) -> DecodedImage? {
-        guard let source = openSource(url) else { return nil }
-        var options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        var image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        if let small = image, max(small.width, small.height) < maxPixelSize / 2 {
-            options[kCGImageSourceCreateThumbnailFromImageAlways] = true
-            image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) ?? image
-        }
-        return image.map(DecodedImage.init)
-    }
-
-    /// The whole image at its own resolution, upright.
-    static func fullSize(_ url: URL) -> DecodedImage? {
-        guard let source = openSource(url) else { return nil }
-        // Without a maximum size the "thumbnail" is the full image, and unlike
-        // CGImageSourceCreateImageAtIndex this applies the EXIF orientation.
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-            .map(DecodedImage.init)
-    }
-
-    private static func openSource(_ url: URL) -> CGImageSource? {
-        CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
     }
 }

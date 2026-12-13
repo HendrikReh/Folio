@@ -74,6 +74,7 @@ public enum ImportError: Error, LocalizedError {
     case unreadableFolder(URL)
     case unreadableImage(URL)
     case thumbnailFailed(URL)
+    case previewFailed(URL)
 
     public var errorDescription: String? {
         switch self {
@@ -86,6 +87,10 @@ public enum ImportError: Error, LocalizedError {
             L10n.text(
                 "Miniatur fehlgeschlagen: \(url.lastPathComponent)",
                 en: "Could not create thumbnail: \(url.lastPathComponent)")
+        case .previewFailed(let url):
+            L10n.text(
+                "Vorschau konnte nicht gespeichert werden: \(url.lastPathComponent)",
+                en: "Could not save preview: \(url.lastPathComponent)")
         }
     }
 }

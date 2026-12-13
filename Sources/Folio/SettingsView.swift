@@ -1,24 +1,126 @@
 import FolioCore
 import SwiftUI
 
-/// The settings window (⌘,). So far it only holds the language.
+/// The settings window (⌘,): the language, which previews an import makes, and how
+/// much room the preview cache may take.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
-        // Reading the language here makes the label follow the choice at once.
+        // Reading the language here makes the texts follow the choice at once.
         let _ = model.language
 
         Form {
-            Picker(L10n.text("Sprache", en: "Language"), selection: $model.language) {
-                ForEach(AppLanguage.allCases) { language in
-                    Text(language.displayName).tag(language)
+            Section {
+                Picker(L10n.text("Sprache", en: "Language"), selection: $model.language) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.displayName).tag(language)
+                    }
+                }
+                .pickerStyle(.radioGroup)
+            }
+
+            Section {
+                Picker(
+                    L10n.text("Beim Import erstellen", en: "Make on import"),
+                    selection: $model.importPreviewLevel
+                ) {
+                    Text(L10n.text("Nur Miniaturen", en: "Thumbnails only")).tag(PreviewLevel.thumbnail)
+                    Text(L10n.text("Standard", en: "Standard")).tag(PreviewLevel.standard)
+                    Text(L10n.text("Standard und 1:1", en: "Standard and 1:1")).tag(PreviewLevel.full)
+                }
+                .pickerStyle(.segmented)
+                Picker(
+                    L10n.text("Platz für Standard-Vorschauen", en: "Room for standard previews"),
+                    selection: $model.standardPreviewLimitGB
+                ) {
+                    ForEach(AppModel.standardPreviewLimitChoices, id: \.self) { gigabytes in
+                        Text("\(gigabytes) GB").tag(gigabytes)
+                    }
+                }
+                Picker(
+                    L10n.text("1:1-Vorschauen behalten", en: "Keep 1:1 previews"),
+                    selection: $model.fullPreviewDays
+                ) {
+                    ForEach(AppModel.fullPreviewDayChoices, id: \.self) { days in
+                        Text(Texts.dayCount(days)).tag(days)
+                    }
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text(L10n.text("Vorschauen", en: "Previews"))
+            } footer: {
+                Text(
+                    L10n.text(
+                        "Miniaturen entstehen bei jedem Import. Größere Vorschauen folgen danach im Hintergrund, sonst beim Öffnen in der Lupe. Ist der Platz für Standard-Vorschauen voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen bleiben so lange nach dem letzten Ansehen.",
+                        en: "Thumbnails are made by every import. Larger previews follow in the background, or else when a photo is opened in the loupe. When the room for standard previews is full, the ones not viewed for longest go. 1:1 previews stay this long after they were last viewed."
+                    )
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Section(L10n.text("Belegter Speicherplatz", en: "Disk space used")) {
+                ForEach(PreviewLevel.allCases, id: \.self) { level in
+                    LabeledContent(Texts.title(for: level)) {
+                        HStack(spacing: 12) {
+                            Text(usageText(for: level))
+                                .monospacedDigit()
+                            if level != .thumbnail {
+                                Button(L10n.text("Leeren …", en: "Empty …")) {
+                                    model.previewLevelPendingClear = level
+                                }
+                                .disabled((model.previewUsage[level]?.fileCount ?? 0) == 0)
+                                .accessibilityLabel(
+                                    L10n.text(
+                                        "\(Texts.title(for: level)) leeren",
+                                        en: "Empty the \(Texts.title(for: level).lowercased())")
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            .pickerStyle(.radioGroup)
         }
-        .padding(20)
-        .frame(width: 300)
+        .formStyle(.grouped)
+        .frame(width: 560)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { model.tidyPreviews() }
+        .alert(
+            L10n.text(
+                "\(Texts.title(for: model.previewLevelPendingClear ?? .standard)) leeren?",
+                en: "Empty the \(Texts.title(for: model.previewLevelPendingClear ?? .standard).lowercased())?"
+            ),
+            isPresented: Binding(
+                get: { model.previewLevelPendingClear != nil },
+                set: { if !$0 { model.previewLevelPendingClear = nil } }
+            ),
+            presenting: model.previewLevelPendingClear
+        ) { level in
+            Button(L10n.text("Leeren", en: "Empty"), role: .destructive) { model.clearPreviews(level) }
+            Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
+        } message: { level in
+            Text(
+                L10n.text(
+                    "\(usageText(for: level)) werden gelöscht. Originale und Miniaturen bleiben. Die Vorschauen entstehen neu, wenn ein Foto in der Lupe geöffnet wird oder über das Menü „Foto“.",
+                    en: "\(usageText(for: level)) will be deleted. Originals and thumbnails stay. The previews are made again when a photo is opened in the loupe, or from the Photo menu."
+                )
+            )
+        }
+    }
+
+    /// E.g. „1.204 Dateien · 812 MB“.
+    private func usageText(for level: PreviewLevel) -> String {
+        guard let usage = model.previewUsage[level] else { return "…" }
+        let count = usage.fileCount.formatted(.number.locale(L10n.locale))
+        let files = L10n.text(
+            usage.fileCount == 1 ? "1 Datei" : "\(count) Dateien",
+            en: usage.fileCount == 1 ? "1 file" : "\(count) files"
+        )
+        let size = usage.bytes.formatted(.byteCount(style: .file).locale(L10n.locale))
+        return "\(files) · \(size)"
     }
 }

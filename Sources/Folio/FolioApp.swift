@@ -89,6 +89,16 @@ struct FolioApp: App {
                 Button(L10n.text("Stichwörter … (K)", en: "Keywords … (K)")) { model.perform(.editKeywords) }
                     .disabled(!model.canRate)
                 Divider()
+                // For the selection, or for every photo shown if nothing is selected.
+                Button(L10n.text("Standard-Vorschauen erstellen", en: "Make Standard Previews")) {
+                    model.requestPreviews(.standard)
+                }
+                .disabled(!model.canMakePreviews)
+                Button(L10n.text("1:1-Vorschauen erstellen", en: "Make 1:1 Previews")) {
+                    model.requestPreviews(.full)
+                }
+                .disabled(!model.canMakePreviews)
+                Divider()
                 Menu(L10n.text("Zur Sammlung hinzufügen", en: "Add to Collection")) {
                     ForEach(model.manualCollections) { collection in
                         Button(collection.name) { model.addTargets(toCollection: collection.id) }

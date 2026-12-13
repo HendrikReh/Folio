@@ -1,24 +1,161 @@
 import Foundation
 
-/// Locates cached previews inside a catalog package.
+/// The sizes a photo is cached in.
+public enum PreviewLevel: Int, Sendable, CaseIterable, Comparable, Codable {
+    /// 320 px for the grid. Every import writes it, and it is never thrown out.
+    case thumbnail = 0
+    /// 2560 px for the loupe.
+    case standard = 1
+    /// Every pixel of the original, for the 100 % view.
+    case full = 2
+
+    public static func < (lhs: PreviewLevel, rhs: PreviewLevel) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+
+    var directoryName: String {
+        switch self {
+        case .thumbnail: "thumb"
+        case .standard: "standard"
+        case .full: "full"
+        }
+    }
+}
+
+/// Locates cached previews inside a catalog package and keeps the cache in bounds.
 ///
 /// Files are fanned out over two directory levels so no folder holds more
 /// than a few hundred entries, even with 100,000+ photos.
+///
+/// The catalog does not record which previews exist: the files themselves say so. A
+/// preview's modification date is the time it was last used, which is what decides
+/// which previews go first when the cache has to shrink.
 public struct PreviewStore: Sendable, Hashable {
     public let root: URL
+
+    /// Long edge of a standard preview.
+    public static let standardPixelSize = 2560
 
     public init(root: URL) {
         self.root = root
     }
 
-    public func thumbnailURL(for assetUUID: String) -> URL {
+    public func url(for assetUUID: String, level: PreviewLevel) -> URL {
         let id = assetUUID.lowercased()
         let first = String(id.prefix(2))
         let second = String(id.dropFirst(2).prefix(2))
-        return root
-            .appending(path: "thumb", directoryHint: .isDirectory)
+        return directory(of: level)
             .appending(path: first, directoryHint: .isDirectory)
             .appending(path: second, directoryHint: .isDirectory)
             .appending(path: "\(id).heic", directoryHint: .notDirectory)
+    }
+
+    public func thumbnailURL(for assetUUID: String) -> URL {
+        url(for: assetUUID, level: .thumbnail)
+    }
+
+    public func has(_ level: PreviewLevel, for assetUUID: String) -> Bool {
+        FileManager.default.fileExists(atPath: url(for: assetUUID, level: level).path)
+    }
+
+    /// Notes that a preview was used just now.
+    public func markUsed(_ url: URL) {
+        try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: url.path)
+    }
+
+    /// Deletes a photo's previews, by default all of them.
+    public func remove(_ levels: [PreviewLevel] = PreviewLevel.allCases, for assetUUID: String) {
+        for level in levels {
+            try? FileManager.default.removeItem(at: url(for: assetUUID, level: level))
+        }
+    }
+
+    // MARK: Keeping the cache in bounds
+
+    /// How much one level holds, or how much was taken out of it.
+    public struct Usage: Sendable, Equatable {
+        public var fileCount = 0
+        public var bytes: Int64 = 0
+
+        public init(fileCount: Int = 0, bytes: Int64 = 0) {
+            self.fileCount = fileCount
+            self.bytes = bytes
+        }
+    }
+
+    public func usage(of level: PreviewLevel) -> Usage {
+        files(of: level).reduce(into: Usage()) { usage, file in
+            usage.fileCount += 1
+            usage.bytes += file.bytes
+        }
+    }
+
+    /// Deletes every preview of a level. Thumbnails stay: the grid cannot do without
+    /// them, and only an import writes them.
+    @discardableResult
+    public func clear(_ level: PreviewLevel) -> Usage {
+        guard level != .thumbnail else { return Usage() }
+        let removed = usage(of: level)
+        try? FileManager.default.removeItem(at: directory(of: level))
+        return removed
+    }
+
+    /// Deletes the previews of a level that were not used since `date`.
+    @discardableResult
+    public func removeUnused(_ level: PreviewLevel, since date: Date) -> Usage {
+        guard level != .thumbnail else { return Usage() }
+        return remove(files(of: level).filter { $0.lastUsed < date })
+    }
+
+    /// Deletes the previews used longest ago until the level holds at most `limit` bytes.
+    @discardableResult
+    public func shrink(_ level: PreviewLevel, toBytes limit: Int64) -> Usage {
+        guard level != .thumbnail else { return Usage() }
+        let files = files(of: level).sorted { $0.lastUsed < $1.lastUsed }
+        var excess = files.reduce(0) { $0 + $1.bytes } - limit
+        var surplus: [CachedFile] = []
+        for file in files where excess > 0 {
+            surplus.append(file)
+            excess -= file.bytes
+        }
+        return remove(surplus)
+    }
+
+    private struct CachedFile {
+        var url: URL
+        var bytes: Int64
+        var lastUsed: Date
+    }
+
+    private func directory(of level: PreviewLevel) -> URL {
+        root.appending(path: level.directoryName, directoryHint: .isDirectory)
+    }
+
+    private func files(of level: PreviewLevel) -> [CachedFile] {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: directory(of: level), includingPropertiesForKeys: keys)
+        else { return [] }
+        var files: [CachedFile] = []
+        for case let url as URL in enumerator {
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true
+            else { continue }
+            files.append(
+                CachedFile(
+                    url: url,
+                    bytes: Int64(values.fileSize ?? 0),
+                    lastUsed: values.contentModificationDate ?? .distantPast))
+        }
+        return files
+    }
+
+    private func remove(_ files: [CachedFile]) -> Usage {
+        var removed = Usage()
+        for file in files where (try? FileManager.default.removeItem(at: file.url)) != nil {
+            removed.fileCount += 1
+            removed.bytes += file.bytes
+        }
+        return removed
     }
 }

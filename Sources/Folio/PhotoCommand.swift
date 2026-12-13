@@ -45,8 +45,3 @@ extension NSEvent {
         modifierFlags.intersection([.command, .control, .option]).isEmpty
     }
 }
-
-/// CGImage is immutable, so handing it across threads is safe.
-struct DecodedImage: @unchecked Sendable {
-    let image: CGImage
-}

@@ -33,6 +33,22 @@ enum Texts {
         )
     }
 
+    /// The name of a level of the preview cache, as a plural.
+    static func title(for level: PreviewLevel) -> String {
+        switch level {
+        case .thumbnail: L10n.text("Miniaturen", en: "Thumbnails")
+        case .standard: L10n.text("Standard-Vorschauen", en: "Standard previews")
+        case .full: L10n.text("1:1-Vorschauen", en: "1:1 previews")
+        }
+    }
+
+    static func dayCount(_ count: Int) -> String {
+        L10n.text(
+            count == 1 ? "1 Tag" : "\(count) Tage",
+            en: count == 1 ? "1 day" : "\(count) days"
+        )
+    }
+
     static func title(for flag: PhotoFlag) -> String {
         switch flag {
         case .picked: L10n.text("Ausgewählt", en: "Picked")
