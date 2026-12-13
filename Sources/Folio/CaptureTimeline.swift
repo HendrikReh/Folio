@@ -29,6 +29,23 @@ struct CaptureTimeline: View {
         }
     }
 
+    /// For a timeline of up to two years, e.g. one folder with one shoot, the axis is
+    /// labelled by month. Automatic marks would repeat the year on every tick there.
+    /// Returns the number of months between marks, or nil for a longer timeline.
+    private var monthAxisStep: Int? {
+        guard let first = buckets.first, let last = buckets.last else { return nil }
+        let months = (last.year - first.year) * 12 + (last.month - first.month) + 1
+        guard months <= 24 else { return nil }
+        return months <= 12 ? 1 : 2
+    }
+
+    private static let monthLabel: Date.FormatStyle = {
+        var style = Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: TimelineBucket.calendar)
+            .month(.abbreviated).year(.twoDigits)
+        style.timeZone = TimelineBucket.calendar.timeZone
+        return style
+    }()
+
     private var chart: some View {
         Chart(buckets) { bucket in
             if let interval = bucket.interval {
@@ -41,9 +58,16 @@ struct CaptureTimeline: View {
         }
         .chartYAxis(.hidden)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 12)) { _ in
-                AxisGridLine()
-                AxisValueLabel(format: .dateTime.year())
+            if let step = monthAxisStep {
+                AxisMarks(values: .stride(by: .month, count: step, calendar: TimelineBucket.calendar)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: Self.monthLabel)
+                }
+            } else {
+                AxisMarks(values: .automatic(desiredCount: 12)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.year())
+                }
             }
         }
         .chartOverlay { proxy in
