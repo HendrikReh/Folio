@@ -14,6 +14,13 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
 - App mit Ordnerliste und Raster (`NSCollectionView`).
 - Kommandozeile `folio-cli` für Import-Tests mit dem echten Bestand.
 
+## Meilenstein 2 (Sichten), begonnen
+
+- Filterleiste über dem Raster: Freitext (Dateiname, Ordner, Kamera, Objektiv),
+  Kamera und Objektiv als Menü. Alle Filter lassen sich kombinieren.
+- Zeitleiste: Aufnahmen pro Monat als Histogramm. Klicken wählt einen Monat,
+  Ziehen einen Zeitraum, erneutes Klicken hebt die Auswahl auf.
+
 ## Voraussetzungen
 
 - macOS 15 oder neuer, Apple Silicon
@@ -34,6 +41,9 @@ swift run -c release folio-cli stats
 
 # Eigener Katalog statt Standardpfad
 swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Fotos/2016
+
+# App mit einem anderen Katalog starten
+FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 ```
 
 ## Aufbau

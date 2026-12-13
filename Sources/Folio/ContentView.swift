@@ -26,32 +26,56 @@ struct ContentView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 240)
         } detail: {
-            ThumbnailGrid(items: model.items, previews: model.catalog?.previews)
-                .overlay {
-                    if model.items.isEmpty, !model.isImporting {
-                        ContentUnavailableView(
-                            "Noch keine Fotos",
-                            systemImage: "photo",
-                            description: Text("Füge über Ablage › Ordner hinzufügen … einen Ordner hinzu.")
-                        )
+            VStack(spacing: 0) {
+                FilterBar()
+                if model.showsTimeline {
+                    CaptureTimeline(
+                        buckets: model.timeline,
+                        selection: model.filter.captureRange
+                    ) { range in
+                        model.filter.captureRange = range
                     }
                 }
-                .safeAreaInset(edge: .bottom) {
-                    if let progress = model.importProgress {
-                        ImportStatusBar(progress: progress, isRunning: model.isImporting)
-                    }
-                }
-                .toolbar {
-                    ToolbarItem {
-                        Button {
-                            model.chooseFolderToImport()
-                        } label: {
-                            Label("Ordner hinzufügen", systemImage: "plus")
+                Divider()
+                ThumbnailGrid(items: model.items, previews: model.catalog?.previews)
+                    .overlay {
+                        if model.items.isEmpty, model.filter.narrowsWithinFolder {
+                            ContentUnavailableView {
+                                Label("Keine Treffer", systemImage: "line.3.horizontal.decrease.circle")
+                            } description: {
+                                Text("Kein Foto passt zu den gesetzten Filtern.")
+                            } actions: {
+                                Button("Filter zurücksetzen") { model.resetFilter() }
+                            }
+                        } else if model.items.isEmpty, !model.isImporting {
+                            ContentUnavailableView(
+                                "Noch keine Fotos",
+                                systemImage: "photo",
+                                description: Text("Füge über Ablage › Ordner hinzufügen … einen Ordner hinzu.")
+                            )
                         }
-                        .disabled(model.isImporting)
                     }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if let progress = model.importProgress {
+                    ImportStatusBar(progress: progress, isRunning: model.isImporting)
                 }
-                .navigationSubtitle("\(model.items.count) Fotos")
+            }
+            .toolbar {
+                ToolbarItem {
+                    Button {
+                        model.chooseFolderToImport()
+                    } label: {
+                        Label("Ordner hinzufügen", systemImage: "plus")
+                    }
+                    .disabled(model.isImporting)
+                }
+            }
+            .navigationSubtitle(
+                model.filter.narrowsWithinFolder
+                    ? "\(model.items.count) von \(model.scopeCount) Fotos"
+                    : "\(model.items.count) Fotos"
+            )
         }
         .alert(
             "Fehler",

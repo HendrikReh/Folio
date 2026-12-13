@@ -33,7 +33,7 @@ import UniformTypeIdentifiers
         #expect(result.failed == 0)
 
         let (grid, exif) = try await catalog.dbPool.read { db in
-            (try GridPhoto.fetchGrid(db, folderId: nil), try ExifRecord.fetchAll(db))
+            (try GridPhoto.fetchGrid(db), try ExifRecord.fetchAll(db))
         }
         #expect(grid.map(\.fileName) == ["b.jpg", "a.jpg"])
         #expect(exif.allSatisfy { $0.cameraModel == "Canon EOS-1D X Mark II" && $0.iso == 400 })

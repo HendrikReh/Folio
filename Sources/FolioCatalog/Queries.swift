@@ -37,21 +37,21 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
     public var rating: Int
     public var fileName: String
 
-    /// Fetches the grid for one folder, or the whole catalog if `folderId` is nil.
-    public static func fetchGrid(_ db: Database, folderId: Int64?) throws -> [GridPhoto] {
-        var sql = """
-            SELECT asset.id, asset.uuid, asset.captureTime, asset.rating,
-                   file.name AS fileName
-            FROM asset
-            JOIN file ON file.id = asset.fileId
-            """
-        var arguments = StatementArguments()
-        if let folderId {
-            sql += " WHERE file.folderId = ?"
-            arguments += [folderId]
-        }
-        sql += " ORDER BY asset.captureTime, file.name"
-        return try GridPhoto.fetchAll(db, sql: sql, arguments: arguments)
+    /// Fetches the grid for everything the filter matches. The default filter matches
+    /// the whole catalog.
+    public static func fetchGrid(_ db: Database, filter: PhotoFilter = PhotoFilter()) throws -> [GridPhoto] {
+        let condition = filter.whereClause()
+        return try GridPhoto.fetchAll(
+            db,
+            sql: """
+                SELECT asset.id, asset.uuid, asset.captureTime, asset.rating,
+                       file.name AS fileName
+                \(PhotoFilter.source)
+                \(condition.sql)
+                ORDER BY asset.captureTime, file.name
+                """,
+            arguments: condition.arguments
+        )
     }
 }
 

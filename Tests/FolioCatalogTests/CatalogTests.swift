@@ -63,7 +63,7 @@ import Testing
         }
 
         let (summaries, grid) = try catalog.dbPool.read { db in
-            (try FolderSummary.fetchSummaries(db), try GridPhoto.fetchGrid(db, folderId: folderId))
+            (try FolderSummary.fetchSummaries(db), try GridPhoto.fetchGrid(db, filter: PhotoFilter(folderId: folderId)))
         }
         #expect(summaries.count == 1)
         #expect(summaries.first?.assetCount == 3)
