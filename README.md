@@ -28,6 +28,12 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
   X (abgelehnt) und U (entfernen). Im Raster gelten sie für alle ausgewählten Fotos,
   in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“.
 - Die Filterleiste filtert zusätzlich nach Mindestbewertung und Markierung.
+- Sammlungen in der Seitenleiste, unabhängig von den Ordnern. Eine Sammlung nimmt
+  Fotos auf, die du hineinlegst (Foto › Zur Sammlung hinzufügen), ein Foto kann in
+  mehreren Sammlungen liegen. Die Entf-Taste nimmt es wieder heraus, das Foto selbst
+  bleibt im Katalog. Eine Smart-Sammlung merkt sich die gesetzten Filter als Regel
+  (Ablage bzw. File › Neue Smart-Sammlung aus Filter) und zeigt immer, was dazu passt.
+  Die Filterleiste grenzt beide Arten weiter ein.
 
 ## Sprache
 

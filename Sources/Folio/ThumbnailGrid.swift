@@ -193,7 +193,7 @@ final class GridCollectionView: NSCollectionView {
     var onCommand: ((PhotoCommand) -> Void)?
 
     override func keyDown(with event: NSEvent) {
-        if let command = PhotoCommand.ratingCommand(for: event) {
+        if let command = PhotoCommand.keyCommand(for: event) {
             onCommand?(command)
             return
         }

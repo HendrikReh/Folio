@@ -83,6 +83,27 @@ public final class Catalog: Sendable {
             }
         }
 
+        migrator.registerMigration("v2-collections") { db in
+            try db.create(table: "collection") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("kind", .text).notNull()
+                t.column("name", .text).notNull()
+                // The rule of a smart collection: a PhotoFilter as JSON.
+                t.column("ruleJSON", .text)
+                t.column("createdAt", .datetime).notNull()
+            }
+            // Which photos were put into which collection by hand.
+            try db.create(table: "collectionAsset") { t in
+                t.column("collectionId", .integer).notNull()
+                    .references("collection", onDelete: .cascade)
+                t.column("assetId", .integer).notNull()
+                    .references("asset", onDelete: .cascade)
+                t.column("addedAt", .datetime).notNull()
+                t.primaryKey(["collectionId", "assetId"])
+            }
+            try db.create(index: "collectionAsset_on_assetId", on: "collectionAsset", columns: ["assetId"])
+        }
+
         return migrator
     }
 }
@@ -121,9 +142,15 @@ extension Folder {
 
 public enum CatalogError: Error, LocalizedError {
     case missingRowID(String)
+    case notAManualCollection(Int64)
 
     public var errorDescription: String? {
         switch self {
+        case .notAManualCollection(let id):
+            L10n.text(
+                "Sammlung \(id) nimmt keine einzelnen Fotos auf.",
+                en: "Collection \(id) does not take single photos."
+            )
         case .missingRowID(let table):
             L10n.text("Neue Zeile in \(table) hat keine ID.", en: "New row in \(table) has no ID.")
         }

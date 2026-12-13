@@ -76,7 +76,7 @@ struct FilterBar: View {
 
             Spacer()
 
-            if model.filter.narrowsWithinFolder {
+            if model.filter.narrowsWithinScope {
                 Button(L10n.text("Zurücksetzen", en: "Reset")) { model.resetFilter() }
                     .help(L10n.text("Alle Filter aufheben", en: "Clear all filters"))
             }

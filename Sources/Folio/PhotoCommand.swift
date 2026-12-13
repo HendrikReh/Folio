@@ -10,16 +10,21 @@ enum PhotoCommand: Equatable {
     case showGrid
     case next
     case previous
+    /// Takes the photos out of the manual collection that is showing.
+    case removeFromCollection
 
-    /// The rating and flag keys, which mean the same in the grid and in the loupe:
-    /// 0 to 5 set the stars, P picks, X rejects, U removes the flag.
+    /// The keys that mean the same in the grid and in the loupe: 0 to 5 set the stars,
+    /// P picks, X rejects, U removes the flag, and the delete key takes photos out of
+    /// the collection that is showing.
     ///
     /// These are handled in the views' `keyDown` and are deliberately not menu key
     /// equivalents. A menu would catch them first and swallow digits typed into the
     /// search field.
-    static func ratingCommand(for event: NSEvent) -> PhotoCommand? {
-        guard event.hasNoCommandModifiers, let key = event.charactersIgnoringModifiers?.lowercased()
-        else { return nil }
+    static func keyCommand(for event: NSEvent) -> PhotoCommand? {
+        guard event.hasNoCommandModifiers else { return nil }
+        // Delete and forward delete.
+        if event.keyCode == 51 || event.keyCode == 117 { return .removeFromCollection }
+        guard let key = event.charactersIgnoringModifiers?.lowercased() else { return nil }
         switch key {
         case "0", "1", "2", "3", "4", "5": return Int(key).map(PhotoCommand.rate)
         case "p": return .flag(.picked)

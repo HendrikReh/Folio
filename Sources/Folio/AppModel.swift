@@ -8,6 +8,14 @@ import Observation
 enum SidebarSelection: Hashable {
     case all
     case folder(Int64)
+    case collection(Int64)
+}
+
+/// What the alert that asks for a collection's name is for.
+enum CollectionPrompt: Equatable {
+    case newManual
+    case newSmart
+    case rename(Int64)
 }
 
 enum ViewMode: Hashable {
@@ -20,6 +28,7 @@ enum ViewMode: Hashable {
 final class AppModel {
     private(set) var catalog: Catalog?
     private(set) var folders: [FolderSummary] = []
+    private(set) var collections: [CollectionSummary] = []
     private(set) var items: [GridPhoto] = []
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
@@ -54,24 +63,33 @@ final class AppModel {
     var selection: SidebarSelection? = .all {
         didSet {
             guard oldValue != selection else { return }
-            filter.folderId =
-                switch selection {
-                case .folder(let id): id
-                case .all, .none: nil
-                }
+            // A selection made elsewhere must not carry over: the delete key would take
+            // those photos out of the collection the user has just opened. The loupe
+            // keeps its photo and moves on by itself if the new scope lacks it.
+            if viewMode == .grid {
+                selectedIDs = []
+                focusedID = nil
+            }
+            applyScope()
         }
     }
 
-    /// What the grid shows. The sidebar sets `folderId`, the filter bar and the timeline
-    /// set the rest.
+    /// What the grid shows. The sidebar sets the scope (folder, collection or the rule of
+    /// a smart collection), the filter bar and the timeline set the rest.
     var filter = PhotoFilter() {
         didSet {
             guard oldValue != filter else { return }
             observeItems()
             if oldValue.withoutCaptureRange != filter.withoutCaptureRange { observeTimeline() }
-            if oldValue.folderId != filter.folderId { observeFacets() }
+            if oldValue.scope != filter.scope { observeFacets() }
         }
     }
+
+    /// The name alert for collections, and the text typed into it.
+    var collectionPrompt: CollectionPrompt?
+    var collectionNameDraft = ""
+    /// The collection the delete confirmation asks about.
+    var collectionPendingDeletion: CollectionSummary?
 
     /// The text field's content. It reaches `filter.text` after a short pause in typing,
     /// so the grid is not fetched again for every keystroke.
@@ -90,13 +108,17 @@ final class AppModel {
 
     var totalCount: Int { folders.reduce(0) { $0 + $1.assetCount } }
 
-    /// Number of photos in the selected folder, or in the whole catalog.
+    /// Number of photos in the selected folder or collection, or in the whole catalog.
     var scopeCount: Int {
-        guard let folderId = filter.folderId else { return totalCount }
-        return folders.first { $0.id == folderId }?.assetCount ?? 0
+        switch selection {
+        case .folder(let id): folders.first { $0.id == id }?.assetCount ?? 0
+        case .collection(let id): collections.first { $0.id == id }?.photoCount ?? 0
+        case .all, .none: totalCount
+        }
     }
 
     @ObservationIgnored private var foldersTask: Task<Void, Never>?
+    @ObservationIgnored private var collectionsTask: Task<Void, Never>?
     @ObservationIgnored private var itemsTask: Task<Void, Never>?
     @ObservationIgnored private var timelineTask: Task<Void, Never>?
     @ObservationIgnored private var facetsTask: Task<Void, Never>?
@@ -111,6 +133,7 @@ final class AppModel {
         do {
             catalog = try Catalog(url: Self.catalogURL)
             observeFolders()
+            observeCollections()
             observeItems()
             observeTimeline()
             observeFacets()
@@ -141,12 +164,123 @@ final class AppModel {
         return Catalog.defaultURL
     }
 
-    /// Clears everything the filter bar and the timeline set. The folder stays selected.
+    /// Clears everything the filter bar and the timeline set. The folder or collection
+    /// stays selected.
     func resetFilter() {
         searchTask?.cancel()
         searchText = ""
         searchTask?.cancel()
-        filter = PhotoFilter(folderId: filter.folderId)
+        filter = filter.scope
+    }
+
+    /// Points the filter at what the sidebar has selected. What the filter bar set stays.
+    private func applyScope() {
+        let scope: PhotoFilter =
+            switch selection {
+            case .folder(let id): PhotoFilter(folderId: id)
+            case .collection(let id):
+                collections.first { $0.id == id }?.scope ?? PhotoFilter(collectionId: id)
+            case .all, .none: PhotoFilter()
+            }
+        var next = filter
+        next.folderId = scope.folderId
+        next.collectionId = scope.collectionId
+        next.within = scope.within
+        filter = next
+    }
+
+    // MARK: Collections
+
+    var selectedCollection: CollectionSummary? {
+        guard case .collection(let id) = selection else { return nil }
+        return collections.first { $0.id == id }
+    }
+
+    var manualCollections: [CollectionSummary] { collections.filter { $0.kind == .manual } }
+
+    /// A smart collection needs a rule, so there must be something in the filter bar.
+    var canCreateSmartCollection: Bool { filter.narrowsWithinScope }
+
+    var canRemoveFromCollection: Bool { selectedCollection?.kind == .manual && canRate }
+
+    /// How many photos a new collection would start with: the selection in the grid, or
+    /// the photo the loupe shows.
+    var commandTargetCount: Int { commandTargets.count }
+
+    func promptForNewCollection() {
+        collectionNameDraft = ""
+        collectionPrompt = .newManual
+    }
+
+    func promptForNewSmartCollection() {
+        guard canCreateSmartCollection else { return }
+        collectionNameDraft = ""
+        collectionPrompt = .newSmart
+    }
+
+    func promptToRename(_ collection: CollectionSummary) {
+        collectionNameDraft = collection.name
+        collectionPrompt = .rename(collection.id)
+    }
+
+    /// Carries out what the name alert was opened for. An empty name does nothing.
+    func confirm(_ prompt: CollectionPrompt) {
+        let name = collectionNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        switch prompt {
+        case .newManual:
+            let ids = commandTargets
+            writeCatalog { db in
+                let id = try PhotoCollection.create(db, name: name)
+                try PhotoCollection.add(db, assetIds: ids, to: id)
+            }
+        case .newSmart:
+            // The whole view as it is now becomes the rule: the scope and the filter bar.
+            let rule = filter
+            writeCatalog { db in try PhotoCollection.create(db, name: name, rule: rule) }
+        case .rename(let id):
+            writeCatalog { db in try PhotoCollection.rename(db, id: id, name: name) }
+        }
+    }
+
+    func deleteCollection(_ id: Int64) {
+        writeCatalog { db in try PhotoCollection.delete(db, id: id) }
+    }
+
+    /// Puts the selected photos, or the one in the loupe, into a manual collection.
+    func addTargets(toCollection id: Int64) {
+        write { db, ids in try PhotoCollection.add(db, assetIds: ids, to: id) }
+    }
+
+    private func removeTargetsFromCollection() {
+        guard let collection = selectedCollection, collection.kind == .manual else { return }
+        let id = collection.id
+        write { db, ids in try PhotoCollection.remove(db, assetIds: ids, from: id) }
+    }
+
+    /// Describes a rule in words, for the sidebar's tooltip and the name alert.
+    func ruleSummary(_ rule: PhotoFilter) -> String {
+        var parts: [String] = []
+        if let folderId = rule.folderId {
+            let name = folders.first { $0.id == folderId }?.displayName ?? "?"
+            parts.append(L10n.text("Ordner „\(name)“", en: "folder “\(name)”"))
+        }
+        if let collectionId = rule.collectionId {
+            let name = collections.first { $0.id == collectionId }?.name ?? "?"
+            parts.append(L10n.text("Sammlung „\(name)“", en: "collection “\(name)”"))
+        }
+        parts += rule.within.map(ruleSummary).filter { !$0.isEmpty }
+        if !rule.text.trimmingCharacters(in: .whitespaces).isEmpty {
+            parts.append(L10n.text("Text „\(rule.text)“", en: "text “\(rule.text)”"))
+        }
+        if let camera = rule.cameraModel { parts.append(camera) }
+        if let lens = rule.lens { parts.append(lens) }
+        if let range = rule.captureRange { parts.append(CaptureRangeFormat.string(for: range)) }
+        if rule.minimumRating > 0 {
+            parts.append("≥ " + RatingText.stars(rule.minimumRating))
+        }
+        if let flag = rule.flag { parts.append(Texts.title(for: flag)) }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Selection, loupe, ratings
@@ -180,6 +314,7 @@ final class AppModel {
         case .showGrid: viewMode = .grid
         case .next: moveFocus(by: 1)
         case .previous: moveFocus(by: -1)
+        case .removeFromCollection: removeTargetsFromCollection()
         }
     }
 
@@ -228,10 +363,15 @@ final class AppModel {
     /// Runs a change on the command targets. The grid picks it up through its observation.
     private func write(_ change: @escaping @Sendable (Database, [Int64]) throws -> Void) {
         let ids = commandTargets
-        guard let catalog, !ids.isEmpty else { return }
+        guard !ids.isEmpty else { return }
+        writeCatalog { db in try change(db, ids) }
+    }
+
+    private func writeCatalog(_ change: @escaping @Sendable (Database) throws -> Void) {
+        guard let catalog else { return }
         Task { [weak self] in
             do {
-                try await catalog.dbPool.write { db in try change(db, ids) }
+                try await catalog.dbPool.write { db in try change(db) }
             } catch {
                 self?.errorMessage = L10n.text(
                     "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)",
@@ -337,6 +477,34 @@ final class AppModel {
         }
     }
 
+    private func observeCollections() {
+        guard let catalog else { return }
+        collectionsTask?.cancel()
+        collectionsTask = Task { [weak self] in
+            let observation = ValueObservation
+                .tracking(CollectionSummary.fetchSummaries)
+                .removeDuplicates()
+            do {
+                for try await collections in observation.values(in: catalog.dbPool) {
+                    self?.collectionsDidChange(collections)
+                }
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func collectionsDidChange(_ newCollections: [CollectionSummary]) {
+        collections = newCollections
+        guard case .collection(let id) = selection else { return }
+        if newCollections.contains(where: { $0.id == id }) {
+            // The list may have arrived after the selection, or the rule has changed.
+            applyScope()
+        } else {
+            selection = .all
+        }
+    }
+
     private func observeItems() {
         guard let catalog else { return }
         let filter = filter
@@ -377,12 +545,12 @@ final class AppModel {
 
     private func observeFacets() {
         guard let catalog else { return }
-        let folderId = filter.folderId
+        let scope = filter.scope
 
         facetsTask?.cancel()
         facetsTask = Task { [weak self] in
             let observation = ValueObservation
-                .tracking { db in try FilterFacets.fetch(db, folderId: folderId) }
+                .tracking { db in try FilterFacets.fetch(db, scope: scope) }
                 .removeDuplicates()
             do {
                 for try await facets in observation.values(in: catalog.dbPool) {

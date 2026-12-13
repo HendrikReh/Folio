@@ -8,9 +8,18 @@ public enum PhotoFlag: Int, Sendable, Codable, CaseIterable, DatabaseValueConver
     case picked = 1
 }
 
-/// What the filter bar and the timeline narrow the grid to. All parts combine with AND.
-public struct PhotoFilter: Sendable, Equatable {
+/// What the grid shows. The scope comes from the sidebar: a folder, a collection or the
+/// rule of a smart collection. The filter bar and the timeline narrow it further. All
+/// parts combine with AND.
+///
+/// A filter is also what a smart collection stores as its rule, encoded as JSON.
+public struct PhotoFilter: Sendable, Equatable, Codable {
     public var folderId: Int64?
+    /// Only photos that were put into this collection by hand.
+    public var collectionId: Int64?
+    /// Filters that must match as well. A smart collection's rule goes here, so the
+    /// filter bar can narrow it without changing it.
+    public var within: [PhotoFilter]
     /// Free text. Every whitespace-separated term must appear in the file name, the folder
     /// path, the camera make or model, or the lens. SQLite's LIKE ignores case for ASCII
     /// letters only.
@@ -26,6 +35,8 @@ public struct PhotoFilter: Sendable, Equatable {
 
     public init(
         folderId: Int64? = nil,
+        collectionId: Int64? = nil,
+        within: [PhotoFilter] = [],
         text: String = "",
         cameraModel: String? = nil,
         lens: String? = nil,
@@ -34,6 +45,8 @@ public struct PhotoFilter: Sendable, Equatable {
         flag: PhotoFlag? = nil
     ) {
         self.folderId = folderId
+        self.collectionId = collectionId
+        self.within = within
         self.text = text
         self.cameraModel = cameraModel
         self.lens = lens
@@ -42,10 +55,31 @@ public struct PhotoFilter: Sendable, Equatable {
         self.flag = flag
     }
 
-    /// True when anything besides the folder narrows the result.
-    public var narrowsWithinFolder: Bool {
+    /// Stored rules must stay readable when the filter gains a part, so every key is
+    /// optional when decoding.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        folderId = try container.decodeIfPresent(Int64.self, forKey: .folderId)
+        collectionId = try container.decodeIfPresent(Int64.self, forKey: .collectionId)
+        within = try container.decodeIfPresent([PhotoFilter].self, forKey: .within) ?? []
+        text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
+        cameraModel = try container.decodeIfPresent(String.self, forKey: .cameraModel)
+        lens = try container.decodeIfPresent(String.self, forKey: .lens)
+        captureRange = try container.decodeIfPresent(Range<Date>.self, forKey: .captureRange)
+        minimumRating = try container.decodeIfPresent(Int.self, forKey: .minimumRating) ?? 0
+        flag = try container.decodeIfPresent(PhotoFlag.self, forKey: .flag)
+    }
+
+    /// True when anything besides the scope narrows the result.
+    public var narrowsWithinScope: Bool {
         !terms.isEmpty || cameraModel != nil || lens != nil || captureRange != nil
             || minimumRating > 0 || flag != nil
+    }
+
+    /// Only the scope: the folder, the collection and the rules, without what the filter
+    /// bar and the timeline set.
+    public var scope: PhotoFilter {
+        PhotoFilter(folderId: folderId, collectionId: collectionId, within: within)
     }
 
     /// The same filter without the capture range. The timeline uses it, so the histogram
@@ -73,10 +107,23 @@ public struct PhotoFilter: Sendable, Equatable {
     func whereClause(extra: [String] = []) -> (sql: String, arguments: StatementArguments) {
         var conditions = extra
         var arguments = StatementArguments()
+        appendConditions(to: &conditions, arguments: &arguments)
 
+        let sql = conditions.isEmpty ? "" : " WHERE " + conditions.joined(separator: " AND ")
+        return (sql, arguments)
+    }
+
+    private func appendConditions(to conditions: inout [String], arguments: inout StatementArguments) {
         if let folderId {
             conditions.append("file.folderId = ?")
             arguments += [folderId]
+        }
+        if let collectionId {
+            conditions.append("asset.id IN (SELECT assetId FROM collectionAsset WHERE collectionId = ?)")
+            arguments += [collectionId]
+        }
+        for rule in within {
+            rule.appendConditions(to: &conditions, arguments: &arguments)
         }
         for term in terms {
             let pattern = "%" + Self.escapeLike(term) + "%"
@@ -109,9 +156,6 @@ public struct PhotoFilter: Sendable, Equatable {
             conditions.append("asset.flag = ?")
             arguments += [flag.rawValue]
         }
-
-        let sql = conditions.isEmpty ? "" : " WHERE " + conditions.joined(separator: " AND ")
-        return (sql, arguments)
     }
 
     private static func escapeLike(_ term: String) -> String {
@@ -177,7 +221,7 @@ public struct FacetValue: Decodable, Sendable, Hashable, FetchableRecord {
     public var count: Int
 }
 
-/// The cameras and lenses that occur in a folder, or in the whole catalog.
+/// The cameras and lenses that occur in a scope: a folder, a collection or the catalog.
 public struct FilterFacets: Sendable, Equatable {
     public var cameras: [FacetValue]
     public var lenses: [FacetValue]
@@ -187,16 +231,18 @@ public struct FilterFacets: Sendable, Equatable {
         self.lenses = lenses
     }
 
-    public static func fetch(_ db: Database, folderId: Int64?) throws -> FilterFacets {
+    /// Only the scope of `filter` counts. What the filter bar sets is ignored, so the
+    /// menus keep offering every camera and lens of the scope.
+    public static func fetch(_ db: Database, scope filter: PhotoFilter = PhotoFilter()) throws -> FilterFacets {
         FilterFacets(
-            cameras: try values(db, column: "exif.cameraModel", folderId: folderId),
-            lenses: try values(db, column: "exif.lens", folderId: folderId)
+            cameras: try values(db, column: "exif.cameraModel", scope: filter.scope),
+            lenses: try values(db, column: "exif.lens", scope: filter.scope)
         )
     }
 
     /// `column` is one of the fixed names above, never user input.
-    private static func values(_ db: Database, column: String, folderId: Int64?) throws -> [FacetValue] {
-        let condition = PhotoFilter(folderId: folderId)
+    private static func values(_ db: Database, column: String, scope: PhotoFilter) throws -> [FacetValue] {
+        let condition = scope
             .whereClause(extra: ["\(column) IS NOT NULL", "\(column) <> ''"])
         return try FacetValue.fetchAll(
             db,

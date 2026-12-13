@@ -1,0 +1,149 @@
+import Foundation
+import GRDB
+
+public enum CollectionKind: String, Codable, Sendable, DatabaseValueConvertible {
+    /// Holds the photos the user put into it.
+    case manual
+    /// Shows whatever matches its rule, so it follows the catalog as it changes.
+    case smart
+}
+
+/// A collection: photos grouped under a name, independent of the folders they are in.
+/// Originals are never touched, and a photo can be in any number of collections.
+public struct PhotoCollection: Codable, Sendable, FetchableRecord, MutablePersistableRecord {
+    public static let databaseTableName = "collection"
+
+    public var id: Int64?
+    public var kind: CollectionKind
+    public var name: String
+    public var ruleJSON: String?
+    public var createdAt: Date
+
+    public mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+}
+
+extension PhotoCollection {
+    /// Creates a manual collection, or a smart one if `rule` is given.
+    @discardableResult
+    public static func create(_ db: Database, name: String, rule: PhotoFilter? = nil) throws -> Int64 {
+        var collection = PhotoCollection(
+            kind: rule == nil ? .manual : .smart,
+            name: name,
+            ruleJSON: try rule.map(encode),
+            createdAt: .now
+        )
+        try collection.insert(db)
+        guard let id = collection.id else { throw CatalogError.missingRowID("collection") }
+        return id
+    }
+
+    public static func rename(_ db: Database, id: Int64, name: String) throws {
+        try PhotoCollection.filter(key: id).updateAll(db, Column("name").set(to: name))
+    }
+
+    /// Deletes the collection. Its photos stay in the catalog.
+    public static func delete(_ db: Database, id: Int64) throws {
+        try PhotoCollection.deleteOne(db, key: id)
+    }
+
+    /// Puts photos into a manual collection. Photos that are already in it stay as they are.
+    public static func add(_ db: Database, assetIds: [Int64], to collectionId: Int64) throws {
+        let kind = try CollectionKind.fetchOne(
+            db, sql: "SELECT kind FROM collection WHERE id = ?", arguments: [collectionId]
+        )
+        guard kind == .manual else { throw CatalogError.notAManualCollection(collectionId) }
+
+        let statement = try db.cachedStatement(
+            sql: "INSERT OR IGNORE INTO collectionAsset (collectionId, assetId, addedAt) VALUES (?, ?, ?)"
+        )
+        let now = Date.now
+        for assetId in assetIds {
+            try statement.execute(arguments: [collectionId, assetId, now])
+        }
+    }
+
+    /// Takes photos out of a manual collection. They stay in the catalog.
+    public static func remove(_ db: Database, assetIds: [Int64], from collectionId: Int64) throws {
+        // In chunks, to stay below SQLite's limit on bound values in one statement.
+        var remaining = assetIds[...]
+        while !remaining.isEmpty {
+            let chunk = Array(remaining.prefix(5_000))
+            remaining = remaining.dropFirst(chunk.count)
+            try db.execute(
+                sql: """
+                    DELETE FROM collectionAsset
+                    WHERE collectionId = ? AND assetId IN (\(databaseQuestionMarks(count: chunk.count)))
+                    """,
+                arguments: StatementArguments([collectionId] + chunk)
+            )
+        }
+    }
+
+    static func encode(_ rule: PhotoFilter) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .secondsSince1970
+        return String(decoding: try encoder.encode(rule), as: UTF8.self)
+    }
+
+    static func decodeRule(_ json: String) -> PhotoFilter? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        return try? decoder.decode(PhotoFilter.self, from: Data(json.utf8))
+    }
+}
+
+/// One row in the sidebar's list of collections.
+public struct CollectionSummary: Sendable, Equatable, Identifiable {
+    public var id: Int64
+    public var name: String
+    public var kind: CollectionKind
+    /// The rule of a smart collection. Nil for manual ones, and for a rule this version
+    /// of Folio cannot read.
+    public var rule: PhotoFilter?
+    public var photoCount: Int
+
+    /// The filter scope that shows this collection's photos in the grid.
+    public var scope: PhotoFilter {
+        switch (kind, rule) {
+        case (.smart, let rule?): PhotoFilter(within: [rule])
+        // A manual collection, or a smart one without a readable rule: that one has no
+        // members, so it shows nothing rather than everything.
+        default: PhotoFilter(collectionId: id)
+        }
+    }
+
+    /// All collections, sorted by name the way Finder sorts.
+    public static func fetchSummaries(_ db: Database) throws -> [CollectionSummary] {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT collection.id, collection.name, collection.kind, collection.ruleJSON,
+                       (SELECT COUNT(*) FROM collectionAsset
+                        WHERE collectionAsset.collectionId = collection.id) AS memberCount
+                FROM collection
+                """
+        )
+        let summaries = try rows.map { row -> CollectionSummary in
+            let ruleJSON: String? = row["ruleJSON"]
+            var summary = CollectionSummary(
+                id: row["id"], name: row["name"], kind: row["kind"],
+                rule: ruleJSON.flatMap(PhotoCollection.decodeRule), photoCount: row["memberCount"]
+            )
+            if summary.kind == .smart {
+                summary.photoCount = try count(db, matching: summary.scope)
+            }
+            return summary
+        }
+        return summaries.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    static func count(_ db: Database, matching filter: PhotoFilter) throws -> Int {
+        let condition = filter.whereClause()
+        return try Int.fetchOne(
+            db, sql: "SELECT COUNT(*) \(PhotoFilter.source) \(condition.sql)", arguments: condition.arguments
+        ) ?? 0
+    }
+}

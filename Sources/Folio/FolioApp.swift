@@ -24,9 +24,25 @@ struct FolioApp: App {
                 Button(L10n.text("Ordner hinzufügen …", en: "Add Folder …")) { model.chooseFolderToImport() }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(model.isImporting)
+                Divider()
+                Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
+                    model.promptForNewCollection()
+                }
+                Button(L10n.text("Neue Smart-Sammlung aus Filter …", en: "New Smart Collection from Filter …")) {
+                    model.promptForNewSmartCollection()
+                }
+                .disabled(!model.canCreateSmartCollection)
+                Button(L10n.text("Sammlung umbenennen …", en: "Rename Collection …")) {
+                    if let collection = model.selectedCollection { model.promptToRename(collection) }
+                }
+                .disabled(model.selectedCollection == nil)
+                Button(L10n.text("Sammlung löschen …", en: "Delete Collection …")) {
+                    model.collectionPendingDeletion = model.selectedCollection
+                }
+                .disabled(model.selectedCollection == nil)
             }
             // No key equivalents here: the keys in brackets are handled by the grid
-            // and the loupe, see PhotoCommand.ratingCommand.
+            // and the loupe, see PhotoCommand.keyCommand.
             CommandMenu(L10n.text("Foto", en: "Photo")) {
                 Button(L10n.text("Lupe (E)", en: "Loupe (E)")) { model.perform(.showLoupe) }
                     .disabled(model.items.isEmpty || model.viewMode == .loupe)
@@ -46,6 +62,17 @@ struct FolioApp: App {
                     Button(L10n.text("Markierung entfernen (U)", en: "Remove Flag (U)")) { model.perform(.flag(.unflagged)) }
                 }
                 .disabled(!model.canRate)
+                Divider()
+                Menu(L10n.text("Zur Sammlung hinzufügen", en: "Add to Collection")) {
+                    ForEach(model.manualCollections) { collection in
+                        Button(collection.name) { model.addTargets(toCollection: collection.id) }
+                    }
+                }
+                .disabled(!model.canRate || model.manualCollections.isEmpty)
+                Button(L10n.text("Aus Sammlung entfernen (⌫)", en: "Remove from Collection (⌫)")) {
+                    model.perform(.removeFromCollection)
+                }
+                .disabled(!model.canRemoveFromCollection)
             }
         }
 

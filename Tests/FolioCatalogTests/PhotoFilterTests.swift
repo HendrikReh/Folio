@@ -76,8 +76,8 @@ import Testing
 
     @Test func emptyFilterMatchesEverything() throws {
         #expect(try names(PhotoFilter()).count == 6)
-        #expect(!PhotoFilter().narrowsWithinFolder)
-        #expect(!PhotoFilter(folderId: islandFolderId, text: "  ").narrowsWithinFolder)
+        #expect(!PhotoFilter().narrowsWithinScope)
+        #expect(!PhotoFilter(folderId: islandFolderId, text: "  ").narrowsWithinScope)
     }
 
     @Test func filtersByCameraAndLens() throws {
@@ -191,7 +191,7 @@ import Testing
         #expect(try names(PhotoFilter(minimumRating: 3)) == ["DSC0001.ARW", "IMG_0003.CR2", "IMG_0004.CR2"])
         #expect(try names(PhotoFilter(minimumRating: 4)) == ["IMG_0004.CR2"])
         #expect(try names(PhotoFilter(folderId: islandFolderId, minimumRating: 1)).count == 2)
-        #expect(PhotoFilter(minimumRating: 1).narrowsWithinFolder)
+        #expect(PhotoFilter(minimumRating: 1).narrowsWithinScope)
 
         let grid = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
         #expect(grid.first { $0.fileName == "IMG_0004.CR2" }?.rating == 5)
@@ -210,7 +210,7 @@ import Testing
         #expect(try names(PhotoFilter(flag: .picked)) == ["DSC0002.ARW"])
         #expect(try names(PhotoFilter(flag: .rejected)) == ["scan.jpg", "100%_test.CR2"])
         #expect(try names(PhotoFilter(flag: .unflagged)).count == 3)
-        #expect(PhotoFilter(flag: .unflagged).narrowsWithinFolder)
+        #expect(PhotoFilter(flag: .unflagged).narrowsWithinScope)
 
         let grid = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
         #expect(grid.first { $0.fileName == "DSC0002.ARW" }?.flag == .picked)
@@ -271,8 +271,8 @@ import Testing
     @Test func facetsListCamerasAndLensesWithCounts() throws {
         let (all, sport) = try catalog.dbPool.read { db in
             (
-                try FilterFacets.fetch(db, folderId: nil),
-                try FilterFacets.fetch(db, folderId: sportFolderId)
+                try FilterFacets.fetch(db),
+                try FilterFacets.fetch(db, scope: PhotoFilter(folderId: sportFolderId))
             )
         }
         #expect(all.cameras.map(\.value) == ["Canon EOS-1D X Mark II", "ILCE-7M2"])

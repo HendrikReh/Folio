@@ -24,8 +24,10 @@ struct ContentView: View {
                             .tag(SidebarSelection.folder(folder.id))
                     }
                 }
+                CollectionsSection()
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+            .collectionAlerts()
         } detail: {
             VStack(spacing: 0) {
                 // The loupe gets the whole area. Filters stay in effect and decide
@@ -58,7 +60,7 @@ struct ContentView: View {
                     }
                 }
                 .overlay {
-                    if model.items.isEmpty, model.filter.narrowsWithinFolder {
+                    if model.items.isEmpty, model.filter.narrowsWithinScope {
                         ContentUnavailableView {
                             Label(L10n.text("Keine Treffer", en: "No Matches"), systemImage: "line.3.horizontal.decrease.circle")
                         } description: {
@@ -71,6 +73,8 @@ struct ContentView: View {
                         } actions: {
                             Button(L10n.text("Filter zurücksetzen", en: "Reset Filters")) { model.resetFilter() }
                         }
+                    } else if model.items.isEmpty, let collection = model.selectedCollection {
+                        EmptyCollectionView(collection: collection)
                     } else if model.items.isEmpty, !model.isImporting {
                         ContentUnavailableView(
                             L10n.text("Noch keine Fotos", en: "No Photos Yet"),
@@ -118,7 +122,7 @@ struct ContentView: View {
                 }
             }
             .navigationSubtitle(
-                model.filter.narrowsWithinFolder
+                model.filter.narrowsWithinScope
                     ? Texts.photoCount(model.items.count, of: model.scopeCount)
                     : Texts.photoCount(model.items.count)
             )
