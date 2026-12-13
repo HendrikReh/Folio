@@ -50,6 +50,11 @@ struct FolioApp: App {
                 }
                 .disabled(model.selectedKeyword == nil)
             }
+            CommandGroup(after: .pasteboard) {
+                Divider()
+                Button(L10n.text("Fotos suchen", en: "Find Photos")) { model.focusSearchField() }
+                    .keyboardShortcut("f", modifiers: .command)
+            }
             // No key equivalents here: the keys in brackets are handled by the grid
             // and the loupe, see PhotoCommand.keyCommand.
             CommandMenu(L10n.text("Foto", en: "Photo")) {

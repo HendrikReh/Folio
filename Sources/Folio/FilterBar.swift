@@ -6,6 +6,7 @@ import SwiftUI
 /// flag, and the selected time range.
 struct FilterBar: View {
     @Environment(AppModel.self) private var model
+    @FocusState private var searchIsFocused: Bool
 
     var body: some View {
         @Bindable var model = model
@@ -18,6 +19,8 @@ struct FilterBar: View {
                     L10n.text("Datei, Ordner, Kamera, Stichwort", en: "File, folder, camera, keyword"),
                     text: $model.searchText)
                     .textFieldStyle(.plain)
+                    .focused($searchIsFocused)
+                    .onExitCommand { model.searchText = "" }
                 if !model.searchText.isEmpty {
                     Button {
                         model.searchText = ""
@@ -33,6 +36,28 @@ struct FilterBar: View {
             .padding(.vertical, 4)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
             .frame(minWidth: 120, maxWidth: 260)
+            .help(
+                L10n.text(
+                    """
+                    Sucht in Dateiname, Ordner, Kamera, Objektiv und Stichwörtern (⌘F).
+                    Mehrere Begriffe müssen alle vorkommen: island sony
+                    Anführungszeichen halten Wörter zusammen: "Kap Verde"
+                    Ein Minus schließt aus: island -sony
+                    """,
+                    en: """
+                        Searches file name, folder, camera, lens and keywords (⌘F).
+                        Several terms must all occur: iceland sony
+                        Quotes keep words together: "Cape Verde"
+                        A minus excludes: iceland -sony
+                        """
+                )
+            )
+            // Also when the bar has just come back from under the loupe.
+            .onChange(of: model.searchFieldWantsFocus, initial: true) { _, wantsFocus in
+                guard wantsFocus else { return }
+                model.searchFieldWantsFocus = false
+                searchIsFocused = true
+            }
 
             FacetMenu(
                 title: L10n.text("Kamera", en: "Camera"),

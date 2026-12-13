@@ -44,6 +44,13 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
 - Beim Import übernimmt Folio Stichwörter aus der Datei (IPTC, XMP) und aus einem
   XMP-Sidecar daneben, etwa `IMG_0001.xmp` zu `IMG_0001.CR2`. Der Import fügt nur
   hinzu und entfernt nie ein Stichwort.
+- Volltextsuche: Das Suchfeld (⌘F) sucht in Dateiname, Ordner, Kamera, Objektiv und
+  Stichwörtern, über einen Index im Katalog, der auch bei 100.000 Fotos schnell
+  bleibt. Mehrere Begriffe müssen alle vorkommen, ein Begriff darf mitten im
+  Wort stehen (`0042` findet `DSC00042.ARW`). Anführungszeichen halten Wörter
+  zusammen (`"Kap Verde"`), ein Minus schließt aus (`island -sony`). Groß- und
+  Kleinschreibung, Umlaute und Akzente zählen nicht: `agypten` findet „Ägypten“,
+  `strasse` findet „Straße“. Esc leert das Suchfeld.
 
 ## Sprache
 

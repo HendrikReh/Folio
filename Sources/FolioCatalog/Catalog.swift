@@ -23,7 +23,12 @@ public final class Catalog: Sendable {
         self.url = url
         self.previews = PreviewStore(root: previewsURL)
         let dbPath = url.appending(path: "catalog.sqlite", directoryHint: .notDirectory).path
-        self.dbPool = try DatabasePool(path: dbPath)
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in
+            // The search index's view and triggers call this function.
+            db.add(function: SearchIndex.foldFunction)
+        }
+        self.dbPool = try DatabasePool(path: dbPath, configuration: configuration)
         try Self.migrator.migrate(dbPool)
     }
 
@@ -119,6 +124,10 @@ public final class Catalog: Sendable {
                 t.primaryKey(["assetId", "keywordId"])
             }
             try db.create(index: "assetKeyword_on_keywordId", on: "assetKeyword", columns: ["keywordId"])
+        }
+
+        migrator.registerMigration("v4-search") { db in
+            try SearchIndex.create(db)
         }
 
         return migrator

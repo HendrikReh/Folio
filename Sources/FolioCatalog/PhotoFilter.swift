@@ -20,10 +20,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// Filters that must match as well. A smart collection's rule goes here, so the
     /// filter bar can narrow it without changing it.
     public var within: [PhotoFilter]
-    /// Free text. Every whitespace-separated term must appear in the file name, the folder
-    /// path, the camera make or model, the lens, or one of the photo's keywords. SQLite's
-    /// LIKE ignores case for ASCII letters only; keywords are compared by their folded
-    /// names, so "ägypten" finds "Ägypten".
+    /// Free text, searched in the full-text index: file name, folder path, camera make
+    /// and model, lens and keywords. `SearchQuery` says how it is read.
     public var text: String
     public var cameraModel: String?
     public var lens: String?
@@ -78,7 +76,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
 
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
-        !terms.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
+        !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
             || captureRange != nil || minimumRating > 0 || flag != nil
     }
 
@@ -96,9 +94,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         return copy
     }
 
-    var terms: [String] {
-        text.split(whereSeparator: \.isWhitespace).map(String.init)
-    }
+    /// The free text taken apart into terms.
+    public var query: SearchQuery { SearchQuery(text) }
 
     /// The FROM clause every filtered query shares.
     static let source = """
@@ -131,22 +128,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         for rule in within {
             rule.appendConditions(to: &conditions, arguments: &arguments)
         }
-        for term in terms {
-            let pattern = "%" + Self.escapeLike(term) + "%"
-            conditions.append(
-                """
-                (file.name LIKE ? ESCAPE '\\' OR folder.path LIKE ? ESCAPE '\\'
-                 OR exif.cameraMake LIKE ? ESCAPE '\\' OR exif.cameraModel LIKE ? ESCAPE '\\'
-                 OR exif.lens LIKE ? ESCAPE '\\'
-                 OR asset.id IN (
-                    SELECT assetKeyword.assetId FROM assetKeyword
-                    JOIN keyword ON keyword.id = assetKeyword.keywordId
-                    WHERE keyword.foldedName LIKE ? ESCAPE '\\'))
-                """
-            )
-            let keywordPattern = "%" + Self.escapeLike(Keyword.fold(Keyword.clean(term))) + "%"
-            arguments += [pattern, pattern, pattern, pattern, pattern, keywordPattern]
-        }
+        query.appendConditions(to: &conditions, arguments: &arguments)
         if let cameraModel {
             conditions.append("exif.cameraModel = ?")
             arguments += [cameraModel]
@@ -171,13 +153,6 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
             conditions.append("asset.flag = ?")
             arguments += [flag.rawValue]
         }
-    }
-
-    private static func escapeLike(_ term: String) -> String {
-        term
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "%", with: "\\%")
-            .replacingOccurrences(of: "_", with: "\\_")
     }
 }
 

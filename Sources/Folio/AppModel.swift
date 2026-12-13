@@ -119,6 +119,15 @@ final class AppModel {
         }
     }
 
+    /// Set to put the cursor into the search field. The filter bar takes it back.
+    var searchFieldWantsFocus = false
+
+    /// Shows the grid, where the search field is, and puts the cursor into it.
+    func focusSearchField() {
+        viewMode = .grid
+        searchFieldWantsFocus = true
+    }
+
     var totalCount: Int { folders.reduce(0) { $0 + $1.assetCount } }
 
     /// Number of photos in the selected folder or collection, or in the whole catalog.
