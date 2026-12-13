@@ -40,6 +40,15 @@ struct FolioApp: App {
                     model.collectionPendingDeletion = model.selectedCollection
                 }
                 .disabled(model.selectedCollection == nil)
+                Divider()
+                Button(L10n.text("Stichwort umbenennen …", en: "Rename Keyword …")) {
+                    if let keyword = model.selectedKeyword { model.promptToRename(keyword) }
+                }
+                .disabled(model.selectedKeyword == nil)
+                Button(L10n.text("Stichwort löschen …", en: "Delete Keyword …")) {
+                    model.keywordPendingDeletion = model.selectedKeyword
+                }
+                .disabled(model.selectedKeyword == nil)
             }
             // No key equivalents here: the keys in brackets are handled by the grid
             // and the loupe, see PhotoCommand.keyCommand.
@@ -62,6 +71,9 @@ struct FolioApp: App {
                     Button(L10n.text("Markierung entfernen (U)", en: "Remove Flag (U)")) { model.perform(.flag(.unflagged)) }
                 }
                 .disabled(!model.canRate)
+                Divider()
+                Button(L10n.text("Stichwörter … (K)", en: "Keywords … (K)")) { model.perform(.editKeywords) }
+                    .disabled(!model.canRate)
                 Divider()
                 Menu(L10n.text("Zur Sammlung hinzufügen", en: "Add to Collection")) {
                     ForEach(model.manualCollections) { collection in

@@ -104,6 +104,23 @@ public final class Catalog: Sendable {
             try db.create(index: "collectionAsset_on_assetId", on: "collectionAsset", columns: ["assetId"])
         }
 
+        migrator.registerMigration("v3-keywords") { db in
+            try db.create(table: "keyword") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("name", .text).notNull()
+                // The name folded for comparison, see Keyword.fold.
+                t.column("foldedName", .text).notNull().unique()
+            }
+            try db.create(table: "assetKeyword") { t in
+                t.column("assetId", .integer).notNull()
+                    .references("asset", onDelete: .cascade)
+                t.column("keywordId", .integer).notNull()
+                    .references("keyword", onDelete: .cascade)
+                t.primaryKey(["assetId", "keywordId"])
+            }
+            try db.create(index: "assetKeyword_on_keywordId", on: "assetKeyword", columns: ["keywordId"])
+        }
+
         return migrator
     }
 }

@@ -74,6 +74,16 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
     public var exposureTime: Double?
     public var fNumber: Double?
     public var focalLength: Double?
+    /// The keywords in one string, see `keywords`.
+    var keywordList: String?
+
+    /// The photo's keywords, sorted by name.
+    public var keywords: [String] {
+        keywordList?.split(separator: Self.keywordSeparator).map(String.init) ?? []
+    }
+
+    /// The unit separator, which no keyword contains.
+    private static let keywordSeparator: Character = "\u{1F}"
 
     /// Path of the original relative to its volume root.
     public var relativePath: String {
@@ -95,7 +105,12 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                        volume.uuid AS volumeUUID, volume.name AS volumeName,
                        asset.width, asset.height, asset.orientation, asset.captureTime,
                        exif.cameraModel, exif.lens, exif.iso, exif.exposureTime,
-                       exif.fNumber, exif.focalLength
+                       exif.fNumber, exif.focalLength,
+                       (SELECT GROUP_CONCAT(name, char(31)) FROM (
+                            SELECT keyword.name FROM assetKeyword
+                            JOIN keyword ON keyword.id = assetKeyword.keywordId
+                            WHERE assetKeyword.assetId = asset.id
+                            ORDER BY keyword.foldedName)) AS keywordList
                 \(PhotoFilter.source)
                 JOIN volume ON volume.id = folder.volumeId
                 WHERE asset.id = ?

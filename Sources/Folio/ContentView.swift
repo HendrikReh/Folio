@@ -25,9 +25,10 @@ struct ContentView: View {
                     }
                 }
                 CollectionsSection()
+                KeywordsSection()
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 240)
-            .collectionAlerts()
+            .nameAlerts()
         } detail: {
             VStack(spacing: 0) {
                 // The loupe gets the whole area. Filters stay in effect and decide
@@ -75,6 +76,17 @@ struct ContentView: View {
                         }
                     } else if model.items.isEmpty, let collection = model.selectedCollection {
                         EmptyCollectionView(collection: collection)
+                    } else if model.items.isEmpty, model.selectedKeyword != nil {
+                        ContentUnavailableView(
+                            L10n.text("Keine Fotos", en: "No Photos"),
+                            systemImage: "tag",
+                            description: Text(
+                                L10n.text(
+                                    "Kein Foto trägt dieses Stichwort. Wähle an anderer Stelle Fotos aus und drücke K, um es zuzuweisen.",
+                                    en: "No photo carries this keyword. Select photos elsewhere and press K to assign it."
+                                )
+                            )
+                        )
                     } else if model.items.isEmpty, !model.isImporting {
                         ContentUnavailableView(
                             L10n.text("Noch keine Fotos", en: "No Photos Yet"),
@@ -126,6 +138,10 @@ struct ContentView: View {
                     ? Texts.photoCount(model.items.count, of: model.scopeCount)
                     : Texts.photoCount(model.items.count)
             )
+        }
+        .sheet(isPresented: $model.showsKeywordEditor, onDismiss: { model.keywordEditorDidClose() }) {
+            KeywordEditor()
+                .environment(model)
         }
         .alert(
             L10n.text("Fehler", en: "Error"),

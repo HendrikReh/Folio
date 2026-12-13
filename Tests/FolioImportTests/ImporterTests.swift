@@ -86,7 +86,74 @@ import UniformTypeIdentifiers
         #expect(count == 1)
     }
 
-    private func makeJPEG(named name: String, date: String, width: Int = 640) throws {
+    @Test func readsKeywordsFromTheFileAndItsSidecar() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", keywords: ["Island", "Wasserfall"])
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
+        try makeJPEG(named: "c.jpg", date: "2016:08:14 12:00:00")
+        try sidecar(["Nordlicht", "island"]).write(to: photos.appending(path: "b.jpg.xmp"))
+        // `c.xmp` would belong to a RAW named c, not to the JPEG.
+        try sidecar(["Falsch"]).write(to: photos.appending(path: "c.xmp"))
+        try Data("kein XMP".utf8).write(to: photos.appending(path: "c.jpg.xmp"))
+
+        let importer = Importer(catalog: catalog)
+        let result = try await importer.addFolder(photos)
+        #expect(result.imported == 3)
+        #expect(result.failed == 0)
+
+        #expect(try await keywords(of: "a.jpg") == ["Island", "Wasserfall"])
+        #expect(try await keywords(of: "b.jpg") == ["Island", "Nordlicht"])
+        #expect(try await keywords(of: "c.jpg") == [])
+        let all = try await catalog.dbPool.read(KeywordSummary.fetchSummaries)
+        #expect(all.map(\.name) == ["Island", "Nordlicht", "Wasserfall"])
+        #expect(all.map(\.photoCount) == [2, 1, 1])
+
+        // Reading a file again adds what is new and keeps what the user assigned.
+        let id = try await catalog.dbPool.read { db in
+            try #require(try GridPhoto.fetchGrid(db).first { $0.fileName == "a.jpg" }).id
+        }
+        try await catalog.dbPool.write { db in try Keyword.assign(db, names: ["Eigenes"], to: [id]) }
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", width: 800, keywords: ["Gletscher"])
+        let second = try await importer.addFolder(photos)
+        #expect(second.updated == 1)
+        #expect(try await keywords(of: "a.jpg") == ["Eigenes", "Gletscher", "Island", "Wasserfall"])
+    }
+
+    @Test func sidecarWithoutExtensionBelongsToTheRAW() throws {
+        let raw = photos.appending(path: "IMG_0001.CR2")
+        let jpeg = photos.appending(path: "IMG_0001.JPG")
+        #expect(Sidecar.url(for: raw) == nil)
+        try sidecar(["Island"]).write(to: photos.appending(path: "IMG_0001.xmp"))
+
+        #expect(Sidecar.url(for: raw)?.lastPathComponent.lowercased() == "img_0001.xmp")
+        #expect(Sidecar.keywords(for: raw) == ["Island"])
+        #expect(Sidecar.url(for: jpeg) == nil)
+    }
+
+    private func keywords(of name: String) async throws -> [String] {
+        try await catalog.dbPool.read { db in
+            let photo = try #require(try GridPhoto.fetchGrid(db).first { $0.fileName == name })
+            return try #require(try PhotoDetail.fetch(db, assetId: photo.id)).keywords
+        }
+    }
+
+    /// An XMP sidecar the way Lightroom writes it, reduced to the keywords.
+    private func sidecar(_ keywords: [String]) -> Data {
+        let items = keywords.map { "<rdf:li>\($0)</rdf:li>" }.joined()
+        return Data(
+            """
+            <x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0">
+             <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+              <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"
+                xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="3">
+               <dc:subject><rdf:Bag>\(items)</rdf:Bag></dc:subject>
+              </rdf:Description>
+             </rdf:RDF>
+            </x:xmpmeta>
+            """.utf8
+        )
+    }
+
+    private func makeJPEG(named name: String, date: String, width: Int = 640, keywords: [String] = []) throws {
         let height = width * 2 / 3
         let context = try #require(
             CGContext(
@@ -107,7 +174,7 @@ import UniformTypeIdentifiers
         let destination = try #require(
             CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
         )
-        let properties: [CFString: Any] = [
+        var properties: [CFString: Any] = [
             kCGImagePropertyExifDictionary: [
                 kCGImagePropertyExifDateTimeOriginal: date,
                 kCGImagePropertyExifISOSpeedRatings: [400],
@@ -117,6 +184,9 @@ import UniformTypeIdentifiers
                 kCGImagePropertyTIFFModel: "Canon EOS-1D X Mark II",
             ],
         ]
+        if !keywords.isEmpty {
+            properties[kCGImagePropertyIPTCDictionary] = [kCGImagePropertyIPTCKeywords: keywords]
+        }
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         #expect(CGImageDestinationFinalize(destination))
     }

@@ -137,7 +137,8 @@ public struct Importer: Sendable {
     ) throws -> ProcessedFile {
         let url = item.file.url
         let source = try ImageReader.openSource(url)
-        let metadata = try ImageReader.metadata(from: source, url: url)
+        var metadata = try ImageReader.metadata(from: source, url: url)
+        metadata.keywords += Sidecar.keywords(for: url)
         let hash = try PartialHash.compute(url, size: item.file.size)
         let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
         try ImageReader.writeThumbnail(
@@ -157,6 +158,9 @@ public struct Importer: Sendable {
 
     private func save(_ processed: [ProcessedFile], folderId: Int64) async throws {
         guard !processed.isEmpty else { return }
+        // The task group delivers files in the order they finish. Saving by name keeps
+        // the result the same from run to run, e.g. which spelling of a keyword is first.
+        let processed = processed.sorted { $0.file.name < $1.file.name }
         try await catalog.dbPool.write { db in
             for item in processed {
                 let meta = item.metadata
@@ -205,6 +209,9 @@ public struct Importer: Sendable {
                     gpsLatitude: meta.gpsLatitude,
                     gpsLongitude: meta.gpsLongitude
                 ).save(db)
+                // Import only ever adds keywords. What the user assigned in Folio stays,
+                // also when the file is read again without it.
+                try Keyword.assign(db, names: meta.keywords, to: [assetId])
             }
         }
     }

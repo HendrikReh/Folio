@@ -2,7 +2,8 @@ import FolioCatalog
 import FolioCore
 import SwiftUI
 
-/// The row above the grid: text search, camera and lens menus, the selected time range.
+/// The row above the grid: text search, the menus for camera, lens, keyword, rating and
+/// flag, and the selected time range.
 struct FilterBar: View {
     @Environment(AppModel.self) private var model
 
@@ -14,7 +15,7 @@ struct FilterBar: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                 TextField(
-                    L10n.text("Dateiname, Ordner, Kamera, Objektiv", en: "File name, folder, camera, lens"),
+                    L10n.text("Datei, Ordner, Kamera, Stichwort", en: "File, folder, camera, keyword"),
                     text: $model.searchText)
                     .textFieldStyle(.plain)
                 if !model.searchText.isEmpty {
@@ -45,6 +46,17 @@ struct FilterBar: View {
                 values: model.facets.lenses,
                 selection: $model.filter.lens
             )
+
+            ChoiceMenu(
+                title: L10n.text("Stichwort", en: "Keyword"),
+                options: [(nil, L10n.text("Alle Stichwörter", en: "All Keywords"))]
+                    + model.facets.keywords.map { (Optional($0.id), "\($0.name) (\($0.photoCount))") },
+                selection: $model.filter.keywordId,
+                selectedTitle: { id in
+                    id.map { id in model.keywords.first { $0.id == id }?.name ?? "?" }
+                }
+            )
+            .disabled(model.facets.keywords.isEmpty && model.filter.keywordId == nil)
 
             ChoiceMenu(
                 title: L10n.text("Bewertung", en: "Rating"),

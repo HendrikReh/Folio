@@ -19,6 +19,8 @@ public struct ImageMetadata: Sendable, Equatable {
     public var focalLength: Double?
     public var gpsLatitude: Double?
     public var gpsLongitude: Double?
+    /// Keywords stored in the file itself or in an XMP sidecar next to it.
+    public var keywords: [String] = []
 }
 
 enum ImageReader {
@@ -68,7 +70,25 @@ enum ImageReader {
             meta.gpsLatitude = latRef == "S" ? -lat : lat
             meta.gpsLongitude = lonRef == "W" ? -lon : lon
         }
+
+        // Keywords can sit in the IPTC block, in embedded XMP, or in both.
+        let iptc = props[kCGImagePropertyIPTCDictionary] as? [CFString: Any] ?? [:]
+        meta.keywords = iptc[kCGImagePropertyIPTCKeywords] as? [String] ?? []
+        if let embedded = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
+            meta.keywords += subjects(in: embedded)
+        }
         return meta
+    }
+
+    /// The entries of `dc:subject`, where XMP keeps keywords.
+    static func subjects(in metadata: CGImageMetadata) -> [String] {
+        guard
+            let tag = CGImageMetadataCopyTagWithPath(metadata, nil, "dc:subject" as CFString),
+            let entries = CGImageMetadataTagCopyValue(tag) as? [CGImageMetadataTag]
+        else {
+            return []
+        }
+        return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
     }
 
     /// Writes a HEIC thumbnail, preferring the preview embedded in the file.
@@ -111,6 +131,34 @@ enum ImageReader {
         let properties = [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary
         CGImageDestinationAddImage(output, thumbnail, properties)
         guard CGImageDestinationFinalize(output) else { throw ImportError.thumbnailFailed(url) }
+    }
+}
+
+/// The XMP file other programs write next to an original, e.g. Lightroom's
+/// `IMG_0001.xmp` beside `IMG_0001.CR2`. Folio only reads it.
+enum Sidecar {
+    /// `IMG_0001.CR2.xmp` belongs to exactly that file. `IMG_0001.xmp` belongs to the RAW
+    /// of that name: a JPEG shot alongside carries its metadata in itself.
+    static func url(for image: URL) -> URL? {
+        var candidates = [image.appendingPathExtension("xmp"), image.appendingPathExtension("XMP")]
+        if SupportedFormats.isRaw(image) {
+            let base = image.deletingPathExtension()
+            candidates += [base.appendingPathExtension("xmp"), base.appendingPathExtension("XMP")]
+        }
+        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// The keywords in the sidecar of `image`. Empty if there is none or it is unreadable:
+    /// a broken sidecar must not keep the photo out of the catalog.
+    static func keywords(for image: URL) -> [String] {
+        guard
+            let url = url(for: image),
+            let data = try? Data(contentsOf: url),
+            let metadata = CGImageMetadataCreateFromXMPData(data as CFData)
+        else {
+            return []
+        }
+        return ImageReader.subjects(in: metadata)
     }
 }
 

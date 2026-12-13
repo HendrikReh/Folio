@@ -12,10 +12,12 @@ enum PhotoCommand: Equatable {
     case previous
     /// Takes the photos out of the manual collection that is showing.
     case removeFromCollection
+    /// Opens the keyword sheet for the photos.
+    case editKeywords
 
     /// The keys that mean the same in the grid and in the loupe: 0 to 5 set the stars,
-    /// P picks, X rejects, U removes the flag, and the delete key takes photos out of
-    /// the collection that is showing.
+    /// P picks, X rejects, U removes the flag, K opens the keywords, and the delete key
+    /// takes photos out of the collection that is showing.
     ///
     /// These are handled in the views' `keyDown` and are deliberately not menu key
     /// equivalents. A menu would catch them first and swallow digits typed into the
@@ -30,6 +32,7 @@ enum PhotoCommand: Equatable {
         case "p": return .flag(.picked)
         case "x": return .flag(.rejected)
         case "u": return .flag(.unflagged)
+        case "k": return .editKeywords
         default: return nil
         }
     }

@@ -9,13 +9,15 @@ enum SidebarSelection: Hashable {
     case all
     case folder(Int64)
     case collection(Int64)
+    case keyword(Int64)
 }
 
-/// What the alert that asks for a collection's name is for.
-enum CollectionPrompt: Equatable {
-    case newManual
-    case newSmart
-    case rename(Int64)
+/// What the alert that asks for a name is for.
+enum NamePrompt: Equatable {
+    case newCollection
+    case newSmartCollection
+    case renameCollection(Int64)
+    case renameKeyword(Int64)
 }
 
 enum ViewMode: Hashable {
@@ -29,6 +31,8 @@ final class AppModel {
     private(set) var catalog: Catalog?
     private(set) var folders: [FolderSummary] = []
     private(set) var collections: [CollectionSummary] = []
+    /// Every keyword of the catalog with the number of photos that carry it.
+    private(set) var keywords: [KeywordSummary] = []
     private(set) var items: [GridPhoto] = []
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
@@ -85,11 +89,20 @@ final class AppModel {
         }
     }
 
-    /// The name alert for collections, and the text typed into it.
-    var collectionPrompt: CollectionPrompt?
-    var collectionNameDraft = ""
-    /// The collection the delete confirmation asks about.
+    /// The name alert for collections and keywords, and the text typed into it.
+    var namePrompt: NamePrompt?
+    var nameDraft = ""
+    /// The collection or keyword a delete confirmation asks about.
     var collectionPendingDeletion: CollectionSummary?
+    var keywordPendingDeletion: KeywordSummary?
+
+    /// The keyword sheet. It works on the photos that were the command targets when it
+    /// opened: the selection in the grid, or the photo in the loupe.
+    var showsKeywordEditor = false
+    private(set) var keywordEditorTargets: [Int64] = []
+    /// The keywords on those photos. `photoCount` says how many of them carry each.
+    private(set) var targetKeywords: [KeywordSummary] = []
+    var keywordDraft = ""
 
     /// The text field's content. It reaches `filter.text` after a short pause in typing,
     /// so the grid is not fetched again for every keystroke.
@@ -113,12 +126,15 @@ final class AppModel {
         switch selection {
         case .folder(let id): folders.first { $0.id == id }?.assetCount ?? 0
         case .collection(let id): collections.first { $0.id == id }?.photoCount ?? 0
+        case .keyword(let id): keywords.first { $0.id == id }?.photoCount ?? 0
         case .all, .none: totalCount
         }
     }
 
     @ObservationIgnored private var foldersTask: Task<Void, Never>?
     @ObservationIgnored private var collectionsTask: Task<Void, Never>?
+    @ObservationIgnored private var keywordsTask: Task<Void, Never>?
+    @ObservationIgnored private var targetKeywordsTask: Task<Void, Never>?
     @ObservationIgnored private var itemsTask: Task<Void, Never>?
     @ObservationIgnored private var timelineTask: Task<Void, Never>?
     @ObservationIgnored private var facetsTask: Task<Void, Never>?
@@ -134,6 +150,7 @@ final class AppModel {
             catalog = try Catalog(url: Self.catalogURL)
             observeFolders()
             observeCollections()
+            observeKeywords()
             observeItems()
             observeTimeline()
             observeFacets()
@@ -180,6 +197,8 @@ final class AppModel {
             case .folder(let id): PhotoFilter(folderId: id)
             case .collection(let id):
                 collections.first { $0.id == id }?.scope ?? PhotoFilter(collectionId: id)
+            // As a rule, so the filter bar can narrow it by a second keyword.
+            case .keyword(let id): PhotoFilter(within: [PhotoFilter(keywordId: id)])
             case .all, .none: PhotoFilter()
             }
         var next = filter
@@ -208,38 +227,40 @@ final class AppModel {
     var commandTargetCount: Int { commandTargets.count }
 
     func promptForNewCollection() {
-        collectionNameDraft = ""
-        collectionPrompt = .newManual
+        nameDraft = ""
+        namePrompt = .newCollection
     }
 
     func promptForNewSmartCollection() {
         guard canCreateSmartCollection else { return }
-        collectionNameDraft = ""
-        collectionPrompt = .newSmart
+        nameDraft = ""
+        namePrompt = .newSmartCollection
     }
 
     func promptToRename(_ collection: CollectionSummary) {
-        collectionNameDraft = collection.name
-        collectionPrompt = .rename(collection.id)
+        nameDraft = collection.name
+        namePrompt = .renameCollection(collection.id)
     }
 
     /// Carries out what the name alert was opened for. An empty name does nothing.
-    func confirm(_ prompt: CollectionPrompt) {
-        let name = collectionNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    func confirm(_ prompt: NamePrompt) {
+        let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
         switch prompt {
-        case .newManual:
+        case .newCollection:
             let ids = commandTargets
             writeCatalog { db in
                 let id = try PhotoCollection.create(db, name: name)
                 try PhotoCollection.add(db, assetIds: ids, to: id)
             }
-        case .newSmart:
+        case .newSmartCollection:
             // The whole view as it is now becomes the rule: the scope and the filter bar.
             let rule = filter
             writeCatalog { db in try PhotoCollection.create(db, name: name, rule: rule) }
-        case .rename(let id):
+        case .renameCollection(let id):
             writeCatalog { db in try PhotoCollection.rename(db, id: id, name: name) }
+        case .renameKeyword(let id):
+            renameKeyword(id, to: name)
         }
     }
 
@@ -275,12 +296,137 @@ final class AppModel {
         }
         if let camera = rule.cameraModel { parts.append(camera) }
         if let lens = rule.lens { parts.append(lens) }
+        if let keywordId = rule.keywordId {
+            let name = keywords.first { $0.id == keywordId }?.name ?? "?"
+            parts.append(L10n.text("Stichwort „\(name)“", en: "keyword “\(name)”"))
+        }
         if let range = rule.captureRange { parts.append(CaptureRangeFormat.string(for: range)) }
         if rule.minimumRating > 0 {
             parts.append("≥ " + RatingText.stars(rule.minimumRating))
         }
         if let flag = rule.flag { parts.append(Texts.title(for: flag)) }
         return parts.joined(separator: " · ")
+    }
+
+    // MARK: Keywords
+
+    var selectedKeyword: KeywordSummary? {
+        guard case .keyword(let id) = selection else { return nil }
+        return keywords.first { $0.id == id }
+    }
+
+    /// Opens the keyword sheet for the selection in the grid or the photo in the loupe.
+    func openKeywordEditor() {
+        let ids = commandTargets
+        guard let catalog, !ids.isEmpty else { return }
+        keywordEditorTargets = ids
+        keywordDraft = ""
+        targetKeywords = []
+        showsKeywordEditor = true
+
+        targetKeywordsTask?.cancel()
+        targetKeywordsTask = Task { [weak self] in
+            let observation = ValueObservation
+                .tracking { db in try KeywordSummary.fetch(db, assetIds: ids) }
+                .removeDuplicates()
+            do {
+                for try await keywords in observation.values(in: catalog.dbPool) {
+                    self?.targetKeywords = keywords
+                }
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func keywordEditorDidClose() {
+        targetKeywordsTask?.cancel()
+        targetKeywordsTask = nil
+        keywordEditorTargets = []
+        targetKeywords = []
+        keywordDraft = ""
+    }
+
+    /// Gives the sheet's photos every keyword typed into the field.
+    func addDraftKeywords() {
+        let names = Keyword.split(keywordDraft)
+        let ids = keywordEditorTargets
+        keywordDraft = ""
+        guard !names.isEmpty else { return }
+        writeCatalog { db in try Keyword.assign(db, names: names, to: ids) }
+    }
+
+    /// Gives the sheet's photos an existing keyword: one suggested below the field, or
+    /// one that only some of them carry so far.
+    func addKeywordToTargets(_ id: Int64, replacingTypedToken: Bool = false) {
+        if replacingTypedToken {
+            // What was typed so far only served to find the suggestion.
+            if let separator = keywordDraft.lastIndex(where: { $0 == "," || $0 == ";" }) {
+                keywordDraft = String(keywordDraft[...separator]) + " "
+            } else {
+                keywordDraft = ""
+            }
+        }
+        let ids = keywordEditorTargets
+        writeCatalog { db in try Keyword.assign(db, keywordId: id, to: ids) }
+    }
+
+    func removeKeywordFromTargets(_ id: Int64) {
+        let ids = keywordEditorTargets
+        writeCatalog { db in try Keyword.remove(db, keywordId: id, from: ids) }
+    }
+
+    /// Gives a keyword to the selection without opening the sheet.
+    func assignKeywordToTargets(_ id: Int64) {
+        write { db, ids in try Keyword.assign(db, keywordId: id, to: ids) }
+    }
+
+    /// Keywords to offer below the field: those that match what is being typed, or the
+    /// most used ones while nothing is typed. Keywords all photos carry are left out.
+    var keywordSuggestions: [KeywordSummary] {
+        let typed = keywordDraft.split(
+            omittingEmptySubsequences: false, whereSeparator: { $0 == "," || $0 == ";" }
+        ).last ?? ""
+        let token = Keyword.clean(String(typed)).lowercased()
+        let complete = Set(
+            targetKeywords.filter { $0.photoCount >= keywordEditorTargets.count }.map(\.id))
+        let candidates = keywords.filter { !complete.contains($0.id) }
+
+        if token.isEmpty {
+            return Array(candidates.sorted { $0.photoCount > $1.photoCount }.prefix(8))
+        }
+        let matches = candidates.filter { $0.name.lowercased().contains(token) }
+        // Names that start with the text come before names that only contain it.
+        let (starting, containing) = (
+            matches.filter { $0.name.lowercased().hasPrefix(token) },
+            matches.filter { !$0.name.lowercased().hasPrefix(token) }
+        )
+        return Array((starting + containing).prefix(8))
+    }
+
+    func promptToRename(_ keyword: KeywordSummary) {
+        nameDraft = keyword.name
+        namePrompt = .renameKeyword(keyword.id)
+    }
+
+    private func renameKeyword(_ id: Int64, to name: String) {
+        guard let catalog else { return }
+        let wasSelected = selection == .keyword(id)
+        Task { [weak self] in
+            do {
+                let remaining = try await catalog.dbPool.write { db in
+                    try Keyword.rename(db, id: id, name: name)
+                }
+                // Merged into another keyword: follow the photos there.
+                if remaining != id, wasSelected { self?.selection = .keyword(remaining) }
+            } catch {
+                self?.reportFailedWrite(error)
+            }
+        }
+    }
+
+    func deleteKeyword(_ id: Int64) {
+        writeCatalog { db in try Keyword.delete(db, id: id) }
     }
 
     // MARK: Selection, loupe, ratings
@@ -315,6 +461,7 @@ final class AppModel {
         case .next: moveFocus(by: 1)
         case .previous: moveFocus(by: -1)
         case .removeFromCollection: removeTargetsFromCollection()
+        case .editKeywords: openKeywordEditor()
         }
     }
 
@@ -373,12 +520,16 @@ final class AppModel {
             do {
                 try await catalog.dbPool.write { db in try change(db) }
             } catch {
-                self?.errorMessage = L10n.text(
-                    "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)",
-                    en: "Could not save the change: \(error.localizedDescription)"
-                )
+                self?.reportFailedWrite(error)
             }
         }
+    }
+
+    private func reportFailedWrite(_ error: any Error) {
+        errorMessage = L10n.text(
+            "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)",
+            en: "Could not save the change: \(error.localizedDescription)"
+        )
     }
 
     private func loadFocusedDetail() {
@@ -503,6 +654,32 @@ final class AppModel {
         } else {
             selection = .all
         }
+    }
+
+    private func observeKeywords() {
+        guard let catalog else { return }
+        keywordsTask?.cancel()
+        keywordsTask = Task { [weak self] in
+            let observation = ValueObservation
+                .tracking(KeywordSummary.fetchSummaries)
+                .removeDuplicates()
+            do {
+                for try await keywords in observation.values(in: catalog.dbPool) {
+                    self?.keywordsDidChange(keywords)
+                }
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func keywordsDidChange(_ newKeywords: [KeywordSummary]) {
+        keywords = newKeywords
+        let known = Set(newKeywords.map(\.id))
+        if case .keyword(let id) = selection, !known.contains(id) { selection = .all }
+        if let id = filter.keywordId, !known.contains(id) { filter.keywordId = nil }
+        // The loupe's info bar lists the keywords of the photo it shows.
+        if focusedID != nil { loadFocusedDetail() }
     }
 
     private func observeItems() {

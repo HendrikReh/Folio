@@ -3,7 +3,7 @@ import FolioCore
 import SwiftUI
 
 /// The loupe with its info bar: the photo large, and below it the file name, the
-/// position in the grid, the exposure and the controls for stars and flags.
+/// position in the grid, the exposure, the keywords and the controls for stars and flags.
 struct LoupeScreen: View {
     @Environment(AppModel.self) private var model
     let photo: GridPhoto
@@ -44,6 +44,12 @@ private struct LoupeInfoBar: View {
                 Text(ExposureFormat.summary(for: detail))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                if !detail.keywords.isEmpty {
+                    Label(detail.keywords.joined(separator: ", "), systemImage: "tag")
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .help(detail.keywords.joined(separator: ", "))
+                }
             }
 
             Spacer()
@@ -55,6 +61,14 @@ private struct LoupeInfoBar: View {
                     .lineLimit(1)
                     .fixedSize()
             }
+            Button {
+                model.perform(.editKeywords)
+            } label: {
+                Image(systemName: "tag")
+            }
+            .buttonStyle(.borderless)
+            .help(L10n.text("Stichwörter bearbeiten (K)", en: "Edit keywords (K)"))
+            .accessibilityLabel(L10n.text("Stichwörter", en: "Keywords"))
             flagButtons
             starButtons
         }

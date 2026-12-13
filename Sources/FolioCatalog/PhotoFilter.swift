@@ -21,11 +21,14 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// filter bar can narrow it without changing it.
     public var within: [PhotoFilter]
     /// Free text. Every whitespace-separated term must appear in the file name, the folder
-    /// path, the camera make or model, or the lens. SQLite's LIKE ignores case for ASCII
-    /// letters only.
+    /// path, the camera make or model, the lens, or one of the photo's keywords. SQLite's
+    /// LIKE ignores case for ASCII letters only; keywords are compared by their folded
+    /// names, so "ägypten" finds "Ägypten".
     public var text: String
     public var cameraModel: String?
     public var lens: String?
+    /// Only photos that carry this keyword.
+    public var keywordId: Int64?
     /// Half-open range of capture times. Photos without a capture time never match it.
     public var captureRange: Range<Date>?
     /// Photos need at least this many stars. 0 matches every photo.
@@ -40,6 +43,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         text: String = "",
         cameraModel: String? = nil,
         lens: String? = nil,
+        keywordId: Int64? = nil,
         captureRange: Range<Date>? = nil,
         minimumRating: Int = 0,
         flag: PhotoFlag? = nil
@@ -50,6 +54,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.text = text
         self.cameraModel = cameraModel
         self.lens = lens
+        self.keywordId = keywordId
         self.captureRange = captureRange
         self.minimumRating = minimumRating
         self.flag = flag
@@ -65,6 +70,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
         cameraModel = try container.decodeIfPresent(String.self, forKey: .cameraModel)
         lens = try container.decodeIfPresent(String.self, forKey: .lens)
+        keywordId = try container.decodeIfPresent(Int64.self, forKey: .keywordId)
         captureRange = try container.decodeIfPresent(Range<Date>.self, forKey: .captureRange)
         minimumRating = try container.decodeIfPresent(Int.self, forKey: .minimumRating) ?? 0
         flag = try container.decodeIfPresent(PhotoFlag.self, forKey: .flag)
@@ -72,8 +78,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
 
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
-        !terms.isEmpty || cameraModel != nil || lens != nil || captureRange != nil
-            || minimumRating > 0 || flag != nil
+        !terms.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
+            || captureRange != nil || minimumRating > 0 || flag != nil
     }
 
     /// Only the scope: the folder, the collection and the rules, without what the filter
@@ -131,10 +137,15 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
                 """
                 (file.name LIKE ? ESCAPE '\\' OR folder.path LIKE ? ESCAPE '\\'
                  OR exif.cameraMake LIKE ? ESCAPE '\\' OR exif.cameraModel LIKE ? ESCAPE '\\'
-                 OR exif.lens LIKE ? ESCAPE '\\')
+                 OR exif.lens LIKE ? ESCAPE '\\'
+                 OR asset.id IN (
+                    SELECT assetKeyword.assetId FROM assetKeyword
+                    JOIN keyword ON keyword.id = assetKeyword.keywordId
+                    WHERE keyword.foldedName LIKE ? ESCAPE '\\'))
                 """
             )
-            arguments += [pattern, pattern, pattern, pattern, pattern]
+            let keywordPattern = "%" + Self.escapeLike(Keyword.fold(Keyword.clean(term))) + "%"
+            arguments += [pattern, pattern, pattern, pattern, pattern, keywordPattern]
         }
         if let cameraModel {
             conditions.append("exif.cameraModel = ?")
@@ -143,6 +154,10 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         if let lens {
             conditions.append("exif.lens = ?")
             arguments += [lens]
+        }
+        if let keywordId {
+            conditions.append("asset.id IN (SELECT assetId FROM assetKeyword WHERE keywordId = ?)")
+            arguments += [keywordId]
         }
         if let captureRange {
             conditions.append("asset.captureTime >= ? AND asset.captureTime < ?")
@@ -221,14 +236,17 @@ public struct FacetValue: Decodable, Sendable, Hashable, FetchableRecord {
     public var count: Int
 }
 
-/// The cameras and lenses that occur in a scope: a folder, a collection or the catalog.
+/// The cameras, lenses and keywords that occur in a scope: a folder, a collection or the
+/// catalog.
 public struct FilterFacets: Sendable, Equatable {
     public var cameras: [FacetValue]
     public var lenses: [FacetValue]
+    public var keywords: [KeywordSummary]
 
-    public init(cameras: [FacetValue] = [], lenses: [FacetValue] = []) {
+    public init(cameras: [FacetValue] = [], lenses: [FacetValue] = [], keywords: [KeywordSummary] = []) {
         self.cameras = cameras
         self.lenses = lenses
+        self.keywords = keywords
     }
 
     /// Only the scope of `filter` counts. What the filter bar sets is ignored, so the
@@ -236,7 +254,8 @@ public struct FilterFacets: Sendable, Equatable {
     public static func fetch(_ db: Database, scope filter: PhotoFilter = PhotoFilter()) throws -> FilterFacets {
         FilterFacets(
             cameras: try values(db, column: "exif.cameraModel", scope: filter.scope),
-            lenses: try values(db, column: "exif.lens", scope: filter.scope)
+            lenses: try values(db, column: "exif.lens", scope: filter.scope),
+            keywords: try KeywordSummary.fetch(db, matching: filter.scope)
         )
     }
 

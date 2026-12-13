@@ -34,6 +34,16 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
   bleibt im Katalog. Eine Smart-Sammlung merkt sich die gesetzten Filter als Regel
   (Ablage bzw. File › Neue Smart-Sammlung aus Filter) und zeigt immer, was dazu passt.
   Die Filterleiste grenzt beide Arten weiter ein.
+- Stichwörter: K öffnet für die ausgewählten Fotos den Stichwort-Dialog. Dort
+  lassen sich Stichwörter eintippen (mehrere durch Komma getrennt), aus Vorschlägen
+  übernehmen und wieder entfernen. Groß- und Kleinschreibung unterscheidet nicht:
+  „Island“ und „island“ sind dasselbe Stichwort. Die Seitenleiste listet alle
+  Stichwörter, ein Klick zeigt die Fotos dazu. Die Filterleiste hat ein Menü
+  „Stichwort“, und die Textsuche findet auch Stichwörter. Umbenennen gilt für alle
+  Fotos; gibt es den neuen Namen schon, werden beide Stichwörter zusammengelegt.
+- Beim Import übernimmt Folio Stichwörter aus der Datei (IPTC, XMP) und aus einem
+  XMP-Sidecar daneben, etwa `IMG_0001.xmp` zu `IMG_0001.CR2`. Der Import fügt nur
+  hinzu und entfernt nie ein Stichwort.
 
 ## Sprache
 
