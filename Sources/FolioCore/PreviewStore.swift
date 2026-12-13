@@ -66,6 +66,32 @@ public struct PreviewStore: Sendable, Hashable {
             .appending(path: "\(id).heic", directoryHint: .notDirectory)
     }
 
+    public func hasSmart(for assetUUID: String) -> Bool {
+        FileManager.default.fileExists(atPath: smartURL(for: assetUUID).path)
+    }
+
+    public func removeSmart(for assetUUID: String) {
+        try? FileManager.default.removeItem(at: smartURL(for: assetUUID))
+    }
+
+    private var smartDirectory: URL { root.appending(path: "smart", directoryHint: .isDirectory) }
+
+    /// How much the smart previews hold. They are made on request and stay until
+    /// the user removes them: none of the bounds of the cache applies to them.
+    public func smartUsage() -> Usage {
+        files(in: smartDirectory).reduce(into: Usage()) { usage, file in
+            usage.fileCount += 1
+            usage.bytes += file.bytes
+        }
+    }
+
+    @discardableResult
+    public func clearSmart() -> Usage {
+        let removed = smartUsage()
+        try? FileManager.default.removeItem(at: smartDirectory)
+        return removed
+    }
+
     public func has(_ level: PreviewLevel, for assetUUID: String) -> Bool {
         FileManager.default.fileExists(atPath: url(for: assetUUID, level: level).path)
     }
@@ -144,10 +170,14 @@ public struct PreviewStore: Sendable, Hashable {
     }
 
     private func files(of level: PreviewLevel) -> [CachedFile] {
+        files(in: directory(of: level))
+    }
+
+    private func files(in directory: URL) -> [CachedFile] {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
         guard
             let enumerator = FileManager.default.enumerator(
-                at: directory(of: level), includingPropertiesForKeys: keys)
+                at: directory, includingPropertiesForKeys: keys)
         else { return [] }
         var files: [CachedFile] = []
         for case let url as URL in enumerator {

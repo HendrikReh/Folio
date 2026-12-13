@@ -28,7 +28,17 @@ public final class Catalog: Sendable {
             // The search index's view and triggers call this function.
             db.add(function: SearchIndex.foldFunction)
         }
+        // A backup the user chose to go back to takes the catalog's place first.
+        try CatalogBackup.applyStagedRestore(catalogURL: url)
         self.dbPool = try DatabasePool(path: dbPath, configuration: configuration)
+        // A catalog that is about to change its schema is saved as it is.
+        let pool = dbPool
+        let isOutdated = try pool.read { db in
+            try !Self.migrator.appliedIdentifiers(db).isEmpty && !Self.migrator.hasCompletedMigrations(db)
+        }
+        if isOutdated {
+            _ = try CatalogBackup.write(pool, to: CatalogBackup.directory(of: url), label: "pre-migration")
+        }
         try Self.migrator.migrate(dbPool)
     }
 
@@ -204,6 +214,10 @@ public final class Catalog: Sendable {
             }
         }
 
+        migrator.registerMigration("v9-sidecars") { db in
+            try SidecarQueue.create(db)
+        }
+
         return migrator
     }
 }
@@ -243,6 +257,7 @@ extension Folder {
 public enum CatalogError: Error, LocalizedError {
     case missingRowID(String)
     case notAManualCollection(Int64)
+    case damagedBackup(String)
 
     public var errorDescription: String? {
         switch self {
@@ -251,6 +266,8 @@ public enum CatalogError: Error, LocalizedError {
                 "Sammlung \(id) nimmt keine einzelnen Fotos auf.",
                 en: "Collection \(id) does not take single photos."
             )
+        case .damagedBackup(let problem):
+            L10n.text("Das Backup ist beschädigt: \(problem)", en: "The backup is damaged: \(problem)")
         case .missingRowID(let table):
             L10n.text("Neue Zeile in \(table) hat keine ID.", en: "New row in \(table) has no ID.")
         }

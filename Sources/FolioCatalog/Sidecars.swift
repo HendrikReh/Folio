@@ -1,0 +1,165 @@
+import FolioCore
+import Foundation
+import GRDB
+
+/// The photos whose XMP sidecar is out of date: a work list like `PreviewRequest`.
+/// Triggers put a photo on it whenever its rating, flag, keywords or develop settings
+/// change, so code that writes to the catalog does not have to think of it. The list
+/// fills whether or not sidecars are switched on; `SidecarWriter` only works it off
+/// when they are.
+public enum SidecarQueue {
+    static let enabledKey = "sidecars.write"
+
+    /// The triggers leave out what is on the list already instead of using OR IGNORE:
+    /// inside an upsert the statement's own conflict handling would override it.
+    static func create(_ db: Database) throws {
+        try db.execute(
+            sql: """
+                CREATE TABLE sidecarPending (
+                    assetId INTEGER PRIMARY KEY REFERENCES asset(id) ON DELETE CASCADE
+                );
+                CREATE TRIGGER sidecar_asset_au AFTER UPDATE OF rating, flag ON asset
+                WHEN old.rating <> new.rating OR old.flag <> new.flag BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.id WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.id);
+                END;
+                CREATE TRIGGER sidecar_assetKeyword_ai AFTER INSERT ON assetKeyword BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.assetId WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.assetId);
+                END;
+                CREATE TRIGGER sidecar_assetKeyword_ad AFTER DELETE ON assetKeyword BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT id FROM asset WHERE id = old.assetId AND NOT EXISTS (SELECT 1 FROM sidecarPending WHERE sidecarPending.assetId = old.assetId);
+                END;
+                CREATE TRIGGER sidecar_keyword_au AFTER UPDATE OF name ON keyword BEGIN
+                    INSERT INTO sidecarPending (assetId)
+                    SELECT assetId FROM assetKeyword WHERE keywordId = new.id
+                    AND NOT EXISTS (SELECT 1 FROM sidecarPending WHERE sidecarPending.assetId = assetKeyword.assetId);
+                END;
+                CREATE TRIGGER sidecar_edit_ai AFTER INSERT ON edit BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.assetId WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.assetId);
+                END;
+                CREATE TRIGGER sidecar_edit_au AFTER UPDATE OF settingsJSON ON edit BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.assetId WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.assetId);
+                END;
+                CREATE TRIGGER sidecar_edit_ad AFTER DELETE ON edit BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT id FROM asset WHERE id = old.assetId AND NOT EXISTS (SELECT 1 FROM sidecarPending WHERE sidecarPending.assetId = old.assetId);
+                END;
+                """)
+    }
+
+    /// Whether Folio writes sidecars. Off unless the user switched it on: a sidecar
+    /// is a file next to the original.
+    public static func isEnabled(_ db: Database) throws -> Bool {
+        try CatalogSetting.value(db, key: enabledKey) == "1"
+    }
+
+    /// Switching sidecars on queues every photo that has something to write, so the
+    /// first run brings all sidecars up to date.
+    public static func setEnabled(_ db: Database, _ enabled: Bool) throws {
+        let was = try isEnabled(db)
+        try CatalogSetting.set(db, key: enabledKey, value: enabled ? "1" : "0")
+        if enabled, !was { try queueAll(db) }
+    }
+
+    /// Queues every photo with a rating, a flag, a keyword or develop settings.
+    @discardableResult
+    public static func queueAll(_ db: Database) throws -> Int {
+        try db.execute(
+            sql: """
+                INSERT OR IGNORE INTO sidecarPending (assetId)
+                SELECT id FROM asset
+                WHERE rating > 0 OR flag <> 0
+                   OR EXISTS (SELECT 1 FROM assetKeyword WHERE assetKeyword.assetId = asset.id)
+                   OR EXISTS (SELECT 1 FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral)
+                """)
+        return try pendingCount(db)
+    }
+
+    public static func pendingCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sidecarPending") ?? 0
+    }
+
+    /// What goes into the sidecars of the next photos on the list.
+    public static func next(_ db: Database, after assetId: Int64 = 0, limit: Int) throws -> [SidecarContent] {
+        let files = try AssetFile.fetchAll(
+            db,
+            sql: AssetFile.selection + """
+                 WHERE asset.id IN (SELECT assetId FROM sidecarPending WHERE assetId > ? ORDER BY assetId LIMIT ?)
+                 ORDER BY asset.id
+                """,
+            arguments: [assetId, limit])
+        return try files.map { file in
+            SidecarContent(file: file, keywords: try Keyword.names(db, assetId: file.assetId))
+        }
+    }
+
+    public static func done(_ db: Database, assetIds: [Int64]) throws {
+        guard !assetIds.isEmpty else { return }
+        try db.execute(
+            sql: "DELETE FROM sidecarPending WHERE assetId IN (\(assetIds.map(String.init).joined(separator: ",")))")
+    }
+}
+
+/// Everything Folio writes into one photo's sidecar.
+public struct SidecarContent: Sendable, Equatable {
+    public var file: AssetFile
+    public var keywords: [String]
+
+    public init(file: AssetFile, keywords: [String]) {
+        self.file = file
+        self.keywords = keywords
+    }
+}
+
+/// A photo and where its original lies: what the export, the smart previews and the
+/// sidecars need to know about it.
+public struct AssetFile: Decodable, Sendable, Hashable, FetchableRecord, Identifiable {
+    public var assetId: Int64
+    public var uuid: String
+    public var volumeUUID: String
+    public var folderPath: String
+    public var fileName: String
+    public var captureTime: Date?
+    public var rating: Int
+    public var flag: PhotoFlag
+    public var settingsJSON: String?
+
+    public var id: Int64 { assetId }
+
+    public var relativePath: String {
+        folderPath.isEmpty ? fileName : folderPath + "/" + fileName
+    }
+
+    public var settings: DevelopSettings {
+        settingsJSON.flatMap { DevelopSettings(json: $0) } ?? DevelopSettings()
+    }
+
+    static let selection = """
+        SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID, folder.path AS folderPath,
+               file.name AS fileName, asset.captureTime, asset.rating, asset.flag,
+               (SELECT settingsJSON FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS settingsJSON
+        FROM asset
+        JOIN file ON file.id = asset.fileId
+        JOIN folder ON folder.id = file.folderId
+        JOIN volume ON volume.id = folder.volumeId
+
+        """
+
+    /// The photos with these ids, in the order of `assetIds`.
+    public static func fetch(_ db: Database, assetIds: [Int64]) throws -> [AssetFile] {
+        guard !assetIds.isEmpty else { return [] }
+        var found: [Int64: AssetFile] = [:]
+        // SQLite takes a limited number of values per statement.
+        for start in stride(from: 0, to: assetIds.count, by: 500) {
+            let chunk = assetIds[start..<min(start + 500, assetIds.count)]
+            let list = chunk.map(String.init).joined(separator: ",")
+            for file in try AssetFile.fetchAll(db, sql: selection + " WHERE asset.id IN (\(list))") {
+                found[file.assetId] = file
+            }
+        }
+        return assetIds.compactMap { found[$0] }
+    }
+
+    /// Every photo a filter matches, in grid order.
+    public static func fetch(_ db: Database, matching filter: PhotoFilter) throws -> [AssetFile] {
+        try fetch(db, assetIds: GridPhoto.fetchGrid(db, filter: filter).map(\.id))
+    }
+}

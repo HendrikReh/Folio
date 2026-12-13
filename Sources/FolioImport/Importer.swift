@@ -170,6 +170,7 @@ public struct Importer: Sendable {
         if item.existing != nil {
             // The file changed, so its larger previews show an old picture.
             previews.remove([.standard, .full], for: uuid)
+            previews.removeSmart(for: uuid)
         }
         return ProcessedFile(
             file: item.file,

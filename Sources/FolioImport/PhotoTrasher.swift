@@ -142,6 +142,7 @@ public struct PhotoTrasher: Sendable {
             }
             for location in removed {
                 catalog.previews.remove(for: location.uuid)
+                catalog.previews.removeSmart(for: location.uuid)
             }
             progress(result)
         }

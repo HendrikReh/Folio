@@ -58,6 +58,19 @@ extension Keyword {
     }
 
     /// Adds keywords to photos. Keywords a photo already has stay as they are.
+    /// The names of the keywords one photo carries, in alphabetical order.
+    public static func names(_ db: Database, assetId: Int64) throws -> [String] {
+        try String.fetchAll(
+            db,
+            sql: """
+                SELECT keyword.name FROM assetKeyword
+                JOIN keyword ON keyword.id = assetKeyword.keywordId
+                WHERE assetKeyword.assetId = ?
+                ORDER BY keyword.foldedName
+                """,
+            arguments: [assetId])
+    }
+
     public static func assign(_ db: Database, names: [String], to assetIds: [Int64]) throws {
         guard !assetIds.isEmpty else { return }
         for name in names {
