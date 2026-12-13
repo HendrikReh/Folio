@@ -10,6 +10,10 @@ enum SidebarSelection: Hashable {
     case folder(Int64)
     case collection(Int64)
     case keyword(Int64)
+    /// Every rejected photo of the catalog.
+    case rejected
+    /// Every photo whose file is in the catalog more than once.
+    case duplicates
 }
 
 /// What the alert that asks for a name is for.
@@ -34,6 +38,8 @@ final class AppModel {
     /// Every keyword of the catalog with the number of photos that carry it.
     private(set) var keywords: [KeywordSummary] = []
     private(set) var items: [GridPhoto] = []
+    /// How many photos are rejected and how many are duplicates.
+    private(set) var cleanup = CleanupSummary()
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
     var errorMessage: String?
@@ -96,6 +102,15 @@ final class AppModel {
     var collectionPendingDeletion: CollectionSummary?
     var keywordPendingDeletion: KeywordSummary?
 
+    /// The rejected photos the Trash confirmation asks about: those shown when it opened.
+    var photosPendingTrash: [Int64]?
+    var showsSurplusConfirmation = false
+    /// How far the way to the Trash has got, and afterwards what came of it.
+    private(set) var trashStatus: TrashResult?
+    private(set) var isTrashing = false
+    /// What the last clean-up step other than the Trash did.
+    private(set) var cleanupNote: String?
+
     /// The keyword sheet. It works on the photos that were the command targets when it
     /// opened: the selection in the grid, or the photo in the loupe.
     var showsKeywordEditor = false
@@ -136,6 +151,8 @@ final class AppModel {
         case .folder(let id): folders.first { $0.id == id }?.assetCount ?? 0
         case .collection(let id): collections.first { $0.id == id }?.photoCount ?? 0
         case .keyword(let id): keywords.first { $0.id == id }?.photoCount ?? 0
+        case .rejected: cleanup.rejectedCount
+        case .duplicates: cleanup.duplicateCount
         case .all, .none: totalCount
         }
     }
@@ -143,6 +160,7 @@ final class AppModel {
     @ObservationIgnored private var foldersTask: Task<Void, Never>?
     @ObservationIgnored private var collectionsTask: Task<Void, Never>?
     @ObservationIgnored private var keywordsTask: Task<Void, Never>?
+    @ObservationIgnored private var cleanupTask: Task<Void, Never>?
     @ObservationIgnored private var targetKeywordsTask: Task<Void, Never>?
     @ObservationIgnored private var itemsTask: Task<Void, Never>?
     @ObservationIgnored private var timelineTask: Task<Void, Never>?
@@ -160,6 +178,7 @@ final class AppModel {
             observeFolders()
             observeCollections()
             observeKeywords()
+            observeCleanup()
             observeItems()
             observeTimeline()
             observeFacets()
@@ -208,6 +227,9 @@ final class AppModel {
                 collections.first { $0.id == id }?.scope ?? PhotoFilter(collectionId: id)
             // As a rule, so the filter bar can narrow it by a second keyword.
             case .keyword(let id): PhotoFilter(within: [PhotoFilter(keywordId: id)])
+            // As rules too, so the flag menu of the filter bar stays free.
+            case .rejected: PhotoFilter(within: [PhotoFilter(flag: .rejected)])
+            case .duplicates: PhotoFilter(within: [PhotoFilter(duplicatesOnly: true)])
             case .all, .none: PhotoFilter()
             }
         var next = filter
@@ -314,7 +336,81 @@ final class AppModel {
             parts.append("≥ " + RatingText.stars(rule.minimumRating))
         }
         if let flag = rule.flag { parts.append(Texts.title(for: flag)) }
+        if rule.duplicatesOnly { parts.append(L10n.text("Duplikate", en: "duplicates")) }
         return parts.joined(separator: " · ")
+    }
+
+    // MARK: Cleaning up
+
+    /// The Trash takes what the view of rejected photos shows, no more: what the filter
+    /// bar hides stays.
+    var canTrashRejected: Bool {
+        selection == .rejected && !items.isEmpty && !isTrashing && !isImporting
+    }
+
+    func askToTrashRejected() {
+        guard canTrashRejected else { return }
+        photosPendingTrash = items.map(\.id)
+    }
+
+    /// Moves the originals of these photos to the Trash and takes the photos out of the
+    /// catalog. A photo whose rejection was taken back since is left alone.
+    func trashRejected(_ ids: [Int64]) {
+        guard let catalog, !isTrashing, !ids.isEmpty else { return }
+        isTrashing = true
+        cleanupNote = nil
+        var start = TrashResult()
+        start.total = ids.count
+        trashStatus = start
+
+        Task { [self] in
+            do {
+                let result = try await PhotoTrasher(catalog: catalog).trashRejected(assetIds: ids) {
+                    [weak self] progress in
+                    Task { @MainActor in
+                        guard let self, self.isTrashing else { return }
+                        self.trashStatus = progress
+                    }
+                }
+                trashStatus = result
+                if !result.failures.isEmpty {
+                    errorMessage = L10n.text(
+                        "Nicht in den Papierkorb gelegt:\n\(result.failures.joined(separator: "\n"))",
+                        en: "Not moved to the Trash:\n\(result.failures.joined(separator: "\n"))"
+                    )
+                }
+            } catch {
+                trashStatus = nil
+                errorMessage = L10n.text(
+                    "Papierkorb fehlgeschlagen: \(error.localizedDescription)",
+                    en: "Moving to the Trash failed: \(error.localizedDescription)"
+                )
+            }
+            isTrashing = false
+        }
+    }
+
+    /// Flags every copy but one of each group of duplicates as rejected.
+    func rejectSurplusDuplicates() {
+        guard let catalog else { return }
+        Task { [weak self] in
+            do {
+                let count = try await catalog.dbPool.write { db in try Duplicates.rejectSurplus(db) }
+                self?.trashStatus = nil
+                self?.cleanupNote = L10n.text(
+                    count == 1 ? "1 Kopie als abgelehnt markiert" : "\(count) Kopien als abgelehnt markiert",
+                    en: count == 1 ? "1 copy flagged as rejected" : "\(count) copies flagged as rejected"
+                )
+            } catch {
+                self?.reportFailedWrite(error)
+            }
+        }
+    }
+
+    func dismissCleanupStatus() {
+        guard !isTrashing else { return }
+        trashStatus = nil
+        cleanupNote = nil
     }
 
     // MARK: Keywords
@@ -675,6 +771,23 @@ final class AppModel {
             do {
                 for try await keywords in observation.values(in: catalog.dbPool) {
                     self?.keywordsDidChange(keywords)
+                }
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func observeCleanup() {
+        guard let catalog else { return }
+        cleanupTask?.cancel()
+        cleanupTask = Task { [weak self] in
+            let observation = ValueObservation
+                .tracking(CleanupSummary.fetch)
+                .removeDuplicates()
+            do {
+                for try await summary in observation.values(in: catalog.dbPool) {
+                    self?.cleanup = summary
                 }
             } catch {
                 self?.errorMessage = error.localizedDescription

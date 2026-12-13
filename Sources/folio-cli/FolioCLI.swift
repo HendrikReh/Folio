@@ -77,11 +77,20 @@ struct StatsCommand: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.open()
-        let stats = try await catalog.dbPool.read(CatalogStats.fetch)
+        let (stats, cleanup) = try await catalog.dbPool.read { db in
+            (try CatalogStats.fetch(db), try CleanupSummary.fetch(db))
+        }
         print("\(L10n.text("Katalog: ", en: "Catalog: ")) \(catalog.url.path)")
         print("Volumes:  \(stats.volumes)")
         print("\(L10n.text("Ordner:  ", en: "Folders: ")) \(stats.folders)")
         print("\(L10n.text("Fotos:   ", en: "Photos:  ")) \(stats.assets)")
+        print("\(L10n.text("Abgelehnt:", en: "Rejected:")) \(cleanup.rejectedCount)")
+        print(
+            L10n.text(
+                "Duplikate: \(cleanup.duplicateCount) Dateien in \(cleanup.duplicateGroupCount) Gruppen",
+                en: "Duplicates: \(cleanup.duplicateCount) files in \(cleanup.duplicateGroupCount) groups"
+            )
+        )
         print(L10n.text("Kameras:", en: "Cameras:"))
         for camera in stats.cameras {
             print("  \(camera.model): \(camera.count)")

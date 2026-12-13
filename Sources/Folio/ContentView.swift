@@ -15,6 +15,7 @@ struct ContentView: View {
                     Label(L10n.text("Alle Fotos", en: "All Photos"), systemImage: "photo.on.rectangle")
                         .badge(model.totalCount)
                         .tag(SidebarSelection.all)
+                    CleanupRows()
                 }
                 Section(L10n.text("Ordner", en: "Folders")) {
                     ForEach(model.folders) { folder in
@@ -34,6 +35,7 @@ struct ContentView: View {
                 // The loupe gets the whole area. Filters stay in effect and decide
                 // which photos the arrow keys step through.
                 if model.viewMode == .grid {
+                    CleanupBar()
                     FilterBar()
                     if model.showsTimeline {
                         CaptureTimeline(
@@ -74,6 +76,28 @@ struct ContentView: View {
                         } actions: {
                             Button(L10n.text("Filter zurücksetzen", en: "Reset Filters")) { model.resetFilter() }
                         }
+                    } else if model.items.isEmpty, model.selection == .rejected {
+                        ContentUnavailableView(
+                            L10n.text("Keine abgelehnten Fotos", en: "No Rejected Photos"),
+                            systemImage: "xmark.circle",
+                            description: Text(
+                                L10n.text(
+                                    "Lehne Fotos mit X ab. Hier siehst du sie gesammelt und legst sie in den Papierkorb.",
+                                    en: "Reject photos with X. Here you see them together and move them to the Trash."
+                                )
+                            )
+                        )
+                    } else if model.items.isEmpty, model.selection == .duplicates {
+                        ContentUnavailableView(
+                            L10n.text("Keine Duplikate", en: "No Duplicates"),
+                            systemImage: "square.on.square",
+                            description: Text(
+                                L10n.text(
+                                    "Keine Datei liegt mehrfach im Katalog.",
+                                    en: "No file is in the catalog more than once."
+                                )
+                            )
+                        )
                     } else if model.items.isEmpty, let collection = model.selectedCollection {
                         EmptyCollectionView(collection: collection)
                     } else if model.items.isEmpty, model.selectedKeyword != nil {
@@ -102,10 +126,14 @@ struct ContentView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if let progress = model.importProgress {
-                    ImportStatusBar(progress: progress, isRunning: model.isImporting)
+                VStack(spacing: 0) {
+                    CleanupStatusBar()
+                    if let progress = model.importProgress {
+                        ImportStatusBar(progress: progress, isRunning: model.isImporting)
+                    }
                 }
             }
+            .cleanupAlerts()
             .toolbar {
                 ToolbarItem {
                     Picker(

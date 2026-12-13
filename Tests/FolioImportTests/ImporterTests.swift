@@ -137,7 +137,7 @@ import UniformTypeIdentifiers
     }
 
     /// An XMP sidecar the way Lightroom writes it, reduced to the keywords.
-    private func sidecar(_ keywords: [String]) -> Data {
+    func sidecar(_ keywords: [String]) -> Data {
         let items = keywords.map { "<rdf:li>\($0)</rdf:li>" }.joined()
         return Data(
             """
@@ -153,7 +153,7 @@ import UniformTypeIdentifiers
         )
     }
 
-    private func makeJPEG(named name: String, date: String, width: Int = 640, keywords: [String] = []) throws {
+    func makeJPEG(named name: String, date: String, width: Int = 640, keywords: [String] = []) throws {
         let height = width * 2 / 3
         let context = try #require(
             CGContext(

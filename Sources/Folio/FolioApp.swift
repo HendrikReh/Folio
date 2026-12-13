@@ -49,6 +49,15 @@ struct FolioApp: App {
                     model.keywordPendingDeletion = model.selectedKeyword
                 }
                 .disabled(model.selectedKeyword == nil)
+                Divider()
+                Button(L10n.text("Abgelehnte in den Papierkorb legen …", en: "Move Rejected Photos to the Trash …")) {
+                    model.askToTrashRejected()
+                }
+                .disabled(!model.canTrashRejected)
+                Button(L10n.text("Überzählige Duplikate ablehnen …", en: "Reject Surplus Duplicates …")) {
+                    model.showsSurplusConfirmation = true
+                }
+                .disabled(model.cleanup.surplusCount == 0)
             }
             CommandGroup(after: .pasteboard) {
                 Divider()

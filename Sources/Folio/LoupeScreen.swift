@@ -35,6 +35,15 @@ private struct LoupeInfoBar: View {
             Text(photo.fileName)
                 .fontWeight(.medium)
                 .lineLimit(1)
+                .help(location ?? photo.fileName)
+            // Copies have the same picture and often the same name: the folder tells
+            // them apart.
+            if model.selection == .duplicates, let detail, detail.id == photo.id {
+                Label(detail.folderPath.isEmpty ? detail.volumeName : detail.folderPath, systemImage: "folder")
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+            }
             if let position = model.focusedPosition {
                 Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
                     .foregroundStyle(.secondary)
@@ -76,6 +85,12 @@ private struct LoupeInfoBar: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.bar)
+    }
+
+    /// Where the original lives, e.g. "Extern: /Fotos/2016/IMG_0001.CR2".
+    private var location: String? {
+        guard let detail, detail.id == photo.id else { return nil }
+        return "\(detail.volumeName): /\(detail.relativePath)"
     }
 
     private var statusNote: String? {

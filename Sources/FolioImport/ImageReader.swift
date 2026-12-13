@@ -140,12 +140,17 @@ enum Sidecar {
     /// `IMG_0001.CR2.xmp` belongs to exactly that file. `IMG_0001.xmp` belongs to the RAW
     /// of that name: a JPEG shot alongside carries its metadata in itself.
     static func url(for image: URL) -> URL? {
+        urls(for: image).first
+    }
+
+    /// Every sidecar of `image` that exists, the one read for keywords first.
+    static func urls(for image: URL) -> [URL] {
         var candidates = [image.appendingPathExtension("xmp"), image.appendingPathExtension("XMP")]
         if SupportedFormats.isRaw(image) {
             let base = image.deletingPathExtension()
             candidates += [base.appendingPathExtension("xmp"), base.appendingPathExtension("XMP")]
         }
-        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
+        return candidates.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     /// The keywords in the sidecar of `image`. Empty if there is none or it is unreadable:

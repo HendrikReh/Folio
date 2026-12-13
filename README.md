@@ -51,6 +51,17 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
   zusammen (`"Kap Verde"`), ein Minus schließt aus (`island -sony`). Groß- und
   Kleinschreibung, Umlaute und Akzente zählen nicht: `agypten` findet „Ägypten“,
   `strasse` findet „Straße“. Esc leert das Suchfeld.
+- Aufräumen: Die Seitenleiste zeigt unter „Abgelehnt“ alle mit X abgelehnten Fotos
+  des Katalogs gesammelt. U nimmt eine Ablehnung zurück. Erst die Schaltfläche
+  „… in den Papierkorb legen“ und eine Rückfrage legen die Originaldateien der
+  gezeigten Fotos samt XMP-Begleitdateien in den Papierkorb von macOS und nehmen
+  die Fotos aus dem Katalog. Endgültig gelöscht wird nichts. Ist ein Laufwerk nicht
+  angeschlossen, bleiben dessen Fotos unberührt.
+- Duplikate: Unter „Duplikate“ stehen Fotos, deren Datei mehrfach im Katalog liegt
+  (gleiche Größe, gleiches erstes und letztes Megabyte). Die Lupe zeigt dort den
+  Ordner jeder Kopie. „Überzählige ablehnen“ markiert aus jeder Gruppe alle Kopien
+  bis auf eine als abgelehnt; die verbleibende übernimmt Stichwörter, Sammlungen
+  und die beste Bewertung. `folio-cli stats` nennt beide Zahlen.
 
 ## Sprache
 

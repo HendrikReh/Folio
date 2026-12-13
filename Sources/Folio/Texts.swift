@@ -14,6 +14,18 @@ enum Texts {
         L10n.text("\(count) von \(total) Fotos", en: "\(count) of \(total) photos")
     }
 
+    /// E.g. „5 Dateien in 2 Gruppen mit gleichem Inhalt“.
+    static func duplicateGroups(files: Int, groups: Int) -> String {
+        L10n.text(
+            groups == 1
+                ? "\(files) Dateien mit gleichem Inhalt"
+                : "\(files) Dateien in \(groups) Gruppen mit gleichem Inhalt",
+            en: groups == 1
+                ? "\(files) files with the same content"
+                : "\(files) files in \(groups) groups with the same content"
+        )
+    }
+
     static func starCount(_ count: Int) -> String {
         L10n.text(
             count == 1 ? "1 Stern" : "\(count) Sterne",

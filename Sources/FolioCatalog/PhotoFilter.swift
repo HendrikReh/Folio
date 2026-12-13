@@ -33,6 +33,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var minimumRating: Int
     /// Only photos with exactly this flag. `.unflagged` means photos without a flag.
     public var flag: PhotoFlag?
+    /// Only photos whose file content is in the catalog more than once, see `Duplicates`.
+    public var duplicatesOnly: Bool
 
     public init(
         folderId: Int64? = nil,
@@ -44,7 +46,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         keywordId: Int64? = nil,
         captureRange: Range<Date>? = nil,
         minimumRating: Int = 0,
-        flag: PhotoFlag? = nil
+        flag: PhotoFlag? = nil,
+        duplicatesOnly: Bool = false
     ) {
         self.folderId = folderId
         self.collectionId = collectionId
@@ -56,6 +59,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.captureRange = captureRange
         self.minimumRating = minimumRating
         self.flag = flag
+        self.duplicatesOnly = duplicatesOnly
     }
 
     /// Stored rules must stay readable when the filter gains a part, so every key is
@@ -72,12 +76,13 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         captureRange = try container.decodeIfPresent(Range<Date>.self, forKey: .captureRange)
         minimumRating = try container.decodeIfPresent(Int.self, forKey: .minimumRating) ?? 0
         flag = try container.decodeIfPresent(PhotoFlag.self, forKey: .flag)
+        duplicatesOnly = try container.decodeIfPresent(Bool.self, forKey: .duplicatesOnly) ?? false
     }
 
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
         !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
-            || captureRange != nil || minimumRating > 0 || flag != nil
+            || captureRange != nil || minimumRating > 0 || flag != nil || duplicatesOnly
     }
 
     /// Only the scope: the folder, the collection and the rules, without what the filter
@@ -152,6 +157,9 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         if let flag {
             conditions.append("asset.flag = ?")
             arguments += [flag.rawValue]
+        }
+        if duplicatesOnly {
+            conditions.append(Duplicates.condition)
         }
     }
 }
