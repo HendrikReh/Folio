@@ -1,0 +1,216 @@
+import FolioCatalog
+import FolioCore
+import Foundation
+import GRDB
+
+/// Counters reported while an import runs.
+public struct ImportProgress: Sendable, Equatable {
+    public var discovered = 0
+    public var imported = 0
+    public var updated = 0
+    public var skipped = 0
+    public var failed = 0
+    public var failures: [String] = []
+    public var isScanning = true
+
+    public init() {}
+
+    public var done: Int { imported + updated + skipped + failed }
+
+    public var fraction: Double {
+        discovered == 0 ? 0 : Double(done) / Double(discovered)
+    }
+
+    public var summary: String {
+        if isScanning { return "Suche Dateien … \(discovered) gefunden" }
+        var parts = ["\(done) von \(discovered)", "\(imported) neu"]
+        if updated > 0 { parts.append("\(updated) aktualisiert") }
+        if skipped > 0 { parts.append("\(skipped) unverändert") }
+        if failed > 0 { parts.append("\(failed) Fehler") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Adds folders of photos to a catalog without moving or copying the originals.
+///
+/// Runs in one pass: metadata, partial hash and a thumbnail from the embedded
+/// preview. Unchanged files are skipped, so an interrupted import can simply be
+/// started again.
+public struct Importer: Sendable {
+    public let catalog: Catalog
+    public var thumbnailSize = 320
+    public var batchSize = 64
+
+    public init(catalog: Catalog) {
+        self.catalog = catalog
+    }
+
+    @discardableResult
+    public func addFolder(
+        _ root: URL,
+        progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
+    ) async throws -> ImportProgress {
+        var progress = ImportProgress()
+        report(progress)
+
+        let scanned = try Scanner.scan(root.standardizedFileURL)
+        let volume = try VolumeInfo(for: root)
+        progress.discovered = scanned.count
+        progress.isScanning = false
+        report(progress)
+
+        let byDirectory = Dictionary(grouping: scanned, by: \.directory)
+        for directory in byDirectory.keys.sorted(by: { $0.path < $1.path }) {
+            try Task.checkCancellation()
+            let files = byDirectory[directory] ?? []
+            let relativePath = volume.relativePath(of: directory)
+
+            let (folderId, known) = try await catalog.dbPool.write { db in
+                let volumeId = try Volume.findOrCreate(db, uuid: volume.uuid, name: volume.name)
+                let folderId = try Folder.findOrCreate(db, volumeId: volumeId, path: relativePath)
+                let known = try KnownFile.fetchKnown(db, folderId: folderId)
+                return (folderId, Dictionary(known.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a }))
+            }
+
+            var work: [WorkItem] = []
+            for file in files {
+                let existing = known[file.name]
+                if let existing, existing.size == file.size,
+                    abs(existing.mtime.timeIntervalSince(file.mtime)) < 1
+                {
+                    progress.skipped += 1
+                    continue
+                }
+                work.append(WorkItem(file: file, existing: existing))
+            }
+            report(progress)
+
+            for start in stride(from: 0, to: work.count, by: batchSize) {
+                try Task.checkCancellation()
+                let batch = Array(work[start..<min(start + batchSize, work.count)])
+                let results = await process(batch)
+                let processed = results.compactMap { try? $0.get() }
+                for case .failure(let error) in results {
+                    progress.failed += 1
+                    if progress.failures.count < 50 {
+                        progress.failures.append(error.localizedDescription)
+                    }
+                }
+                try await save(processed, folderId: folderId)
+                progress.imported += processed.filter { $0.existing == nil }.count
+                progress.updated += processed.filter { $0.existing != nil }.count
+                report(progress)
+            }
+        }
+        return progress
+    }
+
+    private func process(_ batch: [WorkItem]) async -> [Result<ProcessedFile, any Error>] {
+        let previews = catalog.previews
+        let size = thumbnailSize
+        return await withTaskGroup(of: Result<ProcessedFile, any Error>.self) { group in
+            for item in batch {
+                group.addTask {
+                    Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
+                }
+            }
+            var results: [Result<ProcessedFile, any Error>] = []
+            for await result in group {
+                results.append(result)
+            }
+            return results
+        }
+    }
+
+    private static func processFile(
+        _ item: WorkItem,
+        previews: PreviewStore,
+        thumbnailSize: Int
+    ) throws -> ProcessedFile {
+        let url = item.file.url
+        let source = try ImageReader.openSource(url)
+        let metadata = try ImageReader.metadata(from: source, url: url)
+        let hash = try PartialHash.compute(url, size: item.file.size)
+        let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
+        try ImageReader.writeThumbnail(
+            from: source,
+            url: url,
+            to: previews.thumbnailURL(for: uuid),
+            maxPixelSize: thumbnailSize
+        )
+        return ProcessedFile(
+            file: item.file,
+            existing: item.existing,
+            uuid: uuid,
+            partialHash: hash,
+            metadata: metadata
+        )
+    }
+
+    private func save(_ processed: [ProcessedFile], folderId: Int64) async throws {
+        guard !processed.isEmpty else { return }
+        try await catalog.dbPool.write { db in
+            for item in processed {
+                let meta = item.metadata
+                var file = FileRecord(
+                    id: item.existing?.fileId,
+                    folderId: folderId,
+                    name: item.file.name,
+                    size: item.file.size,
+                    mtime: item.file.mtime,
+                    partialHash: item.partialHash
+                )
+                var asset = Asset(
+                    id: item.existing?.assetId,
+                    uuid: item.uuid,
+                    fileId: 0,
+                    captureTime: meta.captureTime ?? item.file.mtime,
+                    width: meta.width,
+                    height: meta.height,
+                    orientation: meta.orientation
+                )
+
+                if item.existing == nil {
+                    try file.insert(db)
+                    guard let fileId = file.id else { throw CatalogError.missingRowID("file") }
+                    asset.fileId = fileId
+                    try asset.insert(db)
+                } else {
+                    try file.update(db)
+                    asset.fileId = file.id ?? 0
+                    try asset.update(
+                        db,
+                        columns: ["captureTime", "width", "height", "orientation"]
+                    )
+                }
+
+                guard let assetId = asset.id else { throw CatalogError.missingRowID("asset") }
+                try ExifRecord(
+                    assetId: assetId,
+                    cameraMake: meta.cameraMake,
+                    cameraModel: meta.cameraModel,
+                    lens: meta.lens,
+                    iso: meta.iso,
+                    exposureTime: meta.exposureTime,
+                    fNumber: meta.fNumber,
+                    focalLength: meta.focalLength,
+                    gpsLatitude: meta.gpsLatitude,
+                    gpsLongitude: meta.gpsLongitude
+                ).save(db)
+            }
+        }
+    }
+}
+
+struct WorkItem: Sendable {
+    var file: ScannedFile
+    var existing: KnownFile?
+}
+
+struct ProcessedFile: Sendable {
+    var file: ScannedFile
+    var existing: KnownFile?
+    var uuid: String
+    var partialHash: String
+    var metadata: ImageMetadata
+}

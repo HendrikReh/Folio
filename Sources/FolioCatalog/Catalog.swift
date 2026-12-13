@@ -1,0 +1,130 @@
+import FolioCore
+import Foundation
+import GRDB
+
+/// A Folio catalog: a `.folio` package holding the SQLite database and previews.
+public final class Catalog: Sendable {
+    public let url: URL
+    public let dbPool: DatabasePool
+    public let previews: PreviewStore
+
+    /// `~/Pictures/Folio/Folio.folio`
+    public static var defaultURL: URL {
+        URL.picturesDirectory
+            .appending(path: "Folio", directoryHint: .isDirectory)
+            .appending(path: "Folio.folio", directoryHint: .isDirectory)
+    }
+
+    public init(url: URL) throws {
+        let fileManager = FileManager.default
+        let previewsURL = url.appending(path: "previews", directoryHint: .isDirectory)
+        try fileManager.createDirectory(at: previewsURL, withIntermediateDirectories: true)
+
+        self.url = url
+        self.previews = PreviewStore(root: previewsURL)
+        let dbPath = url.appending(path: "catalog.sqlite", directoryHint: .notDirectory).path
+        self.dbPool = try DatabasePool(path: dbPath)
+        try Self.migrator.migrate(dbPool)
+    }
+
+    static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+
+        migrator.registerMigration("v1-core") { db in
+            try db.create(table: "volume") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("uuid", .text).notNull().unique()
+                t.column("name", .text).notNull()
+                t.column("lastSeenAt", .datetime).notNull()
+            }
+
+            try db.create(table: "folder") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("volume", onDelete: .cascade).notNull()
+                t.column("path", .text).notNull()
+                t.uniqueKey(["volumeId", "path"])
+            }
+
+            try db.create(table: "file") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("folder", onDelete: .cascade).notNull()
+                t.column("name", .text).notNull()
+                t.column("size", .integer).notNull()
+                t.column("mtime", .datetime).notNull()
+                t.column("partialHash", .text).notNull().indexed()
+                t.uniqueKey(["folderId", "name"])
+            }
+
+            try db.create(table: "asset") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("uuid", .text).notNull().unique()
+                t.belongsTo("file", onDelete: .cascade).notNull().unique()
+                t.column("captureTime", .datetime).indexed()
+                t.column("width", .integer)
+                t.column("height", .integer)
+                t.column("orientation", .integer).notNull().defaults(to: 1)
+                t.column("rating", .integer).notNull().defaults(to: 0)
+                t.column("flag", .integer).notNull().defaults(to: 0)
+                t.column("importedAt", .datetime).notNull()
+            }
+
+            try db.create(table: "exif") { t in
+                t.primaryKey("assetId", .integer)
+                    .references("asset", onDelete: .cascade)
+                t.column("cameraMake", .text)
+                t.column("cameraModel", .text)
+                t.column("lens", .text)
+                t.column("iso", .integer)
+                t.column("exposureTime", .double)
+                t.column("fNumber", .double)
+                t.column("focalLength", .double)
+                t.column("gpsLatitude", .double)
+                t.column("gpsLongitude", .double)
+            }
+        }
+
+        return migrator
+    }
+}
+
+// MARK: - Write helpers used by the importer
+
+extension Volume {
+    /// Returns the id of the volume with this UUID, creating the row if needed.
+    public static func findOrCreate(_ db: Database, uuid: String, name: String) throws -> Int64 {
+        if var existing = try Volume.filter(Column("uuid") == uuid).fetchOne(db) {
+            existing.name = name
+            existing.lastSeenAt = .now
+            try existing.update(db)
+            if let id = existing.id { return id }
+        }
+        var volume = Volume(uuid: uuid, name: name)
+        try volume.insert(db)
+        guard let id = volume.id else { throw CatalogError.missingRowID("volume") }
+        return id
+    }
+}
+
+extension Folder {
+    /// Returns the id of the folder at this path, creating the row if needed.
+    public static func findOrCreate(_ db: Database, volumeId: Int64, path: String) throws -> Int64 {
+        let request = Folder.filter(Column("volumeId") == volumeId && Column("path") == path)
+        if let id = try request.fetchOne(db)?.id {
+            return id
+        }
+        var folder = Folder(volumeId: volumeId, path: path)
+        try folder.insert(db)
+        guard let id = folder.id else { throw CatalogError.missingRowID("folder") }
+        return id
+    }
+}
+
+public enum CatalogError: Error, LocalizedError {
+    case missingRowID(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .missingRowID(let table): "Neue Zeile in \(table) hat keine ID."
+        }
+    }
+}

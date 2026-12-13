@@ -1,0 +1,85 @@
+import FolioCore
+import Foundation
+
+/// A supported file found on disk.
+public struct ScannedFile: Sendable, Hashable {
+    public var url: URL
+    public var size: Int64
+    public var mtime: Date
+
+    public var name: String { url.lastPathComponent }
+    public var directory: URL { url.deletingLastPathComponent() }
+}
+
+enum Scanner {
+    /// Recursively lists supported image files below `root`, skipping hidden files and packages.
+    static func scan(_ root: URL) throws -> [ScannedFile] {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: keys,
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            )
+        else {
+            throw ImportError.unreadableFolder(root)
+        }
+
+        var files: [ScannedFile] = []
+        while let url = enumerator.nextObject() as? URL {
+            if url.pathExtension.lowercased() == "folio" {
+                enumerator.skipDescendants()
+                continue
+            }
+            guard SupportedFormats.isSupported(url) else { continue }
+            let values = try url.resourceValues(forKeys: Set(keys))
+            guard values.isRegularFile == true else { continue }
+            files.append(
+                ScannedFile(
+                    url: url,
+                    size: Int64(values.fileSize ?? 0),
+                    mtime: values.contentModificationDate ?? .distantPast
+                )
+            )
+        }
+        return files
+    }
+}
+
+/// The volume a folder lives on, so catalogs survive changing mount points.
+struct VolumeInfo: Sendable {
+    var uuid: String
+    var name: String
+    var rootPath: String
+
+    init(for url: URL) throws {
+        let values = try url.resourceValues(forKeys: [
+            .volumeUUIDStringKey, .volumeNameKey, .volumeURLKey,
+        ])
+        uuid = values.volumeUUIDString ?? "unknown-volume"
+        name = values.volumeName ?? "Volume"
+        rootPath = values.volume?.standardizedFileURL.path ?? "/"
+    }
+
+    /// Path of `directory` relative to the volume root, without leading slash.
+    func relativePath(of directory: URL) -> String {
+        let path = directory.standardizedFileURL.path
+        guard rootPath != "/" else { return String(path.drop(while: { $0 == "/" })) }
+        guard path.hasPrefix(rootPath) else { return path }
+        return String(path.dropFirst(rootPath.count).drop(while: { $0 == "/" }))
+    }
+}
+
+public enum ImportError: Error, LocalizedError {
+    case unreadableFolder(URL)
+    case unreadableImage(URL)
+    case thumbnailFailed(URL)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreadableFolder(let url): "Ordner nicht lesbar: \(url.path)"
+        case .unreadableImage(let url): "Bild nicht lesbar: \(url.lastPathComponent)"
+        case .thumbnailFailed(let url): "Miniatur fehlgeschlagen: \(url.lastPathComponent)"
+        }
+    }
+}
