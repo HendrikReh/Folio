@@ -20,6 +20,14 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
   Kamera und Objektiv als Menü. Alle Filter lassen sich kombinieren.
 - Zeitleiste: Aufnahmen pro Monat als Histogramm. Klicken wählt einen Monat,
   Ziehen einen Zeitraum, erneutes Klicken hebt die Auswahl auf.
+- Lupe: ein Foto groß, mit Einpassen und 100-%-Ansicht. Öffnen mit E, Eingabetaste
+  oder Doppelklick, zurück mit G oder Esc. Pfeiltasten blättern, Leertaste, Z oder
+  Klick wechseln zwischen Einpassen und 100 %, Ziehen verschiebt den Ausschnitt.
+  Ist das Laufwerk mit dem Original nicht angeschlossen, zeigt die Lupe die Miniatur.
+- Bewertungen: Sterne mit den Tasten 0 bis 5, Markierung mit P (ausgewählt),
+  X (abgelehnt) und U (entfernen). Im Raster gelten sie für alle ausgewählten Fotos,
+  in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“.
+- Die Filterleiste filtert zusätzlich nach Mindestbewertung und Markierung.
 
 ## Voraussetzungen
 

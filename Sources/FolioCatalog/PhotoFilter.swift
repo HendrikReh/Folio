@@ -1,6 +1,13 @@
 import Foundation
 import GRDB
 
+/// The pick or reject mark on a photo, stored in `asset.flag`.
+public enum PhotoFlag: Int, Sendable, Codable, CaseIterable, DatabaseValueConvertible {
+    case rejected = -1
+    case unflagged = 0
+    case picked = 1
+}
+
 /// What the filter bar and the timeline narrow the grid to. All parts combine with AND.
 public struct PhotoFilter: Sendable, Equatable {
     public var folderId: Int64?
@@ -12,24 +19,33 @@ public struct PhotoFilter: Sendable, Equatable {
     public var lens: String?
     /// Half-open range of capture times. Photos without a capture time never match it.
     public var captureRange: Range<Date>?
+    /// Photos need at least this many stars. 0 matches every photo.
+    public var minimumRating: Int
+    /// Only photos with exactly this flag. `.unflagged` means photos without a flag.
+    public var flag: PhotoFlag?
 
     public init(
         folderId: Int64? = nil,
         text: String = "",
         cameraModel: String? = nil,
         lens: String? = nil,
-        captureRange: Range<Date>? = nil
+        captureRange: Range<Date>? = nil,
+        minimumRating: Int = 0,
+        flag: PhotoFlag? = nil
     ) {
         self.folderId = folderId
         self.text = text
         self.cameraModel = cameraModel
         self.lens = lens
         self.captureRange = captureRange
+        self.minimumRating = minimumRating
+        self.flag = flag
     }
 
     /// True when anything besides the folder narrows the result.
     public var narrowsWithinFolder: Bool {
         !terms.isEmpty || cameraModel != nil || lens != nil || captureRange != nil
+            || minimumRating > 0 || flag != nil
     }
 
     /// The same filter without the capture range. The timeline uses it, so the histogram
@@ -84,6 +100,14 @@ public struct PhotoFilter: Sendable, Equatable {
         if let captureRange {
             conditions.append("asset.captureTime >= ? AND asset.captureTime < ?")
             arguments += [captureRange.lowerBound, captureRange.upperBound]
+        }
+        if minimumRating > 0 {
+            conditions.append("asset.rating >= ?")
+            arguments += [minimumRating]
+        }
+        if let flag {
+            conditions.append("asset.flag = ?")
+            arguments += [flag.rawValue]
         }
 
         let sql = conditions.isEmpty ? "" : " WHERE " + conditions.joined(separator: " AND ")

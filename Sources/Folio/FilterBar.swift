@@ -28,7 +28,7 @@ struct FilterBar: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
-            .frame(maxWidth: 300)
+            .frame(minWidth: 120, maxWidth: 260)
 
             FacetMenu(
                 title: "Kamera",
@@ -41,6 +41,32 @@ struct FilterBar: View {
                 allTitle: "Alle Objektive",
                 values: model.facets.lenses,
                 selection: $model.filter.lens
+            )
+
+            ChoiceMenu(
+                title: "Bewertung",
+                options: [(0, "Alle Bewertungen")]
+                    + (1...5).map { ($0, RatingText.stars($0) + ($0 < 5 ? " und mehr" : "")) },
+                selection: $model.filter.minimumRating,
+                selectedTitle: { $0 == 0 ? nil : "≥ " + RatingText.stars($0) }
+            )
+            ChoiceMenu(
+                title: "Markierung",
+                options: [
+                    (nil, "Alle Markierungen"),
+                    (.picked, "Ausgewählt"),
+                    (.rejected, "Abgelehnt"),
+                    (.unflagged, "Ohne Markierung"),
+                ],
+                selection: $model.filter.flag,
+                selectedTitle: { flag in
+                    switch flag {
+                    case .picked: "Ausgewählt"
+                    case .rejected: "Abgelehnt"
+                    case .unflagged: "Ohne Markierung"
+                    case nil: nil
+                    }
+                }
             )
 
             if let range = model.filter.captureRange {
@@ -99,6 +125,34 @@ private struct FacetMenu: View {
             get: { selection == value },
             set: { _ in selection = value }
         )
+    }
+}
+
+/// A menu that picks one of a fixed set of values. The label shows the choice, or the
+/// menu's title while the neutral value is chosen.
+private struct ChoiceMenu<Value: Hashable>: View {
+    let title: String
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+    /// The label for a value, or nil to show `title`.
+    let selectedTitle: (Value) -> String?
+
+    var body: some View {
+        Menu {
+            ForEach(options, id: \.value) { option in
+                Toggle(
+                    option.title,
+                    isOn: Binding(
+                        get: { selection == option.value },
+                        set: { _ in selection = option.value }
+                    )
+                )
+            }
+        } label: {
+            Text(selectedTitle(selection) ?? title)
+                .lineLimit(1)
+        }
+        .fixedSize()
     }
 }
 

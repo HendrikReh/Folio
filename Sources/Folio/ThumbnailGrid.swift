@@ -8,6 +8,13 @@ import SwiftUI
 struct ThumbnailGrid: NSViewRepresentable {
     let items: [GridPhoto]
     let previews: PreviewStore?
+    /// The selection the model holds. The grid shows it and reports changes back.
+    let selection: Set<Int64>
+    let focusedID: Int64?
+    /// False while the loupe covers the grid. Turning true hands the keyboard back.
+    let isActive: Bool
+    let onSelect: (_ selection: Set<Int64>, _ clicked: Int64?) -> Void
+    let onCommand: (PhotoCommand) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -20,37 +27,137 @@ struct ThumbnailGrid: NSViewRepresentable {
         layout.minimumLineSpacing = 6
         layout.sectionInset = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
 
-        let collectionView = NSCollectionView()
+        let collectionView = GridCollectionView()
         collectionView.collectionViewLayout = layout
         collectionView.isSelectable = true
         collectionView.allowsMultipleSelection = true
         collectionView.backgroundColors = [.underPageBackgroundColor]
         collectionView.register(ThumbnailItem.self, forItemWithIdentifier: ThumbnailItem.identifier)
         collectionView.dataSource = context.coordinator
+        collectionView.delegate = context.coordinator
         context.coordinator.collectionView = collectionView
 
         let scrollView = NSScrollView()
         scrollView.documentView = collectionView
         scrollView.hasVerticalScroller = true
         scrollView.drawsBackground = false
+
+        scrollView.contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            context.coordinator, selector: #selector(Coordinator.visibleSizeChanged(_:)),
+            name: NSView.frameDidChangeNotification, object: scrollView.contentView
+        )
         return scrollView
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        context.coordinator.update(items: items, previews: previews)
+        let coordinator = context.coordinator
+        coordinator.onSelect = onSelect
+        coordinator.collectionView?.onCommand = onCommand
+        coordinator.update(items: items, previews: previews)
+        coordinator.apply(selection: selection, focusedID: focusedID)
+        coordinator.setActive(isActive)
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSCollectionViewDataSource {
-        weak var collectionView: NSCollectionView?
+    final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate {
+        weak var collectionView: GridCollectionView?
+        var onSelect: ((Set<Int64>, Int64?) -> Void)?
+
         private var items: [GridPhoto] = []
         private var previews: PreviewStore?
+        private var indexByID: [Int64: Int] = [:]
+        /// The selection the collection view shows. Nil after a reload, which clears it.
+        private var shownSelection: Set<Int64>?
+        private var shownFocus: Int64?
+        private var scrollsToFocusOnResize = false
+        private var isActive = true
 
         func update(items: [GridPhoto], previews: PreviewStore?) {
             guard items != self.items || previews != self.previews else { return }
+            let samePhotos =
+                previews == self.previews && items.count == self.items.count
+                && zip(items, self.items).allSatisfy { $0.id == $1.id }
             self.items = items
             self.previews = previews
-            collectionView?.reloadData()
+
+            if samePhotos {
+                // Only ratings or flags changed. Redrawing the visible cells keeps the
+                // selection and the scroll position.
+                refreshVisibleBadges()
+            } else {
+                indexByID = Dictionary(
+                    items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }
+                )
+                collectionView?.reloadData()
+                shownSelection = nil
+            }
+        }
+
+        /// Makes the collection view show the model's selection, e.g. after the loupe
+        /// moved to another photo.
+        func apply(selection: Set<Int64>, focusedID: Int64?) {
+            guard let collectionView else { return }
+            if selection != shownSelection {
+                shownSelection = selection
+                collectionView.selectionIndexPaths = Set(
+                    selection.compactMap { indexByID[$0] }.map { IndexPath(item: $0, section: 0) }
+                )
+            }
+            // Scroll only when the focus moved. A reload alone, e.g. while an import
+            // adds photos, must not pull the grid back to the focused photo.
+            if focusedID != shownFocus {
+                shownFocus = focusedID
+                scrollToFocus()
+            }
+        }
+
+        func setActive(_ active: Bool) {
+            guard active != isActive else { return }
+            isActive = active
+            guard active, let collectionView else { return }
+            collectionView.window?.makeFirstResponder(collectionView)
+            // The grid shrinks when the filter bar and the timeline come back, which can
+            // push the focused photo out of view. Scroll once that layout is done.
+            scrollsToFocusOnResize = true
+        }
+
+        /// Called when the visible part of the grid changes size.
+        @objc func visibleSizeChanged(_ notification: Notification) {
+            guard scrollsToFocusOnResize, isActive else { return }
+            scrollsToFocusOnResize = false
+            scrollToFocus()
+        }
+
+        /// Scrolls just far enough to show the focused photo completely.
+        private func scrollToFocus() {
+            guard let collectionView, let shownFocus, let index = indexByID[shownFocus],
+                let frame = collectionView.layoutAttributesForItem(at: IndexPath(item: index, section: 0))?.frame
+            else { return }
+            collectionView.scrollToVisible(frame.insetBy(dx: 0, dy: -8))
+        }
+
+        private func refreshVisibleBadges() {
+            guard let collectionView else { return }
+            for indexPath in collectionView.indexPathsForVisibleItems() {
+                guard indexPath.item < items.count,
+                    let cell = collectionView.item(at: indexPath) as? ThumbnailItem
+                else { continue }
+                let item = items[indexPath.item]
+                cell.showBadges(rating: item.rating, flag: item.flag)
+            }
+        }
+
+        private func reportSelection(clicked: IndexPath?) {
+            guard let collectionView else { return }
+            let selection = Set(
+                collectionView.selectionIndexPaths.compactMap { path in
+                    path.item < items.count ? items[path.item].id : nil
+                }
+            )
+            shownSelection = selection
+            let clickedID = clicked.flatMap { $0.item < items.count ? items[$0.item].id : nil }
+            onSelect?(selection, clickedID)
         }
 
         func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -65,8 +172,45 @@ struct ThumbnailGrid: NSViewRepresentable {
             if let cell = view as? ThumbnailItem, let previews {
                 let item = items[indexPath.item]
                 cell.configure(thumbnailURL: previews.thumbnailURL(for: item.uuid), toolTip: item.fileName)
+                cell.showBadges(rating: item.rating, flag: item.flag)
             }
             return view
+        }
+
+        func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
+            reportSelection(clicked: indexPaths.first)
+        }
+
+        func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) {
+            reportSelection(clicked: nil)
+        }
+    }
+}
+
+/// The grid's collection view. It adds what `NSCollectionView` lacks: the rating keys,
+/// and opening the loupe with Return, E or a double-click.
+final class GridCollectionView: NSCollectionView {
+    var onCommand: ((PhotoCommand) -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        if let command = PhotoCommand.ratingCommand(for: event) {
+            onCommand?(command)
+            return
+        }
+        if event.hasNoCommandModifiers {
+            let isReturn = event.keyCode == 36 || event.keyCode == 76
+            if isReturn || event.charactersIgnoringModifiers?.lowercased() == "e" {
+                onCommand?(.showLoupe)
+                return
+            }
+        }
+        super.keyDown(with: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        if event.clickCount == 2, !selectionIndexPaths.isEmpty {
+            onCommand?(.showLoupe)
         }
     }
 }
@@ -75,6 +219,7 @@ final class ThumbnailItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("ThumbnailItem")
 
     private let thumbnailView = NSImageView()
+    private let badgeLabel = NSTextField(labelWithString: "")
     private var loadTask: Task<Void, Never>?
 
     override func loadView() {
@@ -85,15 +230,24 @@ final class ThumbnailItem: NSCollectionViewItem {
         container.layer?.borderColor = NSColor.controlAccentColor.cgColor
 
         thumbnailView.imageScaling = .scaleProportionallyUpOrDown
-        // The container has no size yet, so the inset is expressed as constraints.
+        badgeLabel.font = .systemFont(ofSize: 10)
+        badgeLabel.textColor = .secondaryLabelColor
+        badgeLabel.lineBreakMode = .byClipping
+
+        // The container has no size yet, so the layout is expressed as constraints.
         // Insetting its empty bounds would give a null rect and hide the image.
         thumbnailView.translatesAutoresizingMaskIntoConstraints = false
+        badgeLabel.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(thumbnailView)
+        container.addSubview(badgeLabel)
         NSLayoutConstraint.activate([
             thumbnailView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
             thumbnailView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -6),
             thumbnailView.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
-            thumbnailView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -6),
+            thumbnailView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
+            badgeLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
+            badgeLabel.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -8),
+            badgeLabel.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -4),
         ])
         view = container
     }
@@ -117,6 +271,31 @@ final class ThumbnailItem: NSCollectionViewItem {
             guard !Task.isCancelled else { return }
             self?.thumbnailView.image = image
         }
+    }
+
+    /// Shows the flag and the stars below the thumbnail and dims rejected photos.
+    func showBadges(rating: Int, flag: PhotoFlag) {
+        badgeLabel.stringValue = RatingText.badge(rating: rating, flag: flag)
+        thumbnailView.alphaValue = flag == .rejected ? 0.35 : 1
+    }
+}
+
+/// How ratings and flags are written out in the grid and the loupe.
+enum RatingText {
+    static func stars(_ rating: Int) -> String {
+        String(repeating: "★", count: min(max(rating, 0), 5))
+    }
+
+    static func symbol(for flag: PhotoFlag) -> String {
+        switch flag {
+        case .picked: "⚑"
+        case .rejected: "✕"
+        case .unflagged: ""
+        }
+    }
+
+    static func badge(rating: Int, flag: PhotoFlag) -> String {
+        [symbol(for: flag), stars(rating)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }
 
@@ -159,9 +338,4 @@ final class ThumbnailLoader {
         }
         return DecodedImage(image: image)
     }
-}
-
-/// CGImage is immutable, so handing it across threads is safe.
-private struct DecodedImage: @unchecked Sendable {
-    let image: CGImage
 }

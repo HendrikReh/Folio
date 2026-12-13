@@ -10,6 +10,11 @@ enum SidebarSelection: Hashable {
     case folder(Int64)
 }
 
+enum ViewMode: Hashable {
+    case grid
+    case loupe
+}
+
 @MainActor
 @Observable
 final class AppModel {
@@ -19,6 +24,19 @@ final class AppModel {
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
     var errorMessage: String?
+
+    /// The photos selected in the grid. Ratings and flags set in the grid go to these.
+    private(set) var selectedIDs: Set<Int64> = []
+    /// The photo the loupe shows, and the one clicked last in the grid.
+    private(set) var focusedID: Int64? {
+        didSet {
+            guard oldValue != focusedID else { return }
+            if let focusedID, let index = indexByID[focusedID] { lastFocusedIndex = index }
+            loadFocusedDetail()
+        }
+    }
+    private(set) var focusedDetail: PhotoDetail?
+    private(set) var viewMode = ViewMode.grid
 
     private(set) var timeline: [TimelineBucket] = []
     private(set) var facets = FilterFacets()
@@ -74,6 +92,10 @@ final class AppModel {
     @ObservationIgnored private var timelineTask: Task<Void, Never>?
     @ObservationIgnored private var facetsTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
+    @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var indexByID: [Int64: Int] = [:]
+    /// Where the focused photo was in the grid, to pick a neighbour when it disappears.
+    @ObservationIgnored private var lastFocusedIndex = 0
 
     init() {
         do {
@@ -102,6 +124,137 @@ final class AppModel {
         searchText = ""
         searchTask?.cancel()
         filter = PhotoFilter(folderId: filter.folderId)
+    }
+
+    // MARK: Selection, loupe, ratings
+
+    var focusedPhoto: GridPhoto? {
+        guard let focusedID, let index = indexByID[focusedID] else { return nil }
+        return items[index]
+    }
+
+    /// 1-based position of the focused photo in the grid.
+    var focusedPosition: Int? {
+        guard let focusedID, let index = indexByID[focusedID] else { return nil }
+        return index + 1
+    }
+
+    /// The grid reports its selection here. `clicked` is the photo selected last, if any.
+    func select(_ ids: Set<Int64>, clicked: Int64?) {
+        selectedIDs = ids
+        if let clicked {
+            focusedID = clicked
+        } else if let current = focusedID, !ids.contains(current) {
+            focusedID = ids.min { (indexByID[$0] ?? 0) < (indexByID[$1] ?? 0) }
+        }
+    }
+
+    func perform(_ command: PhotoCommand) {
+        switch command {
+        case .rate(let rating): setRating(rating)
+        case .flag(let flag): setFlag(flag)
+        case .showLoupe: showLoupe()
+        case .showGrid: viewMode = .grid
+        case .next: moveFocus(by: 1)
+        case .previous: moveFocus(by: -1)
+        }
+    }
+
+    /// Opens the loupe on the focused photo, or on the first one if nothing is selected.
+    func showLoupe() {
+        if focusedPhoto == nil, let first = items.first {
+            focusedID = first.id
+            selectedIDs = [first.id]
+        }
+        guard focusedPhoto != nil else { return }
+        viewMode = .loupe
+    }
+
+    func setViewMode(_ mode: ViewMode) {
+        switch mode {
+        case .grid: viewMode = .grid
+        case .loupe: showLoupe()
+        }
+    }
+
+    private func moveFocus(by offset: Int) {
+        guard let focusedID, let index = indexByID[focusedID], !items.isEmpty else { return }
+        let target = items[min(max(index + offset, 0), items.count - 1)].id
+        self.focusedID = target
+        selectedIDs = [target]
+    }
+
+    /// The loupe rates the photo it shows, the grid rates its selection.
+    private var commandTargets: [Int64] {
+        switch viewMode {
+        case .loupe: focusedID.map { [$0] } ?? []
+        case .grid: Array(selectedIDs)
+        }
+    }
+
+    var canRate: Bool { !commandTargets.isEmpty }
+
+    private func setRating(_ rating: Int) {
+        write { db, ids in try Asset.setRating(db, assetIds: ids, rating: rating) }
+    }
+
+    private func setFlag(_ flag: PhotoFlag) {
+        write { db, ids in try Asset.setFlag(db, assetIds: ids, flag: flag) }
+    }
+
+    /// Runs a change on the command targets. The grid picks it up through its observation.
+    private func write(_ change: @escaping @Sendable (Database, [Int64]) throws -> Void) {
+        let ids = commandTargets
+        guard let catalog, !ids.isEmpty else { return }
+        Task { [weak self] in
+            do {
+                try await catalog.dbPool.write { db in try change(db, ids) }
+            } catch {
+                self?.errorMessage = "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func loadFocusedDetail() {
+        detailTask?.cancel()
+        guard let catalog, let id = focusedID else {
+            focusedDetail = nil
+            return
+        }
+        if focusedDetail?.id != id { focusedDetail = nil }
+        detailTask = Task { [weak self] in
+            let detail = try? await catalog.dbPool.read { db in
+                try PhotoDetail.fetch(db, assetId: id)
+            }
+            guard !Task.isCancelled else { return }
+            self?.focusedDetail = detail
+        }
+    }
+
+    /// Takes a new grid from the observation and keeps selection and focus valid. A photo
+    /// can leave the grid while the loupe shows it, e.g. when it is rated below the
+    /// rating filter. The loupe then moves on to the photo that took its place.
+    private func itemsDidChange(_ newItems: [GridPhoto]) {
+        items = newItems
+        indexByID = Dictionary(
+            newItems.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }
+        )
+
+        let remaining = selectedIDs.filter { indexByID[$0] != nil }
+        if remaining.count != selectedIDs.count { selectedIDs = remaining }
+
+        guard let focusedID else { return }
+        if let index = indexByID[focusedID] {
+            lastFocusedIndex = index
+        } else if viewMode == .loupe, !newItems.isEmpty {
+            let neighbour = newItems[min(lastFocusedIndex, newItems.count - 1)].id
+            self.focusedID = neighbour
+            selectedIDs = [neighbour]
+        } else {
+            // In the grid nothing has to stay in view, e.g. after switching folders.
+            self.focusedID = nil
+            viewMode = .grid
+        }
     }
 
     func chooseFolderToImport() {
@@ -163,7 +316,7 @@ final class AppModel {
                 .removeDuplicates()
             do {
                 for try await items in observation.values(in: catalog.dbPool) {
-                    self?.items = items
+                    self?.itemsDidChange(items)
                 }
             } catch {
                 self?.errorMessage = error.localizedDescription

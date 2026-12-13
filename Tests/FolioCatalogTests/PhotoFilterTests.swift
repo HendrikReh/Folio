@@ -176,6 +176,98 @@ import Testing
         #expect(edges == ["2018-12: 1", "2019-1: 1"])
     }
 
+    private func ids(named names: [String]) throws -> [Int64] {
+        let all = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
+        return all.filter { names.contains($0.fileName) }.map(\.id)
+    }
+
+    @Test func ratingIsStoredClampedAndFiltered() throws {
+        let rated = try ids(named: ["DSC0001.ARW", "IMG_0003.CR2"])
+        let best = try ids(named: ["IMG_0004.CR2"])
+        try catalog.dbPool.write { db in
+            try Asset.setRating(db, assetIds: rated, rating: 3)
+            try Asset.setRating(db, assetIds: best, rating: 9)
+        }
+        #expect(try names(PhotoFilter(minimumRating: 3)) == ["DSC0001.ARW", "IMG_0003.CR2", "IMG_0004.CR2"])
+        #expect(try names(PhotoFilter(minimumRating: 4)) == ["IMG_0004.CR2"])
+        #expect(try names(PhotoFilter(folderId: islandFolderId, minimumRating: 1)).count == 2)
+        #expect(PhotoFilter(minimumRating: 1).narrowsWithinFolder)
+
+        let grid = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
+        #expect(grid.first { $0.fileName == "IMG_0004.CR2" }?.rating == 5)
+
+        try catalog.dbPool.write { db in try Asset.setRating(db, assetIds: best, rating: -2) }
+        #expect(try names(PhotoFilter(minimumRating: 1)) == ["DSC0001.ARW", "IMG_0003.CR2"])
+    }
+
+    @Test func flagIsStoredAndFiltered() throws {
+        let picked = try ids(named: ["DSC0002.ARW"])
+        let rejected = try ids(named: ["scan.jpg", "100%_test.CR2"])
+        try catalog.dbPool.write { db in
+            try Asset.setFlag(db, assetIds: picked, flag: .picked)
+            try Asset.setFlag(db, assetIds: rejected, flag: .rejected)
+        }
+        #expect(try names(PhotoFilter(flag: .picked)) == ["DSC0002.ARW"])
+        #expect(try names(PhotoFilter(flag: .rejected)) == ["scan.jpg", "100%_test.CR2"])
+        #expect(try names(PhotoFilter(flag: .unflagged)).count == 3)
+        #expect(PhotoFilter(flag: .unflagged).narrowsWithinFolder)
+
+        let grid = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
+        #expect(grid.first { $0.fileName == "DSC0002.ARW" }?.flag == .picked)
+
+        try catalog.dbPool.write { db in try Asset.setFlag(db, assetIds: picked, flag: .unflagged) }
+        #expect(try names(PhotoFilter(flag: .picked)).isEmpty)
+    }
+
+    @Test func ratingManyPhotosAtOnceWorks() throws {
+        let many: [Int64] = try catalog.dbPool.write { db in
+            var ids: [Int64] = []
+            for index in 0..<12_000 {
+                var file = FileRecord(
+                    folderId: sportFolderId, name: "bulk\(index).jpg", size: 1, mtime: .now,
+                    partialHash: "bulk\(index)"
+                )
+                try file.insert(db)
+                var asset = Asset(
+                    uuid: "bulk-\(index)", fileId: try #require(file.id), captureTime: nil,
+                    width: nil, height: nil
+                )
+                try asset.insert(db)
+                ids.append(try #require(asset.id))
+            }
+            try Asset.setRating(db, assetIds: ids, rating: 2)
+            return ids
+        }
+        let count = try catalog.dbPool.read { db in
+            try Asset.filter(Column("rating") == 2).fetchCount(db)
+        }
+        #expect(count == many.count)
+    }
+
+    @Test func detailLocatesTheOriginal() throws {
+        let id = try #require(try ids(named: ["IMG_0003.CR2"]).first)
+        let detail = try #require(
+            try catalog.dbPool.read { db in try PhotoDetail.fetch(db, assetId: id) }
+        )
+        #expect(detail.relativePath == "Reisen/Island/IMG_0003.CR2")
+        #expect(detail.volumeUUID == "VOL-F")
+        #expect(detail.cameraModel == "Canon EOS-1D X Mark II")
+        #expect(detail.displaySize == nil)
+        #expect(try catalog.dbPool.read { db in try PhotoDetail.fetch(db, assetId: -1) } == nil)
+    }
+
+    @Test func displaySizeFollowsOrientation() {
+        var detail = PhotoDetail(
+            id: 1, uuid: "u", fileName: "a.CR2", folderPath: "", volumeUUID: "v", volumeName: "V",
+            width: 5472, height: 3648, orientation: 1
+        )
+        #expect(detail.displaySize?.width == 5472)
+        #expect(detail.relativePath == "a.CR2")
+        detail.orientation = 6
+        #expect(detail.displaySize?.width == 3648)
+        #expect(detail.displaySize?.height == 5472)
+    }
+
     @Test func facetsListCamerasAndLensesWithCounts() throws {
         let (all, sport) = try catalog.dbPool.read { db in
             (
