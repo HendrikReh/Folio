@@ -62,11 +62,26 @@ public struct Importer: Sendable {
         _ root: URL,
         progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
     ) async throws -> ImportProgress {
-        var progress = ImportProgress()
-        report(progress)
-
+        report(ImportProgress())
         let scanned = try Scanner.scan(root.standardizedFileURL)
-        let volume = try VolumeInfo(for: root)
+        return try await add(scanned, progress: report)
+    }
+
+    /// Adds single files, e.g. what an external developer wrote. Files of a type Folio
+    /// does not read and files that are gone are left out.
+    @discardableResult
+    public func addFiles(
+        _ urls: [URL],
+        progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
+    ) async throws -> ImportProgress {
+        try await add(urls.compactMap { Scanner.file(at: $0.standardizedFileURL) }, progress: report)
+    }
+
+    private func add(
+        _ scanned: [ScannedFile],
+        progress report: @escaping @Sendable (ImportProgress) -> Void
+    ) async throws -> ImportProgress {
+        var progress = ImportProgress()
         progress.discovered = scanned.count
         progress.isScanning = false
         report(progress)
@@ -75,6 +90,7 @@ public struct Importer: Sendable {
         for directory in byDirectory.keys.sorted(by: { $0.path < $1.path }) {
             try Task.checkCancellation()
             let files = byDirectory[directory] ?? []
+            let volume = try VolumeInfo(for: directory)
             let relativePath = volume.relativePath(of: directory)
 
             let (folderId, known) = try await catalog.dbPool.write { db in

@@ -16,6 +16,8 @@ struct ThumbnailGrid: NSViewRepresentable {
     let isActive: Bool
     let onSelect: (_ selection: Set<Int64>, _ clicked: Int64?) -> Void
     let onCommand: (PhotoCommand) -> Void
+    /// Builds the menu for a right-click on a photo.
+    var contextMenu: () -> NSMenu? = { nil }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -37,6 +39,9 @@ struct ThumbnailGrid: NSViewRepresentable {
         collectionView.dataSource = context.coordinator
         collectionView.delegate = context.coordinator
         context.coordinator.collectionView = collectionView
+        collectionView.onContextClick = { [weak coordinator = context.coordinator] indexPath in
+            coordinator?.reportSelection(clicked: indexPath)
+        }
 
         let scrollView = NSScrollView()
         scrollView.documentView = collectionView
@@ -55,6 +60,7 @@ struct ThumbnailGrid: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.onSelect = onSelect
         coordinator.collectionView?.onCommand = onCommand
+        coordinator.collectionView?.menuProvider = contextMenu
         coordinator.update(items: items, previews: previews)
         coordinator.apply(selection: selection, focusedID: focusedID)
         coordinator.setActive(isActive)
@@ -83,8 +89,8 @@ struct ThumbnailGrid: NSViewRepresentable {
             self.previews = previews
 
             if samePhotos {
-                // Only ratings or flags changed. Redrawing the visible cells keeps the
-                // selection and the scroll position.
+                // Only ratings, flags or stacks changed. Redrawing the visible cells
+                // keeps the selection and the scroll position.
                 refreshVisibleBadges()
             } else {
                 indexByID = Dictionary(
@@ -146,10 +152,11 @@ struct ThumbnailGrid: NSViewRepresentable {
                 else { continue }
                 let item = items[indexPath.item]
                 cell.showBadges(rating: item.rating, flag: item.flag)
+                cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
         }
 
-        private func reportSelection(clicked: IndexPath?) {
+        func reportSelection(clicked: IndexPath?) {
             guard let collectionView else { return }
             let selection = Set(
                 collectionView.selectionIndexPaths.compactMap { path in
@@ -174,6 +181,7 @@ struct ThumbnailGrid: NSViewRepresentable {
                 let item = items[indexPath.item]
                 cell.configure(thumbnailURL: previews.thumbnailURL(for: item.uuid), toolTip: item.fileName)
                 cell.showBadges(rating: item.rating, flag: item.flag)
+                cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
             return view
         }
@@ -192,6 +200,20 @@ struct ThumbnailGrid: NSViewRepresentable {
 /// and opening the loupe with Return, E or a double-click.
 final class GridCollectionView: NSCollectionView {
     var onCommand: ((PhotoCommand) -> Void)?
+    var menuProvider: (() -> NSMenu?)?
+    /// Called when a right-click selected the photo under the pointer.
+    var onContextClick: ((IndexPath) -> Void)?
+
+    /// A right-click on a photo outside the selection selects that photo first, as
+    /// the Finder does, so the menu acts on what was clicked.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let indexPath = indexPathForItem(at: convert(event.locationInWindow, from: nil)) else { return nil }
+        if !selectionIndexPaths.contains(indexPath) {
+            selectionIndexPaths = [indexPath]
+            onContextClick?(indexPath)
+        }
+        return menuProvider?()
+    }
 
     override func keyDown(with event: NSEvent) {
         if let command = PhotoCommand.keyCommand(for: event) {
@@ -221,6 +243,8 @@ final class ThumbnailItem: NSCollectionViewItem {
 
     private let thumbnailView = NSImageView()
     private let badgeLabel = NSTextField(labelWithString: "")
+    fileprivate let stackPill = NSView()
+    fileprivate let stackLabel = NSTextField(labelWithString: "")
     private var loadTask: Task<Void, Never>?
 
     override func loadView() {
@@ -241,6 +265,23 @@ final class ThumbnailItem: NSCollectionViewItem {
         badgeLabel.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(thumbnailView)
         container.addSubview(badgeLabel)
+
+        stackPill.wantsLayer = true
+        stackPill.layer?.cornerRadius = 5
+        stackPill.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.6).cgColor
+        stackPill.isHidden = true
+        stackPill.translatesAutoresizingMaskIntoConstraints = false
+        stackLabel.translatesAutoresizingMaskIntoConstraints = false
+        stackPill.addSubview(stackLabel)
+        container.addSubview(stackPill)
+        NSLayoutConstraint.activate([
+            stackPill.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10),
+            stackPill.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
+            stackLabel.leadingAnchor.constraint(equalTo: stackPill.leadingAnchor, constant: 5),
+            stackLabel.trailingAnchor.constraint(equalTo: stackPill.trailingAnchor, constant: -5),
+            stackLabel.topAnchor.constraint(equalTo: stackPill.topAnchor, constant: 2),
+            stackLabel.bottomAnchor.constraint(equalTo: stackPill.bottomAnchor, constant: -2),
+        ])
         NSLayoutConstraint.activate([
             thumbnailView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
             thumbnailView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -6),
@@ -278,6 +319,30 @@ final class ThumbnailItem: NSCollectionViewItem {
     func showBadges(rating: Int, flag: PhotoFlag) {
         badgeLabel.stringValue = RatingText.badge(rating: rating, flag: flag)
         thumbnailView.alphaValue = flag == .rejected ? 0.35 : 1
+    }
+}
+
+extension ThumbnailItem {
+    /// Marks a photo that is in a stack. The cover carries the number of photos.
+    func showStack(count: Int, isCover: Bool) {
+        stackPill.isHidden = count < 2
+        guard count >= 2 else { return }
+        let font = NSFont.systemFont(ofSize: 10, weight: .semibold)
+        let text = NSMutableAttributedString()
+        let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
+            .applying(.init(paletteColors: [.white]))
+        if let symbol = NSImage(systemSymbolName: "square.stack.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration)
+        {
+            let attachment = NSTextAttachment()
+            attachment.image = symbol
+            text.append(NSAttributedString(attachment: attachment))
+        }
+        if isCover {
+            text.append(NSAttributedString(string: " \(count)", attributes: [.font: font, .foregroundColor: NSColor.white]))
+        }
+        stackLabel.attributedStringValue = text
+        stackPill.toolTip = L10n.text("Stapel mit \(count) Fotos", en: "Stack of \(count) photos")
     }
 }
 

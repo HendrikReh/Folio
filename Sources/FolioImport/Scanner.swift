@@ -31,18 +31,23 @@ enum Scanner {
                 enumerator.skipDescendants()
                 continue
             }
-            guard SupportedFormats.isSupported(url) else { continue }
-            let values = try url.resourceValues(forKeys: Set(keys))
-            guard values.isRegularFile == true else { continue }
-            files.append(
-                ScannedFile(
-                    url: url,
-                    size: Int64(values.fileSize ?? 0),
-                    mtime: values.contentModificationDate ?? .distantPast
-                )
-            )
+            if let file = file(at: url) { files.append(file) }
         }
         return files
+    }
+
+    /// The file at `url` if it is a regular file of a supported type.
+    static func file(at url: URL) -> ScannedFile? {
+        guard SupportedFormats.isSupported(url),
+            let values = try? url.resourceValues(forKeys: [
+                .isRegularFileKey, .fileSizeKey, .contentModificationDateKey,
+            ]), values.isRegularFile == true
+        else { return nil }
+        return ScannedFile(
+            url: url,
+            size: Int64(values.fileSize ?? 0),
+            mtime: values.contentModificationDate ?? .distantPast
+        )
     }
 }
 

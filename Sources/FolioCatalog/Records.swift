@@ -73,7 +73,8 @@ public struct FileRecord: Codable, Sendable, FetchableRecord, MutablePersistable
     }
 }
 
-/// A photo in the catalog.
+/// A photo in the catalog. The columns `stackId` and `derivedFromId` are not part of the
+/// record: `PhotoStack` writes them, and an import must not reset them.
 public struct Asset: Codable, Sendable, FetchableRecord, MutablePersistableRecord {
     public static let databaseTableName = "asset"
 

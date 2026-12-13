@@ -44,6 +44,11 @@ private struct LoupeInfoBar: View {
                     .lineLimit(1)
                     .truncationMode(.head)
             }
+            if let detail, detail.id == photo.id, detail.stackCount > 1 {
+                Label("\(detail.stackCount)", systemImage: "square.stack")
+                    .foregroundStyle(.secondary)
+                    .help(stackHelp(detail))
+            }
             if let position = model.focusedPosition {
                 Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
                     .foregroundStyle(.secondary)
@@ -91,6 +96,16 @@ private struct LoupeInfoBar: View {
     private var location: String? {
         guard let detail, detail.id == photo.id else { return nil }
         return "\(detail.volumeName): /\(detail.relativePath)"
+    }
+
+    private func stackHelp(_ detail: PhotoDetail) -> String {
+        var text = L10n.text(
+            "Stapel mit \(detail.stackCount) Fotos. S klappt Stapel aus und ein.",
+            en: "Stack of \(detail.stackCount) photos. S opens and closes stacks.")
+        if let original = detail.originalName {
+            text += " " + L10n.text("Entwickelt aus \(original).", en: "Developed from \(original).")
+        }
+        return text
     }
 
     private var statusNote: String? {

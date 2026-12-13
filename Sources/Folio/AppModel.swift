@@ -29,6 +29,20 @@ enum ViewMode: Hashable {
     case loupe
 }
 
+/// Photos to hand to an external developer, waiting for the user's go-ahead.
+struct HandoffOrder: Equatable {
+    var developer: ExternalDeveloper
+    var assetIds: [Int64]
+}
+
+/// What the last step with an external developer came to, for the status line.
+struct ExternalNote: Equatable {
+    var text: String
+    var isProblem = false
+    /// File names and messages for the tooltip.
+    var details: [String] = []
+}
+
 /// Previews the user asked for with a menu command.
 struct PreviewOrder: Equatable {
     var level: PreviewLevel
@@ -96,6 +110,29 @@ final class AppModel {
     var previewsPendingConfirmation: PreviewOrder?
     /// The level the settings window is asked to empty.
     var previewLevelPendingClear: PreviewLevel?
+
+    /// True while every stack shows all of its photos (S). Otherwise a stack shows as
+    /// one photo.
+    var stacksExpanded: Bool = UserDefaults.standard.bool(forKey: AppModel.stacksExpandedKey) {
+        didSet {
+            guard oldValue != stacksExpanded else { return }
+            UserDefaults.standard.set(stacksExpanded, forKey: Self.stacksExpandedKey)
+            observeItems()
+        }
+    }
+    /// The external developers set up in this catalog.
+    private(set) var developers: [ExternalDeveloper] = []
+    /// How many originals are out at a developer.
+    private(set) var handoffs = HandoffSummary()
+    var externalNote: ExternalNote?
+    var isCollecting = false
+    /// A hand-over of many photos that waits for the user's go-ahead.
+    var handoffPendingConfirmation: HandoffOrder?
+    @ObservationIgnored var folderWatcher: FolderWatcher?
+    @ObservationIgnored var collectTask: Task<Void, Never>?
+    @ObservationIgnored var watchTask: Task<Void, Never>?
+    /// True if results were asked for while a look was under way, so another follows.
+    @ObservationIgnored var collectWasAsked = false
 
     /// The photos selected in the grid. Ratings and flags set in the grid go to these.
     private(set) var selectedIDs: Set<Int64> = []
@@ -211,6 +248,8 @@ final class AppModel {
     @ObservationIgnored private var collectionsTask: Task<Void, Never>?
     @ObservationIgnored private var keywordsTask: Task<Void, Never>?
     @ObservationIgnored private var cleanupTask: Task<Void, Never>?
+    @ObservationIgnored private var developersTask: Task<Void, Never>?
+    @ObservationIgnored private var handoffsTask: Task<Void, Never>?
     @ObservationIgnored private var targetKeywordsTask: Task<Void, Never>?
     @ObservationIgnored private var itemsTask: Task<Void, Never>?
     @ObservationIgnored private var timelineTask: Task<Void, Never>?
@@ -234,6 +273,9 @@ final class AppModel {
             observeCollections()
             observeKeywords()
             observeCleanup()
+            observeDevelopers()
+            observeHandoffs()
+            registerPureRAW()
             observeItems()
             observeTimeline()
             observeFacets()
@@ -249,6 +291,7 @@ final class AppModel {
     }
 
     private static let languageKey = "language"
+    private static let stacksExpandedKey = "stacksExpanded"
     private static let importPreviewLevelKey = "importPreviewLevel"
     private static let standardPreviewLimitKey = "standardPreviewLimitGB"
     private static let fullPreviewDaysKey = "fullPreviewDays"
@@ -779,6 +822,9 @@ final class AppModel {
         case .previous: moveFocus(by: -1)
         case .removeFromCollection: removeTargetsFromCollection()
         case .editKeywords: openKeywordEditor()
+        case .toggleStacks: stacksExpanded.toggle()
+        case .stack: stackTargets()
+        case .unstack: unstackTargets()
         }
     }
 
@@ -806,8 +852,24 @@ final class AppModel {
         selectedIDs = [target]
     }
 
+    /// The photo with this id, if the grid shows it.
+    func photo(withID id: Int64) -> GridPhoto? {
+        indexByID[id].map { items[$0] }
+    }
+
+    /// The ids in the order the grid shows them.
+    func inGridOrder(_ ids: [Int64]) -> [Int64] {
+        ids.sorted { (indexByID[$0] ?? .max) < (indexByID[$1] ?? .max) }
+    }
+
+    /// In the clean-up views every photo shows by itself: the Trash takes what is
+    /// shown, and a stack must not hide a rejected photo or a copy.
+    var collapsesStacks: Bool {
+        !stacksExpanded && selection != .rejected && selection != .duplicates
+    }
+
     /// The loupe rates the photo it shows, the grid rates its selection.
-    private var commandTargets: [Int64] {
+    var commandTargets: [Int64] {
         switch viewMode {
         case .loupe: focusedID.map { [$0] } ?? []
         case .grid: Array(selectedIDs)
@@ -825,13 +887,13 @@ final class AppModel {
     }
 
     /// Runs a change on the command targets. The grid picks it up through its observation.
-    private func write(_ change: @escaping @Sendable (Database, [Int64]) throws -> Void) {
+    func write(_ change: @escaping @Sendable (Database, [Int64]) throws -> Void) {
         let ids = commandTargets
         guard !ids.isEmpty else { return }
         writeCatalog { db in try change(db, ids) }
     }
 
-    private func writeCatalog(_ change: @escaping @Sendable (Database) throws -> Void) {
+    func writeCatalog(_ change: @escaping @Sendable (Database) throws -> Void) {
         guard let catalog else { return }
         Task { [weak self] in
             do {
@@ -842,7 +904,7 @@ final class AppModel {
         }
     }
 
-    private func reportFailedWrite(_ error: any Error) {
+    func reportFailedWrite(_ error: any Error) {
         errorMessage = L10n.text(
             "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)",
             en: "Could not save the change: \(error.localizedDescription)"
@@ -1011,6 +1073,43 @@ final class AppModel {
         }
     }
 
+    private func observeDevelopers() {
+        guard let catalog else { return }
+        developersTask?.cancel()
+        developersTask = Task { [weak self] in
+            let observation = ValueObservation
+                .tracking(ExternalDeveloper.fetchAll)
+                .removeDuplicates()
+            do {
+                for try await developers in observation.values(in: catalog.dbPool) {
+                    self?.developers = developers
+                }
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func observeHandoffs() {
+        guard let catalog else { return }
+        handoffsTask?.cancel()
+        handoffsTask = Task { [weak self] in
+            let observation = ValueObservation
+                .tracking(HandoffSummary.fetch)
+                .removeDuplicates()
+            do {
+                for try await summary in observation.values(in: catalog.dbPool) {
+                    guard let self else { return }
+                    let hadOpen = self.handoffs.open > 0
+                    self.handoffs = summary
+                    self.handoffsDidChange(hadOpen: hadOpen)
+                }
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
     private func keywordsDidChange(_ newKeywords: [KeywordSummary]) {
         keywords = newKeywords
         let known = Set(newKeywords.map(\.id))
@@ -1023,11 +1122,12 @@ final class AppModel {
     private func observeItems() {
         guard let catalog else { return }
         let filter = filter
+        let collapsing = collapsesStacks
 
         itemsTask?.cancel()
         itemsTask = Task { [weak self] in
             let observation = ValueObservation
-                .tracking { db in try GridPhoto.fetchGrid(db, filter: filter) }
+                .tracking { db in try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing) }
                 .removeDuplicates()
             do {
                 for try await items in observation.values(in: catalog.dbPool) {

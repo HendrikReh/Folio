@@ -55,7 +55,8 @@ struct ContentView: View {
                     focusedID: model.focusedID,
                     isActive: model.viewMode == .grid,
                     onSelect: { model.select($0, clicked: $1) },
-                    onCommand: { model.perform($0) }
+                    onCommand: { model.perform($0) },
+                    contextMenu: { model.makeGridContextMenu() }
                 )
                 .overlay {
                     if model.viewMode == .loupe, let photo = model.focusedPhoto {
@@ -132,10 +133,12 @@ struct ContentView: View {
                         ImportStatusBar(progress: progress, isRunning: model.isImporting)
                     }
                     PreviewStatusBar()
+                    ExternalStatusBar()
                 }
             }
             .cleanupAlerts()
             .previewAlerts()
+            .externalAlerts()
             .toolbar {
                 ToolbarItem {
                     Picker(

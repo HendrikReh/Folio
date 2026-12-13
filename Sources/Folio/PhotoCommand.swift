@@ -14,10 +14,16 @@ enum PhotoCommand: Equatable {
     case removeFromCollection
     /// Opens the keyword sheet for the photos.
     case editKeywords
+    /// Shows every stack as one photo, or all of its photos.
+    case toggleStacks
+    /// Puts the selected photos into one stack.
+    case stack
+    /// Dissolves the stacks of the photos.
+    case unstack
 
     /// The keys that mean the same in the grid and in the loupe: 0 to 5 set the stars,
-    /// P picks, X rejects, U removes the flag, K opens the keywords, and the delete key
-    /// takes photos out of the collection that is showing.
+    /// P picks, X rejects, U removes the flag, K opens the keywords, S opens and closes
+    /// the stacks, and the delete key takes photos out of the collection that is showing.
     ///
     /// These are handled in the views' `keyDown` and are deliberately not menu key
     /// equivalents. A menu would catch them first and swallow digits typed into the
@@ -33,6 +39,7 @@ enum PhotoCommand: Equatable {
         case "x": return .flag(.rejected)
         case "u": return .flag(.unflagged)
         case "k": return .editKeywords
+        case "s": return .toggleStacks
         default: return nil
         }
     }

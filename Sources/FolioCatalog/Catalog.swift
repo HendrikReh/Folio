@@ -141,6 +141,51 @@ public final class Catalog: Sendable {
             }
         }
 
+        migrator.registerMigration("v6-stacks") { db in
+            try db.create(table: "stack") { t in
+                t.autoIncrementedPrimaryKey("id")
+                // The photo that stands for the stack while it is collapsed.
+                t.column("coverAssetId", .integer).indexed().references("asset", onDelete: .setNull)
+            }
+            try db.alter(table: "asset") { t in
+                t.add(column: "stackId", .integer).references("stack", onDelete: .setNull)
+                t.add(column: "derivedFromId", .integer).references("asset", onDelete: .setNull)
+            }
+            // Without these every deleted photo would scan the table for its children.
+            try db.create(index: "asset_on_stackId", on: "asset", columns: ["stackId"])
+            try db.create(index: "asset_on_derivedFromId", on: "asset", columns: ["derivedFromId"])
+            try PhotoStack.createTriggers(db)
+        }
+
+        migrator.registerMigration("v7-external") { db in
+            try db.create(table: "externalDeveloper") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("name", .text).notNull()
+                t.column("appPath", .text).notNull()
+                // Where the app writes its results, see ExternalDeveloper.OutputKind.
+                t.column("outputKind", .text).notNull()
+                t.column("outputPath", .text).notNull()
+                t.column("resultTypes", .text).notNull()
+            }
+            // Originals that were handed to a developer and whose result is awaited.
+            try db.create(table: "externalHandoff") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("assetId", .integer).notNull().references("asset", onDelete: .cascade)
+                t.column("developerId", .integer).notNull()
+                    .references("externalDeveloper", onDelete: .cascade)
+                t.column("sentAt", .datetime).notNull()
+                // Set when the first result has come in.
+                t.column("collectedAt", .datetime)
+                t.uniqueKey(["assetId", "developerId"])
+            }
+            try db.create(index: "externalHandoff_on_developerId", on: "externalHandoff", columns: ["developerId"])
+            // Things the catalog remembers about itself, e.g. that it was looked for PureRAW.
+            try db.create(table: "setting") { t in
+                t.primaryKey("key", .text)
+                t.column("value", .text).notNull()
+            }
+        }
+
         return migrator
     }
 }

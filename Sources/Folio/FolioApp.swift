@@ -89,6 +89,33 @@ struct FolioApp: App {
                 Button(L10n.text("Stichwörter … (K)", en: "Keywords … (K)")) { model.perform(.editKeywords) }
                     .disabled(!model.canRate)
                 Divider()
+                Menu(L10n.text("Bearbeiten in", en: "Edit In")) {
+                    ForEach(model.developers) { developer in
+                        Button(developer.name) { model.sendTargets(to: developer) }
+                            .disabled(!model.canRate)
+                    }
+                    if !model.developers.isEmpty { Divider() }
+                    SettingsLink {
+                        Text(L10n.text("Externe Entwickler einrichten …", en: "Set Up External Developers …"))
+                    }
+                }
+                Button(L10n.text("Ergebnisse abholen", en: "Collect Results")) { model.collectExternalResults() }
+                    .disabled(model.developers.isEmpty || model.isCollecting)
+                Divider()
+                Button(L10n.text("Stapeln", en: "Stack")) { model.perform(.stack) }
+                    .keyboardShortcut("g", modifiers: .command)
+                    .disabled(!model.canStack)
+                Button(L10n.text("Stapel auflösen", en: "Unstack")) { model.perform(.unstack) }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .disabled(!model.canUnstack)
+                Button(
+                    model.stacksExpanded
+                        ? L10n.text("Stapel einklappen (S)", en: "Collapse Stacks (S)")
+                        : L10n.text("Stapel ausklappen (S)", en: "Expand Stacks (S)")
+                ) {
+                    model.perform(.toggleStacks)
+                }
+                Divider()
                 // For the selection, or for every photo shown if nothing is selected.
                 Button(L10n.text("Standard-Vorschauen erstellen", en: "Make Standard Previews")) {
                     model.requestPreviews(.standard)

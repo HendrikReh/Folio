@@ -37,21 +37,71 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
     public var rating: Int
     public var flag: PhotoFlag
     public var fileName: String
+    /// The stack the photo is in, and how many photos that stack has. 0 without a stack.
+    public var stackId: Int64?
+    public var stackCount: Int
+    /// True for the photo that stands for its stack: the cover, or in a collapsed grid
+    /// whichever member is shown.
+    public var isStackCover: Bool
+
+    private static let columns = """
+        asset.id, asset.uuid, asset.captureTime, asset.rating, asset.flag, file.name AS fileName,
+        asset.stackId,
+        (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId) AS stackCount,
+        COALESCE(asset.id = stack.coverAssetId, 0) AS isStackCover
+        """
 
     /// Fetches the grid for everything the filter matches. The default filter matches
     /// the whole catalog.
-    public static func fetchGrid(_ db: Database, filter: PhotoFilter = PhotoFilter()) throws -> [GridPhoto] {
-        let condition = filter.whereClause()
+    ///
+    /// With `collapsingStacks` each stack shows one photo: its cover if the filter
+    /// matches that, else the first member the filter does match. So a stack never
+    /// hides a photo the filter is looking for. Otherwise the members of a stack stand
+    /// together where its cover belongs, the cover first.
+    public static func fetchGrid(
+        _ db: Database, filter: PhotoFilter = PhotoFilter(), collapsingStacks: Bool = false
+    ) throws -> [GridPhoto] {
+        guard collapsingStacks else {
+            let condition = filter.whereClause()
+            return try GridPhoto.fetchAll(
+                db,
+                sql: """
+                    SELECT \(columns)
+                    \(PhotoFilter.source)
+                    LEFT JOIN stack ON stack.id = asset.stackId
+                    LEFT JOIN asset AS cover ON cover.id = stack.coverAssetId
+                    LEFT JOIN file AS coverFile ON coverFile.id = cover.fileId
+                    \(condition.sql)
+                    ORDER BY COALESCE(cover.captureTime, asset.captureTime), COALESCE(coverFile.name, file.name),
+                             asset.stackId, asset.id <> stack.coverAssetId, asset.captureTime, file.name
+                    """,
+                arguments: condition.arguments
+            )
+        }
+        // Photos without a stack take the plain path; only stacked ones are ranked.
+        let single = filter.whereClause(extra: ["asset.stackId IS NULL"])
+        let stacked = filter.whereClause(extra: ["asset.stackId IS NOT NULL"])
         return try GridPhoto.fetchAll(
             db,
             sql: """
-                SELECT asset.id, asset.uuid, asset.captureTime, asset.rating, asset.flag,
-                       file.name AS fileName
+                SELECT \(columns)
                 \(PhotoFilter.source)
-                \(condition.sql)
-                ORDER BY asset.captureTime, file.name
+                LEFT JOIN stack ON stack.id = asset.stackId
+                \(single.sql)
+                UNION ALL
+                SELECT id, uuid, captureTime, rating, flag, fileName, stackId, stackCount, 1 AS isStackCover FROM (
+                    SELECT \(columns),
+                           ROW_NUMBER() OVER (
+                               PARTITION BY asset.stackId
+                               ORDER BY asset.id <> stack.coverAssetId, asset.captureTime, asset.id
+                           ) AS position
+                    \(PhotoFilter.source)
+                    LEFT JOIN stack ON stack.id = asset.stackId
+                    \(stacked.sql)
+                ) WHERE position = 1
+                ORDER BY captureTime, fileName
                 """,
-            arguments: condition.arguments
+            arguments: single.arguments + stacked.arguments
         )
     }
 }
@@ -74,6 +124,10 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
     public var exposureTime: Double?
     public var fNumber: Double?
     public var focalLength: Double?
+    /// How many photos the photo's stack has. 0 without a stack.
+    public var stackCount = 0
+    /// The file name of the photo this one was developed from by an external developer.
+    public var originalName: String?
     /// The keywords in one string, see `keywords`.
     var keywordList: String?
 
@@ -106,6 +160,10 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                        asset.width, asset.height, asset.orientation, asset.captureTime,
                        exif.cameraModel, exif.lens, exif.iso, exif.exposureTime,
                        exif.fNumber, exif.focalLength,
+                       (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId) AS stackCount,
+                       (SELECT originalFile.name FROM asset AS original
+                        JOIN file AS originalFile ON originalFile.id = original.fileId
+                        WHERE original.id = asset.derivedFromId) AS originalName,
                        (SELECT GROUP_CONCAT(name, char(31)) FROM (
                             SELECT keyword.name FROM assetKeyword
                             JOIN keyword ON keyword.id = assetKeyword.keywordId

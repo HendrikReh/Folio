@@ -1,14 +1,36 @@
 import FolioCore
 import SwiftUI
 
-/// The settings window (⌘,): the language, which previews an import makes, and how
-/// much room the preview cache may take.
+/// The settings window (⌘,), in two tabs: the general settings and the external
+/// developers.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var model = model
         // Reading the language here makes the texts follow the choice at once.
+        let _ = model.language
+
+        TabView {
+            GeneralSettings()
+                .tabItem { Label(L10n.text("Allgemein", en: "General"), systemImage: "gearshape") }
+            ExternalDevelopersSettings()
+                .tabItem {
+                    Label(
+                        L10n.text("Externe Entwickler", en: "External Developers"),
+                        systemImage: "arrow.up.forward.app")
+                }
+        }
+        .frame(width: 580, height: 620)
+    }
+}
+
+/// The language, which previews an import makes, and how much room the preview cache
+/// may take.
+private struct GeneralSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
         let _ = model.language
 
         Form {
@@ -86,8 +108,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 560)
-        .fixedSize(horizontal: false, vertical: true)
         .onAppear { model.tidyPreviews() }
         .alert(
             L10n.text(
