@@ -1,0 +1,401 @@
+import AppKit
+import FolioCatalog
+import FolioCore
+import FolioRender
+import SwiftUI
+
+/// The develop view: the picture as developed on the left, the controls on the right.
+struct DevelopScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.undoManager) private var undoManager
+    let photo: GridPhoto
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                DevelopCanvas()
+                DevelopBar(photo: photo)
+            }
+            Divider()
+            DevelopPanel()
+                .frame(width: 300)
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+        .onAppear { model.develop.undoManager = undoManager }
+        .onChange(of: undoManager) { _, new in model.develop.undoManager = new }
+    }
+}
+
+/// The picture, fitted into the space there is, with the crop tool on top of it.
+private struct DevelopCanvas: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.displayScale) private var displayScale
+
+    private static let padding: CGFloat = 16
+
+    var body: some View {
+        let develop = model.develop
+        GeometryReader { geometry in
+            let space = CGSize(
+                width: max(geometry.size.width - 2 * Self.padding, 10),
+                height: max(geometry.size.height - 2 * Self.padding, 10))
+            ZStack {
+                Color(white: 0.11)
+                DevelopKeyCatcher(
+                    onCommand: { model.perform($0) },
+                    onCrop: { develop.toggleCrop() },
+                    onCompare: { develop.showsOriginal = $0 },
+                    isCropping: develop.isCropping)
+                if let picture = develop.picture {
+                    let size = fitted(CGSize(width: picture.width, height: picture.height), into: space)
+                    Image(decorative: picture, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: size.width, height: size.height)
+                        .allowsHitTesting(false)
+                        .accessibilityLabel(L10n.text("Entwickeltes Foto", en: "Developed photo"))
+                    if develop.isCropping, !develop.showsOriginal {
+                        CropOverlay(size: size)
+                            .frame(width: size.width, height: size.height)
+                    }
+                }
+                switch develop.status {
+                case .loading:
+                    ProgressView()
+                case .offline:
+                    notice(
+                        L10n.text("Original nicht verfügbar", en: "Original Not Available"),
+                        L10n.text(
+                            "Schließe das Laufwerk an, oder erstelle vorher mit „Foto › Smart-Vorschauen erstellen“ eine Smart-Vorschau.",
+                            en: "Connect the volume, or make a smart preview beforehand with “Photo › Make Smart Previews”."),
+                        symbol: "externaldrive.badge.xmark")
+                case .unreadable:
+                    notice(
+                        L10n.text("Original nicht lesbar", en: "Cannot Read Original"),
+                        L10n.text("Die Datei lässt sich nicht dekodieren.", en: "The file cannot be decoded."),
+                        symbol: "exclamationmark.triangle")
+                case .empty, .ready:
+                    EmptyView()
+                }
+            }
+            .onChange(of: space, initial: true) { _, new in
+                develop.canvasPixelSize = min(Int(max(new.width, new.height) * displayScale), 3200)
+            }
+        }
+    }
+
+    private func notice(_ title: String, _ text: String, symbol: String) -> some View {
+        ContentUnavailableView(title, systemImage: symbol, description: Text(text))
+    }
+
+    private func fitted(_ size: CGSize, into space: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0 else { return space }
+        let scale = min(space.width / size.width, space.height / size.height)
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+}
+
+/// The crop rectangle on the picture's frame: drag a corner to size it, drag inside
+/// to move it.
+private struct CropOverlay: View {
+    @Environment(AppModel.self) private var model
+    let size: CGSize
+
+    /// The crop when the drag began.
+    @State private var start: CGRect?
+
+    private enum Corner: CaseIterable {
+        case topLeft, topRight, bottomLeft, bottomRight
+    }
+
+    var body: some View {
+        let rect = (model.develop.settings.crop ?? DevelopSettings.Crop()).rect
+        let shown = CGRect(
+            x: rect.minX * size.width, y: rect.minY * size.height,
+            width: rect.width * size.width, height: rect.height * size.height)
+        ZStack(alignment: .topLeading) {
+            // Everything outside the crop is dimmed.
+            Path { path in
+                path.addRect(CGRect(origin: .zero, size: size))
+                path.addRect(shown)
+            }
+            .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
+            .allowsHitTesting(false)
+
+            Path { path in
+                for step in 1...2 {
+                    let x = shown.minX + shown.width * Double(step) / 3
+                    let y = shown.minY + shown.height * Double(step) / 3
+                    path.move(to: CGPoint(x: x, y: shown.minY))
+                    path.addLine(to: CGPoint(x: x, y: shown.maxY))
+                    path.move(to: CGPoint(x: shown.minX, y: y))
+                    path.addLine(to: CGPoint(x: shown.maxX, y: y))
+                }
+            }
+            .stroke(Color.white.opacity(0.35), lineWidth: 0.5)
+            .allowsHitTesting(false)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.001))
+                .border(Color.white, width: 1)
+                .frame(width: shown.width, height: shown.height)
+                .offset(x: shown.minX, y: shown.minY)
+                .gesture(drag { start, delta in
+                    var moved = start
+                    moved.origin.x = min(max(start.minX + delta.width, 0), 1 - start.width)
+                    moved.origin.y = min(max(start.minY + delta.height, 0), 1 - start.height)
+                    return moved
+                })
+                .accessibilityLabel(L10n.text("Ausschnitt", en: "Crop"))
+
+            ForEach(Corner.allCases, id: \.self) { corner in
+                let point = position(of: corner, in: shown)
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color.white)
+                    .frame(width: 14, height: 14)
+                    .shadow(radius: 1)
+                    .contentShape(Rectangle().inset(by: -8))
+                    .offset(x: point.x - 7, y: point.y - 7)
+                    .gesture(drag { start, delta in resized(start, corner: corner, by: delta) })
+            }
+        }
+    }
+
+    private func position(of corner: Corner, in rect: CGRect) -> CGPoint {
+        switch corner {
+        case .topLeft: CGPoint(x: rect.minX, y: rect.minY)
+        case .topRight: CGPoint(x: rect.maxX, y: rect.minY)
+        case .bottomLeft: CGPoint(x: rect.minX, y: rect.maxY)
+        case .bottomRight: CGPoint(x: rect.maxX, y: rect.maxY)
+        }
+    }
+
+    /// A drag that turns the crop it started from and the distance dragged, in shares
+    /// of the frame, into a new crop.
+    private func drag(_ change: @escaping (CGRect, CGSize) -> CGRect) -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { value in
+                let develop = model.develop
+                let from = start ?? (develop.settings.crop ?? DevelopSettings.Crop()).rect
+                start = from
+                let delta = CGSize(
+                    width: value.translation.width / size.width, height: value.translation.height / size.height)
+                let rect = change(from, delta)
+                develop.change { settings in
+                    var crop = settings.crop ?? DevelopSettings.Crop()
+                    crop.rect = rect
+                    settings.crop = crop.normalized
+                }
+            }
+            .onEnded { _ in
+                start = nil
+                model.develop.commit(L10n.text("Freistellen", en: "Crop"))
+            }
+    }
+
+    /// Moves one corner and keeps the opposite one where it is. With fixed
+    /// proportions the corner follows the larger of the two movements.
+    private func resized(_ start: CGRect, corner: Corner, by delta: CGSize) -> CGRect {
+        let minimum = DevelopSettings.Crop.minimumSide
+        let movesLeft = corner == .topLeft || corner == .bottomLeft
+        let movesTop = corner == .topLeft || corner == .topRight
+        let fixedX = movesLeft ? start.maxX : start.minX
+        let fixedY = movesTop ? start.maxY : start.minY
+        var x = min(max((movesLeft ? start.minX : start.maxX) + delta.width, 0), 1)
+        var y = min(max((movesTop ? start.minY : start.maxY) + delta.height, 0), 1)
+        // The corner stays on its side of the fixed one.
+        x = movesLeft ? min(x, fixedX - minimum) : max(x, fixedX + minimum)
+        y = movesTop ? min(y, fixedY - minimum) : max(y, fixedY + minimum)
+        var width = abs(fixedX - x)
+        var height = abs(fixedY - y)
+
+        let develop = model.develop
+        let frame = develop.frameSize
+        if var ratio = develop.aspect.ratio(frame: frame), frame.width > 0, frame.height > 0 {
+            // A crop that stands upright keeps standing upright.
+            if start.height * frame.height > start.width * frame.width { ratio = 1 / ratio }
+            // Proportions in pixels, sides in shares of the frame.
+            let shareRatio = ratio * frame.height / frame.width
+            let roomX = movesLeft ? fixedX : 1 - fixedX
+            let roomY = movesTop ? fixedY : 1 - fixedY
+            if width / shareRatio >= height {
+                height = width / shareRatio
+            } else {
+                width = height * shareRatio
+            }
+            let fit = min(1, roomX / width, roomY / height)
+            width *= fit
+            height *= fit
+        }
+        return CGRect(
+            x: movesLeft ? fixedX - width : fixedX, y: movesTop ? fixedY - height : fixedY,
+            width: width, height: height)
+    }
+}
+
+/// Takes the keys of the develop view: the arrow keys step through the photos, G and
+/// Escape go to the grid, E to the loupe, R opens the crop tool, and holding the
+/// backslash key or M shows the picture as it came.
+private struct DevelopKeyCatcher: NSViewRepresentable {
+    let onCommand: (PhotoCommand) -> Void
+    let onCrop: () -> Void
+    let onCompare: (Bool) -> Void
+    let isCropping: Bool
+
+    func makeNSView(context: Context) -> KeyView {
+        let view = KeyView()
+        update(view)
+        return view
+    }
+
+    func updateNSView(_ view: KeyView, context: Context) {
+        update(view)
+    }
+
+    private func update(_ view: KeyView) {
+        view.onCommand = onCommand
+        view.onCrop = onCrop
+        view.onCompare = onCompare
+        view.isCropping = isCropping
+    }
+
+    final class KeyView: NSView {
+        var onCommand: ((PhotoCommand) -> Void)?
+        var onCrop: (() -> Void)?
+        var onCompare: ((Bool) -> Void)?
+        var isCropping = false
+
+        override var acceptsFirstResponder: Bool { true }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.makeFirstResponder(self)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            window?.makeFirstResponder(self)
+        }
+
+        override func keyDown(with event: NSEvent) {
+            guard event.hasNoCommandModifiers else {
+                super.keyDown(with: event)
+                return
+            }
+            let key = event.charactersIgnoringModifiers?.lowercased()
+            if isCropping, event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 53 {
+                // Return and Escape close the crop tool before anything else.
+                onCrop?()
+                return
+            }
+            switch event.keyCode {
+            case 123, 126: onCommand?(.previous)
+            case 124, 125: onCommand?(.next)
+            case 53: onCommand?(.showGrid)
+            default:
+                switch key {
+                case "g": onCommand?(.showGrid)
+                case "e": onCommand?(.showLoupe)
+                case "d": break
+                case "r": onCrop?()
+                case "\\", "m": if !event.isARepeat { onCompare?(true) }
+                default:
+                    if let command = PhotoCommand.keyCommand(for: event) {
+                        onCommand?(command)
+                    } else {
+                        super.keyDown(with: event)
+                    }
+                }
+            }
+        }
+
+        override func keyUp(with event: NSEvent) {
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "\\", "m": onCompare?(false)
+            default: super.keyUp(with: event)
+            }
+        }
+    }
+}
+
+/// The line below the picture: what is shown, and the commands for the whole photo.
+private struct DevelopBar: View {
+    @Environment(AppModel.self) private var model
+    let photo: GridPhoto
+
+    var body: some View {
+        let develop = model.develop
+        HStack(spacing: 12) {
+            Text(photo.fileName)
+                .fontWeight(.medium)
+                .lineLimit(1)
+            if let position = model.focusedPosition {
+                Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            if develop.usesSmartPreview {
+                Label(L10n.text("Smart-Vorschau", en: "Smart Preview"), systemImage: "bolt.horizontal")
+                    .foregroundStyle(.secondary)
+                    .help(
+                        L10n.text(
+                            "Das Original ist nicht angeschlossen. Entwickelt wird an der Smart-Vorschau; die Einstellungen gelten später auch für das Original.",
+                            en: "The original is not connected. The smart preview is developed; the settings apply to the original later too."))
+            }
+            Spacer()
+            Toggle(isOn: Binding(get: { develop.showsOriginal }, set: { develop.showsOriginal = $0 })) {
+                Text(L10n.text("Vorher", en: "Before"))
+            }
+            .toggleStyle(.button)
+            .help(L10n.text("Zeigt das Foto, wie es kam (M gedrückt halten)", en: "Shows the photo as it came (hold M)"))
+            .disabled(!develop.isEdited)
+            Toggle(isOn: Binding(get: { develop.isCropping }, set: { _ in develop.toggleCrop() })) {
+                Label(L10n.text("Freistellen", en: "Crop"), systemImage: "crop")
+            }
+            .toggleStyle(.button)
+            .help(L10n.text("Freistellen und ausrichten (R)", en: "Crop and straighten (R)"))
+            Button(L10n.text("Kopieren", en: "Copy")) { model.perform(.copySettings) }
+                .help(L10n.text("Einstellungen kopieren (⇧⌘C)", en: "Copy settings (⇧⌘C)"))
+            Button(L10n.text("Einfügen", en: "Paste")) { model.perform(.pasteSettings) }
+                .disabled(!model.canPasteSettings)
+                .help(L10n.text("Kopierte Einstellungen einfügen (⇧⌘V)", en: "Paste the copied settings (⇧⌘V)"))
+            Button(L10n.text("Zurücksetzen", en: "Reset")) { model.perform(.resetSettings) }
+                .disabled(!develop.isEdited)
+        }
+        .controlSize(.small)
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.bar)
+        .disabled(develop.status != .ready)
+    }
+}
+
+/// What the run that renders developed photos again has to say.
+struct EditStatusBar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let note = model.editNote {
+            HStack(spacing: 12) {
+                Image(systemName: note.isProblem ? "exclamationmark.triangle" : "clock")
+                Text(note.text)
+                    .font(.callout)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .help(note.details.isEmpty ? note.text : note.details.joined(separator: "\n"))
+                Spacer()
+                Button {
+                    model.editNote = nil
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .help(L10n.text("Meldung schließen", en: "Dismiss"))
+                .accessibilityLabel(L10n.text("Meldung schließen", en: "Dismiss"))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.bar)
+        }
+    }
+}

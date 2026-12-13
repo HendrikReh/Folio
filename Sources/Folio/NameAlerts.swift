@@ -95,6 +95,7 @@ private struct NameAlerts: ViewModifier {
         case .newSmartCollection: L10n.text("Neue Smart-Sammlung", en: "New Smart Collection")
         case .renameCollection: L10n.text("Sammlung umbenennen", en: "Rename Collection")
         case .renameKeyword: L10n.text("Stichwort umbenennen", en: "Rename Keyword")
+        case .newPreset: L10n.text("Neue Vorgabe", en: "New Preset")
         case nil: ""
         }
     }
@@ -102,6 +103,7 @@ private struct NameAlerts: ViewModifier {
     private func confirmTitle(for prompt: NamePrompt) -> String {
         switch prompt {
         case .newCollection, .newSmartCollection: L10n.text("Anlegen", en: "Create")
+        case .newPreset: L10n.text("Sichern", en: "Save")
         case .renameCollection, .renameKeyword: L10n.text("Umbenennen", en: "Rename")
         }
     }
@@ -128,6 +130,11 @@ private struct NameAlerts: ViewModifier {
             return L10n.text(
                 "Gilt für alle Fotos mit diesem Stichwort. Gibt es den neuen Namen schon, werden beide Stichwörter zusammengelegt.",
                 en: "Applies to every photo with this keyword. If the new name exists already, the two keywords become one."
+            )
+        case .newPreset:
+            return L10n.text(
+                "Sichert die Entwicklungseinstellungen dieses Fotos ohne den Ausschnitt. Eine Vorgabe gleichen Namens wird ersetzt.",
+                en: "Saves this photo's develop settings without the crop. A preset of the same name is replaced."
             )
         }
     }

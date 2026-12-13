@@ -241,6 +241,9 @@ public struct Importer: Sendable {
                 assetIds.append(assetId)
             }
             try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)
+            // A file that was read again got its thumbnail from the file as it is. If
+            // the photo is developed, the thumbnail has to be made again.
+            try Edit.markStale(db, assetIds: processed.compactMap { $0.existing?.assetId })
         }
     }
 }

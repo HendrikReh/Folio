@@ -85,13 +85,14 @@ struct ThumbnailGrid: NSViewRepresentable {
             let samePhotos =
                 previews == self.previews && items.count == self.items.count
                 && zip(items, self.items).allSatisfy { $0.id == $1.id }
+            let old = self.items
             self.items = items
             self.previews = previews
 
             if samePhotos {
-                // Only ratings, flags or stacks changed. Redrawing the visible cells
-                // keeps the selection and the scroll position.
-                refreshVisibleBadges()
+                // Only ratings, flags, stacks or develop settings changed. Redrawing
+                // the visible cells keeps the selection and the scroll position.
+                refreshVisibleBadges(old: old)
             } else {
                 indexByID = Dictionary(
                     items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }
@@ -144,14 +145,20 @@ struct ThumbnailGrid: NSViewRepresentable {
             collectionView.scrollToVisible(frame.insetBy(dx: 0, dy: -8))
         }
 
-        private func refreshVisibleBadges() {
+        private func refreshVisibleBadges(old: [GridPhoto]) {
             guard let collectionView else { return }
             for indexPath in collectionView.indexPathsForVisibleItems() {
                 guard indexPath.item < items.count,
                     let cell = collectionView.item(at: indexPath) as? ThumbnailItem
                 else { continue }
                 let item = items[indexPath.item]
-                cell.showBadges(rating: item.rating, flag: item.flag)
+                // A developed photo got a new thumbnail.
+                if let previews, old[indexPath.item].renderStamp != item.renderStamp {
+                    cell.configure(
+                        thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp,
+                        toolTip: item.fileName, keepsImage: true)
+                }
+                cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited)
                 cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
         }
@@ -179,8 +186,9 @@ struct ThumbnailGrid: NSViewRepresentable {
             let view = collectionView.makeItem(withIdentifier: ThumbnailItem.identifier, for: indexPath)
             if let cell = view as? ThumbnailItem, let previews {
                 let item = items[indexPath.item]
-                cell.configure(thumbnailURL: previews.thumbnailURL(for: item.uuid), toolTip: item.fileName)
-                cell.showBadges(rating: item.rating, flag: item.flag)
+                cell.configure(
+                    thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp, toolTip: item.fileName)
+                cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited)
                 cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
             return view
@@ -304,20 +312,22 @@ final class ThumbnailItem: NSCollectionViewItem {
         thumbnailView.image = nil
     }
 
-    func configure(thumbnailURL: URL, toolTip: String) {
+    /// `stamp` changes when the thumbnail was made again, so the old picture is not
+    /// taken from the cache. `keepsImage` leaves the old one in place until then.
+    func configure(thumbnailURL: URL, stamp: String? = nil, toolTip: String, keepsImage: Bool = false) {
         view.toolTip = toolTip
         loadTask?.cancel()
-        thumbnailView.image = nil
+        if !keepsImage { thumbnailView.image = nil }
         loadTask = Task { [weak self] in
-            let image = await ThumbnailLoader.shared.image(for: thumbnailURL)
+            let image = await ThumbnailLoader.shared.image(for: thumbnailURL, stamp: stamp)
             guard !Task.isCancelled else { return }
             self?.thumbnailView.image = image
         }
     }
 
     /// Shows the flag and the stars below the thumbnail and dims rejected photos.
-    func showBadges(rating: Int, flag: PhotoFlag) {
-        badgeLabel.stringValue = RatingText.badge(rating: rating, flag: flag)
+    func showBadges(rating: Int, flag: PhotoFlag, isEdited: Bool = false) {
+        badgeLabel.stringValue = RatingText.badge(rating: rating, flag: flag, isEdited: isEdited)
         thumbnailView.alphaValue = flag == .rejected ? 0.35 : 1
     }
 }
@@ -360,8 +370,11 @@ enum RatingText {
         }
     }
 
-    static func badge(rating: Int, flag: PhotoFlag) -> String {
-        [symbol(for: flag), stars(rating)].filter { !$0.isEmpty }.joined(separator: " ")
+    /// The mark of a photo that was developed in Folio.
+    static let edited = "◐"
+
+    static func badge(rating: Int, flag: PhotoFlag, isEdited: Bool = false) -> String {
+        [symbol(for: flag), stars(rating), isEdited ? edited : ""].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }
 
@@ -370,14 +383,17 @@ enum RatingText {
 final class ThumbnailLoader {
     static let shared = ThumbnailLoader()
 
-    private let cache: NSCache<NSURL, NSImage> = {
-        let cache = NSCache<NSURL, NSImage>()
+    private let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
         cache.countLimit = 3_000
         return cache
     }()
 
-    func image(for url: URL) async -> NSImage? {
-        if let cached = cache.object(forKey: url as NSURL) {
+    /// `stamp` is part of the key: a thumbnail made again after developing has the
+    /// same file name as before.
+    func image(for url: URL, stamp: String? = nil) async -> NSImage? {
+        let key = "\(url.path)#\(stamp ?? "")" as NSString
+        if let cached = cache.object(forKey: key) {
             return cached
         }
         let decoded = await Task.detached(priority: .userInitiated) {
@@ -389,7 +405,7 @@ final class ThumbnailLoader {
             cgImage: decoded.image,
             size: NSSize(width: decoded.image.width, height: decoded.image.height)
         )
-        cache.setObject(image, forKey: url as NSURL)
+        cache.setObject(image, forKey: key)
         return image
     }
 

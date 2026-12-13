@@ -136,14 +136,29 @@ final class LoupeNSView: NSView {
             if let previews {
                 let id = photo.id
                 let url = previews.thumbnailURL(for: photo.uuid)
+                let stamp = photo.renderStamp
                 Task { [weak self] in
-                    let image = await ThumbnailLoader.shared.image(for: url)
+                    let image = await ThumbnailLoader.shared.image(for: url, stamp: stamp)
                     guard let self, self.photoID == id, self.level == .none,
                         let cgImage = image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
                     else { return }
                     self.setImage(cgImage, level: .thumbnail)
                 }
             }
+        }
+
+        // The photo was developed meanwhile: the picture shown stays until the new
+        // one is there, which then replaces it whatever its size.
+        if let detail, detail.id == photo.id, let shown = self.detail,
+            shown.editStamp != detail.editStamp || shown.editPending != detail.editPending
+                || shown.editJSON != detail.editJSON
+        {
+            loadTask?.cancel()
+            fullSizeTask?.cancel()
+            fullSizeTask = nil
+            self.detail = nil
+            level = .none
+            hasRealSize = false
         }
 
         if let detail, detail.id == photo.id, self.detail == nil {
@@ -162,14 +177,18 @@ final class LoupeNSView: NSView {
         let id = detail.id
         let uuid = detail.uuid
         let previews = previews
+        let settings = detail.settings
+        // The cached previews of a photo that was just developed still show it as it
+        // was. Until they are made again the loupe renders from the original itself.
+        let isPending = detail.editPending
         loadTask = Task { [weak self] in
             // The cached preview needs no volume, so it comes first.
-            let cached = await Task.detached(priority: .userInitiated) {
+            var cached = await Task.detached(priority: .userInitiated) {
                 previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
             }.value
             guard let self, !Task.isCancelled, self.photoID == id else { return }
-            if let cached {
-                self.showLarge(cached.image, detail: detail)
+            if let shown = cached, !isPending {
+                self.showLarge(shown.image, detail: detail)
             }
 
             let url = await Task.detached {
@@ -178,10 +197,18 @@ final class LoupeNSView: NSView {
             guard !Task.isCancelled, self.photoID == id else { return }
             self.originalURL = url
             self.originalLocated = true
+            if isPending {
+                if url == nil, let stale = cached {
+                    // Better the old state than nothing while the volume is away.
+                    self.showLarge(stale.image, detail: detail)
+                } else {
+                    cached = nil
+                }
+            }
 
             if cached == nil, let url {
                 let decoded = await Task.detached(priority: .userInitiated) {
-                    PreviewRenderer.render(url, level: .standard)
+                    PreviewRenderer.render(url, level: .standard, settings: settings)
                 }.value
                 guard !Task.isCancelled, self.photoID == id else { return }
                 guard let decoded else {
@@ -189,7 +216,8 @@ final class LoupeNSView: NSView {
                     return
                 }
                 self.showLarge(decoded.image, detail: detail)
-                self.store(decoded, as: .standard, for: uuid)
+                // The run that renders developed photos writes the pending ones.
+                if !isPending { self.store(decoded, as: .standard, for: uuid) }
             }
 
             if self.level < .fitted || !self.isFitted {
@@ -217,17 +245,19 @@ final class LoupeNSView: NSView {
         else { return }
         let url = originalURL
         let previews = previews
+        let settings = detail?.settings
+        let isPending = detail?.editPending ?? false
         if !isFitted {
             report(.loadingFullSize)
         }
         fullSizeTask = Task { [weak self] in
             let cached = await Task.detached(priority: .userInitiated) {
-                previews.flatMap { PreviewRenderer.cached(.full, for: uuid, in: $0) }
+                isPending ? nil : previews.flatMap { PreviewRenderer.cached(.full, for: uuid, in: $0) }
             }.value
             var decoded = cached
             if decoded == nil, let url, !Task.isCancelled {
                 decoded = await Task.detached(priority: .userInitiated) {
-                    PreviewRenderer.render(url, level: .full)
+                    PreviewRenderer.render(url, level: .full, settings: settings)
                 }.value
             }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
@@ -238,7 +268,7 @@ final class LoupeNSView: NSView {
             }
             self.setImage(decoded.image, level: .full)
             self.report(.fullSize)
-            if cached == nil {
+            if cached == nil, !isPending {
                 self.store(decoded, as: .full, for: uuid)
             }
         }

@@ -14,6 +14,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "FolioCore"),
+        .target(name: "FolioRender", dependencies: ["FolioCore"]),
         .target(
             name: "FolioCatalog",
             dependencies: ["FolioCore", .product(name: "GRDB", package: "GRDB.swift")]
@@ -21,13 +22,13 @@ let package = Package(
         .target(
             name: "FolioImport",
             dependencies: [
-                "FolioCore", "FolioCatalog", .product(name: "GRDB", package: "GRDB.swift"),
+                "FolioCore", "FolioCatalog", "FolioRender", .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
         .executableTarget(
             name: "Folio",
             dependencies: [
-                "FolioCore", "FolioCatalog", "FolioImport",
+                "FolioCore", "FolioCatalog", "FolioImport", "FolioRender",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
@@ -37,10 +38,12 @@ let package = Package(
                 "FolioCore",
                 "FolioCatalog",
                 "FolioImport",
+                "FolioRender",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
         .testTarget(name: "FolioCoreTests", dependencies: ["FolioCore"]),
+        .testTarget(name: "FolioRenderTests", dependencies: ["FolioRender", "FolioCore"]),
         .testTarget(
             name: "FolioCatalogTests",
             dependencies: ["FolioCatalog", .product(name: "GRDB", package: "GRDB.swift")]
@@ -48,7 +51,7 @@ let package = Package(
         .testTarget(
             name: "FolioImportTests",
             dependencies: [
-                "FolioImport", "FolioCatalog", .product(name: "GRDB", package: "GRDB.swift"),
+                "FolioImport", "FolioCatalog", "FolioRender", .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
     ]

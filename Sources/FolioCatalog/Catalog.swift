@@ -186,6 +186,24 @@ public final class Catalog: Sendable {
             }
         }
 
+        migrator.registerMigration("v8-develop") { db in
+            // The develop settings of a photo, see `Edit`.
+            try db.create(table: "edit") { t in
+                t.column("assetId", .integer).primaryKey().references("asset", onDelete: .cascade)
+                t.column("settingsJSON", .text).notNull()
+                t.column("isNeutral", .boolean).notNull().defaults(to: false)
+                t.column("updatedAt", .datetime).notNull()
+                // The `updatedAt` the thumbnail and previews were last made for.
+                t.column("renderedAt", .datetime)
+            }
+            try db.create(table: "developPreset") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("name", .text).notNull()
+                t.column("foldedName", .text).notNull().unique()
+                t.column("settingsJSON", .text).notNull()
+            }
+        }
+
         return migrator
     }
 }

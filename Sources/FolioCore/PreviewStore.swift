@@ -54,6 +54,18 @@ public struct PreviewStore: Sendable, Hashable {
         url(for: assetUUID, level: .thumbnail)
     }
 
+    /// Where the smart preview of a photo lies: a copy of 2560 px that stands in for
+    /// an original whose volume is not connected, for developing and exporting.
+    /// Smart previews are made on request only and never thrown out by themselves,
+    /// so they are not one of the levels.
+    public func smartURL(for assetUUID: String) -> URL {
+        let id = assetUUID.lowercased()
+        return root.appending(path: "smart", directoryHint: .isDirectory)
+            .appending(path: String(id.prefix(2)), directoryHint: .isDirectory)
+            .appending(path: String(id.dropFirst(2).prefix(2)), directoryHint: .isDirectory)
+            .appending(path: "\(id).heic", directoryHint: .notDirectory)
+    }
+
     public func has(_ level: PreviewLevel, for assetUUID: String) -> Bool {
         FileManager.default.fileExists(atPath: url(for: assetUUID, level: level).path)
     }

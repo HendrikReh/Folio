@@ -1,0 +1,545 @@
+import CoreGraphics
+import Foundation
+
+/// How a photo is developed: every control of the develop view as one value.
+///
+/// The catalog stores it as JSON (`edit.settingsJSON`). Every field is optional there:
+/// a missing field means "standard", so a new control needs no migration and old
+/// catalogs keep loading. Encoding leaves out whatever is standard. `processVersion`
+/// says which algorithms apply, so that old edits look the same after an update.
+///
+/// A new field must be decoded with `value(_:default:)` like the others, or stored
+/// edits stop loading.
+public struct DevelopSettings: Codable, Sendable, Equatable {
+    public static let currentProcessVersion = 1
+
+    public var processVersion = DevelopSettings.currentProcessVersion
+    /// Nil keeps the white balance of the camera.
+    public var whiteBalance: WhiteBalance?
+    public var tone = Tone()
+    public var curve = Curves()
+    public var hsl = HSL()
+    public var detail = Detail()
+    /// Nil shows the whole picture.
+    public var crop: Crop?
+    public var masks: [LocalAdjustment] = []
+
+    public init() {}
+
+    /// True if developing with these settings shows the picture as it came.
+    public var isNeutral: Bool { self == DevelopSettings() }
+
+    /// True if nothing but the geometry is set.
+    public var hasColorChanges: Bool {
+        var plain = self
+        plain.crop = nil
+        return !plain.isNeutral
+    }
+
+    /// These settings with the geometry of `other`. Pasting settings and applying a
+    /// preset keep the crop of the photo they go to: a crop belongs to one picture.
+    public func keepingGeometry(of other: DevelopSettings?) -> DevelopSettings {
+        var result = self
+        result.crop = other?.crop
+        return result
+    }
+
+    // MARK: Parts
+
+    public struct WhiteBalance: Codable, Sendable, Equatable {
+        /// Kelvin.
+        public var temperature: Double
+        public var tint: Double
+        /// What the camera had set, noted when the user first changes the white
+        /// balance of a RAW. A source that has the camera's white balance baked in
+        /// (a smart preview) is then shifted by the difference.
+        public var asShotTemperature: Double?
+        public var asShotTint: Double?
+
+        public init(temperature: Double, tint: Double, asShotTemperature: Double? = nil, asShotTint: Double? = nil) {
+            self.temperature = temperature
+            self.tint = tint
+            self.asShotTemperature = asShotTemperature
+            self.asShotTint = asShotTint
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case temperature = "temp"
+            case tint
+            case asShotTemperature = "as_shot_temp"
+            case asShotTint = "as_shot_tint"
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            temperature = c.value(.temperature, default: WhiteBalance.daylight)
+            tint = c.value(.tint, default: 0)
+            asShotTemperature = try? c.decodeIfPresent(Double.self, forKey: .asShotTemperature)
+            asShotTint = try? c.decodeIfPresent(Double.self, forKey: .asShotTint)
+        }
+
+        /// The white point a picture without a known white balance is taken to have.
+        public static let daylight = 6500.0
+        public static let temperatureRange = 2000.0...12000.0
+        public static let tintRange = -150.0...150.0
+    }
+
+    /// Exposure in stops (−5 … +5), everything else −100 … +100.
+    public struct Tone: Codable, Sendable, Equatable {
+        public var exposure = 0.0
+        public var contrast = 0.0
+        public var highlights = 0.0
+        public var shadows = 0.0
+        public var whites = 0.0
+        public var blacks = 0.0
+        public var vibrance = 0.0
+        public var saturation = 0.0
+
+        public init() {}
+
+        enum CodingKeys: String, CodingKey {
+            case exposure, contrast, highlights, shadows, whites, blacks, vibrance, saturation
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            exposure = c.value(.exposure, default: 0)
+            contrast = c.value(.contrast, default: 0)
+            highlights = c.value(.highlights, default: 0)
+            shadows = c.value(.shadows, default: 0)
+            whites = c.value(.whites, default: 0)
+            blacks = c.value(.blacks, default: 0)
+            vibrance = c.value(.vibrance, default: 0)
+            saturation = c.value(.saturation, default: 0)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.put(exposure, .exposure, unless: 0)
+            try c.put(contrast, .contrast, unless: 0)
+            try c.put(highlights, .highlights, unless: 0)
+            try c.put(shadows, .shadows, unless: 0)
+            try c.put(whites, .whites, unless: 0)
+            try c.put(blacks, .blacks, unless: 0)
+            try c.put(vibrance, .vibrance, unless: 0)
+            try c.put(saturation, .saturation, unless: 0)
+        }
+    }
+
+    /// A point of a tone curve, both values 0 … 1. In JSON it is the pair `[x, y]`.
+    public struct CurvePoint: Codable, Sendable, Equatable {
+        public var x: Double
+        public var y: Double
+
+        public init(x: Double, y: Double) {
+            self.x = x
+            self.y = y
+        }
+
+        public init(from decoder: any Decoder) throws {
+            var c = try decoder.unkeyedContainer()
+            x = try c.decode(Double.self)
+            y = try c.decode(Double.self)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.unkeyedContainer()
+            try c.encode(x)
+            try c.encode(y)
+        }
+    }
+
+    public enum CurveChannel: String, Codable, Sendable, CaseIterable {
+        case luma, red, green, blue
+    }
+
+    /// Point curves: one for all channels and one per channel. An empty list is the
+    /// straight line.
+    public struct Curves: Codable, Sendable, Equatable {
+        public var luma: [CurvePoint] = []
+        public var red: [CurvePoint] = []
+        public var green: [CurvePoint] = []
+        public var blue: [CurvePoint] = []
+
+        public init() {}
+
+        public static let straight = [CurvePoint(x: 0, y: 0), CurvePoint(x: 1, y: 1)]
+
+        public subscript(channel: CurveChannel) -> [CurvePoint] {
+            get {
+                switch channel {
+                case .luma: luma
+                case .red: red
+                case .green: green
+                case .blue: blue
+                }
+            }
+            set {
+                // A curve that is the straight line again is no curve.
+                let points = newValue == Curves.straight ? [] : newValue
+                switch channel {
+                case .luma: luma = points
+                case .red: red = points
+                case .green: green = points
+                case .blue: blue = points
+                }
+            }
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case luma, red, green, blue
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            luma = c.value(.luma, default: [])
+            red = c.value(.red, default: [])
+            green = c.value(.green, default: [])
+            blue = c.value(.blue, default: [])
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.put(luma, .luma, unless: [])
+            try c.put(red, .red, unless: [])
+            try c.put(green, .green, unless: [])
+            try c.put(blue, .blue, unless: [])
+        }
+    }
+
+    /// The colour ranges of the HSL controls, in the order of the colour wheel.
+    public enum ColorRange: String, Codable, Sendable, CaseIterable {
+        case red, orange, yellow, green, aqua, blue, purple, magenta
+    }
+
+    /// What one colour range is shifted by, each −100 … +100.
+    public struct HSLShift: Codable, Sendable, Equatable {
+        public var hue = 0.0
+        public var saturation = 0.0
+        public var luminance = 0.0
+
+        public init(hue: Double = 0, saturation: Double = 0, luminance: Double = 0) {
+            self.hue = hue
+            self.saturation = saturation
+            self.luminance = luminance
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case hue
+            case saturation = "sat"
+            case luminance = "lum"
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            hue = c.value(.hue, default: 0)
+            saturation = c.value(.saturation, default: 0)
+            luminance = c.value(.luminance, default: 0)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.put(hue, .hue, unless: 0)
+            try c.put(saturation, .saturation, unless: 0)
+            try c.put(luminance, .luminance, unless: 0)
+        }
+    }
+
+    /// The HSL shifts per colour range. In JSON an object keyed by the range's name,
+    /// holding only the ranges that are shifted.
+    public struct HSL: Codable, Sendable, Equatable {
+        private var shifts: [ColorRange: HSLShift] = [:]
+
+        public init() {}
+
+        public subscript(range: ColorRange) -> HSLShift {
+            get { shifts[range] ?? HSLShift() }
+            set { shifts[range] = newValue == HSLShift() ? nil : newValue }
+        }
+
+        public var isNeutral: Bool { shifts.isEmpty }
+
+        public init(from decoder: any Decoder) throws {
+            let stored = (try? decoder.singleValueContainer().decode([String: HSLShift].self)) ?? [:]
+            for (name, shift) in stored {
+                if let range = ColorRange(rawValue: name), shift != HSLShift() { shifts[range] = shift }
+            }
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.singleValueContainer()
+            try c.encode(Dictionary(uniqueKeysWithValues: shifts.map { ($0.key.rawValue, $0.value) }))
+        }
+    }
+
+    /// Sharpening and noise reduction, amounts 0 … 100.
+    public struct Detail: Codable, Sendable, Equatable {
+        public var sharpenAmount = 0.0
+        /// Pixels at full size, 0.5 … 3.
+        public var sharpenRadius = 1.0
+        public var noiseReduction = 0.0
+        public var colorNoiseReduction = 0.0
+
+        public init() {}
+
+        enum CodingKeys: String, CodingKey {
+            case sharpen, denoise
+        }
+
+        enum SharpenKeys: String, CodingKey {
+            case amount, radius
+        }
+
+        enum DenoiseKeys: String, CodingKey {
+            case strength, color
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            if let sharpen = try? c.nestedContainer(keyedBy: SharpenKeys.self, forKey: .sharpen) {
+                sharpenAmount = sharpen.value(.amount, default: 0)
+                sharpenRadius = sharpen.value(.radius, default: 1)
+            }
+            if let denoise = try? c.nestedContainer(keyedBy: DenoiseKeys.self, forKey: .denoise) {
+                noiseReduction = denoise.value(.strength, default: 0)
+                colorNoiseReduction = denoise.value(.color, default: 0)
+            }
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            if sharpenAmount != 0 || sharpenRadius != 1 {
+                var sharpen = c.nestedContainer(keyedBy: SharpenKeys.self, forKey: .sharpen)
+                try sharpen.put(sharpenAmount, .amount, unless: 0)
+                try sharpen.put(sharpenRadius, .radius, unless: 1)
+            }
+            if noiseReduction != 0 || colorNoiseReduction != 0 {
+                var denoise = c.nestedContainer(keyedBy: DenoiseKeys.self, forKey: .denoise)
+                try denoise.put(noiseReduction, .strength, unless: 0)
+                try denoise.put(colorNoiseReduction, .color, unless: 0)
+            }
+        }
+    }
+
+    /// Turning, straightening and cropping, applied in this order.
+    ///
+    /// The picture is first turned by quarter turns, then rotated by `angle` around its
+    /// centre. Straightening leaves empty corners, so the largest upright rectangle of
+    /// the picture's proportions that fits inside is taken: the frame. `x`, `y`, `w`
+    /// and `h` are the crop inside that frame, 0 … 1, measured from the top left.
+    public struct Crop: Codable, Sendable, Equatable {
+        public var x = 0.0
+        public var y = 0.0
+        public var w = 1.0
+        public var h = 1.0
+        /// Degrees, −45 … +45, positive turns the picture clockwise.
+        public var angle = 0.0
+        /// Quarter turns clockwise, 0 … 3.
+        public var turns = 0
+
+        public init() {}
+
+        public init(x: Double, y: Double, w: Double, h: Double, angle: Double = 0, turns: Int = 0) {
+            self.x = x
+            self.y = y
+            self.w = w
+            self.h = h
+            self.angle = angle
+            self.turns = turns
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case x, y, w, h, angle, turns
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            x = c.value(.x, default: 0)
+            y = c.value(.y, default: 0)
+            w = c.value(.w, default: 1)
+            h = c.value(.h, default: 1)
+            angle = c.value(.angle, default: 0)
+            turns = c.value(.turns, default: 0)
+            self = normalized
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.put(x, .x, unless: 0)
+            try c.put(y, .y, unless: 0)
+            try c.put(w, .w, unless: 1)
+            try c.put(h, .h, unless: 1)
+            try c.put(angle, .angle, unless: 0)
+            try c.put(turns, .turns, unless: 0)
+        }
+
+        /// The crop as a rectangle inside the frame.
+        public var rect: CGRect {
+            get { CGRect(x: x, y: y, width: w, height: h) }
+            set {
+                x = newValue.minX
+                y = newValue.minY
+                w = newValue.width
+                h = newValue.height
+            }
+        }
+
+        public var isIdentity: Bool { self == Crop() }
+
+        /// The same crop with every value inside its bounds.
+        public var normalized: Crop {
+            var result = self
+            result.turns = ((turns % 4) + 4) % 4
+            result.angle = min(max(angle.isFinite ? angle : 0, -45), 45)
+            result.w = min(max(w.isFinite ? w : 1, Crop.minimumSide), 1)
+            result.h = min(max(h.isFinite ? h : 1, Crop.minimumSide), 1)
+            result.x = min(max(x.isFinite ? x : 0, 0), 1 - result.w)
+            result.y = min(max(y.isFinite ? y : 0, 0), 1 - result.h)
+            return result
+        }
+
+        /// A crop keeps at least this share of the frame's side.
+        public static let minimumSide = 0.02
+
+        /// The size of the frame for a picture of `size` (upright, before turning):
+        /// what remains after turning and straightening.
+        public func frameSize(for size: CGSize) -> CGSize {
+            let turned = turns % 2 == 0 ? size : CGSize(width: size.height, height: size.width)
+            let radians = abs(angle) * .pi / 180
+            guard radians > 0, turned.width > 0, turned.height > 0 else { return turned }
+            let scale = min(
+                turned.width / (turned.width * cos(radians) + turned.height * sin(radians)),
+                turned.height / (turned.width * sin(radians) + turned.height * cos(radians)))
+            return CGSize(width: turned.width * scale, height: turned.height * scale)
+        }
+
+        /// The size of the developed picture for an original of `size`.
+        public func outputSize(for size: CGSize) -> CGSize {
+            let frame = frameSize(for: size)
+            return CGSize(width: frame.width * w, height: frame.height * h)
+        }
+    }
+
+    /// A change that applies to a part of the picture only. Each kind keeps its
+    /// geometry in `x1` … `y2`, 0 … 1 inside the developed picture before cropping:
+    /// a linear gradient runs from the point 1 (full effect) to the point 2 (none), a
+    /// radial one has its centre at point 1 and its radii in `x2` and `y2`.
+    public struct LocalAdjustment: Codable, Sendable, Equatable, Identifiable {
+        public enum Kind: String, Codable, Sendable, CaseIterable {
+            case linear, radial, subject
+        }
+
+        public var id = UUID()
+        public var kind = Kind.linear
+        public var invert = false
+        public var x1 = 0.5
+        public var y1 = 0.0
+        public var x2 = 0.5
+        public var y2 = 0.5
+        /// How soft the edge of a radial mask is, 0 … 100.
+        public var feather = 50.0
+        public var exposure = 0.0
+        public var contrast = 0.0
+        public var saturation = 0.0
+        /// Warmer (+) or cooler (−), −100 … +100.
+        public var warmth = 0.0
+
+        public init(kind: Kind) {
+            self.kind = kind
+            switch kind {
+            case .linear:
+                (x1, y1, x2, y2) = (0.5, 0.0, 0.5, 0.5)
+            case .radial:
+                (x1, y1, x2, y2) = (0.5, 0.5, 0.3, 0.3)
+            case .subject:
+                break
+            }
+        }
+
+        /// True if the mask changes nothing.
+        public var isNeutral: Bool { exposure == 0 && contrast == 0 && saturation == 0 && warmth == 0 }
+
+        enum CodingKeys: String, CodingKey {
+            case id, kind, invert, x1, y1, x2, y2, feather, exposure, contrast, saturation, warmth
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = c.value(.id, default: UUID())
+            kind = c.value(.kind, default: .linear)
+            invert = c.value(.invert, default: false)
+            x1 = c.value(.x1, default: 0.5)
+            y1 = c.value(.y1, default: 0)
+            x2 = c.value(.x2, default: 0.5)
+            y2 = c.value(.y2, default: 0.5)
+            feather = c.value(.feather, default: 50)
+            exposure = c.value(.exposure, default: 0)
+            contrast = c.value(.contrast, default: 0)
+            saturation = c.value(.saturation, default: 0)
+            warmth = c.value(.warmth, default: 0)
+        }
+    }
+
+    // MARK: Coding
+
+    enum CodingKeys: String, CodingKey {
+        case processVersion = "process_version"
+        case whiteBalance = "white_balance"
+        case tone, curve, hsl, detail, crop, masks
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        processVersion = c.value(.processVersion, default: DevelopSettings.currentProcessVersion)
+        whiteBalance = try? c.decodeIfPresent(WhiteBalance.self, forKey: .whiteBalance)
+        tone = c.value(.tone, default: Tone())
+        curve = c.value(.curve, default: Curves())
+        hsl = c.value(.hsl, default: HSL())
+        detail = c.value(.detail, default: Detail())
+        crop = try? c.decodeIfPresent(Crop.self, forKey: .crop)
+        if crop?.isIdentity == true { crop = nil }
+        masks = c.value(.masks, default: [])
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(processVersion, forKey: .processVersion)
+        try c.encodeIfPresent(whiteBalance, forKey: .whiteBalance)
+        try c.put(tone, .tone, unless: Tone())
+        try c.put(curve, .curve, unless: Curves())
+        try c.put(hsl, .hsl, unless: HSL())
+        try c.put(detail, .detail, unless: Detail())
+        if let crop, !crop.isIdentity { try c.encode(crop, forKey: .crop) }
+        try c.put(masks, .masks, unless: [])
+    }
+
+    /// The settings as the JSON the catalog and the sidecars hold, keys sorted.
+    public var json: String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+
+    /// Reads stored settings. Nil if the text is not JSON at all; fields that are
+    /// missing or cannot be read are standard.
+    public init?(json: String) {
+        guard let data = json.data(using: .utf8),
+            let settings = try? JSONDecoder().decode(DevelopSettings.self, from: data)
+        else { return nil }
+        self = settings
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// The value for `key`, or `fallback` if it is missing or of another type.
+    func value<T: Decodable>(_ key: Key, default fallback: T) -> T {
+        ((try? decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+    }
+}
+
+extension KeyedEncodingContainer {
+    /// Writes `value` unless it is the standard.
+    mutating func put<T: Encodable & Equatable>(_ value: T, _ key: Key, unless standard: T) throws {
+        if value != standard { try encode(value, forKey: key) }
+    }
+}

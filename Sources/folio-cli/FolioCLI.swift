@@ -310,8 +310,8 @@ struct StatsCommand: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.open()
-        let (stats, cleanup) = try await catalog.dbPool.read { db in
-            (try CatalogStats.fetch(db), try CleanupSummary.fetch(db))
+        let (stats, cleanup, edited) = try await catalog.dbPool.read { db in
+            (try CatalogStats.fetch(db), try CleanupSummary.fetch(db), try Edit.editedCount(db))
         }
         print("\(L10n.text("Katalog: ", en: "Catalog: ")) \(catalog.url.path)")
         print("Volumes:  \(stats.volumes)")
@@ -324,6 +324,7 @@ struct StatsCommand: AsyncParsableCommand {
                 en: "Duplicates: \(cleanup.duplicateCount) files in \(cleanup.duplicateGroupCount) groups"
             )
         )
+        print("\(L10n.text("Entwickelt:", en: "Developed:")) \(edited)")
         print(L10n.text("Vorschauen:", en: "Previews:"))
         for level in PreviewLevel.allCases {
             let usage = catalog.previews.usage(of: level)

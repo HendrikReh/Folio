@@ -1,0 +1,285 @@
+import AppKit
+import FolioCatalog
+import FolioCore
+import FolioRender
+import Foundation
+
+/// The state of the develop view: the settings of the photo being developed, the
+/// picture rendered from them, and the undo history.
+///
+/// A control that is being dragged calls `change` many times and `commit` once when
+/// it is let go. Every change renders; only a commit is saved to the catalog and
+/// becomes a step that ⌘Z takes back.
+@MainActor
+@Observable
+final class DevelopModel {
+    enum Status: Equatable {
+        case empty
+        case loading
+        case ready
+        /// Neither the original nor a smart preview can be reached.
+        case offline
+        case unreadable
+    }
+
+    /// The proportions the crop tool holds on to.
+    enum Aspect: String, CaseIterable, Identifiable {
+        case free, original, square, threeTwo, fourThree, fiveFour, sixteenNine
+
+        var id: String { rawValue }
+
+        /// Width by height for a picture in landscape, nil for none.
+        func ratio(frame: CGSize) -> Double? {
+            switch self {
+            case .free: nil
+            case .original: frame.height > 0 ? max(frame.width, frame.height) / min(frame.width, frame.height) : nil
+            case .square: 1
+            case .threeTwo: 1.5
+            case .fourThree: 4.0 / 3
+            case .fiveFour: 1.25
+            case .sixteenNine: 16.0 / 9
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .free: L10n.text("Frei", en: "Free")
+            case .original: L10n.text("Original", en: "Original")
+            case .square: "1 : 1"
+            case .threeTwo: "3 : 2"
+            case .fourThree: "4 : 3"
+            case .fiveFour: "5 : 4"
+            case .sixteenNine: "16 : 9"
+            }
+        }
+    }
+
+    private(set) var assetId: Int64?
+    private(set) var fileName = ""
+    private(set) var status = Status.empty
+    /// True if the picture comes from a smart preview because the original is away.
+    private(set) var usesSmartPreview = false
+    /// The settings as the controls show them.
+    private(set) var settings = DevelopSettings()
+    private(set) var picture: CGImage?
+    private(set) var histogram: Histogram?
+    /// The source's size and white balance, for the controls.
+    private(set) var source: RenderSource?
+
+    /// The crop tool is open: the picture shows its whole frame with the crop
+    /// rectangle on top.
+    var isCropping = false {
+        didSet {
+            guard oldValue != isCropping else { return }
+            render(draft: false)
+        }
+    }
+    var aspect = Aspect.free
+    /// While held, the picture shows as it came.
+    var showsOriginal = false {
+        didSet {
+            guard oldValue != showsOriginal else { return }
+            render(draft: false)
+        }
+    }
+    var curveChannel = DevelopSettings.CurveChannel.luma
+    /// The long edge of the canvas in pixels. The picture is rendered at this size.
+    var canvasPixelSize = 1600 {
+        didSet {
+            guard abs(oldValue - canvasPixelSize) > 16 else { return }
+            render(draft: false)
+        }
+    }
+
+    @ObservationIgnored weak var undoManager: UndoManager?
+    /// Saves settings to the catalog. Set by the app model.
+    @ObservationIgnored var save: ((Int64, DevelopSettings) -> Void)?
+
+    @ObservationIgnored private var session: DevelopSession?
+    /// What the catalog holds: the settings as of the last commit.
+    @ObservationIgnored private var committed = DevelopSettings()
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var renderTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingRender: (draft: Bool, generation: Int)?
+    @ObservationIgnored private var generation = 0
+
+    var isEdited: Bool { !settings.isNeutral }
+
+    /// The size of the frame the crop lies in, in pixels of the original.
+    var frameSize: CGSize {
+        guard let source else { return .zero }
+        return (settings.crop ?? DevelopSettings.Crop()).frameSize(for: source.size)
+    }
+
+    /// The white balance the controls show: the one set, else the camera's.
+    var whiteBalance: DevelopSettings.WhiteBalance {
+        settings.whiteBalance ?? source?.startingWhiteBalance
+            ?? DevelopSettings.WhiteBalance(temperature: DevelopSettings.WhiteBalance.daylight, tint: 0)
+    }
+
+    // MARK: Opening and closing
+
+    /// Shows a photo. Changes to the photo shown before are saved first.
+    func open(_ detail: PhotoDetail, previews: PreviewStore?) {
+        guard detail.id != assetId else { return }
+        close()
+        assetId = detail.id
+        fileName = detail.fileName
+        settings = detail.settings ?? DevelopSettings()
+        committed = settings
+        status = .loading
+        generation += 1
+        let id = detail.id
+        let smart = previews?.smartURL(for: detail.uuid)
+
+        loadTask = Task { [weak self] in
+            let found = await Task.detached(priority: .userInitiated) { () -> (RenderSource?, Bool, Bool) in
+                let original = VolumeLocator.fileURL(volumeUUID: detail.volumeUUID, relativePath: detail.relativePath)
+                if let original, FileManager.default.fileExists(atPath: original.path) {
+                    return (RenderSource(url: original), false, true)
+                }
+                if let smart, FileManager.default.fileExists(atPath: smart.path) {
+                    return (RenderSource(url: smart, isStandIn: true), true, true)
+                }
+                return (nil, false, false)
+            }.value
+            guard let self, !Task.isCancelled, self.assetId == id else { return }
+            guard let source = found.0 else {
+                self.status = found.2 ? .unreadable : .offline
+                return
+            }
+            self.source = source
+            self.usesSmartPreview = found.1
+            self.session = DevelopSession(source: source)
+            self.render(draft: false)
+        }
+    }
+
+    /// Saves what is open and lets go of it.
+    func close() {
+        commit()
+        loadTask?.cancel()
+        // A render that is under way finishes; its picture is dropped because the
+        // generation has moved on by then.
+        generation += 1
+        pendingRender = nil
+        undoManager?.removeAllActions(withTarget: self)
+        assetId = nil
+        session = nil
+        source = nil
+        picture = nil
+        histogram = nil
+        status = .empty
+        usesSmartPreview = false
+        isCropping = false
+        showsOriginal = false
+        settings = DevelopSettings()
+        committed = settings
+    }
+
+    // MARK: Changing settings
+
+    /// Changes the settings and renders. `commit` makes the change a step of its own.
+    func change(_ mutate: (inout DevelopSettings) -> Void) {
+        var changed = settings
+        mutate(&changed)
+        if changed.crop?.isIdentity == true { changed.crop = nil }
+        guard changed != settings else { return }
+        settings = changed
+        render(draft: true)
+    }
+
+    /// A change that is complete in itself: a button, a menu item.
+    func apply(_ name: String, _ mutate: (inout DevelopSettings) -> Void) {
+        change(mutate)
+        commit(name)
+    }
+
+    /// Saves the settings and notes the step for ⌘Z. Called when a control is let go.
+    func commit(_ name: String? = nil) {
+        guard let assetId, settings != committed else {
+            // The picture a drag left behind is a draft.
+            if pendingDraft { render(draft: false) }
+            return
+        }
+        let previous = committed
+        committed = settings
+        save?(assetId, settings)
+        undoManager?.registerUndo(withTarget: self) { model in
+            MainActor.assumeIsolated { model.restore(previous, name: name) }
+        }
+        if let name { undoManager?.setActionName(name) }
+        render(draft: false)
+    }
+
+    /// Changes the white balance. The first change of a RAW notes what the camera had
+    /// set, so a smart preview can follow it later.
+    func setWhiteBalance(temperature: Double? = nil, tint: Double? = nil) {
+        let shown = whiteBalance
+        change { settings in
+            var balance = settings.whiteBalance ?? shown
+            if settings.whiteBalance == nil, let asShot = source?.asShot {
+                balance.asShotTemperature = asShot.temperature
+                balance.asShotTint = asShot.tint
+            }
+            if let temperature { balance.temperature = temperature }
+            if let tint { balance.tint = tint }
+            settings.whiteBalance = balance
+        }
+    }
+
+    /// Opens or closes the crop tool. Closing it commits the crop.
+    func toggleCrop() {
+        if isCropping {
+            commit(L10n.text("Freistellen", en: "Crop"))
+        }
+        isCropping.toggle()
+    }
+
+    private func restore(_ old: DevelopSettings, name: String?) {
+        guard let assetId else { return }
+        let current = settings
+        settings = old
+        committed = old
+        save?(assetId, old)
+        undoManager?.registerUndo(withTarget: self) { model in
+            MainActor.assumeIsolated { model.restore(current, name: name) }
+        }
+        if let name { undoManager?.setActionName(name) }
+        render(draft: false)
+    }
+
+    // MARK: Rendering
+
+    @ObservationIgnored private var pendingDraft = false
+
+    /// Renders the picture for the settings as they are now. Only one render runs at
+    /// a time; while it runs, later requests replace each other, so the picture
+    /// follows a moving control as fast as the renders allow and ends on the last value.
+    private func render(draft: Bool) {
+        guard session != nil else { return }
+        pendingRender = (draft, generation)
+        guard renderTask == nil else { return }
+        renderTask = Task { [weak self] in
+            while let self, let request = self.pendingRender {
+                self.pendingRender = nil
+                guard let session = self.session else { break }
+                let settings = self.showsOriginal ? DevelopSettings() : self.settings
+                let options = RenderOptions(
+                    maxPixelSize: self.canvasPixelSize, draft: request.draft,
+                    wholeFrame: self.isCropping && !self.showsOriginal)
+                let frame = await session.frame(settings, options: options)
+                guard request.generation == self.generation else { continue }
+                if let frame {
+                    self.picture = frame.picture.image
+                    self.histogram = frame.histogram
+                    self.status = .ready
+                } else {
+                    self.status = .unreadable
+                }
+                self.pendingDraft = request.draft
+            }
+            self?.renderTask = nil
+        }
+    }
+}

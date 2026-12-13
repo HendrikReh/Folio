@@ -22,11 +22,13 @@ enum NamePrompt: Equatable {
     case newSmartCollection
     case renameCollection(Int64)
     case renameKeyword(Int64)
+    case newPreset
 }
 
 enum ViewMode: Hashable {
     case grid
     case loupe
+    case develop
 }
 
 /// Photos to hand to an external developer, waiting for the user's go-ahead.
@@ -150,8 +152,20 @@ final class AppModel {
         didSet {
             guard oldValue != viewMode else { return }
             prepareNeighbourPreviews()
+            if oldValue == .develop { leaveDevelop() }
+            if viewMode == .develop { developFocusChanged() }
         }
     }
+
+    /// The develop view's state. It lives as long as the app, the photo in it changes.
+    let develop = DevelopModel()
+    /// Develop settings copied with ⇧⌘C, to paste onto other photos.
+    var copiedSettings: DevelopSettings?
+    private(set) var presets: [DevelopPreset] = []
+    /// What the last run that rendered developed photos again has to say, if anything.
+    var editNote: ExternalNote?
+    @ObservationIgnored var editRenderTask: Task<Void, Never>?
+    @ObservationIgnored var editRenderWasAsked = false
 
     private(set) var timeline: [TimelineBucket] = []
     private(set) var facets = FilterFacets()
@@ -257,6 +271,7 @@ final class AppModel {
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
+    @ObservationIgnored private var presetsTask: Task<Void, Never>?
     @ObservationIgnored private var tidyTask: Task<Void, Never>?
     @ObservationIgnored private var neighbourTask: Task<Void, Never>?
     /// True if previews were asked for while a run was under way, so another follows.
@@ -279,6 +294,12 @@ final class AppModel {
             observeItems()
             observeTimeline()
             observeFacets()
+            observePresets()
+            develop.save = { [weak self] assetId, settings in
+                self?.writeCatalog { db in try Edit.save(db, assetId: assetId, settings: settings) }
+            }
+            // Developed photos whose previews an earlier session did not get to.
+            startEditRendering()
             // Previews an earlier session did not get to, and a cache within its bounds.
             startPreviewWork()
             tidyPreviews()
@@ -412,6 +433,8 @@ final class AppModel {
             writeCatalog { db in try PhotoCollection.rename(db, id: id, name: name) }
         case .renameKeyword(let id):
             renameKeyword(id, to: name)
+        case .newPreset:
+            savePreset(named: name)
         }
     }
 
@@ -825,7 +848,21 @@ final class AppModel {
         case .toggleStacks: stacksExpanded.toggle()
         case .stack: stackTargets()
         case .unstack: unstackTargets()
+        case .showDevelop: showDevelop()
+        case .copySettings: copySettings()
+        case .pasteSettings: pasteSettings()
+        case .resetSettings: resetSettings()
         }
+    }
+
+    /// Opens the develop view on the focused photo, or on the first one.
+    func showDevelop() {
+        if focusedPhoto == nil, let first = items.first {
+            focusedID = first.id
+            selectedIDs = [first.id]
+        }
+        guard focusedPhoto != nil else { return }
+        viewMode = .develop
     }
 
     /// Opens the loupe on the focused photo, or on the first one if nothing is selected.
@@ -842,6 +879,7 @@ final class AppModel {
         switch mode {
         case .grid: viewMode = .grid
         case .loupe: showLoupe()
+        case .develop: showDevelop()
         }
     }
 
@@ -871,7 +909,7 @@ final class AppModel {
     /// The loupe rates the photo it shows, the grid rates its selection.
     var commandTargets: [Int64] {
         switch viewMode {
-        case .loupe: focusedID.map { [$0] } ?? []
+        case .loupe, .develop: focusedID.map { [$0] } ?? []
         case .grid: Array(selectedIDs)
         }
     }
@@ -911,10 +949,11 @@ final class AppModel {
         )
     }
 
-    private func loadFocusedDetail() {
+    func loadFocusedDetail() {
         detailTask?.cancel()
         guard let catalog, let id = focusedID else {
             focusedDetail = nil
+            developFocusChanged()
             return
         }
         if focusedDetail?.id != id { focusedDetail = nil }
@@ -924,6 +963,7 @@ final class AppModel {
             }
             guard !Task.isCancelled else { return }
             self?.focusedDetail = detail
+            self?.developFocusChanged()
         }
     }
 
@@ -1087,6 +1127,18 @@ final class AppModel {
             } catch {
                 self?.errorMessage = error.localizedDescription
             }
+        }
+    }
+
+    private func observePresets() {
+        guard let catalog else { return }
+        let observation = ValueObservation.tracking { db in try DevelopPreset.fetchAll(db) }
+        presetsTask = Task { [weak self] in
+            do {
+                for try await presets in observation.values(in: catalog.dbPool) {
+                    self?.presets = presets
+                }
+            } catch {}
         }
     }
 

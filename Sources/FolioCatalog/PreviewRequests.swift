@@ -16,6 +16,13 @@ public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
     public var volumeUUID: String
     public var folderPath: String
     public var fileName: String
+    /// The develop settings of the photo as stored, if it has any.
+    public var settingsJSON: String?
+
+    /// The develop settings, nil if there are none or they change nothing.
+    public var settings: DevelopSettings? {
+        settingsJSON.flatMap { DevelopSettings(json: $0) }.flatMap { $0.isNeutral ? nil : $0 }
+    }
 
     /// Path of the original relative to its volume root.
     public var relativePath: String {
@@ -101,7 +108,8 @@ public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
 
     private static let selection = """
         SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID,
-               folder.path AS folderPath, file.name AS fileName
+               folder.path AS folderPath, file.name AS fileName,
+               (SELECT edit.settingsJSON FROM edit WHERE edit.assetId = asset.id) AS settingsJSON
         """
 
     private static let source = """

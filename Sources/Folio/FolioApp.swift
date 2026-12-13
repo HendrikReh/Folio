@@ -71,6 +71,8 @@ struct FolioApp: App {
                     .disabled(model.items.isEmpty || model.viewMode == .loupe)
                 Button(L10n.text("Raster (G)", en: "Grid (G)")) { model.perform(.showGrid) }
                     .disabled(model.viewMode == .grid)
+                Button(L10n.text("Entwickeln (D)", en: "Develop (D)")) { model.perform(.showDevelop) }
+                    .disabled(!model.canDevelop || model.viewMode == .develop)
                 Divider()
                 Group {
                     Button(L10n.text("Keine Bewertung (0)", en: "No Rating (0)")) { model.perform(.rate(0)) }
@@ -101,6 +103,23 @@ struct FolioApp: App {
                 }
                 Button(L10n.text("Ergebnisse abholen", en: "Collect Results")) { model.collectExternalResults() }
                     .disabled(model.developers.isEmpty || model.isCollecting)
+                Divider()
+                Button(L10n.text("Einstellungen kopieren", en: "Copy Settings")) { model.perform(.copySettings) }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(model.focusedID == nil)
+                Button(L10n.text("Einstellungen einfügen", en: "Paste Settings")) { model.perform(.pasteSettings) }
+                    .keyboardShortcut("v", modifiers: [.command, .shift])
+                    .disabled(!model.canPasteSettings)
+                Menu(L10n.text("Vorgabe anwenden", en: "Apply Preset")) {
+                    ForEach(model.presets) { preset in
+                        Button(preset.name) { model.applyPreset(preset) }
+                    }
+                }
+                .disabled(!model.canRate || model.presets.isEmpty)
+                Button(L10n.text("Als Vorgabe sichern …", en: "Save as Preset …")) { model.promptForNewPreset() }
+                    .disabled(model.focusedID == nil)
+                Button(L10n.text("Entwicklung zurücksetzen", en: "Reset Develop Settings")) { model.perform(.resetSettings) }
+                    .disabled(!model.canRate)
                 Divider()
                 Button(L10n.text("Stapeln", en: "Stack")) { model.perform(.stack) }
                     .keyboardShortcut("g", modifiers: .command)

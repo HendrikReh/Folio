@@ -1,0 +1,746 @@
+import FolioCatalog
+import FolioCore
+import FolioRender
+import SwiftUI
+
+/// The controls of the develop view.
+struct DevelopPanel: View {
+    @Environment(AppModel.self) private var model
+
+    @AppStorage("develop.open.whiteBalance") private var showsWhiteBalance = true
+    @AppStorage("develop.open.tone") private var showsTone = true
+    @AppStorage("develop.open.presence") private var showsPresence = true
+    @AppStorage("develop.open.curve") private var showsCurve = false
+    @AppStorage("develop.open.hsl") private var showsHSL = false
+    @AppStorage("develop.open.detail") private var showsDetail = false
+    @AppStorage("develop.open.masks") private var showsMasks = false
+
+    var body: some View {
+        let develop = model.develop
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                HistogramView(histogram: develop.histogram)
+                    .frame(height: 84)
+                if develop.isCropping {
+                    CropControls()
+                    Divider()
+                }
+                PresetMenu()
+                Divider()
+                section(L10n.text("Weißabgleich", en: "White Balance"), isOpen: $showsWhiteBalance) { WhiteBalanceControls() }
+                section(L10n.text("Tonwerte", en: "Tone"), isOpen: $showsTone) { ToneControls() }
+                section(L10n.text("Präsenz", en: "Presence"), isOpen: $showsPresence) { PresenceControls() }
+                section(L10n.text("Gradationskurve", en: "Tone Curve"), isOpen: $showsCurve) { CurveControls() }
+                section(L10n.text("Farbe (HSL)", en: "Color (HSL)"), isOpen: $showsHSL) { HSLControls() }
+                section(L10n.text("Details", en: "Detail"), isOpen: $showsDetail) { DetailControls() }
+                section(L10n.text("Lokale Anpassungen", en: "Local Adjustments"), isOpen: $showsMasks) { MaskControls() }
+            }
+            .padding(12)
+        }
+        .disabled(develop.status != .ready)
+    }
+
+    private func section<Content: View>(
+        _ title: String, isOpen: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        DisclosureGroup(isExpanded: isOpen) {
+            VStack(alignment: .leading, spacing: 6) { content() }
+                .padding(.top, 6)
+        } label: {
+            // The whole line opens and closes the section, not the triangle alone.
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { isOpen.wrappedValue.toggle() }
+        }
+    }
+}
+
+/// One control: its name, a slider and the value. A double-click on the name sets
+/// the control back.
+struct DevelopSlider: View {
+    @Environment(AppModel.self) private var model
+    let title: String
+    let value: Double
+    let range: ClosedRange<Double>
+    var step = 1.0
+    var neutral = 0.0
+    var fractionDigits = 0
+    var showsSign = true
+    var tint: Color?
+    let set: (Double) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let tint {
+                Circle().fill(tint).frame(width: 9, height: 9)
+            }
+            Text(title)
+                .lineLimit(1)
+                .frame(width: tint == nil ? 84 : 69, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {
+                    set(neutral)
+                    model.develop.commit(title)
+                }
+                .help(L10n.text("Doppelklick setzt den Regler zurück", en: "Double-click resets the control"))
+            Slider(
+                value: Binding(get: { value }, set: { set(($0 / step).rounded() * step) }),
+                in: range,
+                onEditingChanged: { editing in
+                    if !editing { model.develop.commit(title) }
+                }
+            )
+            .controlSize(.small)
+            .accessibilityLabel(title)
+            Text(formatted)
+                .monospacedDigit()
+                .foregroundStyle(value == neutral ? .secondary : .primary)
+                .frame(width: 44, alignment: .trailing)
+        }
+        .font(.callout)
+    }
+
+    private var formatted: String {
+        let number = value.formatted(
+            .number.precision(.fractionLength(fractionDigits))
+                .sign(strategy: showsSign ? .always(includingZero: false) : .automatic)
+                .locale(L10n.locale))
+        return number
+    }
+}
+
+private struct WhiteBalanceControls: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let develop = model.develop
+        let balance = develop.whiteBalance
+        let start = develop.source?.startingWhiteBalance ?? balance
+        DevelopSlider(
+            title: L10n.text("Temperatur", en: "Temperature"), value: balance.temperature,
+            range: DevelopSettings.WhiteBalance.temperatureRange, step: 50, neutral: start.temperature,
+            showsSign: false
+        ) { develop.setWhiteBalance(temperature: $0) }
+        DevelopSlider(
+            title: L10n.text("Tönung", en: "Tint"), value: balance.tint,
+            range: DevelopSettings.WhiteBalance.tintRange, neutral: start.tint
+        ) { develop.setWhiteBalance(tint: $0) }
+        Button(L10n.text("Wie Aufnahme", en: "As Shot")) {
+            develop.apply(L10n.text("Weißabgleich wie Aufnahme", en: "White Balance As Shot")) { $0.whiteBalance = nil }
+        }
+        .controlSize(.small)
+        .disabled(develop.settings.whiteBalance == nil)
+    }
+}
+
+private struct ToneControls: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let develop = model.develop
+        let tone = develop.settings.tone
+        DevelopSlider(
+            title: L10n.text("Belichtung", en: "Exposure"), value: tone.exposure, range: -5...5, step: 0.05,
+            fractionDigits: 2
+        ) { value in develop.change { $0.tone.exposure = value } }
+        DevelopSlider(title: L10n.text("Kontrast", en: "Contrast"), value: tone.contrast, range: -100...100) { value in
+            develop.change { $0.tone.contrast = value }
+        }
+        DevelopSlider(title: L10n.text("Lichter", en: "Highlights"), value: tone.highlights, range: -100...100) { value in
+            develop.change { $0.tone.highlights = value }
+        }
+        DevelopSlider(title: L10n.text("Tiefen", en: "Shadows"), value: tone.shadows, range: -100...100) { value in
+            develop.change { $0.tone.shadows = value }
+        }
+        DevelopSlider(title: L10n.text("Weiß", en: "Whites"), value: tone.whites, range: -100...100) { value in
+            develop.change { $0.tone.whites = value }
+        }
+        DevelopSlider(title: L10n.text("Schwarz", en: "Blacks"), value: tone.blacks, range: -100...100) { value in
+            develop.change { $0.tone.blacks = value }
+        }
+    }
+}
+
+private struct PresenceControls: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let develop = model.develop
+        DevelopSlider(
+            title: L10n.text("Dynamik", en: "Vibrance"), value: develop.settings.tone.vibrance, range: -100...100
+        ) { value in develop.change { $0.tone.vibrance = value } }
+        DevelopSlider(
+            title: L10n.text("Sättigung", en: "Saturation"), value: develop.settings.tone.saturation, range: -100...100
+        ) { value in develop.change { $0.tone.saturation = value } }
+    }
+}
+
+private struct DetailControls: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let develop = model.develop
+        let detail = develop.settings.detail
+        DevelopSlider(
+            title: L10n.text("Schärfen", en: "Sharpening"), value: detail.sharpenAmount, range: 0...100, showsSign: false
+        ) { value in develop.change { $0.detail.sharpenAmount = value } }
+        DevelopSlider(
+            title: L10n.text("Radius", en: "Radius"), value: detail.sharpenRadius, range: 0.5...3, step: 0.1, neutral: 1,
+            fractionDigits: 1, showsSign: false
+        ) { value in develop.change { $0.detail.sharpenRadius = value } }
+        DevelopSlider(
+            title: L10n.text("Rauschen", en: "Noise"), value: detail.noiseReduction, range: 0...100, showsSign: false
+        ) { value in develop.change { $0.detail.noiseReduction = value } }
+        if develop.source?.isRaw == true {
+            DevelopSlider(
+                title: L10n.text("Farbrauschen", en: "Color Noise"), value: detail.colorNoiseReduction, range: 0...100,
+                showsSign: false
+            ) { value in develop.change { $0.detail.colorNoiseReduction = value } }
+        }
+        Text(
+            L10n.text(
+                "Schärfe und Rauschen beurteilst du am besten in der Lupe bei 100 %.",
+                en: "Sharpness and noise are best judged in the loupe at 100 %.")
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct HSLControls: View {
+    @Environment(AppModel.self) private var model
+
+    private enum Part: String, CaseIterable, Identifiable {
+        case hue, saturation, luminance
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .hue: L10n.text("Farbton", en: "Hue")
+            case .saturation: L10n.text("Sättigung", en: "Saturation")
+            case .luminance: L10n.text("Luminanz", en: "Luminance")
+            }
+        }
+    }
+
+    @State private var part = Part.saturation
+
+    var body: some View {
+        let develop = model.develop
+        Picker(L10n.text("Anteil", en: "Part"), selection: $part) {
+            ForEach(Part.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        ForEach(DevelopSettings.ColorRange.allCases, id: \.self) { range in
+            let shift = develop.settings.hsl[range]
+            DevelopSlider(
+                title: Self.title(for: range), value: value(of: shift), range: -100...100, tint: Self.color(for: range)
+            ) { value in
+                develop.change { settings in
+                    var shift = settings.hsl[range]
+                    switch part {
+                    case .hue: shift.hue = value
+                    case .saturation: shift.saturation = value
+                    case .luminance: shift.luminance = value
+                    }
+                    settings.hsl[range] = shift
+                }
+            }
+        }
+        Button(L10n.text("Farbe zurücksetzen", en: "Reset Color")) {
+            develop.apply(L10n.text("Farbe zurücksetzen", en: "Reset Color")) { $0.hsl = DevelopSettings.HSL() }
+        }
+        .controlSize(.small)
+        .disabled(develop.settings.hsl.isNeutral)
+    }
+
+    private func value(of shift: DevelopSettings.HSLShift) -> Double {
+        switch part {
+        case .hue: shift.hue
+        case .saturation: shift.saturation
+        case .luminance: shift.luminance
+        }
+    }
+
+    static func title(for range: DevelopSettings.ColorRange) -> String {
+        switch range {
+        case .red: L10n.text("Rot", en: "Red")
+        case .orange: L10n.text("Orange", en: "Orange")
+        case .yellow: L10n.text("Gelb", en: "Yellow")
+        case .green: L10n.text("Grün", en: "Green")
+        case .aqua: L10n.text("Aquamarin", en: "Aqua")
+        case .blue: L10n.text("Blau", en: "Blue")
+        case .purple: L10n.text("Lila", en: "Purple")
+        case .magenta: L10n.text("Magenta", en: "Magenta")
+        }
+    }
+
+    static func color(for range: DevelopSettings.ColorRange) -> Color {
+        switch range {
+        case .red: .red
+        case .orange: .orange
+        case .yellow: .yellow
+        case .green: .green
+        case .aqua: .cyan
+        case .blue: .blue
+        case .purple: .purple
+        case .magenta: .pink
+        }
+    }
+}
+
+/// The point curve: drag a point to move it, click the line to add one, drag a point
+/// out of the box to remove it.
+private struct CurveControls: View {
+    @Environment(AppModel.self) private var model
+
+    /// The point being dragged.
+    @State private var dragged: Int?
+
+    private static let grabDistance = 14.0
+
+    var body: some View {
+        @Bindable var develop = model.develop
+        Picker(L10n.text("Kanal", en: "Channel"), selection: $develop.curveChannel) {
+            Text(L10n.text("Alle", en: "All")).tag(DevelopSettings.CurveChannel.luma)
+            Text(L10n.text("Rot", en: "Red")).tag(DevelopSettings.CurveChannel.red)
+            Text(L10n.text("Grün", en: "Green")).tag(DevelopSettings.CurveChannel.green)
+            Text(L10n.text("Blau", en: "Blue")).tag(DevelopSettings.CurveChannel.blue)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+
+        let channel = develop.curveChannel
+        let points = Self.points(of: develop.settings, channel)
+        GeometryReader { geometry in
+            let side = geometry.size.width
+            Canvas { context, size in
+                let box = CGRect(origin: .zero, size: size)
+                context.fill(Path(box), with: .color(Color(white: 0.13)))
+                var grid = Path()
+                for step in 1...3 {
+                    let offset = size.width * Double(step) / 4
+                    grid.move(to: CGPoint(x: offset, y: 0))
+                    grid.addLine(to: CGPoint(x: offset, y: size.height))
+                    grid.move(to: CGPoint(x: 0, y: offset))
+                    grid.addLine(to: CGPoint(x: size.width, y: offset))
+                }
+                context.stroke(grid, with: .color(.white.opacity(0.12)), lineWidth: 0.5)
+                var diagonal = Path()
+                diagonal.move(to: CGPoint(x: 0, y: size.height))
+                diagonal.addLine(to: CGPoint(x: size.width, y: 0))
+                context.stroke(diagonal, with: .color(.white.opacity(0.18)), style: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
+
+                let samples = CurveShape.samples(of: points, count: 160)
+                var line = Path()
+                for (index, value) in samples.enumerated() {
+                    let point = CGPoint(
+                        x: size.width * Double(index) / Double(samples.count - 1), y: size.height * (1 - value))
+                    if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
+                }
+                context.stroke(line, with: .color(Self.color(for: channel)), lineWidth: 1.5)
+                for point in points {
+                    let centre = CGPoint(x: size.width * point.x, y: size.height * (1 - point.y))
+                    let dot = Path(ellipseIn: CGRect(x: centre.x - 4, y: centre.y - 4, width: 8, height: 8))
+                    context.fill(dot, with: .color(.white))
+                }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in drag(to: value.location, side: side, channel: channel) }
+                    .onEnded { value in endDrag(at: value.location, side: side, channel: channel) }
+            )
+            .accessibilityLabel(L10n.text("Gradationskurve", en: "Tone curve"))
+        }
+        .aspectRatio(1, contentMode: .fit)
+
+        Button(L10n.text("Kurve zurücksetzen", en: "Reset Curve")) {
+            develop.apply(L10n.text("Kurve zurücksetzen", en: "Reset Curve")) { $0.curve[channel] = [] }
+        }
+        .controlSize(.small)
+        .disabled(develop.settings.curve[channel].isEmpty)
+    }
+
+    private static func points(
+        of settings: DevelopSettings, _ channel: DevelopSettings.CurveChannel
+    ) -> [DevelopSettings.CurvePoint] {
+        let stored = settings.curve[channel]
+        return stored.count >= 2 ? stored.sorted { $0.x < $1.x } : DevelopSettings.Curves.straight
+    }
+
+    private static func color(for channel: DevelopSettings.CurveChannel) -> Color {
+        switch channel {
+        case .luma: .white
+        case .red: .red
+        case .green: .green
+        case .blue: .blue
+        }
+    }
+
+    private func drag(to location: CGPoint, side: Double, channel: DevelopSettings.CurveChannel) {
+        let develop = model.develop
+        var points = Self.points(of: develop.settings, channel)
+        let x = min(max(location.x / side, 0), 1)
+        let y = min(max(1 - location.y / side, 0), 1)
+
+        if dragged == nil {
+            // Take the point under the pointer, or put a new one on the line there.
+            let near = points.indices.min { a, b in
+                distance(points[a], location, side) < distance(points[b], location, side)
+            }
+            if let near, distance(points[near], location, side) <= Self.grabDistance {
+                dragged = near
+            } else {
+                let index = points.firstIndex { $0.x > x } ?? points.count
+                points.insert(.init(x: x, y: y), at: index)
+                dragged = index
+            }
+        }
+        guard let index = dragged, points.indices.contains(index) else { return }
+        // The two ends stay at the edges; a point in between stays between its neighbours.
+        if index == 0 {
+            points[index] = .init(x: 0, y: y)
+        } else if index == points.count - 1 {
+            points[index] = .init(x: 1, y: y)
+        } else {
+            let lower = points[index - 1].x + 0.02
+            let upper = points[index + 1].x - 0.02
+            points[index] = .init(x: min(max(x, lower), max(lower, upper)), y: y)
+        }
+        develop.change { $0.curve[channel] = points }
+    }
+
+    private func endDrag(at location: CGPoint, side: Double, channel: DevelopSettings.CurveChannel) {
+        let develop = model.develop
+        defer {
+            dragged = nil
+            develop.commit(L10n.text("Gradationskurve", en: "Tone Curve"))
+        }
+        // A point dragged well out of the box is taken off the curve.
+        guard let index = dragged else { return }
+        var points = Self.points(of: develop.settings, channel)
+        let outside = location.x < -24 || location.x > side + 24 || location.y < -24 || location.y > side + 24
+        if outside, index > 0, index < points.count - 1 {
+            points.remove(at: index)
+            develop.change { $0.curve[channel] = points }
+        }
+    }
+
+    private func distance(_ point: DevelopSettings.CurvePoint, _ location: CGPoint, _ side: Double) -> Double {
+        hypot(point.x * side - location.x, (1 - point.y) * side - location.y)
+    }
+}
+
+/// The controls of the crop tool, shown while it is open.
+private struct CropControls: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var develop = model.develop
+        let crop = develop.settings.crop ?? DevelopSettings.Crop()
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L10n.text("Freistellen", en: "Crop")).font(.headline)
+            Picker(L10n.text("Seitenverhältnis", en: "Aspect Ratio"), selection: $develop.aspect) {
+                ForEach(DevelopModel.Aspect.allCases) { Text($0.title).tag($0) }
+            }
+            .controlSize(.small)
+            .onChange(of: develop.aspect) { _, aspect in fit(aspect) }
+            DevelopSlider(
+                title: L10n.text("Ausrichten", en: "Straighten"), value: crop.angle, range: -45...45, step: 0.1,
+                fractionDigits: 1
+            ) { value in
+                develop.change { settings in
+                    var crop = settings.crop ?? DevelopSettings.Crop()
+                    crop.angle = value
+                    settings.crop = crop
+                }
+            }
+            HStack {
+                Button {
+                    turn(by: -1)
+                } label: {
+                    Label(L10n.text("Links drehen", en: "Rotate Left"), systemImage: "rotate.left")
+                }
+                Button {
+                    turn(by: 1)
+                } label: {
+                    Label(L10n.text("Rechts drehen", en: "Rotate Right"), systemImage: "rotate.right")
+                }
+            }
+            .controlSize(.small)
+            HStack {
+                Button(L10n.text("Ausschnitt zurücksetzen", en: "Reset Crop")) {
+                    develop.aspect = .free
+                    develop.apply(L10n.text("Ausschnitt zurücksetzen", en: "Reset Crop")) { $0.crop = nil }
+                }
+                .disabled(develop.settings.crop == nil)
+                Spacer()
+                Button(L10n.text("Fertig", en: "Done")) { develop.toggleCrop() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .controlSize(.small)
+        }
+    }
+
+    /// A quarter turn takes the crop along, so the same part of the picture stays.
+    private func turn(by quarter: Int) {
+        model.develop.apply(L10n.text("Drehen", en: "Rotate")) { settings in
+            var crop = settings.crop ?? DevelopSettings.Crop()
+            let rect = crop.rect
+            crop.rect =
+                quarter > 0
+                ? CGRect(x: 1 - rect.maxY, y: rect.minX, width: rect.height, height: rect.width)
+                : CGRect(x: rect.minY, y: 1 - rect.maxX, width: rect.height, height: rect.width)
+            crop.turns += quarter
+            // Turned the other way round, the picture leans the other way.
+            settings.crop = crop.normalized
+        }
+    }
+
+    /// The largest crop of the chosen proportions, in the middle of the frame.
+    private func fit(_ aspect: DevelopModel.Aspect) {
+        let develop = model.develop
+        let frame = develop.frameSize
+        guard var ratio = aspect.ratio(frame: frame), frame.width > 0, frame.height > 0 else { return }
+        if frame.height > frame.width { ratio = 1 / ratio }
+        let shareRatio = ratio * frame.height / frame.width
+        var width = 1.0
+        var height = width / shareRatio
+        if height > 1 {
+            height = 1
+            width = shareRatio
+        }
+        develop.apply(L10n.text("Seitenverhältnis", en: "Aspect Ratio")) { settings in
+            var crop = settings.crop ?? DevelopSettings.Crop()
+            crop.rect = CGRect(x: (1 - width) / 2, y: (1 - height) / 2, width: width, height: height)
+            settings.crop = crop.normalized
+        }
+    }
+}
+
+/// Presets: apply one, save the current settings as one, delete one.
+private struct PresetMenu: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack {
+            Menu(L10n.text("Vorgaben", en: "Presets")) {
+                ForEach(model.presets) { preset in
+                    Button(preset.name) { model.applyPreset(preset) }
+                }
+                if !model.presets.isEmpty { Divider() }
+                Button(L10n.text("Als Vorgabe sichern …", en: "Save as Preset …")) { model.promptForNewPreset() }
+                    .disabled(!model.develop.settings.hasColorChanges)
+                if !model.presets.isEmpty {
+                    Menu(L10n.text("Vorgabe löschen", en: "Delete Preset")) {
+                        ForEach(model.presets) { preset in
+                            Button(preset.name) { model.deletePreset(preset) }
+                        }
+                    }
+                }
+            }
+            .controlSize(.small)
+            .fixedSize()
+            Spacer()
+        }
+    }
+}
+
+/// The histogram of the picture as shown: the three channels on top of each other.
+struct HistogramView: View {
+    let histogram: Histogram?
+
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: 0.13)))
+            guard let histogram else { return }
+            // The ends hold whatever is clipped and would flatten everything else.
+            let peak = [histogram.red, histogram.green, histogram.blue]
+                .map { $0[2..<254].max() ?? 0 }.max() ?? 0
+            guard peak > 0 else { return }
+            context.blendMode = .plusLighter
+            for (bins, color) in [
+                (histogram.red, Color(red: 0.85, green: 0.2, blue: 0.2)),
+                (histogram.green, Color(red: 0.2, green: 0.7, blue: 0.25)),
+                (histogram.blue, Color(red: 0.25, green: 0.35, blue: 0.9)),
+            ] {
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: size.height))
+                for (index, count) in bins.enumerated() {
+                    let height = min(Double(count) / Double(peak), 1) * (size.height - 2)
+                    path.addLine(to: CGPoint(x: size.width * Double(index) / 255, y: size.height - height))
+                }
+                path.addLine(to: CGPoint(x: size.width, y: size.height))
+                path.closeSubpath()
+                context.fill(path, with: .color(color))
+            }
+        }
+        .overlay(alignment: .topLeading) { clipMark(isOn: (histogram?.clipping.shadows ?? 0) > 0.002) }
+        .overlay(alignment: .topTrailing) { clipMark(isOn: (histogram?.clipping.highlights ?? 0) > 0.002) }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityLabel(L10n.text("Histogramm", en: "Histogram"))
+        .help(
+            L10n.text(
+                "Verteilung der Helligkeiten. Die Dreiecke leuchten, wenn Tiefen oder Lichter beschnitten sind.",
+                en: "Distribution of brightness. The triangles light up when shadows or highlights are clipped."))
+    }
+
+    private func clipMark(isOn: Bool) -> some View {
+        Image(systemName: "triangle.fill")
+            .font(.system(size: 8))
+            .foregroundStyle(isOn ? Color.white : Color.white.opacity(0.2))
+            .padding(4)
+    }
+}
+
+/// Local adjustments: gradients that change one part of the picture.
+private struct MaskControls: View {
+    @Environment(AppModel.self) private var model
+    @State private var selected: UUID?
+
+    var body: some View {
+        let develop = model.develop
+        let masks = develop.settings.masks
+        HStack {
+            Button {
+                add(.linear)
+            } label: {
+                Label(L10n.text("Verlauf", en: "Gradient"), systemImage: "rectangle.tophalf.inset.filled")
+            }
+            Button {
+                add(.radial)
+            } label: {
+                Label(L10n.text("Radial", en: "Radial"), systemImage: "circle.dashed")
+            }
+            Button {
+                add(.subject)
+            } label: {
+                Label(L10n.text("Motiv", en: "Subject"), systemImage: "person.crop.rectangle")
+            }
+        }
+        .controlSize(.small)
+
+        ForEach(Array(masks.enumerated()), id: \.element.id) { index, mask in
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Button {
+                        selected = selected == mask.id ? nil : mask.id
+                    } label: {
+                        Label(
+                            "\(index + 1) · \(Self.title(for: mask.kind))",
+                            systemImage: selected == mask.id ? "chevron.down" : "chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
+                    Button {
+                        develop.apply(L10n.text("Maske löschen", en: "Delete Mask")) { settings in
+                            settings.masks.removeAll { $0.id == mask.id }
+                        }
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(L10n.text("Maske löschen", en: "Delete mask"))
+                }
+                if selected == mask.id {
+                    MaskEditor(mask: mask)
+                }
+            }
+            .padding(8)
+            .background(Color(white: 0.5).opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+        }
+        if masks.isEmpty {
+            Text(
+                L10n.text(
+                    "Ein Verlauf oder eine Maske ändert nur einen Teil des Bildes, etwa einen zu hellen Himmel.",
+                    en: "A gradient or mask changes one part of the picture only, such as a sky that is too bright.")
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func add(_ kind: DevelopSettings.LocalAdjustment.Kind) {
+        var mask = DevelopSettings.LocalAdjustment(kind: kind)
+        // A new mask shows at once what it covers.
+        mask.exposure = kind == .linear ? -0.5 : 0.5
+        selected = mask.id
+        model.develop.apply(L10n.text("Maske hinzufügen", en: "Add Mask")) { $0.masks.append(mask) }
+    }
+
+    static func title(for kind: DevelopSettings.LocalAdjustment.Kind) -> String {
+        switch kind {
+        case .linear: L10n.text("Linearer Verlauf", en: "Linear Gradient")
+        case .radial: L10n.text("Radialer Verlauf", en: "Radial Gradient")
+        case .subject: L10n.text("Motiv", en: "Subject")
+        }
+    }
+}
+
+private struct MaskEditor: View {
+    @Environment(AppModel.self) private var model
+    let mask: DevelopSettings.LocalAdjustment
+
+    var body: some View {
+        slider(L10n.text("Belichtung", en: "Exposure"), mask.exposure, -4...4, step: 0.05, digits: 2) { $0.exposure = $1 }
+        slider(L10n.text("Kontrast", en: "Contrast"), mask.contrast, -100...100) { $0.contrast = $1 }
+        slider(L10n.text("Sättigung", en: "Saturation"), mask.saturation, -100...100) { $0.saturation = $1 }
+        slider(L10n.text("Wärme", en: "Warmth"), mask.warmth, -100...100) { $0.warmth = $1 }
+        Divider()
+        switch mask.kind {
+        case .linear:
+            slider(L10n.text("Anfang X", en: "Start X"), mask.x1 * 100, 0...100, neutral: 50, sign: false) { $0.x1 = $1 / 100 }
+            slider(L10n.text("Anfang Y", en: "Start Y"), mask.y1 * 100, 0...100, neutral: 0, sign: false) { $0.y1 = $1 / 100 }
+            slider(L10n.text("Ende X", en: "End X"), mask.x2 * 100, 0...100, neutral: 50, sign: false) { $0.x2 = $1 / 100 }
+            slider(L10n.text("Ende Y", en: "End Y"), mask.y2 * 100, 0...100, neutral: 50, sign: false) { $0.y2 = $1 / 100 }
+        case .radial:
+            slider(L10n.text("Mitte X", en: "Center X"), mask.x1 * 100, 0...100, neutral: 50, sign: false) { $0.x1 = $1 / 100 }
+            slider(L10n.text("Mitte Y", en: "Center Y"), mask.y1 * 100, 0...100, neutral: 50, sign: false) { $0.y1 = $1 / 100 }
+            slider(L10n.text("Breite", en: "Width"), mask.x2 * 100, 2...100, neutral: 30, sign: false) { $0.x2 = $1 / 100 }
+            slider(L10n.text("Höhe", en: "Height"), mask.y2 * 100, 2...100, neutral: 30, sign: false) { $0.y2 = $1 / 100 }
+            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, sign: false) { $0.feather = $1 }
+        case .subject:
+            Text(
+                L10n.text(
+                    "Folio erkennt das Motiv im Vordergrund selbst.",
+                    en: "Folio finds the subject in the foreground by itself.")
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        Toggle(
+            L10n.text("Umkehren", en: "Invert"),
+            isOn: Binding(
+                get: { mask.invert },
+                set: { value in
+                    model.develop.apply(L10n.text("Maske umkehren", en: "Invert Mask")) { settings in
+                        if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
+                            settings.masks[index].invert = value
+                        }
+                    }
+                })
+        )
+        .controlSize(.small)
+    }
+
+    private func slider(
+        _ title: String, _ value: Double, _ range: ClosedRange<Double>, step: Double = 1, neutral: Double = 0,
+        digits: Int = 0, sign: Bool = true, _ set: @escaping (inout DevelopSettings.LocalAdjustment, Double) -> Void
+    ) -> some View {
+        DevelopSlider(
+            title: title, value: value, range: range, step: step, neutral: neutral, fractionDigits: digits,
+            showsSign: sign
+        ) { newValue in
+            model.develop.change { settings in
+                if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
+                    set(&settings.masks[index], newValue)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,363 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
+import FolioCore
+import Foundation
+import ImageIO
+
+/// How a picture is to be rendered.
+public struct RenderOptions: Sendable, Equatable {
+    /// The long edge of the result in pixels. Nil renders every pixel.
+    public var maxPixelSize: Int?
+    /// Quick and a little less exact, for a control that is being moved.
+    public var draft = false
+    /// Shows the whole frame and leaves the crop rectangle out: what the crop tool
+    /// draws its rectangle on. Turning and straightening still apply.
+    public var wholeFrame = false
+
+    public init(maxPixelSize: Int? = nil, draft: Bool = false, wholeFrame: Bool = false) {
+        self.maxPixelSize = maxPixelSize
+        self.draft = draft
+        self.wholeFrame = wholeFrame
+    }
+}
+
+/// Builds the Core Image graph that turns a file and its develop settings into the
+/// developed picture. The stages run in a fixed order: decode (with white balance,
+/// exposure and noise reduction), highlights and shadows, colour table (whites,
+/// blacks, contrast, curves, HSL, vibrance, saturation), local adjustments,
+/// sharpening, geometry. Nothing is computed here: rendering the graph does the work.
+public enum DevelopPipeline {
+    /// The size of the picture `options` asks for.
+    public static func outputSize(source: RenderSource, settings: DevelopSettings, options: RenderOptions) -> CGSize {
+        let full = fullSize(source: source, settings: settings, options: options)
+        let scale = scale(source: source, settings: settings, options: options)
+        return CGSize(width: (full.width * scale).rounded(), height: (full.height * scale).rounded())
+    }
+
+    static func fullSize(source: RenderSource, settings: DevelopSettings, options: RenderOptions) -> CGSize {
+        guard let crop = settings.crop else { return source.size }
+        return options.wholeFrame ? crop.frameSize(for: source.size) : crop.outputSize(for: source.size)
+    }
+
+    /// The share of its full size the source is decoded at.
+    static func scale(source: RenderSource, settings: DevelopSettings, options: RenderOptions) -> Double {
+        guard let maxPixelSize = options.maxPixelSize else { return 1 }
+        let full = fullSize(source: source, settings: settings, options: options)
+        let longEdge = max(full.width, full.height)
+        guard longEdge > 0 else { return 1 }
+        return min(1, Double(maxPixelSize) / longEdge)
+    }
+
+    /// The whole graph. Nil if the file cannot be read.
+    public static func image(source: RenderSource, settings: DevelopSettings, options: RenderOptions = RenderOptions())
+        -> CIImage?
+    {
+        let scale = scale(source: source, settings: settings, options: options)
+        guard let decoded = decode(source: source, settings: settings, scale: scale, draft: options.draft) else {
+            return nil
+        }
+        return finish(decoded, source: source, settings: settings, scale: scale, options: options)
+    }
+
+    // MARK: Stage 1: decoding
+
+    /// What of the settings changes the decoded picture. A session that keeps the
+    /// decoded picture decodes again only when this changes.
+    struct DecodeKey: Equatable, Sendable {
+        var scale: Double
+        var draft: Bool
+        var exposure = 0.0
+        var whiteBalance: DevelopSettings.WhiteBalance?
+        var noiseReduction = 0.0
+        var colorNoiseReduction = 0.0
+
+        init(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) {
+            self.scale = scale
+            self.draft = draft
+            // Only a RAW takes these while it is decoded. Other files get them as
+            // filters afterwards, see `adjustRaster`.
+            if source.isRaw {
+                exposure = settings.tone.exposure
+                whiteBalance = settings.whiteBalance
+                noiseReduction = settings.detail.noiseReduction
+                colorNoiseReduction = settings.detail.colorNoiseReduction
+            }
+        }
+    }
+
+    /// The picture upright at `scale`, in linear light.
+    static func decode(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
+        if source.isRaw {
+            return decodeRaw(source: source, settings: settings, scale: scale, draft: draft)
+        }
+        if scale >= 1 {
+            return CIImage(contentsOf: source.url, options: [.applyOrientationProperty: true])
+        }
+        // ImageIO scales while it decodes, which is much quicker than decoding every
+        // pixel and scaling afterwards.
+        guard let file = CGImageSourceCreateWithURL(source.url as CFURL, nil) else { return nil }
+        let longEdge = Int((max(source.size.width, source.size.height) * scale).rounded(.up))
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(longEdge, 1),
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(file, 0, options as CFDictionary).map { CIImage(cgImage: $0) }
+    }
+
+    private static func decodeRaw(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
+        guard let raw = CIRAWFilter(imageURL: source.url) else { return nil }
+        raw.scaleFactor = Float(min(max(scale, 0.01), 1))
+        raw.isDraftModeEnabled = draft && scale < 1
+        raw.exposure = Float(settings.tone.exposure)
+        if let whiteBalance = settings.whiteBalance {
+            raw.neutralTemperature = Float(whiteBalance.temperature)
+            raw.neutralTint = Float(whiteBalance.tint)
+        }
+        let detail = settings.detail
+        if raw.isLuminanceNoiseReductionSupported {
+            if detail.noiseReduction > 0 {
+                raw.luminanceNoiseReductionAmount = Float(detail.noiseReduction / 100)
+            } else if source.isLinearRaw {
+                // Denoised by the developer that wrote it; doing it again costs detail.
+                raw.luminanceNoiseReductionAmount = 0
+            }
+        }
+        if raw.isColorNoiseReductionSupported {
+            if detail.colorNoiseReduction > 0 {
+                raw.colorNoiseReductionAmount = Float(detail.colorNoiseReduction / 100)
+            } else if source.isLinearRaw {
+                raw.colorNoiseReductionAmount = 0
+            }
+        }
+        return raw.outputImage
+    }
+
+    // MARK: Stages 4 to 8
+
+    /// Everything after decoding.
+    static func finish(
+        _ decoded: CIImage, source: RenderSource, settings: DevelopSettings, scale: Double, options: RenderOptions
+    ) -> CIImage {
+        var image = decoded
+        if !source.isRaw {
+            image = adjustRaster(image, source: source, settings: settings)
+        }
+        image = highlightsAndShadows(image, tone: settings.tone, scale: scale)
+        image = graded(image, grade: ColorGrade(settings), draft: options.draft)
+        for mask in settings.masks where !mask.isNeutral {
+            image = local(image, mask: mask, draft: options.draft)
+        }
+        image = sharpened(image, detail: settings.detail, scale: scale)
+        if let crop = settings.crop {
+            image = geometry(image, crop: crop, wholeFrame: options.wholeFrame)
+        }
+        return image
+    }
+
+    /// White balance, exposure and noise reduction for a file the RAW decoder did not
+    /// handle. The white balance is a shift from the one the file has baked in.
+    private static func adjustRaster(_ input: CIImage, source: RenderSource, settings: DevelopSettings) -> CIImage {
+        var image = input
+        if settings.detail.noiseReduction > 0 {
+            let filter = CIFilter.noiseReduction()
+            filter.inputImage = image
+            filter.noiseLevel = Float(settings.detail.noiseReduction / 100 * 0.08)
+            filter.sharpness = 0.4
+            image = filter.outputImage?.cropped(to: input.extent) ?? image
+        }
+        if let whiteBalance = settings.whiteBalance {
+            let daylight = DevelopSettings.WhiteBalance.daylight
+            let bakedTemperature = whiteBalance.asShotTemperature ?? daylight
+            let bakedTint = whiteBalance.asShotTint ?? 0
+            let filter = CIFilter.temperatureAndTint()
+            filter.inputImage = image
+            // Calling the light bluer than it was makes the picture warmer, exactly as
+            // a higher temperature does in the RAW decoder.
+            filter.neutral = CIVector(
+                x: daylight * whiteBalance.temperature / max(bakedTemperature, 1), y: whiteBalance.tint - bakedTint)
+            filter.targetNeutral = CIVector(x: daylight, y: 0)
+            image = filter.outputImage ?? image
+        }
+        if settings.tone.exposure != 0 {
+            let filter = CIFilter.exposureAdjust()
+            filter.inputImage = image
+            filter.ev = Float(settings.tone.exposure)
+            image = filter.outputImage ?? image
+        }
+        return image
+    }
+
+    /// A local operator: it looks at the surroundings of a pixel, so lifting shadows
+    /// keeps the contrast inside them. It can only darken highlights; lifting them is
+    /// part of the colour table.
+    private static func highlightsAndShadows(_ input: CIImage, tone: DevelopSettings.Tone, scale: Double) -> CIImage {
+        let darkening = min(tone.highlights, 0)
+        guard tone.shadows != 0 || darkening != 0 else { return input }
+        let filter = CIFilter.highlightShadowAdjust()
+        filter.inputImage = input
+        filter.shadowAmount = Float(tone.shadows / 100 * 0.9)
+        filter.highlightAmount = Float(1 + darkening / 100 * 0.7)
+        filter.radius = Float(max(12 * scale, 1))
+        return filter.outputImage?.cropped(to: input.extent) ?? input
+    }
+
+    private static func graded(_ input: CIImage, grade: ColorGrade, draft: Bool) -> CIImage {
+        guard !grade.isNeutral else { return input }
+        let dimension = draft ? 32 : 64
+        let filter = CIFilter.colorCubeWithColorSpace()
+        filter.inputImage = input
+        filter.cubeDimension = Float(dimension)
+        filter.cubeData = CubeCache.shared.data(for: grade, dimension: dimension)
+        filter.colorSpace = RenderEngine.displayP3
+        return filter.outputImage ?? input
+    }
+
+    private static func sharpened(_ input: CIImage, detail: DevelopSettings.Detail, scale: Double) -> CIImage {
+        guard detail.sharpenAmount > 0 else { return input }
+        let filter = CIFilter.sharpenLuminance()
+        filter.inputImage = input
+        filter.sharpness = Float(detail.sharpenAmount / 100 * 2)
+        // The radius is meant in pixels of the full picture.
+        filter.radius = Float(max(detail.sharpenRadius * 1.7 * scale, 0.1))
+        return filter.outputImage?.cropped(to: input.extent) ?? input
+    }
+
+    // MARK: Stage 6: local adjustments
+
+    private static func local(_ input: CIImage, mask: DevelopSettings.LocalAdjustment, draft: Bool) -> CIImage {
+        guard let maskImage = maskImage(for: mask, extent: input.extent) else { return input }
+        var adjusted = input
+        if mask.warmth != 0 {
+            let filter = CIFilter.temperatureAndTint()
+            filter.inputImage = adjusted
+            filter.neutral = CIVector(x: DevelopSettings.WhiteBalance.daylight * (1 + mask.warmth / 100 * 0.5), y: 0)
+            filter.targetNeutral = CIVector(x: DevelopSettings.WhiteBalance.daylight, y: 0)
+            adjusted = filter.outputImage ?? adjusted
+        }
+        if mask.exposure != 0 {
+            let filter = CIFilter.exposureAdjust()
+            filter.inputImage = adjusted
+            filter.ev = Float(mask.exposure)
+            adjusted = filter.outputImage ?? adjusted
+        }
+        adjusted = graded(adjusted, grade: ColorGrade(contrast: mask.contrast, saturation: mask.saturation), draft: draft)
+
+        let blend = CIFilter.blendWithMask()
+        blend.inputImage = adjusted
+        blend.backgroundImage = input
+        blend.maskImage = maskImage
+        return blend.outputImage?.cropped(to: input.extent) ?? input
+    }
+
+    /// White where the adjustment applies fully, black where it does not.
+    static func maskImage(for mask: DevelopSettings.LocalAdjustment, extent: CGRect) -> CIImage? {
+        // The settings count from the top left, Core Image from the bottom left.
+        func point(_ x: Double, _ y: Double) -> CGPoint {
+            CGPoint(x: extent.minX + x * extent.width, y: extent.maxY - y * extent.height)
+        }
+        var image: CIImage?
+        switch mask.kind {
+        case .linear:
+            let filter = CIFilter.linearGradient()
+            filter.point0 = point(mask.x1, mask.y1)
+            filter.point1 = point(mask.x2, mask.y2)
+            filter.color0 = .white
+            filter.color1 = .black
+            image = filter.outputImage
+        case .radial:
+            // A circle of radius 1, stretched to the two radii and moved to its place.
+            let filter = CIFilter.radialGradient()
+            filter.center = .zero
+            filter.radius0 = Float(1 - min(max(mask.feather, 0), 100) / 100 * 0.99)
+            filter.radius1 = 1
+            filter.color0 = .white
+            filter.color1 = .black
+            let centre = point(mask.x1, mask.y1)
+            let transform = CGAffineTransform(translationX: centre.x, y: centre.y)
+                .scaledBy(x: max(mask.x2 * extent.width, 1), y: max(mask.y2 * extent.height, 1))
+            image = filter.outputImage?.transformed(by: transform)
+        case .subject:
+            // Needs the picture itself, see `SubjectMask`; without it the mask is empty.
+            image = nil
+        }
+        guard var result = image?.cropped(to: extent) else { return nil }
+        if mask.invert {
+            let filter = CIFilter.colorInvert()
+            filter.inputImage = result
+            result = filter.outputImage?.cropped(to: extent) ?? result
+        }
+        return result
+    }
+
+    // MARK: Stage 8: geometry
+
+    /// Turns, straightens and crops. The result has its origin at zero.
+    static func geometry(_ input: CIImage, crop: DevelopSettings.Crop, wholeFrame: Bool) -> CIImage {
+        let crop = crop.normalized
+        var image = input
+        // Core Image counts angles counter-clockwise.
+        if crop.turns != 0 {
+            image = image.transformed(by: CGAffineTransform(rotationAngle: -Double(crop.turns) * .pi / 2))
+        }
+        let turned = image.extent
+        if crop.angle != 0 {
+            let centre = CGPoint(x: turned.midX, y: turned.midY)
+            let rotation = CGAffineTransform(translationX: centre.x, y: centre.y)
+                .rotated(by: -crop.angle * .pi / 180)
+                .translatedBy(x: -centre.x, y: -centre.y)
+            image = image.transformed(by: rotation)
+        }
+        // The frame keeps the picture's proportions and sits in its middle.
+        var frameSize = turned.size
+        if crop.angle != 0 {
+            let unturned = crop.turns % 2 == 0 ? turned.size : CGSize(width: turned.height, height: turned.width)
+            frameSize = crop.frameSize(for: unturned)
+        }
+        let frame = CGRect(
+            x: turned.midX - frameSize.width / 2, y: turned.midY - frameSize.height / 2,
+            width: frameSize.width, height: frameSize.height)
+        var rect = frame
+        if !wholeFrame {
+            rect = CGRect(
+                x: frame.minX + crop.x * frame.width,
+                y: frame.maxY - (crop.y + crop.h) * frame.height,
+                width: crop.w * frame.width, height: crop.h * frame.height)
+        }
+        rect = CGRect(
+            x: rect.minX.rounded(), y: rect.minY.rounded(),
+            width: max(rect.width.rounded(), 1), height: max(rect.height.rounded(), 1))
+        return image.cropped(to: rect).transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
+    }
+}
+
+/// Keeps the colour tables made last, so a render with the same colour settings (a
+/// second size of the same picture, a change of exposure) does not build its table again.
+final class CubeCache: @unchecked Sendable {
+    static let shared = CubeCache()
+
+    private struct Key: Equatable {
+        var grade: ColorGrade
+        var dimension: Int
+    }
+
+    private let lock = NSLock()
+    private var entries: [(key: Key, data: Data)] = []
+
+    func data(for grade: ColorGrade, dimension: Int) -> Data {
+        let key = Key(grade: grade, dimension: dimension)
+        lock.lock()
+        if let hit = entries.first(where: { $0.key == key }) {
+            lock.unlock()
+            return hit.data
+        }
+        lock.unlock()
+        let data = ColorCube.data(for: grade, dimension: dimension)
+        lock.lock()
+        entries.insert((key, data), at: 0)
+        if entries.count > 6 { entries.removeLast() }
+        lock.unlock()
+        return data
+    }
+}

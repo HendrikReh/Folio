@@ -20,10 +20,18 @@ enum PhotoCommand: Equatable {
     case stack
     /// Dissolves the stacks of the photos.
     case unstack
+    /// Opens the develop view on the photo.
+    case showDevelop
+    /// Copies the develop settings of the photo.
+    case copySettings
+    /// Gives the photos the copied develop settings.
+    case pasteSettings
+    /// Sets the photos back to how they came.
+    case resetSettings
 
     /// The keys that mean the same in the grid and in the loupe: 0 to 5 set the stars,
     /// P picks, X rejects, U removes the flag, K opens the keywords, S opens and closes
-    /// the stacks, and the delete key takes photos out of the collection that is showing.
+    /// the stacks, D opens the develop view, and the delete key takes photos out of the collection that is showing.
     ///
     /// These are handled in the views' `keyDown` and are deliberately not menu key
     /// equivalents. A menu would catch them first and swallow digits typed into the
@@ -40,6 +48,7 @@ enum PhotoCommand: Equatable {
         case "u": return .flag(.unflagged)
         case "k": return .editKeywords
         case "s": return .toggleStacks
+        case "d": return .showDevelop
         default: return nil
         }
     }

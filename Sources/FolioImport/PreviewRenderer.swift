@@ -1,5 +1,6 @@
 import CoreGraphics
 import FolioCore
+import FolioRender
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -25,12 +26,55 @@ public enum PreviewRenderer {
     static let embeddedPreviewShare = 0.8
 
     /// The image a preview of `level` holds, upright. Nil if the file cannot be read.
-    public static func render(_ url: URL, level: PreviewLevel) -> DecodedImage? {
-        switch level {
-        case .thumbnail: fitted(url, maxPixelSize: 320)
-        case .standard: fitted(url, maxPixelSize: PreviewStore.standardPixelSize)
-        case .full: fullSize(url)
+    /// With develop settings it is the developed picture, which takes a decode of the
+    /// image itself; without, the preview embedded in the file serves where it is
+    /// large enough.
+    public static func render(_ url: URL, level: PreviewLevel, settings: DevelopSettings? = nil) -> DecodedImage? {
+        if let settings, !settings.isNeutral {
+            return developed(url, settings: settings, maxPixelSize: maxPixelSize(of: level))
         }
+        switch level {
+        case .thumbnail: return fitted(url, maxPixelSize: 320)
+        case .standard: return fitted(url, maxPixelSize: PreviewStore.standardPixelSize)
+        case .full: return fullSize(url)
+        }
+    }
+
+    /// The long edge of a preview, nil for every pixel.
+    public static func maxPixelSize(of level: PreviewLevel) -> Int? {
+        switch level {
+        case .thumbnail: 320
+        case .standard: PreviewStore.standardPixelSize
+        case .full: nil
+        }
+    }
+
+    /// The picture developed with `settings`. `isStandIn` says that the file is a
+    /// smart preview standing in for the original.
+    public static func developed(
+        _ url: URL, settings: DevelopSettings, maxPixelSize: Int?, isStandIn: Bool = false
+    ) -> DecodedImage? {
+        guard let source = RenderSource(url: url, isStandIn: isStandIn) else { return nil }
+        return RenderEngine.shared.develop(source, settings: settings, options: RenderOptions(maxPixelSize: maxPixelSize))
+            .map { DecodedImage($0.image) }
+    }
+
+    /// A smaller copy of an image that is decoded already.
+    public static func scaled(_ image: DecodedImage, maxPixelSize: Int) -> DecodedImage? {
+        let longEdge = max(image.image.width, image.image.height)
+        guard longEdge > maxPixelSize else { return image }
+        let factor = Double(maxPixelSize) / Double(longEdge)
+        let width = max(Int((Double(image.image.width) * factor).rounded()), 1)
+        let height = max(Int((Double(image.image.height) * factor).rounded()), 1)
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: image.image.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image.image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage().map(DecodedImage.init)
     }
 
     /// An image with a long edge of `maxPixelSize`, or the original's size if that is
@@ -100,7 +144,8 @@ public enum PreviewRenderer {
         else {
             throw ImportError.previewFailed(destination)
         }
-        let properties = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+        let properties =
+            [kCGImageDestinationLossyCompressionQuality: level == .thumbnail ? 0.7 : quality] as CFDictionary
         CGImageDestinationAddImage(output, image.image, properties)
         guard CGImageDestinationFinalize(output), rename(temporary.path, destination.path) == 0 else {
             try? FileManager.default.removeItem(at: temporary)

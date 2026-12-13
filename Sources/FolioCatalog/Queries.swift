@@ -1,3 +1,5 @@
+import CoreGraphics
+import FolioCore
 import Foundation
 import GRDB
 
@@ -43,12 +45,19 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
     /// True for the photo that stands for its stack: the cover, or in a collapsed grid
     /// whichever member is shown.
     public var isStackCover: Bool
+    /// True if the photo is developed.
+    public var isEdited = false
+    /// Changes whenever the thumbnail was made again for other develop settings, so a
+    /// thumbnail kept in memory is known to be old.
+    public var renderStamp: String?
 
     private static let columns = """
         asset.id, asset.uuid, asset.captureTime, asset.rating, asset.flag, file.name AS fileName,
         asset.stackId,
         (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId) AS stackCount,
-        COALESCE(asset.id = stack.coverAssetId, 0) AS isStackCover
+        COALESCE(asset.id = stack.coverAssetId, 0) AS isStackCover,
+        EXISTS(SELECT 1 FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS isEdited,
+        (SELECT CAST(edit.renderedAt AS TEXT) FROM edit WHERE edit.assetId = asset.id) AS renderStamp
         """
 
     /// Fetches the grid for everything the filter matches. The default filter matches
@@ -89,7 +98,8 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
                 LEFT JOIN stack ON stack.id = asset.stackId
                 \(single.sql)
                 UNION ALL
-                SELECT id, uuid, captureTime, rating, flag, fileName, stackId, stackCount, 1 AS isStackCover FROM (
+                SELECT id, uuid, captureTime, rating, flag, fileName, stackId, stackCount, 1 AS isStackCover,
+                       isEdited, renderStamp FROM (
                     SELECT \(columns),
                            ROW_NUMBER() OVER (
                                PARTITION BY asset.stackId
@@ -128,6 +138,12 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
     public var stackCount = 0
     /// The file name of the photo this one was developed from by an external developer.
     public var originalName: String?
+    /// The develop settings as stored, nil for a photo that was never developed.
+    public var editJSON: String?
+    /// Changes with every change of the develop settings.
+    public var editStamp: String?
+    /// True while the cached previews do not show the develop settings yet.
+    public var editPending = false
     /// The keywords in one string, see `keywords`.
     var keywordList: String?
 
@@ -144,11 +160,24 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
         folderPath.isEmpty ? fileName : folderPath + "/" + fileName
     }
 
-    /// Pixel size as displayed. EXIF orientations 5 to 8 turn the image by 90°, so
-    /// width and height swap.
-    public var displaySize: (width: Int, height: Int)? {
+    /// The develop settings, nil if there are none or they change nothing.
+    public var settings: DevelopSettings? {
+        editJSON.flatMap { DevelopSettings(json: $0) }.flatMap { $0.isNeutral ? nil : $0 }
+    }
+
+    /// Pixel size of the original, upright. EXIF orientations 5 to 8 turn the image
+    /// by 90°, so width and height swap.
+    public var originalSize: (width: Int, height: Int)? {
         guard let width, let height, width > 0, height > 0 else { return nil }
         return (5...8).contains(orientation) ? (height, width) : (width, height)
+    }
+
+    /// Pixel size as displayed: the original's, or what the crop leaves of it.
+    public var displaySize: (width: Int, height: Int)? {
+        guard let original = originalSize else { return nil }
+        guard let crop = settings?.crop else { return original }
+        let size = crop.outputSize(for: CGSize(width: original.width, height: original.height))
+        return (max(Int(size.width.rounded()), 1), max(Int(size.height.rounded()), 1))
     }
 
     public static func fetch(_ db: Database, assetId: Int64) throws -> PhotoDetail? {
@@ -164,6 +193,8 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                        (SELECT originalFile.name FROM asset AS original
                         JOIN file AS originalFile ON originalFile.id = original.fileId
                         WHERE original.id = asset.derivedFromId) AS originalName,
+                       edit.settingsJSON AS editJSON, CAST(edit.updatedAt AS TEXT) AS editStamp,
+                       COALESCE(edit.renderedAt IS NULL OR edit.renderedAt <> edit.updatedAt, 0) AS editPending,
                        (SELECT GROUP_CONCAT(name, char(31)) FROM (
                             SELECT keyword.name FROM assetKeyword
                             JOIN keyword ON keyword.id = assetKeyword.keywordId
@@ -171,6 +202,7 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                             ORDER BY keyword.foldedName)) AS keywordList
                 \(PhotoFilter.source)
                 JOIN volume ON volume.id = folder.volumeId
+                LEFT JOIN edit ON edit.assetId = asset.id
                 WHERE asset.id = ?
                 """,
             arguments: [assetId]

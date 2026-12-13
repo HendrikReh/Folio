@@ -61,6 +61,8 @@ struct ContentView: View {
                 .overlay {
                     if model.viewMode == .loupe, let photo = model.focusedPhoto {
                         LoupeScreen(photo: photo)
+                    } else if model.viewMode == .develop, let photo = model.focusedPhoto {
+                        DevelopScreen(photo: photo)
                     }
                 }
                 .overlay {
@@ -134,6 +136,7 @@ struct ContentView: View {
                     }
                     PreviewStatusBar()
                     ExternalStatusBar()
+                    EditStatusBar()
                 }
             }
             .cleanupAlerts()
