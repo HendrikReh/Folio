@@ -25,6 +25,15 @@ final class AppModel {
     private(set) var isImporting = false
     var errorMessage: String?
 
+    /// The language of the interface, chosen in the settings window and remembered.
+    var language: AppLanguage = AppModel.startLanguage {
+        didSet {
+            guard oldValue != language else { return }
+            L10n.language = language
+            UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey)
+        }
+    }
+
     /// The photos selected in the grid. Ratings and flags set in the grid go to these.
     private(set) var selectedIDs: Set<Int64> = []
     /// The photo the loupe shows, and the one clicked last in the grid.
@@ -98,6 +107,7 @@ final class AppModel {
     @ObservationIgnored private var lastFocusedIndex = 0
 
     init() {
+        L10n.language = language
         do {
             catalog = try Catalog(url: Self.catalogURL)
             observeFolders()
@@ -105,8 +115,21 @@ final class AppModel {
             observeTimeline()
             observeFacets()
         } catch {
-            errorMessage = "Katalog konnte nicht geöffnet werden: \(error.localizedDescription)"
+            errorMessage = L10n.text(
+                "Katalog konnte nicht geöffnet werden: \(error.localizedDescription)",
+                en: "Could not open the catalog: \(error.localizedDescription)"
+            )
         }
+    }
+
+    private static let languageKey = "language"
+
+    /// `FOLIO_LANGUAGE` for this launch, else the language chosen earlier, else the
+    /// system language.
+    private static var startLanguage: AppLanguage {
+        AppLanguage.fromEnvironment
+            ?? UserDefaults.standard.string(forKey: languageKey).flatMap(AppLanguage.init(rawValue:))
+            ?? AppLanguage.system
     }
 
     /// The default catalog, or the one named by the `FOLIO_CATALOG` environment variable.
@@ -210,7 +233,10 @@ final class AppModel {
             do {
                 try await catalog.dbPool.write { db in try change(db, ids) }
             } catch {
-                self?.errorMessage = "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)"
+                self?.errorMessage = L10n.text(
+                    "Änderung konnte nicht gespeichert werden: \(error.localizedDescription)",
+                    en: "Could not save the change: \(error.localizedDescription)"
+                )
             }
         }
     }
@@ -262,8 +288,11 @@ final class AppModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Hinzufügen"
-        panel.message = "Ordner mit Fotos auswählen. Die Dateien bleiben, wo sie sind."
+        panel.prompt = L10n.text("Hinzufügen", en: "Add")
+        panel.message = L10n.text(
+            "Ordner mit Fotos auswählen. Die Dateien bleiben, wo sie sind.",
+            en: "Choose a folder with photos. The files stay where they are."
+        )
         guard panel.runModal() == .OK, let url = panel.url else { return }
         startImport(url)
     }
@@ -284,7 +313,10 @@ final class AppModel {
                 }
                 importProgress = result
             } catch {
-                errorMessage = "Import fehlgeschlagen: \(error.localizedDescription)"
+                errorMessage = L10n.text(
+                    "Import fehlgeschlagen: \(error.localizedDescription)",
+                    en: "Import failed: \(error.localizedDescription)"
+                )
             }
             isImporting = false
         }

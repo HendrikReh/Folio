@@ -124,7 +124,8 @@ public enum CatalogError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .missingRowID(let table): "Neue Zeile in \(table) hat keine ID."
+        case .missingRowID(let table):
+            L10n.text("Neue Zeile in \(table) hat keine ID.", en: "New row in \(table) has no ID.")
         }
     }
 }

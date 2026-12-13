@@ -1,5 +1,6 @@
 import ArgumentParser
 import FolioCatalog
+import FolioCore
 import FolioImport
 import Foundation
 
@@ -7,13 +8,16 @@ import Foundation
 struct FolioCLI: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "folio-cli",
-        abstract: "Folio-Katalog von der Kommandozeile füllen und prüfen.",
+        abstract: L10n.text(
+            "Folio-Katalog von der Kommandozeile füllen und prüfen.",
+            en: "Fill and inspect a Folio catalog from the command line."
+        ),
         subcommands: [ImportCommand.self, StatsCommand.self]
     )
 }
 
 struct CatalogOptions: ParsableArguments {
-    @Option(name: .shortAndLong, help: "Pfad zum .folio-Katalog.")
+    @Option(name: .shortAndLong, help: ArgumentHelp(L10n.text("Pfad zum .folio-Katalog.", en: "Path to the .folio catalog.")))
     var catalog: String = Catalog.defaultURL.path
 
     func open() throws -> Catalog {
@@ -24,12 +28,15 @@ struct CatalogOptions: ParsableArguments {
 struct ImportCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "import",
-        abstract: "Ordner rekursiv zum Katalog hinzufügen (Originale bleiben am Ort)."
+        abstract: L10n.text(
+            "Ordner rekursiv zum Katalog hinzufügen (Originale bleiben am Ort).",
+            en: "Add a folder and its subfolders to the catalog (originals stay where they are)."
+        )
     )
 
     @OptionGroup var options: CatalogOptions
 
-    @Argument(help: "Ordner mit Fotos.")
+    @Argument(help: ArgumentHelp(L10n.text("Ordner mit Fotos.", en: "Folder with photos.")))
     var folder: String
 
     func run() async throws {
@@ -48,9 +55,14 @@ struct ImportCommand: AsyncParsableCommand {
             Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         let rate = seconds > 0 ? Double(result.imported + result.updated) / seconds : 0
         print("\r\(result.summary)        ")
-        print(String(format: "Dauer: %.1f s, %.1f Bilder/s", seconds, rate))
+        print(
+            String(
+                format: L10n.text("Dauer: %.1f s, %.1f Bilder/s", en: "Time: %.1f s, %.1f images/s"),
+                locale: L10n.locale, seconds, rate
+            )
+        )
         for failure in result.failures {
-            print("  Fehler: \(failure)")
+            print("  \(L10n.text("Fehler", en: "Error")): \(failure)")
         }
     }
 }
@@ -58,7 +70,7 @@ struct ImportCommand: AsyncParsableCommand {
 struct StatsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "stats",
-        abstract: "Kennzahlen des Katalogs anzeigen."
+        abstract: L10n.text("Kennzahlen des Katalogs anzeigen.", en: "Show the catalog's key figures.")
     )
 
     @OptionGroup var options: CatalogOptions
@@ -66,11 +78,11 @@ struct StatsCommand: AsyncParsableCommand {
     func run() async throws {
         let catalog = try options.open()
         let stats = try await catalog.dbPool.read(CatalogStats.fetch)
-        print("Katalog:  \(catalog.url.path)")
+        print("\(L10n.text("Katalog: ", en: "Catalog: ")) \(catalog.url.path)")
         print("Volumes:  \(stats.volumes)")
-        print("Ordner:   \(stats.folders)")
-        print("Fotos:    \(stats.assets)")
-        print("Kameras:")
+        print("\(L10n.text("Ordner:  ", en: "Folders: ")) \(stats.folders)")
+        print("\(L10n.text("Fotos:   ", en: "Photos:  ")) \(stats.assets)")
+        print(L10n.text("Kameras:", en: "Cameras:"))
         for camera in stats.cameras {
             print("  \(camera.model): \(camera.count)")
         }

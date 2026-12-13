@@ -29,6 +29,16 @@ Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikat
   in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“.
 - Die Filterleiste filtert zusätzlich nach Mindestbewertung und Markierung.
 
+## Sprache
+
+Folio gibt es auf Deutsch und Englisch. Beim ersten Start gilt die Systemsprache
+(Englisch, wenn das System weder Deutsch noch Englisch spricht). In der App lässt
+sich die Sprache unter Einstellungen (⌘,) umstellen, die Oberfläche wechselt sofort.
+`folio-cli` folgt der Systemsprache. Die Umgebungsvariable `FOLIO_LANGUAGE=de` oder
+`FOLIO_LANGUAGE=en` legt die Sprache für einen Start fest, in der App wie in
+`folio-cli`. Menüs, die macOS selbst liefert (Ablage, Bearbeiten, Fenster), folgen
+der Systemsprache.
+
 ## Voraussetzungen
 
 - macOS 15 oder neuer, Apple Silicon

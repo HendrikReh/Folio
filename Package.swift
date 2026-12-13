@@ -34,6 +34,7 @@ let package = Package(
         .executableTarget(
             name: "folio-cli",
             dependencies: [
+                "FolioCore",
                 "FolioCatalog",
                 "FolioImport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),

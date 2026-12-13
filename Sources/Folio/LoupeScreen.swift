@@ -1,4 +1,5 @@
 import FolioCatalog
+import FolioCore
 import SwiftUI
 
 /// The loupe with its info bar: the photo large, and below it the file name, the
@@ -35,7 +36,7 @@ private struct LoupeInfoBar: View {
                 .fontWeight(.medium)
                 .lineLimit(1)
             if let position = model.focusedPosition {
-                Text("\(position) von \(model.items.count)")
+                Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
@@ -66,9 +67,9 @@ private struct LoupeInfoBar: View {
     private var statusNote: String? {
         switch status {
         case .loading, .fitted, .fullSize: nil
-        case .loadingFullSize: "100 % wird geladen …"
-        case .offline: "Original nicht verfügbar"
-        case .unreadable: "Original nicht lesbar"
+        case .loadingFullSize: L10n.text("100 % wird geladen …", en: "Loading 100 % …")
+        case .offline: L10n.text("Original nicht verfügbar", en: "Original not available")
+        case .unreadable: L10n.text("Original nicht lesbar", en: "Cannot read original")
         }
     }
 
@@ -79,16 +80,26 @@ private struct LoupeInfoBar: View {
             } label: {
                 Image(systemName: photo.flag == .picked ? "flag.fill" : "flag")
             }
-            .help("Als ausgewählt markieren (P), Markierung entfernen (U)")
-            .accessibilityLabel("Ausgewählt")
+            .help(
+                L10n.text(
+                    "Als ausgewählt markieren (P), Markierung entfernen (U)",
+                    en: "Flag as picked (P), remove flag (U)"
+                )
+            )
+            .accessibilityLabel(Texts.title(for: .picked))
 
             Button {
                 model.perform(.flag(photo.flag == .rejected ? .unflagged : .rejected))
             } label: {
                 Image(systemName: photo.flag == .rejected ? "xmark.circle.fill" : "xmark.circle")
             }
-            .help("Als abgelehnt markieren (X), Markierung entfernen (U)")
-            .accessibilityLabel("Abgelehnt")
+            .help(
+                L10n.text(
+                    "Als abgelehnt markieren (X), Markierung entfernen (U)",
+                    en: "Flag as rejected (X), remove flag (U)"
+                )
+            )
+            .accessibilityLabel(Texts.title(for: .rejected))
         }
         .buttonStyle(.borderless)
     }
@@ -102,17 +113,17 @@ private struct LoupeInfoBar: View {
                 } label: {
                     Image(systemName: stars <= photo.rating ? "star.fill" : "star")
                 }
-                .accessibilityLabel("\(stars) Sterne")
+                .accessibilityLabel(Texts.starCount(stars))
             }
         }
         .buttonStyle(.borderless)
-        .help("Bewertung setzen (Tasten 0 bis 5)")
+        .help(L10n.text("Bewertung setzen (Tasten 0 bis 5)", en: "Set rating (keys 0 to 5)"))
     }
 }
 
-/// Formats exposure settings the German way, e.g. „1/500 s · f/2,8 · ISO 400 · 200 mm“.
+/// Formats exposure settings, e.g. „1/500 s · f/2,8 · ISO 400 · 200 mm“ in German.
 enum ExposureFormat {
-    private static let locale = Locale(identifier: "de_DE")
+    private static var locale: Locale { L10n.locale }
 
     static func summary(for detail: PhotoDetail) -> String {
         var parts: [String] = []

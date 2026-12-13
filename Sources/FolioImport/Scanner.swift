@@ -77,9 +77,15 @@ public enum ImportError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unreadableFolder(let url): "Ordner nicht lesbar: \(url.path)"
-        case .unreadableImage(let url): "Bild nicht lesbar: \(url.lastPathComponent)"
-        case .thumbnailFailed(let url): "Miniatur fehlgeschlagen: \(url.lastPathComponent)"
+        case .unreadableFolder(let url):
+            L10n.text("Ordner nicht lesbar: \(url.path)", en: "Cannot read folder: \(url.path)")
+        case .unreadableImage(let url):
+            L10n.text(
+                "Bild nicht lesbar: \(url.lastPathComponent)", en: "Cannot read image: \(url.lastPathComponent)")
+        case .thumbnailFailed(let url):
+            L10n.text(
+                "Miniatur fehlgeschlagen: \(url.lastPathComponent)",
+                en: "Could not create thumbnail: \(url.lastPathComponent)")
         }
     }
 }

@@ -22,11 +22,19 @@ public struct ImportProgress: Sendable, Equatable {
     }
 
     public var summary: String {
-        if isScanning { return "Suche Dateien … \(discovered) gefunden" }
-        var parts = ["\(done) von \(discovered)", "\(imported) neu"]
-        if updated > 0 { parts.append("\(updated) aktualisiert") }
-        if skipped > 0 { parts.append("\(skipped) unverändert") }
-        if failed > 0 { parts.append("\(failed) Fehler") }
+        if isScanning {
+            return L10n.text(
+                "Suche Dateien … \(discovered) gefunden", en: "Looking for files … \(discovered) found")
+        }
+        var parts = [
+            L10n.text("\(done) von \(discovered)", en: "\(done) of \(discovered)"),
+            L10n.text("\(imported) neu", en: "\(imported) new"),
+        ]
+        if updated > 0 { parts.append(L10n.text("\(updated) aktualisiert", en: "\(updated) updated")) }
+        if skipped > 0 { parts.append(L10n.text("\(skipped) unverändert", en: "\(skipped) unchanged")) }
+        if failed > 0 {
+            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
+        }
         return parts.joined(separator: " · ")
     }
 }

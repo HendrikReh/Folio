@@ -1,5 +1,6 @@
 import Charts
 import FolioCatalog
+import FolioCore
 import SwiftUI
 
 /// Histogram of photos per month. Click a month to filter the grid to it, drag across
@@ -16,7 +17,7 @@ struct CaptureTimeline: View {
 
     var body: some View {
         if buckets.isEmpty {
-            Text("Keine Aufnahmen")
+            Text(L10n.text("Keine Aufnahmen", en: "No Photos"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
@@ -39,19 +40,19 @@ struct CaptureTimeline: View {
         return months <= 12 ? 1 : 2
     }
 
-    private static let monthLabel: Date.FormatStyle = {
-        var style = Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: TimelineBucket.calendar)
-            .month(.abbreviated).year(.twoDigits)
+    private static var monthLabel: Date.FormatStyle {
+        var style = Date.FormatStyle(locale: L10n.locale, calendar: TimelineBucket.calendar)
+            .month(.abbreviated).year()
         style.timeZone = TimelineBucket.calendar.timeZone
         return style
-    }()
+    }
 
     private var chart: some View {
         Chart(buckets) { bucket in
             if let interval = bucket.interval {
                 BarMark(
-                    x: .value("Monat", interval.lowerBound, unit: .month, calendar: TimelineBucket.calendar),
-                    y: .value("Fotos", bucket.count)
+                    x: .value(L10n.text("Monat", en: "Month"), interval.lowerBound, unit: .month, calendar: TimelineBucket.calendar),
+                    y: .value(L10n.text("Fotos", en: "Photos"), bucket.count)
                 )
                 .foregroundStyle(color(for: interval))
             }
@@ -94,7 +95,12 @@ struct CaptureTimeline: View {
                     )
             }
         }
-        .help("Klicken wählt einen Monat, Ziehen einen Zeitraum. Erneutes Klicken hebt die Auswahl auf.")
+        .help(
+            L10n.text(
+                "Klicken wählt einen Monat, Ziehen einen Zeitraum. Erneutes Klicken hebt die Auswahl auf.",
+                en: "Click selects a month, dragging selects a range. Click the selection again to clear it."
+            )
+        )
     }
 
     private func color(for interval: Range<Date>) -> Color {

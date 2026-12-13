@@ -1,4 +1,5 @@
 import FolioCatalog
+import FolioCore
 import FolioImport
 import SwiftUI
 
@@ -10,12 +11,12 @@ struct ContentView: View {
 
         NavigationSplitView {
             List(selection: $model.selection) {
-                Section("Katalog") {
-                    Label("Alle Fotos", systemImage: "photo.on.rectangle")
+                Section(L10n.text("Katalog", en: "Catalog")) {
+                    Label(L10n.text("Alle Fotos", en: "All Photos"), systemImage: "photo.on.rectangle")
                         .badge(model.totalCount)
                         .tag(SidebarSelection.all)
                 }
-                Section("Ordner") {
+                Section(L10n.text("Ordner", en: "Folders")) {
                     ForEach(model.folders) { folder in
                         Label(folder.displayName, systemImage: "folder")
                             .badge(folder.assetCount)
@@ -59,17 +60,27 @@ struct ContentView: View {
                 .overlay {
                     if model.items.isEmpty, model.filter.narrowsWithinFolder {
                         ContentUnavailableView {
-                            Label("Keine Treffer", systemImage: "line.3.horizontal.decrease.circle")
+                            Label(L10n.text("Keine Treffer", en: "No Matches"), systemImage: "line.3.horizontal.decrease.circle")
                         } description: {
-                            Text("Kein Foto passt zu den gesetzten Filtern.")
+                            Text(
+                                L10n.text(
+                                    "Kein Foto passt zu den gesetzten Filtern.",
+                                    en: "No photo matches the current filters."
+                                )
+                            )
                         } actions: {
-                            Button("Filter zurücksetzen") { model.resetFilter() }
+                            Button(L10n.text("Filter zurücksetzen", en: "Reset Filters")) { model.resetFilter() }
                         }
                     } else if model.items.isEmpty, !model.isImporting {
                         ContentUnavailableView(
-                            "Noch keine Fotos",
+                            L10n.text("Noch keine Fotos", en: "No Photos Yet"),
                             systemImage: "photo",
-                            description: Text("Füge über Ablage › Ordner hinzufügen … einen Ordner hinzu.")
+                            description: Text(
+                                L10n.text(
+                                    "Füge mit ⇧⌘I oder der Schaltfläche + einen Ordner mit Fotos hinzu.",
+                                    en: "Add a folder of photos with ⇧⌘I or the + button."
+                                )
+                            )
                         )
                     }
                 }
@@ -82,33 +93,38 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItem {
                     Picker(
-                        "Ansicht",
+                        L10n.text("Ansicht", en: "View"),
                         selection: Binding(get: { model.viewMode }, set: { model.setViewMode($0) })
                     ) {
-                        Label("Raster", systemImage: "square.grid.3x3").tag(ViewMode.grid)
-                        Label("Lupe", systemImage: "photo").tag(ViewMode.loupe)
+                        Label(L10n.text("Raster", en: "Grid"), systemImage: "square.grid.3x3").tag(ViewMode.grid)
+                        Label(L10n.text("Lupe", en: "Loupe"), systemImage: "photo").tag(ViewMode.loupe)
                     }
                     .pickerStyle(.segmented)
-                    .help("Raster (G) oder Lupe (E, Eingabetaste, Doppelklick)")
+                    .help(
+                        L10n.text(
+                            "Raster (G) oder Lupe (E, Eingabetaste, Doppelklick)",
+                            en: "Grid (G) or loupe (E, Return, double-click)"
+                        )
+                    )
                     .disabled(model.items.isEmpty)
                 }
                 ToolbarItem {
                     Button {
                         model.chooseFolderToImport()
                     } label: {
-                        Label("Ordner hinzufügen", systemImage: "plus")
+                        Label(L10n.text("Ordner hinzufügen", en: "Add Folder"), systemImage: "plus")
                     }
                     .disabled(model.isImporting)
                 }
             }
             .navigationSubtitle(
                 model.filter.narrowsWithinFolder
-                    ? "\(model.items.count) von \(model.scopeCount) Fotos"
-                    : "\(model.items.count) Fotos"
+                    ? Texts.photoCount(model.items.count, of: model.scopeCount)
+                    : Texts.photoCount(model.items.count)
             )
         }
         .alert(
-            "Fehler",
+            L10n.text("Fehler", en: "Error"),
             isPresented: Binding(
                 get: { model.errorMessage != nil },
                 set: { if !$0 { model.errorMessage = nil } }

@@ -1,4 +1,5 @@
 import FolioCatalog
+import FolioCore
 import SwiftUI
 
 /// The row above the grid: text search, camera and lens menus, the selected time range.
@@ -12,7 +13,9 @@ struct FilterBar: View {
             HStack(spacing: 4) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Dateiname, Ordner, Kamera, Objektiv", text: $model.searchText)
+                TextField(
+                    L10n.text("Dateiname, Ordner, Kamera, Objektiv", en: "File name, folder, camera, lens"),
+                    text: $model.searchText)
                     .textFieldStyle(.plain)
                 if !model.searchText.isEmpty {
                     Button {
@@ -22,7 +25,7 @@ struct FilterBar: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .help("Suchtext löschen")
+                    .help(L10n.text("Suchtext löschen", en: "Clear search text"))
                 }
             }
             .padding(.horizontal, 6)
@@ -31,42 +34,35 @@ struct FilterBar: View {
             .frame(minWidth: 120, maxWidth: 260)
 
             FacetMenu(
-                title: "Kamera",
-                allTitle: "Alle Kameras",
+                title: L10n.text("Kamera", en: "Camera"),
+                allTitle: L10n.text("Alle Kameras", en: "All Cameras"),
                 values: model.facets.cameras,
                 selection: $model.filter.cameraModel
             )
             FacetMenu(
-                title: "Objektiv",
-                allTitle: "Alle Objektive",
+                title: L10n.text("Objektiv", en: "Lens"),
+                allTitle: L10n.text("Alle Objektive", en: "All Lenses"),
                 values: model.facets.lenses,
                 selection: $model.filter.lens
             )
 
             ChoiceMenu(
-                title: "Bewertung",
-                options: [(0, "Alle Bewertungen")]
-                    + (1...5).map { ($0, RatingText.stars($0) + ($0 < 5 ? " und mehr" : "")) },
+                title: L10n.text("Bewertung", en: "Rating"),
+                options: [(0, L10n.text("Alle Bewertungen", en: "All Ratings"))]
+                    + (1...5).map { ($0, RatingText.stars($0) + ($0 < 5 ? L10n.text(" und mehr", en: " and up") : "")) },
                 selection: $model.filter.minimumRating,
                 selectedTitle: { $0 == 0 ? nil : "≥ " + RatingText.stars($0) }
             )
             ChoiceMenu(
-                title: "Markierung",
+                title: L10n.text("Markierung", en: "Flag"),
                 options: [
-                    (nil, "Alle Markierungen"),
-                    (.picked, "Ausgewählt"),
-                    (.rejected, "Abgelehnt"),
-                    (.unflagged, "Ohne Markierung"),
+                    (nil, L10n.text("Alle Markierungen", en: "All Flags")),
+                    (.picked, Texts.title(for: .picked)),
+                    (.rejected, Texts.title(for: .rejected)),
+                    (.unflagged, Texts.title(for: .unflagged)),
                 ],
                 selection: $model.filter.flag,
-                selectedTitle: { flag in
-                    switch flag {
-                    case .picked: "Ausgewählt"
-                    case .rejected: "Abgelehnt"
-                    case .unflagged: "Ohne Markierung"
-                    case nil: nil
-                    }
-                }
+                selectedTitle: { $0.map(Texts.title(for:)) }
             )
 
             if let range = model.filter.captureRange {
@@ -75,21 +71,21 @@ struct FilterBar: View {
                 } label: {
                     Label(CaptureRangeFormat.string(for: range), systemImage: "xmark")
                 }
-                .help("Zeitraum aufheben")
+                .help(L10n.text("Zeitraum aufheben", en: "Clear date range"))
             }
 
             Spacer()
 
             if model.filter.narrowsWithinFolder {
-                Button("Zurücksetzen") { model.resetFilter() }
-                    .help("Alle Filter aufheben")
+                Button(L10n.text("Zurücksetzen", en: "Reset")) { model.resetFilter() }
+                    .help(L10n.text("Alle Filter aufheben", en: "Clear all filters"))
             }
             Toggle(isOn: $model.showsTimeline) {
-                Label("Zeitleiste", systemImage: "chart.bar.xaxis")
+                Label(L10n.text("Zeitleiste", en: "Timeline"), systemImage: "chart.bar.xaxis")
             }
             .toggleStyle(.button)
             .labelStyle(.iconOnly)
-            .help("Zeitleiste ein- oder ausblenden")
+            .help(L10n.text("Zeitleiste ein- oder ausblenden", en: "Show or hide the timeline"))
         }
         .controlSize(.small)
         .padding(.horizontal, 10)
@@ -158,7 +154,7 @@ private struct ChoiceMenu<Value: Hashable>: View {
 
 /// Formats a capture range for the filter bar, e.g. „August 2016“ or „Aug. 2016 – Jan. 2017“.
 enum CaptureRangeFormat {
-    private static let locale = Locale(identifier: "de_DE")
+    private static var locale: Locale { L10n.locale }
 
     static func string(for range: Range<Date>) -> String {
         let calendar = TimelineBucket.calendar
