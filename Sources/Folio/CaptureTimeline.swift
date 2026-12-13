@@ -31,13 +31,20 @@ struct CaptureTimeline: View {
     }
 
     /// For a timeline of up to two years, e.g. one folder with one shoot, the axis is
-    /// labelled by month. Automatic marks would repeat the year on every tick there.
+    /// labelled by month. Year marks would say too little there.
     /// Returns the number of months between marks, or nil for a longer timeline.
     private var monthAxisStep: Int? {
         guard let first = buckets.first, let last = buckets.last else { return nil }
         let months = (last.year - first.year) * 12 + (last.month - first.month) + 1
         guard months <= 24 else { return nil }
         return months <= 12 ? 1 : 2
+    }
+
+    /// The number of years between marks on a longer timeline, so that every year is
+    /// named once at most and at most about twelve are named.
+    private var yearAxisStep: Int {
+        guard let first = buckets.first, let last = buckets.last else { return 1 }
+        return max(1, (last.year - first.year + 12) / 12)
     }
 
     private static var monthLabel: Date.FormatStyle {
@@ -65,7 +72,7 @@ struct CaptureTimeline: View {
                     AxisValueLabel(format: Self.monthLabel)
                 }
             } else {
-                AxisMarks(values: .automatic(desiredCount: 12)) { _ in
+                AxisMarks(values: .stride(by: .year, count: yearAxisStep, calendar: TimelineBucket.calendar)) { _ in
                     AxisGridLine()
                     AxisValueLabel(format: .dateTime.year())
                 }
