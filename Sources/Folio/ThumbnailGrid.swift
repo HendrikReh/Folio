@@ -85,9 +85,16 @@ final class ThumbnailItem: NSCollectionViewItem {
         container.layer?.borderColor = NSColor.controlAccentColor.cgColor
 
         thumbnailView.imageScaling = .scaleProportionallyUpOrDown
-        thumbnailView.frame = container.bounds.insetBy(dx: 6, dy: 6)
-        thumbnailView.autoresizingMask = [.width, .height]
+        // The container has no size yet, so the inset is expressed as constraints.
+        // Insetting its empty bounds would give a null rect and hide the image.
+        thumbnailView.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(thumbnailView)
+        NSLayoutConstraint.activate([
+            thumbnailView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
+            thumbnailView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -6),
+            thumbnailView.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
+            thumbnailView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -6),
+        ])
         view = container
     }
 
