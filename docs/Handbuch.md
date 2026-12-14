@@ -1,0 +1,420 @@
+# Folio – Handbuch
+
+Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
+verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
+liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.6.0.
+
+## Inhalt
+
+1. [Das Wichtigste vorab](#1-das-wichtigste-vorab)
+2. [Erste Schritte](#2-erste-schritte)
+3. [Das Fenster](#3-das-fenster)
+4. [Fotos finden](#4-fotos-finden)
+5. [Sichten: Lupe, Bewertung, Markierung](#5-sichten-lupe-bewertung-markierung)
+6. [Ordnen: Sammlungen, Stichwörter, Stapel](#6-ordnen-sammlungen-stichwörter-stapel)
+7. [Aufräumen](#7-aufräumen)
+8. [Entwickeln](#8-entwickeln)
+9. [Externe RAW-Entwickler](#9-externe-raw-entwickler)
+10. [Karte, ähnliche Fotos, Personen](#10-karte-ähnliche-fotos-personen)
+11. [Exportieren](#11-exportieren)
+12. [Vorschauen und Arbeiten ohne Laufwerk](#12-vorschauen-und-arbeiten-ohne-laufwerk)
+13. [XMP-Sidecars](#13-xmp-sidecars)
+14. [Backups und Wiederherstellung](#14-backups-und-wiederherstellung)
+15. [Einstellungen](#15-einstellungen)
+16. [Tastenkürzel](#16-tastenkürzel)
+17. [Kommandozeile](#17-kommandozeile)
+18. [Grenzen dieser Version](#18-grenzen-dieser-version)
+
+## 1. Das Wichtigste vorab
+
+- **Originale bleiben unberührt.** Folio kopiert und verschiebt beim Import nichts
+  und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen
+  stehen im Katalog. Die einzige Stelle, an der Folio Originale anfasst, ist der
+  Befehl, abgelehnte Fotos in den Papierkorb von macOS zu legen, und der fragt vorher.
+- **Der Katalog** ist ein Paket `~/Pictures/Folio/Folio.folio`. Darin liegen die
+  Datenbank, die Vorschauen und die Backups.
+- **Laufwerke dürfen fehlen.** Folio merkt sich jedes Laufwerk an seiner Kennung,
+  nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine
+  Fotos im Katalog sichtbar und lassen sich sichten. Wofür das Original nötig ist,
+  steht in [Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk).
+- **Sprache:** Deutsch oder Englisch, umstellbar in den Einstellungen (⌘,).
+
+## 2. Erste Schritte
+
+1. Folio starten.
+2. Mit der Schaltfläche **+** in der Symbolleiste oder mit ⇧⌘I einen Ordner mit
+   Fotos hinzufügen. Folio liest ihn samt Unterordnern ein. Unten im Fenster läuft
+   der Fortschritt mit.
+3. Die Fotos erscheinen schon während des Imports im Raster.
+
+Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
+aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
+(`IMG_0001.xmp` zu `IMG_0001.CR2`), übernimmt Folio daraus Stichwörter, Bewertung
+und, wenn sie von Folio stammt, Markierung und Entwicklung.
+
+Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos
+nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import
+geht genauso weiter.
+
+Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC,
+TIFF und PNG. Versteckte Dateien und Pakete überspringt der Import.
+
+## 3. Das Fenster
+
+- **Seitenleiste** links: „Alle Fotos“, die Aufräum-Einträge „Abgelehnt“ und
+  „Duplikate“, die Ordner, die Sammlungen und die Stichwörter. Ein Klick legt fest,
+  was das Raster zeigt.
+- **Filterleiste** über dem Raster: Suchfeld und Menüs für Kamera, Objektiv,
+  Stichwort, Bewertung und Markierung. Darunter die **Zeitleiste**.
+- **Raster** in der Mitte. Darüber legen sich bei Bedarf die Lupe, die
+  Entwickeln-Ansicht oder die Karte.
+- **Symbolleiste** rechts oben: Umschalter Raster, Lupe, Karte und die
+  Schaltfläche **+**.
+- **Statuszeilen** unten melden laufende Arbeiten und deren Ergebnis.
+
+## 4. Fotos finden
+
+**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv und Stichwörtern.
+
+| Eingabe | Wirkung |
+| --- | --- |
+| `island sony` | Beide Begriffe müssen vorkommen |
+| `0042` | Findet auch mitten im Wort, etwa `DSC00042.ARW` |
+| `"Kap Verde"` | Anführungszeichen halten Wörter zusammen |
+| `island -sony` | Ein Minus schließt aus |
+
+Groß- und Kleinschreibung, Umlaute und Akzente zählen nicht: `agypten` findet
+„Ägypten“. Esc leert das Feld.
+
+**Menüs.** Kamera, Objektiv, Stichwort, Bewertung (ab so vielen Sternen) und
+Markierung. Alle Filter gelten gemeinsam. „Zurücksetzen“ hebt sie auf, der gewählte
+Ordner bleibt.
+
+**Zeitleiste.** Zeigt die Aufnahmen pro Monat. Ein Klick wählt einen Monat, Ziehen
+einen Zeitraum, ein weiterer Klick hebt die Wahl auf. Die Schaltfläche ganz rechts
+in der Filterleiste blendet die Zeitleiste aus.
+
+## 5. Sichten: Lupe, Bewertung, Markierung
+
+**Lupe.** E, die Eingabetaste oder ein Doppelklick öffnen das Foto groß. Die
+Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und
+100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.
+
+**Bewerten.** Die Tasten 1 bis 5 vergeben Sterne, 0 nimmt sie weg.
+
+**Markieren.** P markiert als ausgewählt, X als abgelehnt, U entfernt die Markierung.
+
+Im Raster gelten die Tasten für alle ausgewählten Fotos, in der Lupe für das
+gezeigte. Dieselben Befehle stehen im Menü „Foto“.
+
+## 6. Ordnen: Sammlungen, Stichwörter, Stapel
+
+**Sammlungen** sind unabhängig von den Ordnern. Ein Foto kann in mehreren liegen.
+
+- *Sammlung:* mit dem **+** neben „Sammlungen“ anlegen, Fotos über
+  „Foto › Zur Sammlung hinzufügen“ hineinlegen. Die Entf-Taste nimmt ein Foto wieder
+  heraus; es bleibt im Katalog.
+- *Smart-Sammlung:* merkt sich die gesetzten Filter als Regel („Ablage › Neue
+  Smart-Sammlung aus Filter …“) und zeigt immer, was dazu passt.
+
+Die Menüs „Ablage“ und „Bearbeiten“ liefert macOS. Sie heißen „File“ und „Edit“,
+wenn das System auf Englisch läuft.
+
+**Stichwörter.** K öffnet für die ausgewählten Fotos den Stichwort-Dialog: Namen
+eintippen (mehrere mit Komma getrennt), Vorschläge übernehmen, vorhandene
+entfernen. „Island“ und „island“ sind dasselbe Stichwort. Die Seitenleiste listet
+alle Stichwörter. Umbenennen gilt für alle Fotos; gibt es den neuen Namen schon,
+legt Folio beide zusammen.
+
+**Stapel** fassen zusammengehörige Fotos zu einem Platz im Raster zusammen, etwa
+ein RAW und seine entwickelte Fassung.
+
+- ⌘G stapelt die ausgewählten Fotos, ⇧⌘G löst Stapel auf.
+- S klappt alle Stapel auf und wieder zu.
+- Ein Filter findet auch Fotos im Inneren eines Stapels: Passt das oberste Foto
+  nicht, zeigt Folio das erste passende.
+
+## 7. Aufräumen
+
+**Abgelehnt.** Der Eintrag in der Seitenleiste sammelt alle mit X abgelehnten Fotos.
+U nimmt eine Ablehnung zurück. Erst „… in den Papierkorb legen“ und eine Rückfrage
+legen die Originale der gezeigten Fotos samt XMP-Dateien in den Papierkorb von macOS
+und nehmen die Fotos aus dem Katalog. Endgültig gelöscht wird nichts. Fotos auf
+nicht angeschlossenen Laufwerken bleiben unberührt.
+
+**Duplikate.** Zeigt Fotos, deren Datei mehrfach im Katalog liegt. „Überzählige
+ablehnen“ markiert aus jeder Gruppe alle Kopien bis auf eine als abgelehnt. Die
+verbleibende übernimmt Stichwörter, Sammlungen und die beste Bewertung.
+
+## 8. Entwickeln
+
+D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine
+Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt
+sich zurücknehmen (⌘Z) oder ganz zurücksetzen.
+
+**Regler rechts.** Ein Klick auf eine Überschrift klappt den Bereich auf oder zu,
+ein Doppelklick auf einen Regler setzt ihn zurück.
+
+| Bereich | Regler |
+| --- | --- |
+| Weißabgleich | Temperatur, Tönung, „Wie Aufnahme“ |
+| Tonwerte | Belichtung, Kontrast, Lichter, Tiefen, Weiß, Schwarz |
+| Präsenz | Dynamik, Sättigung |
+| Gradationskurve | Für alle Kanäle oder Rot, Grün, Blau. Ziehen an der Kurve setzt einen Punkt und verschiebt ihn; aus dem Feld herausgezogen verschwindet er |
+| Farbe (HSL) | Farbton, Sättigung und Luminanz für acht Farben |
+| Details | Schärfen mit Radius, Rauschen, Farbrauschen |
+| Lokale Anpassungen | Verlauf, Radial und Motiv, siehe unten |
+
+Über den Reglern steht das **Histogramm**. Die Dreiecke in seinen Ecken leuchten,
+wenn Tiefen oder Lichter beschnitten sind.
+
+**Freistellen (R).** Blendet den Rahmen ein: an den Griffen ziehen, ein
+Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit
+„Ausrichten“ den Horizont gerade stellen, in Vierteldrehungen drehen. Eingabetaste,
+Esc oder „Fertig“ schließen das Werkzeug.
+
+**Lokale Anpassungen** ändern nur einen Teil des Bildes, jeweils mit Belichtung,
+Kontrast, Sättigung und Wärme:
+
+- *Verlauf:* läuft von einem Punkt (volle Wirkung) zu einem zweiten (keine), etwa
+  für einen zu hellen Himmel.
+- *Radial:* eine Ellipse mit weicher Kante.
+- *Motiv:* Folio erkennt das Motiv im Vordergrund selbst. „Umkehren“ wirkt
+  stattdessen auf den Hintergrund.
+
+**Vergleichen.** M oder die Taste `\` gedrückt halten zeigt das Foto, wie es kam.
+
+**Auf andere Fotos übertragen.**
+
+- „Kopieren“ (⇧⌘C) und „Einfügen“ (⇧⌘V) übertragen die Einstellungen auf das
+  gezeigte oder die ausgewählten Fotos. Der Ausschnitt wird nicht übertragen.
+- *Vorgaben* sind benannte Einstellungen: „Als Vorgabe sichern …“ und „Vorgabe
+  anwenden“ im Menü „Foto“ oder im Menü „Vorgaben“ über den Reglern.
+- „Entwicklung zurücksetzen“ setzt die Fotos auf den Stand der Aufnahme.
+
+Entwickelte Fotos tragen im Raster ein Zeichen ◐. Miniatur und Vorschau folgen der
+Entwicklung kurz nach dem Verlassen der Ansicht.
+
+## 9. Externe RAW-Entwickler
+
+Folio kann Fotos an ein anderes Programm übergeben, etwa DxO PureRAW, und dessen
+Ergebnis wieder einsammeln.
+
+1. **Einrichten:** Einstellungen › Externe Entwickler › „App hinzufügen …“. Dort
+   steht auch, wo das Programm seine Ergebnisse ablegt (Unterordner beim Original,
+   neben dem Original oder ein fester Ordner) und welche Dateitypen zählen. Ein
+   installiertes DxO PureRAW trägt Folio selbst ein.
+2. **Übergeben:** „Foto › Bearbeiten in“ oder das Kontextmenü im Raster. Folio
+   übergibt immer das Original, auch wenn eine entwickelte Fassung ausgewählt ist.
+3. **Abholen:** Solange Übergaben offen sind, beobachtet Folio die Ergebnisordner
+   und holt fertige Dateien von selbst ab. „Foto › Ergebnisse abholen“ tut dasselbe
+   auf Knopfdruck.
+
+Das Ergebnis kommt in den Katalog, wird mit seinem Original gestapelt, liegt oben
+und übernimmt Bewertung, Markierung und Stichwörter, soweit es selbst keine hat.
+
+## 10. Karte, ähnliche Fotos, Personen
+
+**Karte (M).** Zeigt, wo die Fotos aufgenommen wurden, die gerade zum Filter
+passen. Nahe beieinander liegende Fotos teilen sich eine Marke mit ihrer Anzahl;
+beim Hineinzoomen teilen sich die Marken auf. Ein Klick auf eine Marke zeigt ihre
+Fotos im Raster. In der Filterleiste steht dann „Ort“, ein Klick darauf hebt die
+Wahl auf. Auf der Karte erscheinen nur Fotos, in denen die Kamera den Aufnahmeort
+gespeichert hat. Die Karte braucht eine Internetverbindung.
+
+**Bildanalyse.** „Ähnliche Fotos“ und der Filter „Personen“ brauchen die
+Bildanalyse. Sie ist anfangs aus. Eingeschaltet (Einstellungen › Allgemein ›
+Bildanalyse) sieht sich Folio einmal die Miniatur jedes Fotos an und merkt sich,
+wie es aussieht und ob Gesichter darauf sind. Das geschieht im Hintergrund auf
+diesem Mac, nichts wird übertragen. Neue Fotos kommen nach jedem Import dazu.
+
+**Ähnliche Fotos zeigen** (Menü „Foto“). Zeigt zum gewählten Foto die Fotos des
+ganzen Katalogs, die ihm ähnlich sehen: dasselbe Motiv, dieselbe Szene, eine
+Serie. In der Filterleiste steht dann „Ähnliche Fotos“.
+
+**Personen.** Das Menü in der Filterleiste zeigt Fotos mit oder ohne Gesichter.
+Folio zählt Gesichter und erkennt nicht, wer zu sehen ist.
+
+## 11. Exportieren
+
+„Ablage › Exportieren …“ (⇧⌘E) exportiert die ausgewählten Fotos, ohne Auswahl alle
+gezeigten, so wie sie entwickelt sind.
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| Format | JPEG, HEIC, TIFF (16 Bit) oder PNG |
+| Qualität | Für JPEG und HEIC |
+| Farbprofil | sRGB für Web und Druckdienste, Display P3 für Apple-Geräte |
+| Größe | Originalgröße oder eine lange Kante in Pixeln |
+| Nachschärfen | Gleicht die Unschärfe des Verkleinerns aus |
+| Metadaten mitgeben | Aufnahmedaten, Kamera, Stichwörter, Bewertung |
+| Aufnahmeort mitgeben | Abschalten, bevor ein Foto ins Netz geht |
+| Dateiname | Vorlage mit Platzhaltern, siehe unten |
+| Wasserzeichen | Text unten rechts im Bild |
+
+Platzhalter im Dateinamen: `{name}` Originalname, `{date}` Datum, `{time}` Uhrzeit,
+`{seq}` laufende Nummer, `{rating}` Sterne. Beispiel: `{date}_{name}` ergibt
+`2025-03-02_IMG_0042.jpg`.
+
+Folio überschreibt nie eine vorhandene Datei, sondern hängt eine Nummer an
+(`…-2.jpg`). Die Statuszeile nennt am Ende, wie viele Fotos exportiert wurden;
+„Im Finder zeigen“ öffnet den Ordner.
+
+## 12. Vorschauen und Arbeiten ohne Laufwerk
+
+Folio hält vier Arten von Vorschauen im Katalog:
+
+| Vorschau | Größe | Wozu |
+| --- | --- | --- |
+| Miniatur | 320 px | Raster. Entsteht bei jedem Import und bleibt immer |
+| Standard | 2560 px | Lupe |
+| 1:1 | volle Auflösung | 100-%-Ansicht in der Lupe |
+| Smart-Vorschau | 2560 px | Entwickeln und Exportieren ohne Original |
+
+Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach
+Einstellung), beim Ansehen in der Lupe oder über „Foto › Standard-Vorschauen
+erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen belegen höchstens den
+eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen.
+1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.
+
+**Smart-Vorschauen** entstehen nur auf Wunsch: „Foto › Smart-Vorschauen erstellen“,
+für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je Foto und
+werden nie von selbst gelöscht.
+
+Was ohne angeschlossenes Laufwerk geht:
+
+| Aufgabe | Ohne Laufwerk möglich? |
+| --- | --- |
+| Suchen, filtern, bewerten, verschlagworten | Ja |
+| In der Lupe ansehen | Ja, mit der größten vorhandenen Vorschau |
+| Entwickeln | Ja, wenn es eine Smart-Vorschau gibt |
+| Exportieren | Ja, mit Smart-Vorschau, bis 2560 px |
+| An einen externen Entwickler übergeben | Nein |
+| In den Papierkorb legen | Nein, solche Fotos bleiben unberührt |
+
+## 13. XMP-Sidecars
+
+Ein Sidecar ist eine kleine XMP-Datei neben dem Original, in der Bewertung und
+Stichwörter für andere Programme lesbar stehen. Folio schreibt Sidecars nur, wenn
+du es einschaltest: Einstellungen › Sichern › „XMP-Sidecars schreiben“.
+
+Eingeschaltet schreibt Folio nach jeder Änderung Bewertung, Markierung,
+Stichwörter und Entwicklung in `IMG_0001.xmp` (bei RAWs) oder `IMG_0001.jpg.xmp`
+(bei anderen Dateien). Dabei gilt:
+
+- Was ein anderes Programm in das Sidecar geschrieben hat, bleibt erhalten.
+- Ein Sidecar, das Folio nicht lesen kann, bleibt unangetastet.
+- Fotos ohne Bewertung, Stichwort und Entwicklung bekommen kein Sidecar.
+- Fotos auf nicht angeschlossenen Laufwerken werden nachgeholt, sobald das Laufwerk
+  wieder da ist.
+- Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.
+
+Ein neuer Katalog bekommt beim Import alles zurück. Sidecars sind damit auch eine
+Sicherung deiner Arbeit, die bei den Fotos liegt.
+
+## 14. Backups und Wiederherstellung
+
+Ein Backup ist eine Kopie der Katalog-Datenbank: Bewertungen, Stichwörter,
+Sammlungen und Entwicklungen. Fotos und Vorschauen gehören nicht dazu.
+
+Einstellungen › Sichern:
+
+- **Automatisch sichern:** nie, einmal am Tag, einmal in der Woche (Vorgabe) oder
+  bei jedem Beenden. Das Backup entsteht beim Beenden von Folio.
+- **Backups behalten:** so viele bleiben, ältere löscht Folio.
+- **Ordner:** Vorgabe ist der Katalog selbst. Ein Ordner auf einem anderen Laufwerk
+  schützt auch vor dem Ausfall dieses Laufwerks.
+- **Jetzt sichern** schreibt sofort ein Backup.
+- **Katalog prüfen** prüft die Datenbank auf Schäden.
+
+Vor jeder Umstellung der Datenbank durch eine neue Folio-Version schreibt Folio von
+selbst ein Backup.
+
+**Wiederherstellen.** In der Liste der Backups „Wiederherstellen …“ wählen. Folio
+prüft das Backup, beendet sich und arbeitet beim nächsten Start mit dem Katalog von
+damals. Was seither bewertet, verschlagwortet, entwickelt oder importiert wurde,
+fehlt dann. Der bisherige Katalog bleibt als Datei bei den Backups liegen.
+
+## 15. Einstellungen
+
+Die Einstellungen (⌘,) haben drei Reiter.
+
+**Allgemein**
+
+- Sprache: Deutsch oder Englisch.
+- Vorschauen: welche ein Import erstellt, Platz für Standard-Vorschauen, wie lange
+  1:1-Vorschauen bleiben.
+- Bildanalyse: ein- und ausschalten, Stand, „Neu analysieren“.
+- Belegter Speicherplatz je Vorschau-Art, mit „Leeren …“.
+
+**Externe Entwickler:** siehe [Abschnitt 9](#9-externe-raw-entwickler).
+
+**Sichern:** Backups und Sidecars, siehe die Abschnitte [13](#13-xmp-sidecars) und
+[14](#14-backups-und-wiederherstellung).
+
+## 16. Tastenkürzel
+
+| Taste | Wirkung |
+| --- | --- |
+| G | Raster |
+| E, Eingabetaste, Doppelklick | Lupe |
+| D | Entwickeln |
+| M | Karte (in der Entwickeln-Ansicht: Vorher zeigen, solange gedrückt) |
+| Esc | Zurück ins Raster |
+| Pfeiltasten | Nächstes und voriges Foto |
+| Leertaste, Z | Lupe: eingepasst oder 100 % |
+| 0 bis 5 | Sterne |
+| P, X, U | Ausgewählt, abgelehnt, Markierung entfernen |
+| K | Stichwörter |
+| S | Stapel auf- und zuklappen |
+| ⌘G, ⇧⌘G | Stapeln, Stapel auflösen |
+| Entf | Aus der gezeigten Sammlung entfernen |
+| R | Entwickeln: Freistellen |
+| ⇧⌘C, ⇧⌘V | Entwicklung kopieren und einfügen |
+| ⌘Z, ⇧⌘Z | Entwicklungsschritt zurücknehmen, wiederholen |
+| ⌘F | Suchfeld |
+| ⇧⌘I | Ordner hinzufügen |
+| ⇧⌘E | Exportieren |
+| ⌘, | Einstellungen |
+
+Die Tasten ohne ⌘ wirken nur, wenn der Cursor nicht im Suchfeld steht.
+
+## 17. Kommandozeile
+
+`folio-cli` erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder
+Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.folio`.
+
+```bash
+folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
+folio-cli stats                                 # Zahlen zum Katalog
+folio-cli previews --level standard             # fehlende Vorschauen erstellen
+folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
+folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name "{date}_{name}"
+folio-cli sidecars on                           # Sidecars einschalten
+folio-cli sidecars write --all                  # alle Sidecars neu schreiben
+folio-cli backup create --keep 10               # Backup schreiben, zehn behalten
+folio-cli backup verify                         # Katalog prüfen
+folio-cli backup restore <Datei>                # Backup zurückholen
+folio-cli analyze                               # Bildanalyse für alle Fotos
+folio-cli similar IMG_0042.CR2                  # ähnliche Fotos nennen
+folio-cli external list                         # externe Entwickler und offene Übergaben
+```
+
+`export` und `smart` wählen Fotos mit `--search <Text>` (wie das Suchfeld),
+`--min-rating <n>`, `--picked` oder `--all`. `folio-cli <Befehl> --help` nennt alle
+Optionen.
+
+## 18. Grenzen dieser Version
+
+- Smart-Vorschauen sind HEIC-Dateien mit 2560 px, kein lineares DNG. Für starke
+  Korrekturen an Belichtung und Weißabgleich bieten sie weniger Spielraum als das
+  RAW.
+- Kein Export als DNG.
+- Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.
+- Masken gibt es als Verlauf, Radial und Motiv, nicht als Pinsel.
+- Personen werden gezählt, nicht erkannt oder benannt.
+- Sidecars enthalten keinen Titel und keine Bildbeschreibung.
+- Sammlungen lassen sich nicht in Gruppen ordnen, Stichwörter nicht in einer
+  Hierarchie.
+- Ein Sidecar, das sich nach dem Import ändert, liest Folio erst wieder, wenn sich
+  auch das Foto ändert.

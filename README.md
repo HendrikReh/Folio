@@ -4,82 +4,67 @@ Native Fotoverwaltung für macOS, als Eigenprojekt für den eigenen Bestand
 (ca. 100.000 RAWs von Canon EOS-1D X Mark II und Sony Alpha).
 Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikation und Implementierungsplan“.
 
-## Stand: Meilenstein 1 (Katalog und Import)
+## Was Folio kann
 
-- Katalog als Paket `~/Pictures/Folio/Folio.folio` (SQLite über GRDB, Miniaturen als HEIC).
-- Import „Hinzufügen“: Ordner rekursiv einlesen, Originale bleiben am Ort.
-  EXIF, Teil-Hash (SHA-256 über Größe, erstes und letztes MB) und 320-px-Miniatur
-  aus der eingebetteten Vorschau. Unveränderte Dateien werden übersprungen,
-  ein abgebrochener Import kann einfach neu gestartet werden.
-- App mit Ordnerliste und Raster (`NSCollectionView`).
-- Kommandozeile `folio-cli` für Import-Tests mit dem echten Bestand.
+Das [Handbuch](docs/Handbuch.md) beschreibt alles im Einzelnen. Kurz:
 
-## Meilenstein 2 (Sichten)
+- **Katalog und Import.** Der Katalog ist ein Paket `~/Pictures/Folio/Folio.folio`
+  (SQLite über GRDB, Vorschauen als HEIC). Der Import liest Ordner rekursiv ein, die
+  Originale bleiben am Ort und werden nie verändert. Unveränderte Dateien werden
+  übersprungen, ein abgebrochener Import lässt sich einfach neu starten. Laufwerke
+  erkennt Folio an ihrer Kennung, nicht am Pfad.
+- **Sichten.** Raster für 100.000 Fotos und mehr, Lupe mit 100-%-Ansicht,
+  Zeitleiste, Filter nach Kamera, Objektiv, Stichwort, Bewertung und Markierung,
+  Volltextsuche über Dateiname, Ordner, Kamera, Objektiv und Stichwörter.
+- **Ordnen.** Sterne und Markierungen, Sammlungen und Smart-Sammlungen,
+  Stichwörter, Stapel.
+- **Aufräumen.** Abgelehnte Fotos nach Rückfrage in den Papierkorb von macOS,
+  Duplikate finden und überzählige ablehnen.
+- **Entwickeln.** Nicht-destruktiv mit Core Image: Weißabgleich, Tonwerte,
+  Gradationskurve, HSL, Schärfen und Rauschen, Freistellen und Ausrichten, lokale
+  Anpassungen als Verlauf, Radial und Motivmaske, Vorgaben, Kopieren und Einfügen,
+  Rückgängig.
+- **Externe RAW-Entwickler.** Übergabe an Programme wie DxO PureRAW; die Ergebnisse
+  holt Folio von selbst ab und stapelt sie mit dem Original.
+- **Karte, ähnliche Fotos, Personen.** Karte der Aufnahmeorte, „Ähnliche Fotos
+  zeigen“ und ein Filter für Fotos mit Gesichtern über eine Bildanalyse, die
+  vollständig auf dem Mac läuft.
+- **Export.** JPEG, HEIC, TIFF (16 Bit) und PNG mit Größe, Farbprofil,
+  Nachschärfen, Metadaten-Filter, Namensvorlagen und Wasserzeichen.
+- **Ohne Laufwerk arbeiten.** Standard- und 1:1-Vorschauen für die Lupe,
+  Smart-Vorschauen zum Entwickeln und Exportieren, wenn das Original nicht
+  angeschlossen ist.
+- **Sichern.** XMP-Sidecars neben den Originalen (abschaltbar, anfangs aus),
+  Katalog-Backups beim Beenden und vor jeder Migration, Integritätsprüfung und
+  Wiederherstellung.
+- **Kommandozeile.** `folio-cli` für Import, Vorschauen, Export, Sidecars, Backups
+  und Analyse.
 
-- Filterleiste über dem Raster: Freitext (Dateiname, Ordner, Kamera, Objektiv),
-  Kamera und Objektiv als Menü. Alle Filter lassen sich kombinieren.
-- Zeitleiste: Aufnahmen pro Monat als Histogramm. Klicken wählt einen Monat,
-  Ziehen einen Zeitraum, erneutes Klicken hebt die Auswahl auf.
-- Lupe: ein Foto groß, mit Einpassen und 100-%-Ansicht. Öffnen mit E, Eingabetaste
-  oder Doppelklick, zurück mit G oder Esc. Pfeiltasten blättern, Leertaste, Z oder
-  Klick wechseln zwischen Einpassen und 100 %, Ziehen verschiebt den Ausschnitt.
-  Ist das Laufwerk mit dem Original nicht angeschlossen, zeigt die Lupe die größte
-  Vorschau, die es im Katalog gibt.
-- Bewertungen: Sterne mit den Tasten 0 bis 5, Markierung mit P (ausgewählt),
-  X (abgelehnt) und U (entfernen). Im Raster gelten sie für alle ausgewählten Fotos,
-  in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“.
-- Die Filterleiste filtert zusätzlich nach Mindestbewertung und Markierung.
-- Sammlungen in der Seitenleiste, unabhängig von den Ordnern. Eine Sammlung nimmt
-  Fotos auf, die du hineinlegst (Foto › Zur Sammlung hinzufügen), ein Foto kann in
-  mehreren Sammlungen liegen. Die Entf-Taste nimmt es wieder heraus, das Foto selbst
-  bleibt im Katalog. Eine Smart-Sammlung merkt sich die gesetzten Filter als Regel
-  (Ablage bzw. File › Neue Smart-Sammlung aus Filter) und zeigt immer, was dazu passt.
-  Die Filterleiste grenzt beide Arten weiter ein.
-- Stichwörter: K öffnet für die ausgewählten Fotos den Stichwort-Dialog. Dort
-  lassen sich Stichwörter eintippen (mehrere durch Komma getrennt), aus Vorschlägen
-  übernehmen und wieder entfernen. Groß- und Kleinschreibung unterscheidet nicht:
-  „Island“ und „island“ sind dasselbe Stichwort. Die Seitenleiste listet alle
-  Stichwörter, ein Klick zeigt die Fotos dazu. Die Filterleiste hat ein Menü
-  „Stichwort“, und die Textsuche findet auch Stichwörter. Umbenennen gilt für alle
-  Fotos; gibt es den neuen Namen schon, werden beide Stichwörter zusammengelegt.
-- Beim Import übernimmt Folio Stichwörter aus der Datei (IPTC, XMP) und aus einem
-  XMP-Sidecar daneben, etwa `IMG_0001.xmp` zu `IMG_0001.CR2`. Der Import fügt nur
-  hinzu und entfernt nie ein Stichwort.
-- Volltextsuche: Das Suchfeld (⌘F) sucht in Dateiname, Ordner, Kamera, Objektiv und
-  Stichwörtern, über einen Index im Katalog, der auch bei 100.000 Fotos schnell
-  bleibt. Mehrere Begriffe müssen alle vorkommen, ein Begriff darf mitten im
-  Wort stehen (`0042` findet `DSC00042.ARW`). Anführungszeichen halten Wörter
-  zusammen (`"Kap Verde"`), ein Minus schließt aus (`island -sony`). Groß- und
-  Kleinschreibung, Umlaute und Akzente zählen nicht: `agypten` findet „Ägypten“,
-  `strasse` findet „Straße“. Esc leert das Suchfeld.
-- Aufräumen: Die Seitenleiste zeigt unter „Abgelehnt“ alle mit X abgelehnten Fotos
-  des Katalogs gesammelt. U nimmt eine Ablehnung zurück. Erst die Schaltfläche
-  „… in den Papierkorb legen“ und eine Rückfrage legen die Originaldateien der
-  gezeigten Fotos samt XMP-Begleitdateien in den Papierkorb von macOS und nehmen
-  die Fotos aus dem Katalog. Endgültig gelöscht wird nichts. Ist ein Laufwerk nicht
-  angeschlossen, bleiben dessen Fotos unberührt.
-- Duplikate: Unter „Duplikate“ stehen Fotos, deren Datei mehrfach im Katalog liegt
-  (gleiche Größe, gleiches erstes und letztes Megabyte). Die Lupe zeigt dort den
-  Ordner jeder Kopie. „Überzählige ablehnen“ markiert aus jeder Gruppe alle Kopien
-  bis auf eine als abgelehnt; die verbleibende übernimmt Stichwörter, Sammlungen
-  und die beste Bewertung. `folio-cli stats` nennt beide Zahlen.
-- Vorschauen: Neben der Miniatur (320 px) hält der Katalog Standard-Vorschauen
-  (2560 px) für die Lupe und 1:1-Vorschauen in voller Auflösung für die 100-%-Ansicht,
-  beide als HEIC. Die Lupe liest sie statt des Originals und funktioniert damit auch
-  ohne das Laufwerk. Fehlt eine Vorschau, entsteht sie beim Ansehen und für die beiden
-  Nachbarfotos gleich mit.
-  - Nach einem Import folgen die Vorschauen im Hintergrund. Die Einstellungen (⌘,)
-    legen fest, welche: nur Miniaturen, Standard (Vorgabe) oder Standard und 1:1.
-    Die Arbeit lässt sich abbrechen. Wird Folio vorher beendet, geht sie beim
-    nächsten Start weiter.
-  - „Foto → Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“ gelten für
-    die Auswahl, ohne Auswahl für alle gezeigten Fotos.
-  - Standard-Vorschauen belegen höchstens den eingestellten Platz (Vorgabe 20 GB);
-    ist er voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen werden
-    1, 7 oder 30 Tage nach dem letzten Ansehen gelöscht (Vorgabe 7 Tage).
-    Miniaturen bleiben immer.
-  - Die Einstellungen zeigen, wie viel jede Stufe belegt, und leeren Standard- und
-    1:1-Vorschauen einzeln.
+## Stand
+
+Version 0.6.0. Alle sechs Meilensteine des Plans sind umgesetzt:
+
+| Meilenstein | Inhalt |
+| --- | --- |
+| 1 Katalog und Import | Katalog, Import, Miniaturen, Raster, CLI |
+| 2 Sichten | Filter, Zeitleiste, Lupe, Bewertungen, Sammlungen, Stichwörter, Suche, Aufräumen, Vorschauen |
+| 3 Externe RAW-Entwickler | Übergabe, Abholen der Ergebnisse, Stapel |
+| 4 Entwickeln | Entwicklungs-Pipeline, Regler, Freistellen, Masken, Vorgaben |
+| 5 Export und Offline | Export, Smart-Vorschauen, XMP-Sidecars, Backups |
+| 6 Nach Bedarf | Karte, ähnliche Fotos, Personen-Filter, Motivmaske |
+
+Was fehlt oder vom Plan abweicht:
+
+- Die Entwicklung von RAW-Dateien ist gebaut, aber noch mit keiner echten RAW-Datei
+  geprüft. Alle Tests und Prüfungen liefen mit JPEG, PNG und HEIC.
+- Smart-Vorschauen sind HEIC mit 2560 px, kein lineares DNG. macOS kann DNG nicht
+  schreiben; aus demselben Grund gibt es keinen DNG-Export.
+- Keine KI-Rauschreduzierung, keine Pinsel-Masken.
+- Gesichter werden gezählt, Personen nicht erkannt oder benannt. Die
+  Gesichtserkennung ist noch mit keinem echten Porträt geprüft.
+- Sidecars enthalten Bewertung, Stichwörter, Markierung und Entwicklung, aber
+  keinen Titel.
+- Sammlungen ohne Gruppen, Stichwörter ohne Hierarchie.
 
 ## Sprache
 
@@ -112,6 +97,13 @@ swift run -c release folio-cli stats
 # Fehlende Vorschauen für den ganzen Katalog erstellen (standard oder full)
 swift run -c release folio-cli previews --level standard
 
+# Export, Smart-Vorschauen, Sidecars, Backups, Bildanalyse
+swift run -c release folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048
+swift run -c release folio-cli smart --min-rating 4
+swift run -c release folio-cli sidecars on
+swift run -c release folio-cli backup create
+swift run -c release folio-cli analyze
+
 # Eigener Katalog statt Standardpfad
 swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Fotos/2016
 
@@ -123,8 +115,11 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 
 | Modul | Inhalt |
 | --- | --- |
-| `FolioCore` | Dateiformate, EXIF-Datum, Vorschau-Cache |
-| `FolioCatalog` | Datenbankschema, Migrationen, Abfragen |
-| `FolioImport` | Ordner-Scan, Metadaten, Teil-Hash, Miniaturen, Importer, Vorschauen |
+| `FolioCore` | Dateiformate, EXIF-Datum, Vorschau-Cache, Entwicklungseinstellungen, Sprache |
+| `FolioRender` | Entwicklungs-Pipeline auf Core Image, Histogramm, Motivmaske |
+| `FolioCatalog` | Datenbankschema, Migrationen, Abfragen, Backups |
+| `FolioImport` | Import, Vorschauen, Export, Sidecars, externe Entwickler, Bildanalyse |
 | `Folio` | SwiftUI-App mit AppKit-Raster |
-| `folio-cli` | Kommandozeile: `import`, `previews`, `stats` |
+| `folio-cli` | Kommandozeile: `import`, `previews`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `stats` |
+
+Hinweise für die Arbeit am Code stehen in [AGENTS.md](AGENTS.md).

@@ -46,11 +46,14 @@ struct PhotoMap: View {
         .onMapCameraChange(frequency: .onEnd) { context in
             span = context.region.span.longitudeDelta
         }
-        .onChange(of: model.mapPoints) { position = .automatic }
+        .onChange(of: model.mapPoints) { showAllPoints() }
         .focusable()
         .focusEffectDisabled()
         .focused($hasFocus)
-        .onAppear { hasFocus = true }
+        .onAppear {
+            hasFocus = true
+            showAllPoints()
+        }
         .onKeyPress(.escape) {
             model.perform(.showGrid)
             return .handled
@@ -87,6 +90,28 @@ struct PhotoMap: View {
                 .background(.background)
             }
         }
+    }
+
+    /// Shows the part of the world that holds every photo, with room around it so
+    /// that no mark sits on the edge.
+    private func showAllPoints() {
+        let latitudes = model.mapPoints.map(\.latitude)
+        let longitudes = model.mapPoints.map(\.longitude)
+        guard let south = latitudes.min(), let north = latitudes.max(),
+            let west = longitudes.min(), let east = longitudes.max()
+        else {
+            position = .automatic
+            return
+        }
+        span = nil
+        // In the map's own projection, where the same margin looks the same north and south.
+        let corner = MKMapPoint(CLLocationCoordinate2D(latitude: north, longitude: west))
+        let opposite = MKMapPoint(CLLocationCoordinate2D(latitude: south, longitude: east))
+        let rect = MKMapRect(
+            x: corner.x, y: corner.y, width: opposite.x - corner.x, height: opposite.y - corner.y)
+        // At least a few kilometres, so one place alone is not shown house by house.
+        let margin = max(rect.size.width, rect.size.height) * 0.2 + 40_000
+        position = .rect(rect.insetBy(dx: -margin, dy: -margin))
     }
 
     /// Before the map has said what it shows: as if it showed every photo.
