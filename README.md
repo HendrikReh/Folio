@@ -42,7 +42,7 @@ Das [Handbuch](docs/Handbuch.md) beschreibt alles im Einzelnen. Kurz:
 
 ## Stand
 
-Version 0.6.0; was sich von Version zu Version ändert, steht im
+Version 0.6.1; was sich von Version zu Version ändert, steht im
 [Changelog](CHANGELOG.md). Alle sechs Meilensteine des Plans sind umgesetzt:
 
 | Meilenstein | Inhalt |

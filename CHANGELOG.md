@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.6.1] – 2026-12-14
+
 Ergebnis der Prüfung mit echten RAW-Dateien (CR2 aus Canon EOS-1D X und
 5D Mark III, ARW aus Sony ILCE-7M2).
 
@@ -69,5 +71,6 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.6.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.1
 [0.6.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.0
