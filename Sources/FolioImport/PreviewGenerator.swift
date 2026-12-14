@@ -203,7 +203,8 @@ public struct PreviewGenerator: Sendable {
         }
         for request in requests ?? [] {
             guard !Task.isCancelled, let root = volumeRoot(request.volumeUUID) else { return }
-            _ = Self.make(request, root: root, previews: catalog.previews)
+            let previews = catalog.previews
+            _ = await PictureWork.run { Self.make(request, root: root, previews: previews) }
         }
     }
 
@@ -226,7 +227,9 @@ public struct PreviewGenerator: Sendable {
                 let index = next
                 let item = work[index]
                 next += 1
-                group.addTask { (index, Self.make(item.request, root: item.root, previews: previews)) }
+                group.addTask {
+                    await PictureWork.run { (index, Self.make(item.request, root: item.root, previews: previews)) }
+                }
             }
             for _ in 0..<concurrency { addNext() }
             for await (index, outcome) in group {

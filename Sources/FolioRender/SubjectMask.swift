@@ -87,7 +87,8 @@ public final class SubjectMask: @unchecked Sendable {
         // The bias makes the picture endless, so it is cut back to its size.
         guard let image = grey.outputImage?.cropped(to: red.extent),
             let bitmap = CIContext().createCGImage(
-                image, from: image.extent, format: .L8, colorSpace: CGColorSpace(name: CGColorSpace.linearGray))
+                image, from: image.extent, format: .L8, colorSpace: CGColorSpace(name: CGColorSpace.linearGray),
+                deferred: false)
         else { return nil }
         return CIImage(cgImage: bitmap)
     }

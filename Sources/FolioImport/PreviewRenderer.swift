@@ -21,8 +21,9 @@ public enum PreviewRenderer {
     static let quality = 0.8
 
     /// An embedded preview is used when it reaches this share of the size asked for.
-    /// Canon RAWs embed a JPEG of the full size. Many Sony RAWs embed about 1600 px,
-    /// which looks soft on a large display, so for those the image itself is decoded.
+    /// Canon RAWs embed a JPEG of the full size. Sony RAWs embed 1920 × 1080, which is
+    /// soft on a large display and squeezed besides, so for those the image itself is
+    /// decoded.
     static let embeddedPreviewShare = 0.8
 
     /// The image a preview of `level` holds, upright. Nil if the file cannot be read.
@@ -79,7 +80,8 @@ public enum PreviewRenderer {
 
     /// An image with a long edge of `maxPixelSize`, or the original's size if that is
     /// smaller. Tries the preview embedded in the file first, which is quick even for
-    /// RAW files, and decodes the image itself when that preview is too small.
+    /// RAW files, and decodes the image itself when that preview is too small or does
+    /// not have the image's proportions.
     public static func fitted(_ url: URL, maxPixelSize: Int) -> DecodedImage? {
         guard let source = openSource(url) else { return nil }
         var options: [CFString: Any] = [
@@ -90,8 +92,9 @@ public enum PreviewRenderer {
         ]
         var image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         let wanted = min(maxPixelSize, longEdge(of: source) ?? maxPixelSize)
-        if let small = image,
-            Double(max(small.width, small.height)) < embeddedPreviewShare * Double(wanted)
+        if let embedded = image,
+            Double(max(embedded.width, embedded.height)) < embeddedPreviewShare * Double(wanted)
+                || !ImageReader.hasProportions(embedded, of: source)
         {
             options[kCGImageSourceCreateThumbnailFromImageAlways] = true
             image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) ?? image

@@ -183,9 +183,9 @@ final class LoupeNSView: NSView {
         let isPending = detail.editPending
         loadTask = Task { [weak self] in
             // The cached preview needs no volume, so it comes first.
-            var cached = await Task.detached(priority: .userInitiated) {
+            var cached = await PictureWork.run(qos: .userInitiated) {
                 previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
-            }.value
+            }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
             if let shown = cached, !isPending {
                 self.showLarge(shown.image, detail: detail)
@@ -207,9 +207,9 @@ final class LoupeNSView: NSView {
             }
 
             if cached == nil, let url {
-                let decoded = await Task.detached(priority: .userInitiated) {
+                let decoded = await PictureWork.run(qos: .userInitiated) {
                     PreviewRenderer.render(url, level: .standard, settings: settings)
-                }.value
+                }
                 guard !Task.isCancelled, self.photoID == id else { return }
                 guard let decoded else {
                     self.report(.unreadable)
@@ -251,14 +251,14 @@ final class LoupeNSView: NSView {
             report(.loadingFullSize)
         }
         fullSizeTask = Task { [weak self] in
-            let cached = await Task.detached(priority: .userInitiated) {
+            let cached = await PictureWork.run(qos: .userInitiated) {
                 isPending ? nil : previews.flatMap { PreviewRenderer.cached(.full, for: uuid, in: $0) }
-            }.value
+            }
             var decoded = cached
             if decoded == nil, let url, !Task.isCancelled {
-                decoded = await Task.detached(priority: .userInitiated) {
+                decoded = await PictureWork.run(qos: .userInitiated) {
                     PreviewRenderer.render(url, level: .full, settings: settings)
-                }.value
+                }
             }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
             self.fullSizeTask = nil
@@ -277,8 +277,8 @@ final class LoupeNSView: NSView {
     /// Puts an image decoded for the loupe into the preview cache, in the background.
     private func store(_ image: DecodedImage, as level: PreviewLevel, for uuid: String) {
         guard let previews else { return }
-        Task.detached(priority: .utility) {
-            _ = try? PreviewRenderer.store(image, as: level, for: uuid, in: previews)
+        Task {
+            await PictureWork.run { _ = try? PreviewRenderer.store(image, as: level, for: uuid, in: previews) }
         }
     }
 

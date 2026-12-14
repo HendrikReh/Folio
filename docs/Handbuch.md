@@ -171,7 +171,9 @@ wenn Tiefen oder Lichter beschnitten sind.
 **Freistellen (R).** Blendet den Rahmen ein: an den Griffen ziehen, ein
 Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit
 „Ausrichten“ den Horizont gerade stellen, in Vierteldrehungen drehen. Eingabetaste,
-Esc oder „Fertig“ schließen das Werkzeug.
+Esc oder „Fertig“ schließen das Werkzeug. Hier drehen Sie auch ein Hochformat, das
+auf der Seite liegt, weil die Kamera die Lage nicht in die Datei geschrieben hat:
+„Links drehen“ oder „Rechts drehen“, dann „Fertig“.
 
 **Lokale Anpassungen** ändern nur einen Teil des Bildes, jeweils mit Belichtung,
 Kontrast, Sättigung und Wärme:

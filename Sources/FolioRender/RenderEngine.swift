@@ -37,8 +37,11 @@ public final class RenderEngine: @unchecked Sendable {
     {
         let extent = image.extent
         guard !extent.isInfinite, extent.width >= 1, extent.height >= 1 else { return nil }
-        return context.createCGImage(image, from: extent, format: deep ? .RGBA16 : .RGBA8, colorSpace: colorSpace)
-            .map(RenderedImage.init)
+        // Not deferred: Core Image otherwise puts a large render off until the picture is
+        // drawn, and then renders it again for every draw, on the thread that draws.
+        return context.createCGImage(
+            image, from: extent, format: deep ? .RGBA16 : .RGBA8, colorSpace: colorSpace, deferred: false
+        ).map(RenderedImage.init)
     }
 
     /// Develops a file in one go: what the previews, the export and the tests use.
@@ -57,8 +60,9 @@ public final class RenderEngine: @unchecked Sendable {
     func intermediate(_ image: CIImage) -> CIImage? {
         let extent = image.extent
         guard !extent.isInfinite, extent.width >= 1, extent.height >= 1 else { return nil }
-        return context.createCGImage(image, from: extent, format: .RGBAh, colorSpace: RenderEngine.extendedLinear)
-            .map { CIImage(cgImage: $0).transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY)) }
+        return context.createCGImage(
+            image, from: extent, format: .RGBAh, colorSpace: RenderEngine.extendedLinear, deferred: false
+        ).map { CIImage(cgImage: $0).transformed(by: CGAffineTransform(translationX: extent.minX, y: extent.minY)) }
     }
 }
 
@@ -120,7 +124,10 @@ public struct Histogram: Sendable, Equatable {
 /// Develops one picture again and again while its controls move. It keeps the decoded
 /// picture, so a change of contrast, curve or colour starts from there instead of
 /// from the file: the decode is by far the longest part.
-public actor DevelopSession {
+///
+/// A queue of its own runs the frames one after the other, off Swift's task pool
+/// (see `PictureWork`), and guards what the session keeps.
+public final class DevelopSession: @unchecked Sendable {
     public struct Frame: Sendable {
         public let picture: RenderedImage
         public let histogram: Histogram?
@@ -128,6 +135,7 @@ public actor DevelopSession {
 
     public let source: RenderSource
     private let engine: RenderEngine
+    private let queue = DispatchQueue(label: "folio.develop-session", qos: .userInitiated)
     private var decodeKey: DevelopPipeline.DecodeKey?
     private var decoded: CIImage?
 
@@ -137,7 +145,15 @@ public actor DevelopSession {
     }
 
     /// The picture with `settings`, in Display P3.
-    public func frame(_ settings: DevelopSettings, options: RenderOptions, histogram: Bool = true) -> Frame? {
+    public func frame(_ settings: DevelopSettings, options: RenderOptions, histogram: Bool = true) async -> Frame? {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: self.render(settings, options: options, histogram: histogram))
+            }
+        }
+    }
+
+    private func render(_ settings: DevelopSettings, options: RenderOptions, histogram: Bool) -> Frame? {
         let scale = DevelopPipeline.scale(source: source, settings: settings, options: options)
         let key = DevelopPipeline.DecodeKey(source: source, settings: settings, scale: scale, draft: options.draft)
         if key != decodeKey || decoded == nil {

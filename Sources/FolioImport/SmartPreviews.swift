@@ -87,9 +87,9 @@ public struct SmartPreviewGenerator: Sendable {
                 }
                 do {
                     let destination = previews.smartURL(for: file.uuid)
-                    try await Task.detached(priority: .utility) {
+                    try await PictureWork.run {
                         try Self.write(original, to: destination)
-                    }.value
+                    }
                     result.created += 1
                 } catch {
                     result.failed += 1

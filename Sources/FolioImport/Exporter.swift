@@ -160,11 +160,11 @@ public struct Exporter: Sendable {
                 let name = Self.fileName(for: file, template: options.nameTemplate, sequence: sequence)
                 let destination = Self.freeURL(in: folder, name: name, fileExtension: options.format.fileExtension)
                 do {
-                    try await Task.detached(priority: .utility) {
+                    try await PictureWork.run {
                         try Self.export(
                             file, keywords: keywords, from: source.url, isStandIn: source.isStandIn, options: options,
                             to: destination)
-                    }.value
+                    }
                     result.exported += 1
                     if source.isStandIn { result.fromSmartPreview += 1 }
                     result.files.append(destination)

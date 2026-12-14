@@ -110,10 +110,30 @@ enum ImageReader {
         return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
     }
 
+    /// True if `preview`, which is upright, has the proportions of the image in `source`.
+    /// Sony RAWs embed a 16:9 preview squeezed from the 3:2 frame, and the small EXIF
+    /// thumbnail of many cameras is 4:3 with black bars: neither shows the picture as
+    /// it is, so the image itself is decoded instead.
+    static func hasProportions(_ preview: CGImage, of source: CGImageSource) -> Bool {
+        guard
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Int, width > 0,
+            let height = properties[kCGImagePropertyPixelHeight] as? Int, height > 0,
+            preview.height > 0
+        else { return true }
+        let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
+        let ratio =
+            (5...8).contains(orientation)
+            ? Double(height) / Double(width) : Double(width) / Double(height)
+        // Rounding a 320 px thumbnail to whole pixels moves the ratio by half a percent.
+        return abs(Double(preview.width) / Double(preview.height) / ratio - 1) < 0.03
+    }
+
     /// Writes a HEIC thumbnail, preferring the preview embedded in the file.
     ///
     /// Falls back to decoding the full image when the embedded preview is
-    /// too small, e.g. the 160 px EXIF thumbnail of older RAW files.
+    /// too small, e.g. the 160 px EXIF thumbnail of older RAW files, or does not
+    /// have the image's proportions.
     static func writeThumbnail(
         from source: CGImageSource,
         url: URL,
@@ -127,7 +147,9 @@ enum ImageReader {
             kCGImageSourceShouldCacheImmediately: true,
         ]
         var thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        if let small = thumbnail, max(small.width, small.height) < maxPixelSize / 2 {
+        if let embedded = thumbnail,
+            max(embedded.width, embedded.height) < maxPixelSize / 2 || !hasProportions(embedded, of: source)
+        {
             options[kCGImageSourceCreateThumbnailFromImageAlways] = true
             thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         }

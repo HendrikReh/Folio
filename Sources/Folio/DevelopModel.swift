@@ -133,7 +133,8 @@ final class DevelopModel {
         let smart = previews?.smartURL(for: detail.uuid)
 
         loadTask = Task { [weak self] in
-            let found = await Task.detached(priority: .userInitiated) { () -> (RenderSource?, Bool, Bool) in
+            // Opening a RAW asks the RAW decoder for its size and white balance.
+            let found = await PictureWork.run(qos: .userInitiated) { () -> (RenderSource?, Bool, Bool) in
                 let original = VolumeLocator.fileURL(volumeUUID: detail.volumeUUID, relativePath: detail.relativePath)
                 if let original, FileManager.default.fileExists(atPath: original.path) {
                     return (RenderSource(url: original), false, true)
@@ -142,7 +143,7 @@ final class DevelopModel {
                     return (RenderSource(url: smart, isStandIn: true), true, true)
                 }
                 return (nil, false, false)
-            }.value
+            }
             guard let self, !Task.isCancelled, self.assetId == id else { return }
             guard let source = found.0 else {
                 self.status = found.2 ? .unreadable : .offline

@@ -96,9 +96,9 @@ public struct EditRenderer: Sendable {
                     continue
                 }
                 do {
-                    try await Task.detached(priority: .utility) {
+                    try await PictureWork.run {
                         try Self.render(pending, from: source, previews: previews)
-                    }.value
+                    }
                     result.rendered += 1
                 } catch {
                     // It would fail again every time, so it does not stay pending.
