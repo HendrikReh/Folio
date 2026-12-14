@@ -35,6 +35,13 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var flag: PhotoFlag?
     /// Only photos whose file content is in the catalog more than once, see `Duplicates`.
     public var duplicatesOnly: Bool
+    /// Only photos taken inside this area. Photos without a place never match it.
+    public var area: GeoArea?
+    /// Only these photos, e.g. the ones similar to another.
+    public var assetIds: [Int64]?
+    /// true: only photos on which the analysis found a face. false: only analysed
+    /// photos without one. Photos that were not analysed match neither.
+    public var hasFaces: Bool?
 
     public init(
         folderId: Int64? = nil,
@@ -47,7 +54,10 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         captureRange: Range<Date>? = nil,
         minimumRating: Int = 0,
         flag: PhotoFlag? = nil,
-        duplicatesOnly: Bool = false
+        duplicatesOnly: Bool = false,
+        area: GeoArea? = nil,
+        assetIds: [Int64]? = nil,
+        hasFaces: Bool? = nil
     ) {
         self.folderId = folderId
         self.collectionId = collectionId
@@ -60,6 +70,9 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.minimumRating = minimumRating
         self.flag = flag
         self.duplicatesOnly = duplicatesOnly
+        self.area = area
+        self.assetIds = assetIds
+        self.hasFaces = hasFaces
     }
 
     /// Stored rules must stay readable when the filter gains a part, so every key is
@@ -77,12 +90,24 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         minimumRating = try container.decodeIfPresent(Int.self, forKey: .minimumRating) ?? 0
         flag = try container.decodeIfPresent(PhotoFlag.self, forKey: .flag)
         duplicatesOnly = try container.decodeIfPresent(Bool.self, forKey: .duplicatesOnly) ?? false
+        area = try container.decodeIfPresent(GeoArea.self, forKey: .area)
+        assetIds = try container.decodeIfPresent([Int64].self, forKey: .assetIds)
+        hasFaces = try container.decodeIfPresent(Bool.self, forKey: .hasFaces)
     }
 
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
         !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
             || captureRange != nil || minimumRating > 0 || flag != nil || duplicatesOnly
+            || area != nil || assetIds != nil || hasFaces != nil
+    }
+
+    /// The same filter without the area. The map uses it, so it keeps showing every
+    /// place while one of them is selected.
+    public var withoutArea: PhotoFilter {
+        var copy = self
+        copy.area = nil
+        return copy
     }
 
     /// Only the scope: the folder, the collection and the rules, without what the filter
@@ -160,6 +185,18 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         }
         if duplicatesOnly {
             conditions.append(Duplicates.condition)
+        }
+        if let area {
+            conditions.append("exif.gpsLatitude BETWEEN ? AND ? AND exif.gpsLongitude BETWEEN ? AND ?")
+            arguments += [area.minLatitude, area.maxLatitude, area.minLongitude, area.maxLongitude]
+        }
+        if let assetIds {
+            // Ids are numbers from the catalog, never user input.
+            conditions.append("asset.id IN (\(assetIds.map(String.init).joined(separator: ",")))")
+        }
+        if let hasFaces {
+            conditions.append(
+                "asset.id IN (SELECT assetId FROM analysis WHERE faceCount \(hasFaces ? "> 0" : "= 0"))")
         }
     }
 }

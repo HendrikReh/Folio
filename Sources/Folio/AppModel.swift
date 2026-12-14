@@ -29,6 +29,8 @@ enum ViewMode: Hashable {
     case grid
     case loupe
     case develop
+    /// The photos the filter matches, on a map.
+    case map
 }
 
 /// Photos to hand to an external developer, waiting for the user's go-ahead.
@@ -154,8 +156,24 @@ final class AppModel {
             prepareNeighbourPreviews()
             if oldValue == .develop { leaveDevelop() }
             if viewMode == .develop { developFocusChanged() }
+            if viewMode == .map { loadMapPoints() }
         }
     }
+
+    /// The analysis that finds similar photos and faces: whether the catalog asks for
+    /// it, how far it has got, and what it has to say.
+    var analysisEnabled = false
+    var analysisProgress: AnalysisResult?
+    var isAnalysing = false
+    var insightNote: String?
+    /// Asks whether to switch the analysis on, when a command needs it.
+    var showsAnalysisOffer = false
+    /// Where the photos the filter matches were taken, while the map shows.
+    var mapPoints: [GeoPoint] = []
+    var isLoadingMap = false
+    var analysisCounts: (analysed: Int, pending: Int)?
+    @ObservationIgnored var analysisTask: Task<Void, Never>?
+    @ObservationIgnored var mapTask: Task<Void, Never>?
 
     /// The develop view's state. It lives as long as the app, the photo in it changes.
     let develop = DevelopModel()
@@ -235,6 +253,7 @@ final class AppModel {
             observeItems()
             if oldValue.withoutCaptureRange != filter.withoutCaptureRange { observeTimeline() }
             if oldValue.scope != filter.scope { observeFacets() }
+            if viewMode == .map, oldValue.withoutArea != filter.withoutArea { loadMapPoints() }
         }
     }
 
@@ -343,6 +362,7 @@ final class AppModel {
             // Developed photos whose previews an earlier session did not get to.
             startEditRendering()
             startOutputWork()
+            startInsightWork()
             // Previews an earlier session did not get to, and a cache within its bounds.
             startPreviewWork()
             tidyPreviews()
@@ -885,6 +905,8 @@ final class AppModel {
         case .flag(let flag): setFlag(flag)
         case .showLoupe: showLoupe()
         case .showGrid: viewMode = .grid
+        case .showMap: viewMode = .map
+        case .showSimilar: showSimilar()
         case .next: moveFocus(by: 1)
         case .previous: moveFocus(by: -1)
         case .removeFromCollection: removeTargetsFromCollection()
@@ -924,7 +946,16 @@ final class AppModel {
         case .grid: viewMode = .grid
         case .loupe: showLoupe()
         case .develop: showDevelop()
+        case .map: viewMode = .map
         }
+    }
+
+    /// Shows the grid with a filter of the caller's making.
+    func showInGrid(_ change: (inout PhotoFilter) -> Void) {
+        var next = filter
+        change(&next)
+        filter = next
+        viewMode = .grid
     }
 
     private func moveFocus(by offset: Int) {
@@ -954,7 +985,7 @@ final class AppModel {
     var commandTargets: [Int64] {
         switch viewMode {
         case .loupe, .develop: focusedID.map { [$0] } ?? []
-        case .grid: Array(selectedIDs)
+        case .grid, .map: Array(selectedIDs)
         }
     }
 
@@ -1070,6 +1101,7 @@ final class AppModel {
                 importProgress = result
                 // The second pass: the previews the import put on the list.
                 startPreviewWork()
+                startAnalysis()
             } catch {
                 errorMessage = L10n.text(
                     "Import fehlgeschlagen: \(error.localizedDescription)",

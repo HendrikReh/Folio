@@ -147,7 +147,7 @@ public enum DevelopPipeline {
         image = highlightsAndShadows(image, tone: settings.tone, scale: scale)
         image = graded(image, grade: ColorGrade(settings), draft: options.draft)
         for mask in settings.masks where !mask.isNeutral {
-            image = local(image, mask: mask, draft: options.draft)
+            image = local(image, mask: mask, source: source, draft: options.draft)
         }
         image = sharpened(image, detail: settings.detail, scale: scale)
         if let crop = settings.crop {
@@ -226,8 +226,10 @@ public enum DevelopPipeline {
 
     // MARK: Stage 6: local adjustments
 
-    private static func local(_ input: CIImage, mask: DevelopSettings.LocalAdjustment, draft: Bool) -> CIImage {
-        guard let maskImage = maskImage(for: mask, extent: input.extent) else { return input }
+    private static func local(
+        _ input: CIImage, mask: DevelopSettings.LocalAdjustment, source: RenderSource, draft: Bool
+    ) -> CIImage {
+        guard let maskImage = maskImage(for: mask, extent: input.extent, source: source) else { return input }
         var adjusted = input
         if mask.warmth != 0 {
             let filter = CIFilter.temperatureAndTint()
@@ -252,7 +254,10 @@ public enum DevelopPipeline {
     }
 
     /// White where the adjustment applies fully, black where it does not.
-    static func maskImage(for mask: DevelopSettings.LocalAdjustment, extent: CGRect) -> CIImage? {
+    /// The subject mask needs the picture's file; without a subject it is nil.
+    static func maskImage(
+        for mask: DevelopSettings.LocalAdjustment, extent: CGRect, source: RenderSource? = nil
+    ) -> CIImage? {
         // The settings count from the top left, Core Image from the bottom left.
         func point(_ x: Double, _ y: Double) -> CGPoint {
             CGPoint(x: extent.minX + x * extent.width, y: extent.maxY - y * extent.height)
@@ -279,8 +284,22 @@ public enum DevelopPipeline {
                 .scaledBy(x: max(mask.x2 * extent.width, 1), y: max(mask.y2 * extent.height, 1))
             image = filter.outputImage?.transformed(by: transform)
         case .subject:
-            // Needs the picture itself, see `SubjectMask`; without it the mask is empty.
-            image = nil
+            guard let source, let subject = SubjectMask.shared.mask(for: source.url),
+                subject.extent.width > 0, subject.extent.height > 0
+            else { return nil }
+            var scaled = subject.transformed(
+                by: CGAffineTransform(
+                    scaleX: extent.width / subject.extent.width, y: extent.height / subject.extent.height
+                ).concatenating(CGAffineTransform(translationX: extent.minX, y: extent.minY)))
+            // The edge Vision finds is hard; the feather softens it a little.
+            let radius = min(max(mask.feather, 0), 100) / 100 * 0.003 * max(extent.width, extent.height)
+            if radius >= 0.5 {
+                let blur = CIFilter.gaussianBlur()
+                blur.inputImage = scaled.clampedToExtent()
+                blur.radius = Float(radius)
+                scaled = blur.outputImage ?? scaled
+            }
+            image = scaled
         }
         guard var result = image?.cropped(to: extent) else { return nil }
         if mask.invert {

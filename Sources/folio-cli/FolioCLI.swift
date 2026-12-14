@@ -14,7 +14,7 @@ struct FolioCLI: AsyncParsableCommand {
         ),
         subcommands: [
             ImportCommand.self, PreviewsCommand.self, ExternalCommand.self, ExportCommand.self, SmartCommand.self,
-            SidecarsCommand.self, BackupCommand.self, StatsCommand.self,
+            SidecarsCommand.self, BackupCommand.self, AnalyzeCommand.self, SimilarCommand.self, StatsCommand.self,
         ]
     )
 }
@@ -433,6 +433,96 @@ struct SmartCommand: AsyncParsableCommand {
     }
 }
 
+struct AnalyzeCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "analyze",
+        abstract: L10n.text(
+            "Die Miniaturen aller Fotos ansehen, um ähnliche Fotos und Gesichter zu finden.",
+            en: "Look at the thumbnails of all photos, to find similar photos and faces."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+
+    @Flag(name: .long, help: ArgumentHelp(L10n.text("Alle Fotos neu ansehen.", en: "Look at all photos again.")))
+    var again = false
+
+    func run() async throws {
+        let catalog = try options.open()
+        let again = again
+        try await catalog.dbPool.write { db in
+            try PhotoAnalysis.setEnabled(db, true)
+            if again { try PhotoAnalysis.removeAll(db) }
+        }
+        let printer = ProgressPrinter()
+        let result = try await PhotoAnalyzer(catalog: catalog).run { progress in
+            printer.print("\(progress.analysed + progress.failed)/\(progress.total)")
+        }
+        print("\r\(result.summary)        ")
+        let (faces, places) = try await catalog.dbPool.read { db in
+            (
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM analysis WHERE faceCount > 0") ?? 0,
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0
+            )
+        }
+        print("\(L10n.text("Fotos mit Gesichtern:", en: "Photos with faces:")) \(faces)")
+        print("\(L10n.text("Fotos mit Ort:", en: "Photos with a place:")) \(places)")
+    }
+}
+
+struct SimilarCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "similar",
+        abstract: L10n.text(
+            "Die Fotos nennen, die einem Foto ähnlich sehen. Braucht vorher „analyze“.",
+            en: "List the photos that look like a photo. Needs “analyze” first."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Dateiname des Fotos.", en: "The photo's file name.")))
+    var name: String
+
+    @Option(name: .long, help: ArgumentHelp(L10n.text("Höchstens so viele Fotos.", en: "At most this many photos.")))
+    var limit = 20
+
+    @Option(
+        name: .long,
+        help: ArgumentHelp(
+            L10n.text(
+                "Wie ähnlich ein Foto mindestens sein muss, in Prozent.",
+                en: "How similar a photo must be at least, in percent.")))
+    var threshold = Int(PhotoAnalysis.defaultMinimumSimilarity * 100)
+
+    func run() async throws {
+        let catalog = try options.open()
+        let (name, limit, minimum) = (name, limit, Double(threshold) / 100)
+        let lines: [String]? = try await catalog.dbPool.read { db in
+            guard
+                let assetId = try Int64.fetchOne(
+                    db,
+                    sql: "SELECT asset.id FROM asset JOIN file ON file.id = asset.fileId WHERE file.name = ? ORDER BY asset.id",
+                    arguments: [name])
+            else { return nil }
+            return try PhotoAnalysis.similar(db, to: assetId, limit: limit, minimumSimilarity: minimum).map { match in
+                let other =
+                    try String.fetchOne(
+                        db, sql: "SELECT file.name FROM asset JOIN file ON file.id = asset.fileId WHERE asset.id = ?",
+                        arguments: [match.assetId]) ?? "?"
+                return "\(Int((match.similarity * 100).rounded())) %  \(other)"
+            }
+        }
+        guard let lines else {
+            throw ValidationError(L10n.text("Kein Foto heißt „\(name)“.", en: "No photo is called “\(name)”."))
+        }
+        if lines.isEmpty {
+            print(L10n.text("Kein ähnliches Foto gefunden.", en: "No similar photo found."))
+        }
+        lines.forEach { print($0) }
+    }
+}
+
 struct SidecarsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sidecars",
@@ -690,6 +780,14 @@ struct StatsCommand: AsyncParsableCommand {
         )
         try await SidecarsCommand.printStatus(catalog)
         print("Backups: \(CatalogBackup.list(in: CatalogBackup.directory(of: catalog.url)).count)")
+        let (analysed, places) = try await catalog.dbPool.read { db in
+            (
+                try PhotoAnalysis.analysedCount(db),
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0
+            )
+        }
+        print("\(L10n.text("Analysiert:", en: "Analysed:")) \(analysed)")
+        print("\(L10n.text("Mit Ort:", en: "With a place:")) \(places)")
         print(L10n.text("Kameras:", en: "Cameras:"))
         for camera in stats.cameras {
             print("  \(camera.model): \(camera.count)")

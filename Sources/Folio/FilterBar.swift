@@ -102,6 +102,42 @@ struct FilterBar: View {
                 selectedTitle: { $0.map(Texts.title(for:)) }
             )
 
+            if model.analysisEnabled || model.filter.hasFaces != nil {
+                ChoiceMenu(
+                    title: L10n.text("Personen", en: "People"),
+                    options: [
+                        (nil, L10n.text("Mit und ohne Gesichter", en: "With and without Faces")),
+                        (true, L10n.text("Mit Gesichtern", en: "With Faces")),
+                        (false, L10n.text("Ohne Gesichter", en: "Without Faces")),
+                    ],
+                    selection: $model.filter.hasFaces,
+                    selectedTitle: {
+                        $0.map { $0 ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces") }
+                    }
+                )
+                .help(
+                    L10n.text(
+                        "Gesichter zählt Folio auf der Miniatur. Fotos, die noch nicht analysiert sind, zeigt keiner der beiden Filter.",
+                        en: "Folio counts faces on the thumbnail. Photos that are not analysed yet match neither filter.")
+                )
+            }
+
+            if model.filter.assetIds != nil {
+                Button {
+                    model.filter.assetIds = nil
+                } label: {
+                    Label(L10n.text("Ähnliche Fotos", en: "Similar Photos"), systemImage: "xmark")
+                }
+                .help(L10n.text("Wieder alle Fotos zeigen", en: "Show all photos again"))
+            }
+            if model.filter.area != nil {
+                Button {
+                    model.filter.area = nil
+                } label: {
+                    Label(L10n.text("Ort", en: "Place"), systemImage: "xmark")
+                }
+                .help(L10n.text("Ort aufheben", en: "Clear the place"))
+            }
             if let range = model.filter.captureRange {
                 Button {
                     model.filter.captureRange = nil

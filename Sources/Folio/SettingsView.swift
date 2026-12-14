@@ -24,7 +24,7 @@ struct SettingsView: View {
                     Label(L10n.text("Sichern", en: "Safekeeping"), systemImage: "lock.shield")
                 }
         }
-        .frame(width: 580, height: 620)
+        .frame(width: 580, height: 700)
     }
 }
 
@@ -90,6 +90,35 @@ private struct GeneralSettings: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            Section {
+                Toggle(
+                    L10n.text("Fotos analysieren", en: "Analyse photos"),
+                    isOn: Binding(get: { model.analysisEnabled }, set: { model.setAnalysisEnabled($0) }))
+                if model.analysisEnabled {
+                    LabeledContent(L10n.text("Stand", en: "Progress")) {
+                        HStack(spacing: 12) {
+                            Text(model.analysisStateText)
+                                .monospacedDigit()
+                            Button(L10n.text("Neu analysieren", en: "Analyse Again")) { model.analyseAgain() }
+                                .disabled(model.isAnalysing)
+                        }
+                    }
+                }
+            } header: {
+                Text(L10n.text("Bildanalyse", en: "Image analysis"))
+            } footer: {
+                Text(
+                    L10n.text(
+                        "Folio sieht sich die Miniatur jedes Fotos einmal an und merkt sich, wie es aussieht und ob Gesichter darauf sind. Damit arbeiten „Ähnliche Fotos zeigen“ und der Filter „Personen“. Alles geschieht auf diesem Mac, nichts wird übertragen.",
+                        en: "Folio looks at the thumbnail of every photo once and remembers what it looks like and whether there are faces on it. “Show Similar Photos” and the People filter work with that. Everything happens on this Mac; nothing is sent anywhere."
+                    )
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             Section(L10n.text("Belegter Speicherplatz", en: "Disk space used")) {
                 ForEach(PreviewLevel.allCases, id: \.self) { level in
                     LabeledContent(Texts.title(for: level)) {
@@ -125,6 +154,7 @@ private struct GeneralSettings: View {
         .onAppear {
             model.tidyPreviews()
             model.measureSmartPreviews()
+            model.refreshAnalysisState()
         }
         .alert(L10n.text("Smart-Vorschauen leeren?", en: "Empty the smart previews?"), isPresented: $showsSmartClear) {
             Button(L10n.text("Leeren", en: "Empty"), role: .destructive) { model.clearSmartPreviews() }

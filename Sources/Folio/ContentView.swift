@@ -63,10 +63,14 @@ struct ContentView: View {
                         LoupeScreen(photo: photo)
                     } else if model.viewMode == .develop, let photo = model.focusedPhoto {
                         DevelopScreen(photo: photo)
+                    } else if model.viewMode == .map {
+                        PhotoMap()
                     }
                 }
                 .overlay {
-                    if model.items.isEmpty, model.filter.narrowsWithinScope {
+                    if model.viewMode == .map {
+                        // The map says itself when it has nothing to show.
+                    } else if model.items.isEmpty, model.filter.narrowsWithinScope {
                         ContentUnavailableView {
                             Label(L10n.text("Keine Treffer", en: "No Matches"), systemImage: "line.3.horizontal.decrease.circle")
                         } description: {
@@ -138,11 +142,13 @@ struct ContentView: View {
                     ExternalStatusBar()
                     EditStatusBar()
                     OutputStatusBar()
+                    InsightStatusBar()
                 }
             }
             .cleanupAlerts()
             .previewAlerts()
             .outputSheets()
+            .insightAlerts()
             .externalAlerts()
             .toolbar {
                 ToolbarItem {
@@ -152,15 +158,16 @@ struct ContentView: View {
                     ) {
                         Label(L10n.text("Raster", en: "Grid"), systemImage: "square.grid.3x3").tag(ViewMode.grid)
                         Label(L10n.text("Lupe", en: "Loupe"), systemImage: "photo").tag(ViewMode.loupe)
+                        Label(L10n.text("Karte", en: "Map"), systemImage: "map").tag(ViewMode.map)
                     }
                     .pickerStyle(.segmented)
                     .help(
                         L10n.text(
-                            "Raster (G) oder Lupe (E, Eingabetaste, Doppelklick)",
-                            en: "Grid (G) or loupe (E, Return, double-click)"
+                            "Raster (G), Lupe (E, Eingabetaste, Doppelklick) oder Karte (M)",
+                            en: "Grid (G), loupe (E, Return, double-click) or map (M)"
                         )
                     )
-                    .disabled(model.items.isEmpty)
+                    .disabled(model.items.isEmpty && model.viewMode != .map)
                 }
                 ToolbarItem {
                     Button {

@@ -76,6 +76,10 @@ struct FolioApp: App {
                     .disabled(model.viewMode == .grid)
                 Button(L10n.text("Entwickeln (D)", en: "Develop (D)")) { model.perform(.showDevelop) }
                     .disabled(!model.canDevelop || model.viewMode == .develop)
+                Button(L10n.text("Karte (M)", en: "Map (M)")) { model.perform(.showMap) }
+                    .disabled(model.viewMode == .map)
+                Button(L10n.text("Ähnliche Fotos zeigen", en: "Show Similar Photos")) { model.perform(.showSimilar) }
+                    .disabled(!model.canShowSimilar)
                 Divider()
                 Group {
                     Button(L10n.text("Keine Bewertung (0)", en: "No Rating (0)")) { model.perform(.rate(0)) }

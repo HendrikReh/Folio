@@ -263,7 +263,10 @@ public struct Importer: Sendable {
             try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)
             // A file that was read again got its thumbnail from the file as it is. If
             // the photo is developed, the thumbnail has to be made again.
-            try Edit.markStale(db, assetIds: processed.compactMap { $0.existing?.assetId })
+            let changed = processed.compactMap { $0.existing?.assetId }
+            try Edit.markStale(db, assetIds: changed)
+            // And what the analysis found belongs to the picture as it was.
+            try PhotoAnalysis.forget(db, assetIds: changed)
         }
     }
 }

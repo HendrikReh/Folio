@@ -218,6 +218,15 @@ public final class Catalog: Sendable {
             try SidecarQueue.create(db)
         }
 
+        migrator.registerMigration("v10-analysis") { db in
+            // What looking at a photo's thumbnail found, see `PhotoAnalysis`.
+            try db.create(table: "analysis") { t in
+                t.column("assetId", .integer).primaryKey().references("asset", onDelete: .cascade)
+                t.column("featurePrint", .blob)
+                t.column("faceCount", .integer).notNull().defaults(to: 0)
+            }
+        }
+
         return migrator
     }
 }

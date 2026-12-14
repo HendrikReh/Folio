@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import ImageIO
 import Testing
@@ -285,6 +286,46 @@ func isClose(_ a: (r: Int, g: Int, b: Int), _ b: (r: Int, g: Int, b: Int), withi
         // Inverted: the colour stays inside the circle and goes everywhere else.
         #expect(isClose(radial.red, TestPicture.red))
         #expect(abs(radial.blue.r - radial.blue.b) <= 6)
+    }
+
+    @Test func aSubjectMaskChangesTheSubjectOnly() throws {
+        defer { picture.remove() }
+        // The detector's part is played by a mask that calls the right half the subject.
+        let half = CIImage(color: .white).cropped(to: CGRect(x: 50, y: 0, width: 50, height: 60))
+            .composited(over: CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: 100, height: 60)))
+        SubjectMask.shared.set(half, for: picture.url)
+
+        let pixels = try develop {
+            var mask = DevelopSettings.LocalAdjustment(kind: .subject)
+            mask.saturation = -100
+            mask.feather = 0
+            $0.masks = [mask]
+        }
+        #expect(abs(pixels.red.r - pixels.red.g) <= 6)
+        #expect(abs(pixels.blue.r - pixels.blue.b) <= 6)
+        #expect(isClose(pixels.grey, TestPicture.grey))
+        #expect(isClose(pixels.bright, (225, 225, 225)))
+
+        // Inverted, the mask spares the subject.
+        let inverted = try develop {
+            var mask = DevelopSettings.LocalAdjustment(kind: .subject)
+            mask.exposure = -2
+            mask.feather = 0
+            mask.invert = true
+            $0.masks = [mask]
+        }
+        #expect(isClose(inverted.red, TestPicture.red))
+        #expect(inverted.grey.g < 90)
+
+        // A picture without a subject stays as it is.
+        SubjectMask.shared.set(nil, for: picture.url)
+        let untouched = try develop {
+            var mask = DevelopSettings.LocalAdjustment(kind: .subject)
+            mask.exposure = -2
+            $0.masks = [mask]
+        }
+        #expect(isClose(untouched.grey, TestPicture.grey))
+        #expect(isClose(untouched.red, TestPicture.red))
     }
 
     @Test func aSessionGivesTheSamePictureAsOneRender() async throws {
