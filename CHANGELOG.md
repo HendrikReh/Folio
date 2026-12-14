@@ -1,0 +1,73 @@
+# Changelog
+
+Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
+[Semantic Versioning](https://semver.org/lang/de/).
+
+## [Unveröffentlicht]
+
+Ergebnis der Prüfung mit echten RAW-Dateien (CR2 aus Canon EOS-1D X und
+5D Mark III, ARW aus Sony ILCE-7M2).
+
+### Behoben
+
+- Miniaturen und Lupen-Vorschauen von Sony-ARW waren gestaucht: Die Datei bettet
+  eine 16:9-Vorschau ein, die aus dem 3:2-Bild gequetscht ist. Eine eingebettete
+  Vorschau mit falschem Seitenverhältnis wird jetzt verworfen und das Bild selbst
+  dekodiert.
+- Große Bilder (ab etwa 4000 px) wurden bei jedem Zeichnen neu gerendert, auf dem
+  Thread, der zeichnet. Sie werden jetzt einmal gerendert.
+- Viele RAW-Renderings gleichzeitig konnten für immer hängen bleiben, weil sie den
+  Aufgaben-Pool von Swift blockierten, auf den der RAW-Decoder des Systems wartet.
+  Dekodieren, Rendern und Kodieren laufen jetzt auf eigenen Threads (`PictureWork`).
+
+### Hinzugefügt
+
+- Tests mit echten RAW-Dateien für Pipeline, Import, Vorschauen, Export und
+  Smart-Vorschauen. Sie laufen nur, wenn in `assets/RAW` Dateien liegen; das
+  Repository enthält keine.
+- Handbuch: Hinweis, wie ein Hochformat gedreht wird, das auf der Seite liegt.
+- Dieses Changelog.
+
+### Geändert
+
+- README und `AGENTS.md` nennen, mit welchen RAW-Dateien geprüft ist und mit
+  welchen nicht (EOS-1D X Mark II, CR3, DNG aus DxO PureRAW).
+
+## [0.6.0] – 2026-12-14
+
+Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
+
+### Hinzugefügt
+
+- **Katalog und Import (Meilenstein 1).** Katalog als `.folio`-Paket mit SQLite,
+  Import ohne Verschieben oder Kopieren der Originale, Miniaturen, Raster für
+  über 100.000 Fotos, `folio-cli` mit `import` und `stats`.
+- **Sichten (Meilenstein 2).** Filterleiste und Zeitleiste, Lupe mit Zoom bis
+  100 %, Bewertungen und Markierungen, Sammlungen und Smart-Sammlungen,
+  Stichwörter, Volltextsuche, Aufräumen (Abgelehnte in den Papierkorb,
+  Duplikate), Standard- und 1:1-Vorschauen mit begrenztem Cache.
+- **Externe RAW-Entwickler und Stapel (Meilenstein 3).** Übergabe an Programme
+  wie DxO PureRAW, Abholen der Ergebnisse, Stapel aus Original und entwickelter
+  Fassung.
+- **Entwickeln (Meilenstein 4).** Nicht-destruktive Entwicklung mit Core Image:
+  Weißabgleich, Tonwerte, Präsenz, Gradationskurve, HSL, Details, Freistellen,
+  lokale Anpassungen, Vorgaben, Histogramm, Vorher/Nachher.
+- **Export und Offline (Meilenstein 5).** Export als JPEG, HEIC, TIFF und PNG
+  mit Namensvorlage und Wasserzeichen, Smart-Vorschauen für Fotos auf nicht
+  angeschlossenen Laufwerken, XMP-Sidecars, Katalog-Backups mit Prüfung und
+  Wiederherstellung.
+- **Nach Bedarf (Meilenstein 6).** Karte, ähnliche Fotos, Personen-Filter,
+  Motivmaske.
+- Oberfläche, CLI und Fehlermeldungen in Deutsch und Englisch.
+- Benutzerhandbuch `docs/Handbuch.md`.
+
+### Bekannte Lücken
+
+- Smart-Vorschauen sind HEIC, kein lineares DNG; kein DNG-Export.
+- Keine KI-Rauschreduzierung, keine Pinsel-Masken.
+- Gesichter werden gezählt, Personen nicht benannt.
+- Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
+
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.0

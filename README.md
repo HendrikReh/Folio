@@ -42,7 +42,8 @@ Das [Handbuch](docs/Handbuch.md) beschreibt alles im Einzelnen. Kurz:
 
 ## Stand
 
-Version 0.6.0. Alle sechs Meilensteine des Plans sind umgesetzt:
+Version 0.6.0; was sich von Version zu Version ändert, steht im
+[Changelog](CHANGELOG.md). Alle sechs Meilensteine des Plans sind umgesetzt:
 
 | Meilenstein | Inhalt |
 | --- | --- |
@@ -55,13 +56,15 @@ Version 0.6.0. Alle sechs Meilensteine des Plans sind umgesetzt:
 
 Was fehlt oder vom Plan abweicht:
 
-- Die Entwicklung von RAW-Dateien ist gebaut, aber noch mit keiner echten RAW-Datei
-  geprüft. Alle Tests und Prüfungen liefen mit JPEG, PNG und HEIC.
+- Die Entwicklung von RAW-Dateien ist mit vier echten Dateien geprüft: CR2 aus
+  Canon EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2. Noch nicht geprüft sind
+  die EOS-1D X Mark II, CR3 und DNGs aus DxO PureRAW. Die RAW-Tests laufen nur, wenn
+  in `assets/RAW` Dateien liegen; das Repository enthält keine.
 - Smart-Vorschauen sind HEIC mit 2560 px, kein lineares DNG. macOS kann DNG nicht
   schreiben; aus demselben Grund gibt es keinen DNG-Export.
 - Keine KI-Rauschreduzierung, keine Pinsel-Masken.
-- Gesichter werden gezählt, Personen nicht erkannt oder benannt. Die
-  Gesichtserkennung ist noch mit keinem echten Porträt geprüft.
+- Gesichter werden gezählt, Personen nicht erkannt oder benannt. Geprüft ist das
+  Zählen bisher nur an vier Porträts.
 - Sidecars enthalten Bewertung, Stichwörter, Markierung und Entwicklung, aber
   keinen Titel.
 - Sammlungen ohne Gruppen, Stichwörter ohne Hierarchie.
