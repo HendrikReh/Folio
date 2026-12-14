@@ -144,6 +144,15 @@ public struct EditRenderer: Sendable {
             previews.remove([.standard, .full], for: pending.uuid)
             return
         }
+        try writeDeveloped(uuid: pending.uuid, settings: settings, from: source, previews: previews)
+        previews.remove([.full], for: pending.uuid)
+    }
+
+    /// Writes the thumbnail and the standard preview of a developed photo from one
+    /// render: the thumbnail is the standard preview made smaller, so the two agree.
+    static func writeDeveloped(
+        uuid: String, settings: DevelopSettings, from source: (url: URL, isStandIn: Bool), previews: PreviewStore
+    ) throws {
         guard
             let standard = PreviewRenderer.developed(
                 source.url, settings: settings, maxPixelSize: PreviewStore.standardPixelSize,
@@ -152,8 +161,7 @@ public struct EditRenderer: Sendable {
         else {
             throw ImportError.unreadableImage(source.url)
         }
-        try PreviewRenderer.store(standard, as: .standard, for: pending.uuid, in: previews)
-        try PreviewRenderer.store(thumbnail, as: .thumbnail, for: pending.uuid, in: previews)
-        previews.remove([.full], for: pending.uuid)
+        try PreviewRenderer.store(standard, as: .standard, for: uuid, in: previews)
+        try PreviewRenderer.store(thumbnail, as: .thumbnail, for: uuid, in: previews)
     }
 }

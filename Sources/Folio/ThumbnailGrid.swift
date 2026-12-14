@@ -9,6 +9,8 @@ import SwiftUI
 struct ThumbnailGrid: NSViewRepresentable {
     let items: [GridPhoto]
     let previews: PreviewStore?
+    /// Changes when thumbnails were written anew under their old names.
+    var thumbnailGeneration = 0
     /// The selection the model holds. The grid shows it and reports changes back.
     let selection: Set<Int64>
     let focusedID: Int64?
@@ -61,7 +63,7 @@ struct ThumbnailGrid: NSViewRepresentable {
         coordinator.onSelect = onSelect
         coordinator.collectionView?.onCommand = onCommand
         coordinator.collectionView?.menuProvider = contextMenu
-        coordinator.update(items: items, previews: previews)
+        coordinator.update(items: items, previews: previews, thumbnailGeneration: thumbnailGeneration)
         coordinator.apply(selection: selection, focusedID: focusedID)
         coordinator.setActive(isActive)
     }
@@ -73,6 +75,7 @@ struct ThumbnailGrid: NSViewRepresentable {
 
         private var items: [GridPhoto] = []
         private var previews: PreviewStore?
+        private var thumbnailGeneration = 0
         private var indexByID: [Int64: Int] = [:]
         /// The selection the collection view shows. Nil after a reload, which clears it.
         private var shownSelection: Set<Int64>?
@@ -80,8 +83,10 @@ struct ThumbnailGrid: NSViewRepresentable {
         private var scrollsToFocusOnResize = false
         private var isActive = true
 
-        func update(items: [GridPhoto], previews: PreviewStore?) {
-            guard items != self.items || previews != self.previews else { return }
+        func update(items: [GridPhoto], previews: PreviewStore?, thumbnailGeneration: Int) {
+            let hasNewThumbnails = thumbnailGeneration != self.thumbnailGeneration
+            guard items != self.items || previews != self.previews || hasNewThumbnails else { return }
+            self.thumbnailGeneration = thumbnailGeneration
             let samePhotos =
                 previews == self.previews && items.count == self.items.count
                 && zip(items, self.items).allSatisfy { $0.id == $1.id }
@@ -92,7 +97,7 @@ struct ThumbnailGrid: NSViewRepresentable {
             if samePhotos {
                 // Only ratings, flags, stacks or develop settings changed. Redrawing
                 // the visible cells keeps the selection and the scroll position.
-                refreshVisibleBadges(old: old)
+                refreshVisibleBadges(old: old, readingThumbnailsAgain: hasNewThumbnails)
             } else {
                 indexByID = Dictionary(
                     items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }
@@ -145,15 +150,15 @@ struct ThumbnailGrid: NSViewRepresentable {
             collectionView.scrollToVisible(frame.insetBy(dx: 0, dy: -8))
         }
 
-        private func refreshVisibleBadges(old: [GridPhoto]) {
+        private func refreshVisibleBadges(old: [GridPhoto], readingThumbnailsAgain: Bool) {
             guard let collectionView else { return }
             for indexPath in collectionView.indexPathsForVisibleItems() {
                 guard indexPath.item < items.count,
                     let cell = collectionView.item(at: indexPath) as? ThumbnailItem
                 else { continue }
                 let item = items[indexPath.item]
-                // A developed photo got a new thumbnail.
-                if let previews, old[indexPath.item].renderStamp != item.renderStamp {
+                // A developed photo got a new thumbnail, or thumbnails were made again.
+                if let previews, readingThumbnailsAgain || old[indexPath.item].renderStamp != item.renderStamp {
                     cell.configure(
                         thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp,
                         toolTip: item.fileName, keepsImage: true)
@@ -389,6 +394,9 @@ final class ThumbnailLoader {
         return cache
     }()
 
+    /// Counts the times the cache was emptied.
+    private var generation = 0
+
     /// `stamp` is part of the key: a thumbnail made again after developing has the
     /// same file name as before.
     func image(for url: URL, stamp: String? = nil) async -> NSImage? {
@@ -396,6 +404,7 @@ final class ThumbnailLoader {
         if let cached = cache.object(forKey: key) {
             return cached
         }
+        let generation = generation
         let decoded = await Task.detached(priority: .userInitiated) {
             Self.decode(url)
         }.value
@@ -405,8 +414,15 @@ final class ThumbnailLoader {
             cgImage: decoded.image,
             size: NSSize(width: decoded.image.width, height: decoded.image.height)
         )
-        cache.setObject(image, forKey: key)
+        // Not if the files were written anew meanwhile: this may be the old picture.
+        if generation == self.generation { cache.setObject(image, forKey: key) }
         return image
+    }
+
+    /// Drops every thumbnail kept in memory: the files were written anew.
+    func forgetAll() {
+        generation += 1
+        cache.removeAllObjects()
     }
 
     private nonisolated static func decode(_ url: URL) -> DecodedImage? {

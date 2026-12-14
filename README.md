@@ -33,12 +33,12 @@ Das [Handbuch](docs/Handbuch.md) beschreibt alles im Einzelnen. Kurz:
   Nachschärfen, Metadaten-Filter, Namensvorlagen und Wasserzeichen.
 - **Ohne Laufwerk arbeiten.** Standard- und 1:1-Vorschauen für die Lupe,
   Smart-Vorschauen zum Entwickeln und Exportieren, wenn das Original nicht
-  angeschlossen ist.
+  angeschlossen ist. Miniaturen lassen sich aus den Originalen neu erstellen.
 - **Sichern.** XMP-Sidecars neben den Originalen (abschaltbar, anfangs aus),
   Katalog-Backups beim Beenden und vor jeder Migration, Integritätsprüfung und
   Wiederherstellung.
-- **Kommandozeile.** `folio-cli` für Import, Vorschauen, Export, Sidecars, Backups
-  und Analyse.
+- **Kommandozeile.** `folio-cli` für Import, Vorschauen, Miniaturen, Export,
+  Sidecars, Backups und Analyse.
 
 ## Stand
 
@@ -100,6 +100,9 @@ swift run -c release folio-cli stats
 # Fehlende Vorschauen für den ganzen Katalog erstellen (standard oder full)
 swift run -c release folio-cli previews --level standard
 
+# Miniaturen aus den Originalen neu erstellen, hier für alle Fotos einer Sony
+swift run -c release folio-cli thumbnails --search sony
+
 # Export, Smart-Vorschauen, Sidecars, Backups, Bildanalyse
 swift run -c release folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048
 swift run -c release folio-cli smart --min-rating 4
@@ -123,7 +126,7 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 | `FolioCatalog` | Datenbankschema, Migrationen, Abfragen, Backups |
 | `FolioImport` | Import, Vorschauen, Export, Sidecars, externe Entwickler, Bildanalyse |
 | `Folio` | SwiftUI-App mit AppKit-Raster |
-| `folio-cli` | Kommandozeile: `import`, `previews`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `stats` |
+| `folio-cli` | Kommandozeile: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `stats` |
 
 ## Dokumentation
 

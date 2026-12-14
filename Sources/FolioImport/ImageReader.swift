@@ -133,7 +133,9 @@ enum ImageReader {
     ///
     /// Falls back to decoding the full image when the embedded preview is
     /// too small, e.g. the 160 px EXIF thumbnail of older RAW files, or does not
-    /// have the image's proportions.
+    /// have the image's proportions. The file appears under its name only when it is
+    /// complete: a thumbnail that is made again replaces one the grid may be reading,
+    /// and a write that fails leaves the old one.
     static func writeThumbnail(
         from source: CGImageSource,
         url: URL,
@@ -155,13 +157,12 @@ enum ImageReader {
         }
         guard let thumbnail else { throw ImportError.thumbnailFailed(url) }
 
-        try FileManager.default.createDirectory(
-            at: destination.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
+        let directory = destination.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let temporary = directory.appending(path: ".\(UUID().uuidString).tmp", directoryHint: .notDirectory)
         guard
             let output = CGImageDestinationCreateWithURL(
-                destination as CFURL,
+                temporary as CFURL,
                 UTType.heic.identifier as CFString,
                 1,
                 nil
@@ -171,7 +172,10 @@ enum ImageReader {
         }
         let properties = [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary
         CGImageDestinationAddImage(output, thumbnail, properties)
-        guard CGImageDestinationFinalize(output) else { throw ImportError.thumbnailFailed(url) }
+        guard CGImageDestinationFinalize(output), rename(temporary.path, destination.path) == 0 else {
+            try? FileManager.default.removeItem(at: temporary)
+            throw ImportError.thumbnailFailed(url)
+        }
     }
 }
 

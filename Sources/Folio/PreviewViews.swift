@@ -75,7 +75,10 @@ private struct PreviewAlerts: ViewModifier {
                     ),
                     presenting: model.previewsPendingConfirmation
                 ) { order in
-                    Button(L10n.text("Erstellen", en: "Make")) { model.makePreviews(order) }
+                    Button(
+                        order.level == .thumbnail
+                            ? L10n.text("Neu erstellen", en: "Make Again") : L10n.text("Erstellen", en: "Make")
+                    ) { model.makePreviews(order) }
                     Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
                 } message: { order in
                     Text(message(for: order))
@@ -88,8 +91,10 @@ private struct PreviewAlerts: ViewModifier {
         let photos = Texts.photoCount(order.assetIds.count)
         return switch order.level {
         case .full: L10n.text("1:1-Vorschauen für \(photos) erstellen?", en: "Make 1:1 previews for \(photos)?")
-        case .standard, .thumbnail:
+        case .standard:
             L10n.text("Standard-Vorschauen für \(photos) erstellen?", en: "Make standard previews for \(photos)?")
+        case .thumbnail:
+            L10n.text("Miniaturen für \(photos) neu erstellen?", en: "Make the thumbnails of \(photos) again?")
         }
     }
 
@@ -102,6 +107,15 @@ private struct PreviewAlerts: ViewModifier {
                     en: "No photo is selected, so this means every photo shown."
                 )
             )
+        }
+        guard order.level != .thumbnail else {
+            parts.append(
+                L10n.text(
+                    "Folio liest dazu jedes Original noch einmal; die Originale selbst bleiben unverändert. Fotos, deren Laufwerk nicht angeschlossen ist, behalten ihre Miniatur. Die Arbeit läuft im Hintergrund und lässt sich abbrechen.",
+                    en: "Folio reads every original once more for this; the originals themselves stay as they are. Photos whose volume is not connected keep their thumbnail. The work runs in the background and can be cancelled."
+                )
+            )
+            return parts.joined(separator: " ")
         }
         parts.append(
             L10n.text(

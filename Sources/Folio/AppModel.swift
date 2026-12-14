@@ -110,8 +110,13 @@ final class AppModel {
     private(set) var isMakingPreviews = false
     /// What each level of the preview cache holds, for the settings window.
     private(set) var previewUsage: [PreviewLevel: PreviewStore.Usage] = [:]
-    /// A preview command that waits for the user's go-ahead.
+    /// A preview command that waits for the user's go-ahead. With the level
+    /// `thumbnail` it is the command that makes thumbnails again.
     var previewsPendingConfirmation: PreviewOrder?
+    /// Counts up whenever thumbnails were written anew under their old names, so the
+    /// grid reads the ones it shows again.
+    var thumbnailGeneration = 0
+    @ObservationIgnored var thumbnailsRefreshedAt = Date.distantPast
     /// The level the settings window is asked to empty.
     var previewLevelPendingClear: PreviewLevel?
 
@@ -642,6 +647,10 @@ final class AppModel {
     }
 
     func makePreviews(_ order: PreviewOrder) {
+        guard order.level != .thumbnail else {
+            rebuildThumbnails(order.assetIds)
+            return
+        }
         guard let catalog else { return }
         Task { [weak self] in
             do {

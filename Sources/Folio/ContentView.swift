@@ -51,6 +51,7 @@ struct ContentView: View {
                 ThumbnailGrid(
                     items: model.items,
                     previews: model.catalog?.previews,
+                    thumbnailGeneration: model.thumbnailGeneration,
                     selection: model.selectedIDs,
                     focusedID: model.focusedID,
                     isActive: model.viewMode == .grid,

@@ -124,7 +124,7 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -214,7 +214,8 @@ der Reihenfolge der Dateinamen.
   16 Bytes. Er dient der Suche nach Duplikaten, nicht der Integrität.
 - Die Miniatur kommt aus der eingebetteten Vorschau. Dekodiert wird nur, wenn die
   zu klein ist oder nicht das Seitenverhältnis des Bildes hat
-  (`ImageReader.hasProportions`).
+  (`ImageReader.hasProportions`). `ImageReader.writeThumbnail` schreibt unter einem
+  vorläufigen Namen und benennt um.
 - `captureTime` fällt auf das Änderungsdatum der Datei zurück, wenn EXIF kein
   Datum hat.
 - Stichwörter kommen aus IPTC, eingebettetem XMP und einem Sidecar. Der Import
@@ -233,6 +234,24 @@ vorläufigen Namen und benennt um, damit niemand eine halbe Vorschau liest.
 **Entwickeln.** Die App speichert `DevelopSettings` als JSON in `edit`.
 `EditRenderer.run` macht danach Miniatur und Standard-Vorschau jeder offenen
 Entwicklung neu, damit Raster und Lupe das entwickelte Bild zeigen.
+
+**Miniaturen neu erstellen** (`ThumbnailRebuilder.run(assetIds:)`). Ein Import
+überspringt unveränderte Dateien, und kein Aufräumen fasst Miniaturen an. Wer eine
+Miniatur ersetzen will, deren Datei sich nicht geändert hat, braucht deshalb
+diesen Weg: für die gestauchten Miniaturen, die 0.6.0 von Sony-ARW geschrieben
+hat, oder für eine beschädigte.
+
+- Ein Foto, wie es aufgenommen wurde, bekommt die Miniatur, die ein Import
+  schreibt (`ImageReader.writeThumbnail`).
+- Ein entwickeltes Foto bekommt Miniatur und Standard-Vorschau aus einem Rendern
+  (`EditRenderer.writeDeveloped`). Seine Zeile in `edit` bleibt, wie sie ist, und
+  die 1:1-Vorschau auch.
+- Ein Foto auf einem nicht angeschlossenen Laufwerk wird übersprungen und gezählt
+  (`offline`). Fehlt das Original oder ist es nicht lesbar, zählt das Foto als
+  Fehler. In beiden Fällen bleibt die alte Miniatur.
+- Fotos mit neuer Miniatur verlieren ihre Zeile in `analysis`, wie nach dem Import
+  einer geänderten Datei: Die Analyse hat das alte Bild gesehen.
+- Einige Fotos laufen gleichzeitig, jedes über `PictureWork.run`.
 
 **Export** (`Exporter.run`). Rendert jedes Foto mit seinen Einstellungen (16 Bit
 für TIFF) und schreibt JPEG, HEIC, TIFF oder PNG. Er überschreibt nie, säubert den
@@ -321,6 +340,14 @@ umgestellt. Kommt dort je Core Image dazu, gilt die erste Regel.
 - **Das Raster** ist ein `NSCollectionView` in einem `NSViewRepresentable`
   (`ThumbnailGrid`). Es bleibt AppKit; ein SwiftUI-Raster hält bei 100.000
   Einträgen nicht mit.
+- **Miniaturen im Speicher.** `ThumbnailLoader` hält die zuletzt gezeigten
+  Miniaturen, unter dem Dateipfad und dem `renderStamp` des Fotos. Der Stempel
+  ändert sich, wenn `EditRenderer` eine Entwicklung neu gerendert hat. Schreibt
+  etwas anderes eine Miniatur unter ihrem alten Namen neu, ändert sich nichts, woran
+  das Raster das sähe. Dafür gibt es `AppModel.thumbnailsChanged`: Es leert den
+  Speicher und zählt `thumbnailGeneration` hoch, woraufhin `ThumbnailGrid` die
+  Miniaturen der sichtbaren Zellen neu liest. „Miniaturen neu erstellen“
+  (`rebuildThumbnails`) ruft es während des Laufs alle paar Sekunden und am Ende.
 - **Die Lupe** (`LoupeView`) ist ein vergrößerndes `NSScrollView`, das sich über
   das Raster legt; das Raster lebt darunter weiter und behält seine Position. Ihr
   Dokument hat immer die Größe des vollen Bildes, sodass Vergrößerung 1 immer
@@ -433,7 +460,11 @@ gehört in die Befehlsliste in `AGENTS.md`, im README und im Handbuch.
 
 ### Ein Befehl in der App
 
-1. Einen Fall in `PhotoCommand` anlegen und in `AppModel.perform` ausführen.
+1. Einen Fall in `PhotoCommand` anlegen und in `AppModel.perform` ausführen. Ein
+   Befehl, der im Hintergrund über viele Fotos läuft (Vorschauen, Smart-Vorschauen,
+   Miniaturen), ruft stattdessen eine eigene Methode des Modells
+   (`requestPreviews`, `requestThumbnails`), die bei vielen Fotos oder ohne Auswahl
+   erst fragt.
 2. Den Menüpunkt in `FolioApp` ergänzen. Ein Kürzel mit ⌘ kann ein
    Menü-Tastenkürzel sein; eine Taste ohne ⌘ gehört ins `keyDown` von Raster und
    Lupe.
@@ -533,9 +564,11 @@ Damit niemand sie für erledigt hält:
 - Sidecars enthalten keinen Titel. Ein Sidecar, das sich nach dem Import ändert,
   wird nicht neu gelesen, solange das Foto unverändert ist.
 - Sammlungen haben keine Gruppen, Stichwörter keine Hierarchie.
-- Es gibt keinen Befehl, der Miniaturen neu erstellt. Miniaturen, die Version
-  0.6.0 von Sony-ARW gestaucht geschrieben hat, bleiben so, bis das Foto
-  entwickelt wird oder sich seine Datei ändert.
+- Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt
+  Folio nicht von selbst. Der Anwender muss „Miniaturen neu erstellen“ oder
+  `folio-cli thumbnails` aufrufen; nichts erkennt eine gestauchte Miniatur.
+- „Miniaturen neu erstellen“ merkt sich nicht, welche Fotos es übersprungen hat,
+  weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.
 - Es gibt keinen schnellen Drehbefehl im Raster; gedreht wird im
   Freistellen-Werkzeug.
 - Die Messwerte im Testhandbuch stammen von wenigen Dateien. Eine Messung mit dem

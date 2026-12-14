@@ -155,6 +155,10 @@ struct FolioApp: App {
                     model.requestSmartPreviews()
                 }
                 .disabled(!model.canMakePreviews || model.isWorkingOnOutput)
+                Button(L10n.text("Miniaturen neu erstellen", en: "Make Thumbnails Again")) {
+                    model.requestThumbnails()
+                }
+                .disabled(!model.canMakePreviews || model.isWorkingOnOutput)
                 Divider()
                 Menu(L10n.text("Zur Sammlung hinzufügen", en: "Add to Collection")) {
                     ForEach(model.manualCollections) { collection in

@@ -8,12 +8,26 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- „Foto › Miniaturen neu erstellen“ und `folio-cli thumbnails`: Miniaturen entstehen
+  aus den Originalen neu, auch wenn sich die Dateien nicht geändert haben, für die
+  Auswahl oder alle gezeigten Fotos, auf der Kommandozeile mit `--search`,
+  `--min-rating`, `--picked` oder `--all`. Damit lassen sich die gestauchten
+  Miniaturen ersetzen, die Version 0.6.0 von Sony-ARW geschrieben hat. Entwickelte
+  Fotos bekommen wieder die Miniatur ihrer Entwicklung; Fotos auf nicht
+  angeschlossenen Laufwerken werden übersprungen und gezählt. Die Originale werden
+  nur gelesen.
 - Testhandbuch (`docs/Testhandbuch.md`): Testumgebung, was die automatischen Tests
   abdecken, Prüfplan von Hand, Freigabe-Liste.
 - Entwicklerhandbuch (`docs/Entwicklerhandbuch.md`): Aufbau, Katalog, Abläufe,
   Regeln, Handgriffe, Release.
 - Handbuch: Installieren und Starten, Abschnitt „Wenn etwas nicht stimmt“.
 - Übersicht der Dokumentation (`docs/README.md`), im README verlinkt.
+
+### Geändert
+
+- Miniaturen werden unter einem vorläufigen Namen geschrieben und dann umbenannt,
+  wie die größeren Vorschauen. Ein Schreiben, das scheitert, lässt die alte
+  Miniatur stehen, und das Raster liest nie eine halbe Datei.
 
 ## [0.6.1] – 2026-12-14
 

@@ -13,7 +13,8 @@ struct FolioCLI: AsyncParsableCommand {
             en: "Fill and inspect a Folio catalog from the command line."
         ),
         subcommands: [
-            ImportCommand.self, PreviewsCommand.self, ExternalCommand.self, ExportCommand.self, SmartCommand.self,
+            ImportCommand.self, PreviewsCommand.self, ThumbnailsCommand.self, ExternalCommand.self, ExportCommand.self,
+            SmartCommand.self,
             SidecarsCommand.self, BackupCommand.self, AnalyzeCommand.self, SimilarCommand.self, StatsCommand.self,
         ]
     )
@@ -157,6 +158,45 @@ struct PreviewsCommand: AsyncParsableCommand {
         let seconds =
             Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         let rate = seconds > 0 ? Double(result.created) / seconds : 0
+        print("\r\(result.summary)        ")
+        print(
+            String(
+                format: L10n.text("Dauer: %.1f s, %.1f Bilder/s", en: "Time: %.1f s, %.1f images/s"),
+                locale: L10n.locale, seconds, rate
+            )
+        )
+        for failure in result.failures {
+            print("  \(L10n.text("Fehler", en: "Error")): \(failure)")
+        }
+    }
+}
+
+struct ThumbnailsCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "thumbnails",
+        abstract: L10n.text(
+            "Miniaturen aus den Originalen neu erstellen, auch wenn sich die Dateien nicht geändert haben.",
+            en: "Make thumbnails again from the originals, even though the files did not change."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var selection: SelectionOptions
+
+    func run() async throws {
+        let catalog = try options.open()
+        let ids = try await selection.assetIds(in: catalog)
+        let clock = ContinuousClock()
+        let start = clock.now
+        let printer = ProgressPrinter()
+        let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: ids) { progress in
+            printer.print(progress.summary)
+        }
+
+        let elapsed = clock.now - start
+        let seconds =
+            Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        let rate = seconds > 0 ? Double(result.rebuilt) / seconds : 0
         print("\r\(result.summary)        ")
         print(
             String(

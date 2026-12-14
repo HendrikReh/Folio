@@ -2,7 +2,8 @@ import Foundation
 
 /// The sizes a photo is cached in.
 public enum PreviewLevel: Int, Sendable, CaseIterable, Comparable, Codable {
-    /// 320 px for the grid. Every import writes it, and it is never thrown out.
+    /// 320 px for the grid. Every import writes it, and it is never thrown out, only
+    /// written anew.
     case thumbnail = 0
     /// 2560 px for the loupe.
     case standard = 1
@@ -129,7 +130,7 @@ public struct PreviewStore: Sendable, Hashable {
     }
 
     /// Deletes every preview of a level. Thumbnails stay: the grid cannot do without
-    /// them, and only an import writes them.
+    /// them, and making them again takes the originals.
     @discardableResult
     public func clear(_ level: PreviewLevel) -> Usage {
         guard level != .thumbnail else { return Usage() }

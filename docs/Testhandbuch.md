@@ -126,15 +126,15 @@ swift test --filter RawSample                                            # nur d
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` laufen 208 Tests in rund 15 Sekunden; ohne
-Beispiele werden die 12 RAW-Tests übersprungen.
+RAW-Beispielen in `assets/RAW` laufen 212 Tests in rund 15 Sekunden; ohne
+Beispiele werden die 13 RAW-Tests übersprungen.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
 | `FolioCoreTests` | 24 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache |
 | `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
 | `FolioRenderTests` | 28 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig |
-| `FolioImportTests` | 59 | Import mit Metadaten und Miniaturen, erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Entwickeln bis zur Vorschau, Export, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, Export |
+| `FolioImportTests` | 63 | Import mit Metadaten und Miniaturen, erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, Export |
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -283,6 +283,10 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | VOR-4 | Vorher: „Smart-Vorschauen erstellen“. Ohne Laufwerk: entwickeln und exportieren | Beides geht; die Entwickeln-Ansicht zeigt unten „Smart-Vorschau“; der Export hat höchstens 2560 px |
 | VOR-5 | Ohne Laufwerk und ohne Smart-Vorschau entwickeln | Meldung „Original nicht verfügbar“ mit dem Hinweis auf Laufwerk und Smart-Vorschau |
 | VOR-6 | Laufwerk unter anderem Namen oder an anderem Anschluss wieder anschließen | Folio findet die Fotos wieder |
+| VOR-7 | Ein Foto auswählen, „Foto › Miniaturen neu erstellen“ | Keine Rückfrage; Statuszeile meldet „Miniatur für 1 Foto neu erstellt“; das Original hat Größe und Änderungsdatum wie zuvor |
+| VOR-8 | Folio beenden, die Miniatur eines Fotos in `<Katalog>.folio/previews/thumb/…` durch ein anderes HEIC-Bild ersetzen, Folio starten. Kein Foto auswählen, „Miniaturen neu erstellen“ | Rückfrage nennt die Zahl der gezeigten Fotos; danach zeigt das Raster ohne Neustart wieder das richtige Bild |
+| VOR-9 | Ein entwickeltes Foto auswählen, „Miniaturen neu erstellen“ | Die Miniatur zeigt weiter die Entwicklung und das Zeichen ◐ |
+| VOR-10 | Laufwerk auswerfen, „Miniaturen neu erstellen“ für Fotos darauf | Statuszeile meldet sie als übersprungen; die Miniaturen bleiben, wie sie sind |
 
 ### Sidecars
 
@@ -324,6 +328,7 @@ Sprache des Systems, nicht der von Folio; das ist kein Fehler.
 | CLI-4 | `backup create`, `backup list`, `backup verify` | Backup steht in der Liste, Prüfung besteht |
 | CLI-5 | `analyze`, dann `similar <Dateiname>` | Liste ähnlicher Fotos mit Prozentwert |
 | CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Schalter und Dateien folgen |
+| CLI-7 | `thumbnails --all`; danach ohne Auswahl aufrufen | Zählt mit und nennt, wie viele Miniaturen neu sind; ohne Auswahl bittet der Befehl um `--search`, `--min-rating`, `--picked` oder `--all` |
 
 ## 7. Neue Kamera, neues Dateiformat
 

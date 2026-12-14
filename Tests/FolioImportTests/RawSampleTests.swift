@@ -137,6 +137,36 @@ struct RawSampleImportTests {
         try finish()
     }
 
+    @Test func thumbnailsFromTheEmbeddedPreviewAreMadeAgainInTheirProportions() async throws {
+        let photos = try await importSamples()
+        // What 0.6.0 wrote: the preview embedded in the file, whatever its shape.
+        var squeezed = 0
+        for (photo, url) in zip(photos, RawSamples.files) {
+            let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 320,
+            ]
+            let embedded = try #require(CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary))
+            try PreviewRenderer.store(DecodedImage(embedded), as: .thumbnail, for: photo.uuid, in: catalog.previews)
+            if !hasRatio(try size(of: catalog.previews.thumbnailURL(for: photo.uuid)), of: photo) { squeezed += 1 }
+        }
+        // Only a file that embeds a squeezed preview shows the fault.
+        let hasSony = RawSamples.files.contains { $0.pathExtension.lowercased() == "arw" }
+        #expect(squeezed > 0 || !hasSony)
+
+        let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: photos.map(\.id))
+
+        #expect(result.rebuilt == photos.count && result.failed == 0 && result.offline == 0)
+        for photo in photos {
+            let thumbnail = try size(of: catalog.previews.thumbnailURL(for: photo.uuid))
+            #expect(max(thumbnail.width, thumbnail.height) == 320, "\(photo.fileName)")
+            #expect(hasRatio(thumbnail, of: photo), "\(photo.fileName): \(thumbnail.width) × \(thumbnail.height)")
+        }
+        try finish()
+    }
+
     @Test func loupePreviewsOfARawHaveItsProportionsAndEveryPixel() async throws {
         let photos = try await importSamples()
         for (photo, url) in zip(photos, RawSamples.files) {

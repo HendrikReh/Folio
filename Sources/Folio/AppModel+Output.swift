@@ -53,6 +53,8 @@ extension AppModel {
     static let backupKeepChoices = [3, 5, 10, 20, 50]
     /// A smart preview command for more photos than this asks first.
     static let unconfirmedSmartPreviewCount = 200
+    /// So does a command that makes thumbnails again.
+    static let unconfirmedThumbnailCount = 500
 
     static var storedExportOptions: ExportOptions {
         UserDefaults.standard.data(forKey: exportOptionsKey)
@@ -220,6 +222,64 @@ extension AppModel {
             await Task.detached(priority: .utility) { _ = previews.clearSmart() }.value
             self?.measureSmartPreviews()
         }
+    }
+
+    // MARK: Thumbnails
+
+    /// A menu command: makes the thumbnails of the selection again, or of every photo
+    /// shown if nothing is selected. Large orders and those for the whole view ask first.
+    func requestThumbnails() {
+        let targets = commandTargets
+        let order = PreviewOrder(
+            level: .thumbnail, assetIds: targets.isEmpty ? items.map(\.id) : targets, isWholeView: targets.isEmpty)
+        guard !order.assetIds.isEmpty else { return }
+        if order.isWholeView || order.assetIds.count > Self.unconfirmedThumbnailCount {
+            previewsPendingConfirmation = order
+        } else {
+            rebuildThumbnails(order.assetIds)
+        }
+    }
+
+    func rebuildThumbnails(_ assetIds: [Int64]) {
+        guard let catalog, !assetIds.isEmpty, !isWorkingOnOutput else { return }
+        isWorkingOnOutput = true
+        outputNote = OutputNote(
+            text: L10n.text("Erstelle Miniaturen neu …", en: "Making thumbnails again …"), isRunning: true)
+        outputTask = Task { [weak self] in
+            do {
+                let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: assetIds) { progress in
+                    Task { @MainActor in
+                        guard let self, self.isWorkingOnOutput, !progress.isFinished else { return }
+                        self.outputNote = OutputNote(text: progress.summary, isRunning: true)
+                        // A long run shows what it has done so far every few seconds.
+                        if progress.rebuilt > 0, Date.now.timeIntervalSince(self.thumbnailsRefreshedAt) > 3 {
+                            self.thumbnailsChanged()
+                        }
+                    }
+                }
+                self?.outputNote = OutputNote(
+                    text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures)
+            } catch is CancellationError {
+                self?.outputNote = OutputNote(
+                    text: L10n.text(
+                        "Miniaturen abgebrochen. Was fertig ist, bleibt.",
+                        en: "Thumbnails cancelled. What is done stays."))
+            } catch {
+                self?.outputNote = OutputNote(text: error.localizedDescription, isProblem: true)
+            }
+            self?.isWorkingOnOutput = false
+            self?.thumbnailsChanged()
+            // The analysis of these photos was forgotten with their old thumbnails.
+            self?.startAnalysis()
+        }
+    }
+
+    /// Thumbnails were written anew under their old names: forgets the ones kept in
+    /// memory and has the grid read those it shows again.
+    func thumbnailsChanged() {
+        ThumbnailLoader.shared.forgetAll()
+        thumbnailsRefreshedAt = .now
+        thumbnailGeneration += 1
     }
 
     // MARK: Sidecars

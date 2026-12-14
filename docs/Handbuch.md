@@ -297,6 +297,22 @@ eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen.
 für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je Foto und
 werden nie von selbst gelöscht.
 
+**Miniaturen** schreibt Folio beim Import und danach nur, wenn sich die Datei ändert
+oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht
+oder beschädigt ist, erstellt „Foto › Miniaturen neu erstellen“ sie aus dem Original
+neu: für die Auswahl oder, wenn kein Foto ausgewählt ist, nach einer Rückfrage für
+alle gezeigten Fotos. Das Raster zeigt die neuen Miniaturen sofort.
+
+- Die Originale werden dafür gelesen und nicht verändert.
+- Ein entwickeltes Foto bekommt wieder die Miniatur seiner Entwicklung.
+- Fotos, deren Laufwerk nicht angeschlossen ist, werden übersprungen; die
+  Statuszeile nennt ihre Zahl, und ihre Miniatur bleibt, wie sie ist. Dasselbe gilt
+  für ein Foto, dessen Original fehlt oder nicht lesbar ist.
+- Die Arbeit läuft im Hintergrund und lässt sich in der Statuszeile abbrechen. Was
+  fertig ist, bleibt.
+- Ist die Bildanalyse eingeschaltet, sieht sie sich diese Fotos danach noch einmal
+  an.
+
 Was ohne angeschlossenes Laufwerk geht:
 
 | Aufgabe | Ohne Laufwerk möglich? |
@@ -306,6 +322,7 @@ Was ohne angeschlossenes Laufwerk geht:
 | Entwickeln | Ja, wenn es eine Smart-Vorschau gibt |
 | Exportieren | Ja, mit Smart-Vorschau, bis 2560 px |
 | An einen externen Entwickler übergeben | Nein |
+| Miniaturen neu erstellen | Nein, solche Fotos werden übersprungen |
 | In den Papierkorb legen | Nein, solche Fotos bleiben unberührt |
 
 ## 13. XMP-Sidecars
@@ -404,6 +421,7 @@ Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.fo
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
+folio-cli thumbnails --search sony              # Miniaturen neu erstellen
 folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
 folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name "{date}_{name}"
 folio-cli sidecars on                           # Sidecars einschalten
@@ -416,16 +434,24 @@ folio-cli similar IMG_0042.CR2                  # ähnliche Fotos nennen
 folio-cli external list                         # externe Entwickler und offene Übergaben
 ```
 
-`export` und `smart` wählen Fotos mit `--search <Text>` (wie das Suchfeld),
-`--min-rating <n>`, `--picked` oder `--all`. `folio-cli <Befehl> --help` nennt alle
-Optionen.
+`export`, `smart` und `thumbnails` wählen Fotos mit `--search <Text>` (wie das
+Suchfeld), `--min-rating <n>`, `--picked` oder `--all`. `folio-cli <Befehl> --help`
+nennt alle Optionen.
+
+`thumbnails` erstellt Miniaturen aus den Originalen neu, auch wenn sich die Dateien
+nicht geändert haben; ein erneuter Import täte das nicht, weil er unveränderte
+Dateien überspringt. Der Befehl zählt mit, nennt am Ende, wie viele Miniaturen neu
+sind, wie viele Fotos er übersprungen hat, weil ihr Laufwerk nicht angeschlossen
+ist, und was nicht lesbar war. Einzelheiten stehen in
+[Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk).
 
 ## 18. Wenn etwas nicht stimmt
 
 | Was du siehst | Was hilft |
 | --- | --- |
 | Ein Hochformat liegt auf der Seite | Die Kamera hat die Lage nicht in die Datei geschrieben. D, dann R, „Links drehen“ oder „Rechts drehen“, „Fertig“ |
-| Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Standard-Vorschauen in den Einstellungen leeren und neu erstellen lassen. Eine Miniatur entsteht neu, sobald das Foto entwickelt wird |
+| Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all`. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren |
+| Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild | Foto auswählen, „Foto › Miniaturen neu erstellen“ ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Die Lupe bleibt unscharf | Das Laufwerk mit dem Original fehlt und es gibt nur die Miniatur. Laufwerk anschließen; beim nächsten Mal vorher Standard-Vorschauen erstellen |
 | Entwickeln meldet „Original nicht verfügbar“ | Laufwerk anschließen, oder vorher eine Smart-Vorschau erstellen ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Die Zifferntasten vergeben keine Sterne | Der Cursor steht im Suchfeld. Esc oder ein Klick ins Raster |
