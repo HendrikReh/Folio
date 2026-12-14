@@ -21,6 +21,12 @@ public struct ImageMetadata: Sendable, Equatable {
     public var gpsLongitude: Double?
     /// Keywords stored in the file itself or in an XMP sidecar next to it.
     public var keywords: [String] = []
+    /// The stars the camera or another program gave the photo, 1 to 5.
+    public var rating: Int?
+    /// The flag a sidecar written by Folio carries: -1, 0 or 1.
+    public var flag: Int?
+    /// The develop settings a sidecar written by Folio carries.
+    public var developJSON: String?
 }
 
 enum ImageReader {
@@ -76,8 +82,21 @@ enum ImageReader {
         meta.keywords = iptc[kCGImagePropertyIPTCKeywords] as? [String] ?? []
         if let embedded = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
             meta.keywords += subjects(in: embedded)
+            meta.rating = rating(in: embedded)
+        }
+        if meta.rating == nil, let stars = iptc[kCGImagePropertyIPTCStarRating] as? Int, (1...5).contains(stars) {
+            meta.rating = stars
         }
         return meta
+    }
+
+    /// `xmp:Rating`, if it is one to five stars. Other programs write -1 for rejected
+    /// and 0 for none; neither says anything Folio would take over.
+    static func rating(in metadata: CGImageMetadata) -> Int? {
+        guard let text = CGImageMetadataCopyStringValueWithPath(metadata, nil, "xmp:Rating" as CFString) as String?,
+            let value = Double(text.trimmingCharacters(in: .whitespaces)), (1...5).contains(Int(value))
+        else { return nil }
+        return Int(value)
     }
 
     /// The entries of `dc:subject`, where XMP keeps keywords.
@@ -134,9 +153,99 @@ enum ImageReader {
     }
 }
 
-/// The XMP file other programs write next to an original, e.g. Lightroom's
-/// `IMG_0001.xmp` beside `IMG_0001.CR2`. Folio only reads it.
+/// The XMP file next to an original, e.g. Lightroom's `IMG_0001.xmp` beside
+/// `IMG_0001.CR2`. Folio reads it on import and, if the user switched that on, writes
+/// its own rating, flag, keywords and develop settings into it (`SidecarWriter`).
 enum Sidecar {
+    /// What a sidecar says about its photo.
+    struct Content: Equatable {
+        var keywords: [String] = []
+        var rating: Int?
+        var flag: Int?
+        var developJSON: String?
+    }
+
+    static let folioNamespace = "https://github.com/HendrikReh/Folio/ns/1.0/"
+    static let folioPrefix = "folio"
+
+    /// Where Folio writes the sidecar of `image`: the one that exists, else
+    /// `name.xmp` for a RAW and `name.ext.xmp` for everything else.
+    static func writeURL(for image: URL) -> URL {
+        if let existing = url(for: image) { return existing }
+        return SupportedFormats.isRaw(image)
+            ? image.deletingPathExtension().appendingPathExtension("xmp")
+            : image.appendingPathExtension("xmp")
+    }
+
+    /// Everything Folio takes from the sidecar of `image`. Empty if there is none or
+    /// it is unreadable: a broken sidecar must not keep the photo out of the catalog.
+    static func content(for image: URL) -> Content {
+        guard
+            let url = url(for: image),
+            let data = try? Data(contentsOf: url),
+            let metadata = CGImageMetadataCreateFromXMPData(data as CFData)
+        else {
+            return Content()
+        }
+        var content = Content()
+        content.keywords = ImageReader.subjects(in: metadata)
+        content.rating = ImageReader.rating(in: metadata)
+        if let flag = CGImageMetadataCopyStringValueWithPath(metadata, nil, "\(folioPrefix):flag" as CFString) as String? {
+            content.flag = flag == "picked" ? 1 : flag == "rejected" ? -1 : nil
+        }
+        content.developJSON =
+            CGImageMetadataCopyStringValueWithPath(metadata, nil, "\(folioPrefix):settings" as CFString) as String?
+        return content
+    }
+
+    /// Writes Folio's part into the sidecar at `url` and leaves what else is in it.
+    /// A sidecar that exists but cannot be read is not touched.
+    static func write(
+        rating: Int, flag: Int, keywords: [String], developJSON: String?, to url: URL
+    ) throws {
+        let metadata: CGMutableImageMetadata
+        if FileManager.default.fileExists(atPath: url.path) {
+            guard let data = try? Data(contentsOf: url),
+                let existing = CGImageMetadataCreateFromXMPData(data as CFData),
+                let copy = CGImageMetadataCreateMutableCopy(existing)
+            else {
+                throw SidecarError.unreadable(url)
+            }
+            metadata = copy
+        } else {
+            metadata = CGImageMetadataCreateMutable()
+        }
+        guard
+            CGImageMetadataRegisterNamespaceForPrefix(
+                metadata, folioNamespace as CFString, folioPrefix as CFString, nil)
+        else {
+            throw SidecarError.cannotWrite(url)
+        }
+
+        func set(_ path: String, _ value: String?) {
+            if let value {
+                CGImageMetadataSetValueWithPath(metadata, nil, path as CFString, value as CFString)
+            } else {
+                CGImageMetadataRemoveTagWithPath(metadata, nil, path as CFString)
+            }
+        }
+        set("xmp:Rating", rating > 0 ? String(rating) : nil)
+        set("\(folioPrefix):flag", flag > 0 ? "picked" : flag < 0 ? "rejected" : nil)
+        set("\(folioPrefix):settings", developJSON)
+        CGImageMetadataRemoveTagWithPath(metadata, nil, "dc:subject" as CFString)
+        if !keywords.isEmpty,
+            let tag = CGImageMetadataTagCreate(
+                kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject" as CFString,
+                .arrayUnordered, keywords as CFArray)
+        {
+            CGImageMetadataSetTagWithPath(metadata, nil, "dc:subject" as CFString, tag)
+        }
+        guard let data = CGImageMetadataCreateXMPData(metadata, nil) as Data? else {
+            throw SidecarError.cannotWrite(url)
+        }
+        try data.write(to: url, options: .atomic)
+    }
+
     /// `IMG_0001.CR2.xmp` belongs to exactly that file. `IMG_0001.xmp` belongs to the RAW
     /// of that name: a JPEG shot alongside carries its metadata in itself.
     static func url(for image: URL) -> URL? {
@@ -153,17 +262,27 @@ enum Sidecar {
         return candidates.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    /// The keywords in the sidecar of `image`. Empty if there is none or it is unreadable:
-    /// a broken sidecar must not keep the photo out of the catalog.
+    /// The keywords in the sidecar of `image`.
     static func keywords(for image: URL) -> [String] {
-        guard
-            let url = url(for: image),
-            let data = try? Data(contentsOf: url),
-            let metadata = CGImageMetadataCreateFromXMPData(data as CFData)
-        else {
-            return []
+        content(for: image).keywords
+    }
+}
+
+public enum SidecarError: Error, LocalizedError {
+    case unreadable(URL)
+    case cannotWrite(URL)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreadable(let url):
+            L10n.text(
+                "\(url.lastPathComponent) ist nicht lesbar und bleibt unberührt.",
+                en: "\(url.lastPathComponent) cannot be read and is left untouched.")
+        case .cannotWrite(let url):
+            L10n.text(
+                "\(url.lastPathComponent) konnte nicht geschrieben werden.",
+                en: "\(url.lastPathComponent) could not be written.")
         }
-        return ImageReader.subjects(in: metadata)
     }
 }
 

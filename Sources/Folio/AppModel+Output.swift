@@ -1,0 +1,357 @@
+import AppKit
+import FolioCatalog
+import FolioCore
+import FolioImport
+import Foundation
+import GRDB
+
+/// A line about work that leaves the catalog: an export, smart previews, sidecars,
+/// a backup.
+struct OutputNote: Equatable {
+    var text: String
+    var isProblem = false
+    var isRunning = false
+    /// File names and messages for the tooltip.
+    var details: [String] = []
+    /// A folder the note can show in the Finder.
+    var folder: URL?
+}
+
+/// When the catalog is backed up by itself.
+enum BackupSchedule: String, CaseIterable, Identifiable {
+    case never, daily, weekly, everyQuit
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .never: L10n.text("Nie", en: "Never")
+        case .daily: L10n.text("Einmal am Tag", en: "Once a day")
+        case .weekly: L10n.text("Einmal in der Woche", en: "Once a week")
+        case .everyQuit: L10n.text("Bei jedem Beenden", en: "Every time Folio quits")
+        }
+    }
+
+    /// The least time between two backups.
+    var interval: TimeInterval? {
+        switch self {
+        case .never: nil
+        case .daily: 20 * 3600
+        case .weekly: 6.5 * 86_400
+        case .everyQuit: 0
+        }
+    }
+}
+
+extension AppModel {
+    static let exportOptionsKey = "exportOptions"
+    static let exportFolderKey = "exportFolder"
+    static let backupScheduleKey = "backupSchedule"
+    static let backupKeepCountKey = "backupKeepCount"
+    static let backupFolderKey = "backupFolder"
+    static let lastBackupKey = "lastBackupAt"
+    static let backupKeepChoices = [3, 5, 10, 20, 50]
+    /// A smart preview command for more photos than this asks first.
+    static let unconfirmedSmartPreviewCount = 200
+
+    static var storedExportOptions: ExportOptions {
+        UserDefaults.standard.data(forKey: exportOptionsKey)
+            .flatMap { try? JSONDecoder().decode(ExportOptions.self, from: $0) } ?? ExportOptions()
+    }
+
+    /// The spec's default: a backup when the app quits, here at most once a week.
+    static var storedBackupSchedule: BackupSchedule {
+        UserDefaults.standard.string(forKey: backupScheduleKey).flatMap(BackupSchedule.init(rawValue:)) ?? .weekly
+    }
+
+    static var storedBackupKeepCount: Int {
+        let value = UserDefaults.standard.integer(forKey: backupKeepCountKey)
+        return backupKeepChoices.contains(value) ? value : 10
+    }
+
+    /// Called once the catalog is open.
+    func startOutputWork() {
+        guard let catalog else { return }
+        refreshBackups()
+        measureSmartPreviews()
+        // Sidecars follow the catalog: whenever something lands on the list of
+        // sidecars to write, and they are switched on, they are written shortly after.
+        sidecarObservation = Task { [weak self] in
+            let observation = ValueObservation.tracking { db in
+                (try SidecarQueue.isEnabled(db), try SidecarQueue.pendingCount(db))
+            }
+            do {
+                for try await (enabled, pending) in observation.values(in: catalog.dbPool) {
+                    guard let self else { return }
+                    self.writesSidecars = enabled
+                    if enabled, pending > 0 { self.scheduleSidecarWork() }
+                }
+            } catch {}
+        }
+    }
+
+    // MARK: Export
+
+    /// Opens the export sheet for the selection, or for every photo shown if nothing
+    /// is selected.
+    func beginExport() {
+        let targets = commandTargets
+        exportTargets = targets.isEmpty ? items.map(\.id) : targets
+        guard !exportTargets.isEmpty else { return }
+        showsExportSheet = true
+    }
+
+    /// Asks for the folder and exports the photos of the sheet into it.
+    func chooseFolderAndExport() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = L10n.text("Exportieren", en: "Export")
+        panel.message = L10n.text(
+            "Ordner für die exportierten Fotos wählen", en: "Choose the folder for the exported photos")
+        if let last = UserDefaults.standard.string(forKey: Self.exportFolderKey) {
+            panel.directoryURL = URL(fileURLWithPath: last, isDirectory: true)
+        }
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        UserDefaults.standard.set(folder.path, forKey: Self.exportFolderKey)
+        showsExportSheet = false
+        export(exportTargets, to: folder)
+    }
+
+    func export(_ assetIds: [Int64], to folder: URL) {
+        guard let catalog, !assetIds.isEmpty, !isWorkingOnOutput else { return }
+        let options = exportOptions
+        let total = assetIds.count
+        isWorkingOnOutput = true
+        outputNote = OutputNote(
+            text: L10n.text("Exportiere \(Texts.photoCount(total)) …", en: "Exporting \(Texts.photoCount(total)) …"),
+            isRunning: true)
+        outputTask = Task { [weak self] in
+            do {
+                let result = try await Exporter(catalog: catalog).run(assetIds: assetIds, options: options, to: folder) {
+                    progress in
+                    Task { @MainActor in
+                        guard let self, self.isWorkingOnOutput else { return }
+                        let done = progress.exported + progress.offline + progress.failed
+                        self.outputNote = OutputNote(
+                            text: L10n.text("Exportiere \(done) von \(total) …", en: "Exporting \(done) of \(total) …"),
+                            isRunning: true)
+                    }
+                }
+                self?.isWorkingOnOutput = false
+                self?.outputNote = OutputNote(
+                    text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures,
+                    folder: result.exported > 0 ? folder : nil)
+            } catch is CancellationError {
+                self?.isWorkingOnOutput = false
+                self?.outputNote = OutputNote(text: L10n.text("Export abgebrochen", en: "Export cancelled"), folder: folder)
+            } catch {
+                self?.isWorkingOnOutput = false
+                self?.outputNote = OutputNote(text: error.localizedDescription, isProblem: true)
+            }
+        }
+    }
+
+    func cancelOutputWork() {
+        outputTask?.cancel()
+    }
+
+    // MARK: Smart previews
+
+    /// A menu command: for the selection, or for every photo shown if nothing is selected.
+    func requestSmartPreviews() {
+        let targets = commandTargets
+        let ids = targets.isEmpty ? items.map(\.id) : targets
+        guard !ids.isEmpty else { return }
+        if targets.isEmpty || ids.count > Self.unconfirmedSmartPreviewCount {
+            smartPreviewsPendingConfirmation = ids
+        } else {
+            makeSmartPreviews(ids)
+        }
+    }
+
+    func makeSmartPreviews(_ assetIds: [Int64]) {
+        guard let catalog, !assetIds.isEmpty, !isWorkingOnOutput else { return }
+        let total = assetIds.count
+        isWorkingOnOutput = true
+        outputNote = OutputNote(
+            text: L10n.text("Erstelle Smart-Vorschauen …", en: "Making smart previews …"), isRunning: true)
+        outputTask = Task { [weak self] in
+            do {
+                let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: assetIds) { progress in
+                    Task { @MainActor in
+                        guard let self, self.isWorkingOnOutput else { return }
+                        let done = progress.created + progress.existing + progress.offline + progress.failed
+                        self.outputNote = OutputNote(
+                            text: L10n.text(
+                                "Erstelle Smart-Vorschauen: \(done) von \(total) …",
+                                en: "Making smart previews: \(done) of \(total) …"),
+                            isRunning: true)
+                    }
+                }
+                self?.outputNote = OutputNote(
+                    text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures)
+            } catch is CancellationError {
+                self?.outputNote = OutputNote(
+                    text: L10n.text("Smart-Vorschauen abgebrochen", en: "Smart previews cancelled"))
+            } catch {
+                self?.outputNote = OutputNote(text: error.localizedDescription, isProblem: true)
+            }
+            self?.isWorkingOnOutput = false
+            self?.measureSmartPreviews()
+            // Developed photos that waited for their volume can be rendered now.
+            self?.startEditRendering()
+        }
+    }
+
+    func measureSmartPreviews() {
+        guard let previews = catalog?.previews else { return }
+        Task { [weak self] in
+            let usage = await Task.detached(priority: .utility) { previews.smartUsage() }.value
+            self?.smartPreviewUsage = usage
+        }
+    }
+
+    func clearSmartPreviews() {
+        guard let previews = catalog?.previews else { return }
+        Task { [weak self] in
+            await Task.detached(priority: .utility) { _ = previews.clearSmart() }.value
+            self?.measureSmartPreviews()
+        }
+    }
+
+    // MARK: Sidecars
+
+    func setWritesSidecars(_ enabled: Bool) {
+        writesSidecars = enabled
+        writeCatalog { db in try SidecarQueue.setEnabled(db, enabled) }
+    }
+
+    /// Writes the sidecars that are out of date, a moment after the last change, so a
+    /// row of key presses becomes one write per photo.
+    func scheduleSidecarWork() {
+        guard let catalog else { return }
+        sidecarTask?.cancel()
+        sidecarTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            guard let result = try? await SidecarWriter(catalog: catalog).run() else { return }
+            if result.failed > 0 {
+                self?.outputNote = OutputNote(text: result.summary, isProblem: true, details: result.failures)
+            }
+        }
+    }
+
+    // MARK: Backups
+
+    var backupDirectory: URL? {
+        if let backupFolderPath, !backupFolderPath.isEmpty {
+            return URL(fileURLWithPath: backupFolderPath, isDirectory: true)
+        }
+        return catalog.map { CatalogBackup.directory(of: $0.url) }
+    }
+
+    var lastBackupDate: Date? {
+        backups.first?.date ?? (UserDefaults.standard.object(forKey: Self.lastBackupKey) as? Date)
+    }
+
+    /// True if quitting now should write a backup first.
+    var isBackupDue: Bool {
+        guard catalog != nil, !skipsBackupOnQuit, let interval = backupSchedule.interval else { return false }
+        guard let last = UserDefaults.standard.object(forKey: Self.lastBackupKey) as? Date else { return true }
+        return Date.now.timeIntervalSince(last) >= interval
+    }
+
+    func refreshBackups() {
+        guard let directory = backupDirectory else { return }
+        Task { [weak self] in
+            let found = await Task.detached(priority: .utility) { CatalogBackup.list(in: directory) }.value
+            self?.backups = found
+        }
+    }
+
+    func chooseBackupFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = L10n.text("Wählen", en: "Choose")
+        panel.message = L10n.text("Ordner für die Katalog-Backups wählen", en: "Choose the folder for catalog backups")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        backupFolderPath = folder.path
+    }
+
+    /// Writes a backup and removes the ones beyond the number to keep.
+    @discardableResult
+    func writeBackup() async -> Bool {
+        guard let catalog, let directory = backupDirectory else { return false }
+        let keep = backupKeepCount
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                _ = try CatalogBackup.create(catalog, in: directory)
+                CatalogBackup.prune(in: directory, keep: keep)
+            }.value
+            UserDefaults.standard.set(Date.now, forKey: Self.lastBackupKey)
+            return true
+        } catch {
+            outputNote = OutputNote(
+                text: L10n.text(
+                    "Backup fehlgeschlagen: \(error.localizedDescription)",
+                    en: "Backup failed: \(error.localizedDescription)"),
+                isProblem: true)
+            return false
+        }
+    }
+
+    func backUpNow() {
+        Task { [weak self] in
+            guard let self else { return }
+            if await self.writeBackup() {
+                self.integrityNote = OutputNote(text: L10n.text("Backup geschrieben", en: "Backup written"))
+            }
+            self.refreshBackups()
+        }
+    }
+
+    func backUpBeforeQuitting() async {
+        await writeBackup()
+    }
+
+    /// Runs SQLite's own check on the catalog.
+    func checkCatalog() {
+        guard let catalog else { return }
+        integrityNote = OutputNote(text: L10n.text("Prüfe den Katalog …", en: "Checking the catalog …"), isRunning: true)
+        Task { [weak self] in
+            do {
+                let problems = try await catalog.dbPool.read { db in try CatalogBackup.problems(db) }
+                self?.integrityNote =
+                    problems.isEmpty
+                    ? OutputNote(text: L10n.text("Der Katalog ist in Ordnung.", en: "The catalog is sound."))
+                    : OutputNote(
+                        text: L10n.text(
+                            "Der Katalog ist beschädigt (\(problems.count) Meldungen). Stelle ein Backup wieder her.",
+                            en: "The catalog is damaged (\(problems.count) findings). Restore a backup."),
+                        isProblem: true, details: problems)
+            } catch {
+                self?.integrityNote = OutputNote(text: error.localizedDescription, isProblem: true)
+            }
+        }
+    }
+
+    /// Notes the backup to go back to and quits: it takes the catalog's place when
+    /// Folio starts the next time. The catalog as it is now is kept with the backups.
+    func restore(_ backup: CatalogBackup.Entry) {
+        guard let catalog else { return }
+        do {
+            try CatalogBackup.stageRestore(of: backup.url, catalogURL: catalog.url)
+            // No automatic backup of the state that is about to be replaced on the
+            // way out: it is kept as a file anyway.
+            skipsBackupOnQuit = true
+            NSApp.terminate(nil)
+        } catch {
+            integrityNote = OutputNote(text: error.localizedDescription, isProblem: true)
+        }
+    }
+}

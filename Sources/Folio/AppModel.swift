@@ -167,6 +167,48 @@ final class AppModel {
     @ObservationIgnored var editRenderTask: Task<Void, Never>?
     @ObservationIgnored var editRenderWasAsked = false
 
+    // Export, smart previews, sidecars and backups, see AppModel+Output.swift.
+    var exportOptions = AppModel.storedExportOptions {
+        didSet {
+            guard oldValue != exportOptions, let data = try? JSONEncoder().encode(exportOptions) else { return }
+            UserDefaults.standard.set(data, forKey: AppModel.exportOptionsKey)
+        }
+    }
+    var showsExportSheet = false
+    /// The photos the export sheet is about: the command targets when it opened.
+    var exportTargets: [Int64] = []
+    /// What export, smart previews, sidecars and backups have to say.
+    var outputNote: OutputNote?
+    var isWorkingOnOutput = false
+    /// The photos a smart preview command for the whole view asks about.
+    var smartPreviewsPendingConfirmation: [Int64]?
+    var smartPreviewUsage: PreviewStore.Usage?
+    /// Whether Folio writes XMP sidecars. The catalog keeps this, so folio-cli follows it.
+    var writesSidecars = false
+    var backupSchedule = AppModel.storedBackupSchedule {
+        didSet { UserDefaults.standard.set(backupSchedule.rawValue, forKey: AppModel.backupScheduleKey) }
+    }
+    var backupKeepCount = AppModel.storedBackupKeepCount {
+        didSet { UserDefaults.standard.set(backupKeepCount, forKey: AppModel.backupKeepCountKey) }
+    }
+    /// Where backups go, nil for the catalog's own folder.
+    var backupFolderPath = UserDefaults.standard.string(forKey: AppModel.backupFolderKey) {
+        didSet {
+            UserDefaults.standard.set(backupFolderPath, forKey: AppModel.backupFolderKey)
+            refreshBackups()
+        }
+    }
+    var backups: [CatalogBackup.Entry] = []
+    var backupPendingRestore: CatalogBackup.Entry?
+    /// What the last check of the catalog found.
+    var integrityNote: OutputNote?
+    @ObservationIgnored var skipsBackupOnQuit = false
+    @ObservationIgnored var outputTask: Task<Void, Never>?
+    @ObservationIgnored var sidecarTask: Task<Void, Never>?
+    @ObservationIgnored var sidecarObservation: Task<Void, Never>?
+    /// The app's model, for the app delegate.
+    @ObservationIgnored nonisolated(unsafe) static weak var current: AppModel?
+
     private(set) var timeline: [TimelineBucket] = []
     private(set) var facets = FilterFacets()
     var showsTimeline = true
@@ -300,6 +342,7 @@ final class AppModel {
             }
             // Developed photos whose previews an earlier session did not get to.
             startEditRendering()
+            startOutputWork()
             // Previews an earlier session did not get to, and a cache within its bounds.
             startPreviewWork()
             tidyPreviews()
@@ -309,6 +352,7 @@ final class AppModel {
                 en: "Could not open the catalog: \(error.localizedDescription)"
             )
         }
+        AppModel.current = self
     }
 
     private static let languageKey = "language"

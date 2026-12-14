@@ -12,7 +12,10 @@ struct FolioCLI: AsyncParsableCommand {
             "Folio-Katalog von der Kommandozeile füllen und prüfen.",
             en: "Fill and inspect a Folio catalog from the command line."
         ),
-        subcommands: [ImportCommand.self, PreviewsCommand.self, ExternalCommand.self, StatsCommand.self]
+        subcommands: [
+            ImportCommand.self, PreviewsCommand.self, ExternalCommand.self, ExportCommand.self, SmartCommand.self,
+            SidecarsCommand.self, BackupCommand.self, StatsCommand.self,
+        ]
     )
 }
 
@@ -22,6 +25,36 @@ struct CatalogOptions: ParsableArguments {
 
     func open() throws -> Catalog {
         try Catalog(url: URL(filePath: (catalog as NSString).expandingTildeInPath))
+    }
+}
+
+/// Which photos a command is about.
+struct SelectionOptions: ParsableArguments {
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Suchtext wie im Suchfeld: Dateiname, Ordner, Kamera, Objektiv, Stichwort.",
+                en: "Search text as in the search field: file name, folder, camera, lens, keyword.")))
+    var search: String = ""
+
+    @Option(help: ArgumentHelp(L10n.text("Nur Fotos mit mindestens so vielen Sternen.", en: "Only photos with at least this many stars.")))
+    var minRating: Int = 0
+
+    @Flag(help: ArgumentHelp(L10n.text("Nur als ausgewählt markierte Fotos.", en: "Only photos flagged as picked.")))
+    var picked = false
+
+    @Flag(help: ArgumentHelp(L10n.text("Alle Fotos des Katalogs.", en: "Every photo in the catalog.")))
+    var all = false
+
+    func assetIds(in catalog: Catalog) async throws -> [Int64] {
+        let filter = PhotoFilter(text: search, minimumRating: minRating, flag: picked ? .picked : nil)
+        guard all || filter.narrowsWithinScope else {
+            throw ValidationError(
+                L10n.text(
+                    "Bitte mit --search, --min-rating, --picked oder --all sagen, welche Fotos gemeint sind.",
+                    en: "Please say which photos are meant with --search, --min-rating, --picked or --all."))
+        }
+        return try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter).map(\.id) }
     }
 }
 
@@ -300,6 +333,320 @@ struct ExternalCollectCommand: AsyncParsableCommand {
     }
 }
 
+struct ExportCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "export",
+        abstract: L10n.text(
+            "Fotos entwickelt als neue Dateien in einen Ordner schreiben.",
+            en: "Write photos, developed, as new files into a folder."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var selection: SelectionOptions
+
+    @Option(help: ArgumentHelp(L10n.text("Zielordner.", en: "Destination folder.")))
+    var to: String
+
+    @Option(help: ArgumentHelp("jpeg, heic, tiff, png"))
+    var format: ExportOptions.Format = .jpeg
+
+    @Option(help: ArgumentHelp(L10n.text("Lange Kante in Pixeln. Ohne Angabe die volle Größe.", en: "Long edge in pixels. Full size if left out.")))
+    var longEdge: Int?
+
+    @Option(help: ArgumentHelp(L10n.text("Qualität 1 bis 100 für JPEG und HEIC.", en: "Quality 1 to 100 for JPEG and HEIC.")))
+    var quality: Int = 90
+
+    @Option(help: ArgumentHelp("sRGB, displayP3"))
+    var profile: ExportOptions.ColorProfile = .sRGB
+
+    @Option(help: ArgumentHelp(L10n.text("Nachschärfen 0 bis 100.", en: "Output sharpening 0 to 100.")))
+    var sharpen: Double = 0
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Dateiname mit Platzhaltern {name}, {date}, {time}, {seq}, {rating}.",
+                en: "File name with the placeholders {name}, {date}, {time}, {seq}, {rating}.")))
+    var name: String = "{name}"
+
+    @Option(help: ArgumentHelp(L10n.text("Text unten rechts im Bild.", en: "Text in the lower right corner.")))
+    var watermark: String = ""
+
+    @Flag(help: ArgumentHelp(L10n.text("Keine Metadaten mitgeben.", en: "Include no metadata.")))
+    var noMetadata = false
+
+    @Flag(help: ArgumentHelp(L10n.text("Den Aufnahmeort weglassen.", en: "Leave out the location.")))
+    var noLocation = false
+
+    func run() async throws {
+        let catalog = try options.open()
+        let ids = try await selection.assetIds(in: catalog)
+        var export = ExportOptions()
+        export.format = format
+        export.longEdge = longEdge
+        export.quality = Double(min(max(quality, 1), 100)) / 100
+        export.colorProfile = profile
+        export.sharpening = min(max(sharpen, 0), 100)
+        export.nameTemplate = name
+        export.watermark = watermark
+        export.includesMetadata = !noMetadata
+        export.includesLocation = !noLocation
+        let folder = URL(filePath: (to as NSString).expandingTildeInPath)
+        let printer = ProgressPrinter()
+        let result = try await Exporter(catalog: catalog).run(assetIds: ids, options: export, to: folder) { progress in
+            printer.print("\(progress.exported + progress.offline + progress.failed)/\(progress.total)")
+        }
+        print("\r\(result.summary)        ")
+        for failure in result.failures {
+            print("  \(L10n.text("Fehler", en: "Error")): \(failure)")
+        }
+    }
+}
+
+extension ExportOptions.Format: ExpressibleByArgument {}
+extension ExportOptions.ColorProfile: ExpressibleByArgument {}
+
+struct SmartCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "smart",
+        abstract: L10n.text(
+            "Smart-Vorschauen erstellen, um ohne angeschlossenes Laufwerk zu entwickeln.",
+            en: "Make smart previews, to develop while a volume is not connected."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var selection: SelectionOptions
+
+    func run() async throws {
+        let catalog = try options.open()
+        let ids = try await selection.assetIds(in: catalog)
+        let printer = ProgressPrinter()
+        let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: ids) { progress in
+            printer.print("\(progress.created + progress.existing + progress.offline + progress.failed)/\(progress.total)")
+        }
+        print("\r\(result.summary)        ")
+        for failure in result.failures {
+            print("  \(L10n.text("Fehler", en: "Error")): \(failure)")
+        }
+    }
+}
+
+struct SidecarsCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "sidecars",
+        abstract: L10n.text(
+            "XMP-Sidecars neben den Originalen ein- und ausschalten und schreiben.",
+            en: "Switch XMP sidecars next to the originals on and off, and write them."
+        ),
+        subcommands: [SidecarsStatus.self, SidecarsOn.self, SidecarsOff.self, SidecarsWrite.self],
+        defaultSubcommand: SidecarsStatus.self
+    )
+
+    static func printStatus(_ catalog: Catalog) async throws {
+        let (enabled, pending) = try await catalog.dbPool.read { db in
+            (try SidecarQueue.isEnabled(db), try SidecarQueue.pendingCount(db))
+        }
+        print(
+            enabled
+                ? L10n.text("Sidecars: eingeschaltet", en: "Sidecars: on")
+                : L10n.text("Sidecars: ausgeschaltet", en: "Sidecars: off"))
+        print(L10n.text("Noch zu schreiben: \(pending)", en: "Still to write: \(pending)"))
+    }
+}
+
+struct SidecarsStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "status", abstract: L10n.text("Zeigen, ob Sidecars geschrieben werden.", en: "Show whether sidecars are written."))
+    @OptionGroup var options: CatalogOptions
+
+    func run() async throws {
+        try await SidecarsCommand.printStatus(try options.open())
+    }
+}
+
+struct SidecarsOn: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "on",
+        abstract: L10n.text(
+            "Sidecars einschalten und alle auf den Stand bringen.", en: "Switch sidecars on and bring all up to date."))
+    @OptionGroup var options: CatalogOptions
+
+    func run() async throws {
+        let catalog = try options.open()
+        try await catalog.dbPool.write { db in try SidecarQueue.setEnabled(db, true) }
+        let result = try await SidecarWriter(catalog: catalog).run()
+        print(result.summary)
+        for failure in result.failures {
+            print("  \(L10n.text("Fehler", en: "Error")): \(failure)")
+        }
+    }
+}
+
+struct SidecarsOff: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "off",
+        abstract: L10n.text(
+            "Sidecars ausschalten. Vorhandene bleiben, wie sie sind.", en: "Switch sidecars off. Existing ones stay as they are."))
+    @OptionGroup var options: CatalogOptions
+
+    func run() async throws {
+        let catalog = try options.open()
+        try await catalog.dbPool.write { db in try SidecarQueue.setEnabled(db, false) }
+        try await SidecarsCommand.printStatus(catalog)
+    }
+}
+
+struct SidecarsWrite: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "write",
+        abstract: L10n.text(
+            "Die Sidecars schreiben, die nicht auf dem Stand sind.", en: "Write the sidecars that are out of date."))
+    @OptionGroup var options: CatalogOptions
+
+    @Flag(help: ArgumentHelp(L10n.text("Alle Sidecars neu schreiben.", en: "Write every sidecar again.")))
+    var all = false
+
+    func run() async throws {
+        let catalog = try options.open()
+        let all = all
+        let enabled = try await catalog.dbPool.write { db in
+            if all { try SidecarQueue.queueAll(db) }
+            return try SidecarQueue.isEnabled(db)
+        }
+        guard enabled else {
+            throw ValidationError(
+                L10n.text(
+                    "Sidecars sind ausgeschaltet. „folio-cli sidecars on“ schaltet sie ein.",
+                    en: "Sidecars are switched off. “folio-cli sidecars on” switches them on."))
+        }
+        let result = try await SidecarWriter(catalog: catalog).run()
+        print(result.summary)
+        for failure in result.failures {
+            print("  \(L10n.text("Fehler", en: "Error")): \(failure)")
+        }
+    }
+}
+
+struct BackupCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "backup",
+        abstract: L10n.text(
+            "Katalog sichern, prüfen und aus einem Backup wiederherstellen.",
+            en: "Back up the catalog, check it and restore it from a backup."
+        ),
+        subcommands: [BackupCreate.self, BackupList.self, BackupVerify.self, BackupRestore.self]
+    )
+}
+
+struct BackupFolderOption: ParsableArguments {
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Ordner der Backups. Ohne Angabe der Ordner „backups“ im Katalog.",
+                en: "The backups' folder. The folder “backups” inside the catalog if left out.")))
+    var folder: String?
+
+    func directory(for catalogURL: URL) -> URL {
+        folder.map { URL(filePath: ($0 as NSString).expandingTildeInPath) } ?? CatalogBackup.directory(of: catalogURL)
+    }
+}
+
+struct BackupCreate: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "create", abstract: L10n.text("Ein Backup schreiben.", en: "Write a backup."))
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var folder: BackupFolderOption
+
+    @Option(help: ArgumentHelp(L10n.text("So viele Backups behalten, ältere löschen.", en: "Keep this many backups, delete older ones.")))
+    var keep: Int?
+
+    func run() async throws {
+        let catalog = try options.open()
+        let directory = folder.directory(for: catalog.url)
+        let url = try CatalogBackup.create(catalog, in: directory)
+        print(L10n.text("Backup geschrieben: \(url.path)", en: "Backup written: \(url.path)"))
+        if let keep {
+            let removed = CatalogBackup.prune(in: directory, keep: keep)
+            if removed > 0 {
+                print(L10n.text("\(removed) ältere Backups gelöscht", en: "\(removed) older backups deleted"))
+            }
+        }
+    }
+}
+
+struct BackupList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "list", abstract: L10n.text("Die vorhandenen Backups zeigen.", en: "Show the existing backups."))
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var folder: BackupFolderOption
+
+    func run() async throws {
+        let catalogURL = URL(filePath: (options.catalog as NSString).expandingTildeInPath)
+        let backups = CatalogBackup.list(in: folder.directory(for: catalogURL))
+        if backups.isEmpty {
+            print(L10n.text("Noch kein Backup.", en: "No backup yet."))
+        }
+        for backup in backups {
+            let date = backup.date.formatted(Date.FormatStyle(date: .numeric, time: .shortened).locale(L10n.locale))
+            let size = backup.bytes.formatted(.byteCount(style: .file).locale(L10n.locale))
+            print("\(date)  \(size)  \(backup.url.path)")
+        }
+    }
+}
+
+struct BackupVerify: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "verify",
+        abstract: L10n.text(
+            "Den Katalog oder ein Backup mit SQLites Integritätsprüfung prüfen.",
+            en: "Check the catalog or a backup with SQLite's integrity check."))
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Backup-Datei. Ohne Angabe der Katalog selbst.", en: "Backup file. The catalog itself if left out.")))
+    var file: String?
+
+    func run() async throws {
+        let problems: [String]
+        if let file {
+            problems = try CatalogBackup.problems(inDatabaseAt: URL(filePath: (file as NSString).expandingTildeInPath))
+        } else {
+            let catalog = try options.open()
+            problems = try await catalog.dbPool.read { db in try CatalogBackup.problems(db) }
+        }
+        guard problems.isEmpty else {
+            for problem in problems.prefix(20) { print("  \(problem)") }
+            throw ValidationError(L10n.text("Die Datenbank ist beschädigt.", en: "The database is damaged."))
+        }
+        print(L10n.text("In Ordnung.", en: "Sound."))
+    }
+}
+
+struct BackupRestore: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "restore",
+        abstract: L10n.text(
+            "Ein Backup an die Stelle des Katalogs setzen. Folio darf dabei nicht laufen.",
+            en: "Put a backup in the catalog's place. Folio must not be running."))
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Backup-Datei.", en: "Backup file.")))
+    var file: String
+
+    func run() async throws {
+        let catalogURL = URL(filePath: (options.catalog as NSString).expandingTildeInPath)
+        try CatalogBackup.stageRestore(of: URL(filePath: (file as NSString).expandingTildeInPath), catalogURL: catalogURL)
+        // Opening the catalog puts the staged backup in place and runs the migrations.
+        let catalog = try Catalog(url: catalogURL)
+        let stats = try await catalog.dbPool.read { db in try CatalogStats.fetch(db) }
+        print(
+            L10n.text(
+                "Wiederhergestellt: \(stats.assets) Fotos. Der vorige Katalog liegt bei den Backups.",
+                en: "Restored: \(stats.assets) photos. The previous catalog is kept with the backups."))
+    }
+}
+
 struct StatsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "stats",
@@ -337,6 +684,12 @@ struct StatsCommand: AsyncParsableCommand {
             let size = usage.bytes.formatted(.byteCount(style: .file).locale(L10n.locale))
             print("  \(name): \(usage.fileCount) · \(size)")
         }
+        let smart = catalog.previews.smartUsage()
+        print(
+            "  \(L10n.text("Smart-Vorschauen", en: "Smart previews")): \(smart.fileCount) · \(smart.bytes.formatted(.byteCount(style: .file).locale(L10n.locale)))"
+        )
+        try await SidecarsCommand.printStatus(catalog)
+        print("Backups: \(CatalogBackup.list(in: CatalogBackup.directory(of: catalog.url)).count)")
         print(L10n.text("Kameras:", en: "Cameras:"))
         for camera in stats.cameras {
             print("  \(camera.model): \(camera.count)")

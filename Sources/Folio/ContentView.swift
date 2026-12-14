@@ -137,10 +137,12 @@ struct ContentView: View {
                     PreviewStatusBar()
                     ExternalStatusBar()
                     EditStatusBar()
+                    OutputStatusBar()
                 }
             }
             .cleanupAlerts()
             .previewAlerts()
+            .outputSheets()
             .externalAlerts()
             .toolbar {
                 ToolbarItem {

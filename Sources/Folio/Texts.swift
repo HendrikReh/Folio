@@ -56,4 +56,15 @@ enum Texts {
         case .unflagged: L10n.text("Ohne Markierung", en: "Unflagged")
         }
     }
+
+    /// E.g. „1.204 Dateien · 812 MB“.
+    static func usage(_ usage: PreviewStore.Usage) -> String {
+        let count = usage.fileCount.formatted(.number.locale(L10n.locale))
+        let files = L10n.text(
+            usage.fileCount == 1 ? "1 Datei" : "\(count) Dateien",
+            en: usage.fileCount == 1 ? "1 file" : "\(count) files"
+        )
+        let size = usage.bytes.formatted(.byteCount(style: .file).locale(L10n.locale))
+        return "\(files) · \(size)"
+    }
 }

@@ -1,0 +1,363 @@
+import CoreImage
+import CoreText
+import FolioCatalog
+import FolioCore
+import FolioRender
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// How photos are exported.
+public struct ExportOptions: Codable, Sendable, Equatable {
+    public enum Format: String, Codable, CaseIterable, Sendable, Identifiable {
+        case jpeg, heic, tiff, png
+
+        public var id: String { rawValue }
+
+        public var fileExtension: String {
+            switch self {
+            case .jpeg: "jpg"
+            case .heic: "heic"
+            case .tiff: "tif"
+            case .png: "png"
+            }
+        }
+
+        var type: UTType {
+            switch self {
+            case .jpeg: .jpeg
+            case .heic: .heic
+            case .tiff: .tiff
+            case .png: .png
+            }
+        }
+
+        /// JPEG and HEIC trade size for quality.
+        public var hasQuality: Bool { self == .jpeg || self == .heic }
+    }
+
+    public enum ColorProfile: String, Codable, CaseIterable, Sendable, Identifiable {
+        case sRGB, displayP3
+
+        public var id: String { rawValue }
+
+        var colorSpace: CGColorSpace {
+            switch self {
+            case .sRGB: RenderEngine.sRGB
+            case .displayP3: RenderEngine.displayP3
+            }
+        }
+    }
+
+    public var format = Format.jpeg
+    /// 0 to 1, for JPEG and HEIC.
+    public var quality = 0.9
+    /// The long edge in pixels, nil for the full size. A photo is never enlarged.
+    public var longEdge: Int?
+    public var colorProfile = ColorProfile.sRGB
+    /// Sharpening for the output size, 0 to 100.
+    public var sharpening = 0.0
+    /// Camera, exposure, capture time, keywords and rating go into the file.
+    public var includesMetadata = true
+    /// The place a photo was taken at goes into the file. Only with `includesMetadata`.
+    public var includesLocation = true
+    /// The file name without extension: `{name}`, `{date}`, `{time}`, `{seq}`, `{rating}`.
+    public var nameTemplate = "{name}"
+    /// A line of text in the lower right corner, none if empty.
+    public var watermark = ""
+
+    public init() {}
+}
+
+public struct ExportResult: Sendable, Equatable {
+    public var exported = 0
+    /// Photos whose original is not reachable and that have no smart preview.
+    public var offline = 0
+    /// Photos exported from their smart preview, at most 2560 pixels.
+    public var fromSmartPreview = 0
+    public var failed = 0
+    public var failures: [String] = []
+    public var files: [URL] = []
+    public var total = 0
+
+    public init() {}
+
+    public var summary: String {
+        var parts = [
+            L10n.text(
+                exported == 1 ? "1 Foto exportiert" : "\(exported) Fotos exportiert",
+                en: exported == 1 ? "1 photo exported" : "\(exported) photos exported")
+        ]
+        if fromSmartPreview > 0 {
+            parts.append(
+                L10n.text("\(fromSmartPreview) aus der Smart-Vorschau", en: "\(fromSmartPreview) from the smart preview"))
+        }
+        if offline > 0 {
+            parts.append(L10n.text("\(offline) nicht erreichbar", en: "\(offline) not reachable"))
+        }
+        if failed > 0 {
+            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Writes photos as new files into a folder, developed as the catalog says: the same
+/// pipeline as the develop view, at full resolution. Originals are only read, and an
+/// existing file in the folder is never overwritten.
+public struct Exporter: Sendable {
+    public let catalog: Catalog
+    private let volumeRoot: @Sendable (String) -> URL?
+
+    public init(
+        catalog: Catalog,
+        volumeRoot: @escaping @Sendable (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) }
+    ) {
+        self.catalog = catalog
+        self.volumeRoot = volumeRoot
+    }
+
+    public func run(
+        assetIds: [Int64], options: ExportOptions, to folder: URL,
+        progress report: @escaping @Sendable (ExportResult) -> Void = { _ in }
+    ) async throws -> ExportResult {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var result = ExportResult()
+        result.total = assetIds.count
+        let previews = catalog.previews
+        var roots: [String: URL?] = [:]
+        var sequence = 0
+
+        for start in stride(from: 0, to: assetIds.count, by: 64) {
+            let chunk = Array(assetIds[start..<min(start + 64, assetIds.count)])
+            let items = try await catalog.dbPool.read { db in
+                try AssetFile.fetch(db, assetIds: chunk).map { file in
+                    (file, try Keyword.names(db, assetId: file.assetId))
+                }
+            }
+            for (file, keywords) in items {
+                try Task.checkCancellation()
+                sequence += 1
+                let root: URL?
+                if let known = roots[file.volumeUUID] {
+                    root = known
+                } else {
+                    root = volumeRoot(file.volumeUUID)
+                    roots[file.volumeUUID] = .some(root)
+                }
+                let original = root?.appending(path: file.relativePath, directoryHint: .notDirectory)
+                let hasOriginal = original.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+                let smart = previews.smartURL(for: file.uuid)
+                let source: (url: URL, isStandIn: Bool)
+                if let original, hasOriginal {
+                    source = (original, false)
+                } else if FileManager.default.fileExists(atPath: smart.path) {
+                    source = (smart, true)
+                } else {
+                    result.offline += 1
+                    continue
+                }
+                let name = Self.fileName(for: file, template: options.nameTemplate, sequence: sequence)
+                let destination = Self.freeURL(in: folder, name: name, fileExtension: options.format.fileExtension)
+                do {
+                    try await Task.detached(priority: .utility) {
+                        try Self.export(
+                            file, keywords: keywords, from: source.url, isStandIn: source.isStandIn, options: options,
+                            to: destination)
+                    }.value
+                    result.exported += 1
+                    if source.isStandIn { result.fromSmartPreview += 1 }
+                    result.files.append(destination)
+                } catch {
+                    result.failed += 1
+                    if result.failures.count < 50 {
+                        result.failures.append("\(file.fileName): \(error.localizedDescription)")
+                    }
+                }
+                report(result)
+            }
+        }
+        report(result)
+        return result
+    }
+
+    // MARK: File names
+
+    /// The file name without extension for one photo.
+    public static func fileName(for file: AssetFile, template: String, sequence: Int) -> String {
+        let base = (file.fileName as NSString).deletingPathExtension
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let date = file.captureTime.map(formatter.string(from:)) ?? ""
+        formatter.dateFormat = "HHmmss"
+        let time = file.captureTime.map(formatter.string(from:)) ?? ""
+        var name = template.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty { name = "{name}" }
+        for (token, value) in [
+            ("{name}", base), ("{date}", date), ("{time}", time),
+            ("{seq}", String(format: "%04d", sequence)), ("{rating}", String(file.rating)),
+        ] {
+            name = name.replacingOccurrences(of: token, with: value)
+        }
+        // Nothing in a name may lead out of the folder.
+        name = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        while name.hasPrefix(".") { name.removeFirst() }
+        return name.isEmpty ? base : name
+    }
+
+    /// A name in the folder that no file has yet: `name.jpg`, else `name-2.jpg` and so on.
+    static func freeURL(in folder: URL, name: String, fileExtension: String) -> URL {
+        var url = folder.appending(path: "\(name).\(fileExtension)", directoryHint: .notDirectory)
+        var counter = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appending(path: "\(name)-\(counter).\(fileExtension)", directoryHint: .notDirectory)
+            counter += 1
+        }
+        return url
+    }
+
+    // MARK: One photo
+
+    static func export(
+        _ file: AssetFile, keywords: [String], from url: URL, isStandIn: Bool, options: ExportOptions,
+        to destination: URL
+    ) throws {
+        guard let source = RenderSource(url: url, isStandIn: isStandIn),
+            var image = DevelopPipeline.image(
+                source: source, settings: file.settings, options: RenderOptions(maxPixelSize: options.longEdge))
+        else {
+            throw ImportError.unreadableImage(url)
+        }
+        if options.sharpening > 0 {
+            image = image.applyingFilter(
+                "CISharpenLuminance",
+                parameters: [kCIInputSharpnessKey: options.sharpening / 100 * 0.9, kCIInputRadiusKey: 1.2]
+            ).cropped(to: image.extent)
+        }
+        // TIFF keeps 16 bits per channel; the other formats are written with 8.
+        guard
+            let rendered = RenderEngine.shared.render(
+                image, colorSpace: options.colorProfile.colorSpace, deep: options.format == .tiff)
+        else {
+            throw ImportError.unreadableImage(url)
+        }
+        var picture = rendered.image
+        let mark = options.watermark.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !mark.isEmpty, let marked = Watermark.draw(mark, on: picture) {
+            picture = marked
+        }
+
+        var properties: [CFString: Any] = [:]
+        if options.includesMetadata {
+            properties = metadata(
+                of: isStandIn ? nil : url, file: file, keywords: keywords, includesLocation: options.includesLocation)
+        }
+        if options.format.hasQuality {
+            properties[kCGImageDestinationLossyCompressionQuality] = min(max(options.quality, 0.05), 1)
+        }
+        // The picture is upright already.
+        properties[kCGImagePropertyOrientation] = 1
+
+        let temporary = destination.deletingLastPathComponent()
+            .appending(path: ".\(UUID().uuidString).\(options.format.fileExtension)", directoryHint: .notDirectory)
+        guard
+            let output = CGImageDestinationCreateWithURL(
+                temporary as CFURL, options.format.type.identifier as CFString, 1, nil)
+        else {
+            throw ExportError.cannotWrite(destination)
+        }
+        CGImageDestinationAddImage(output, picture, properties as CFDictionary)
+        guard CGImageDestinationFinalize(output) else {
+            try? FileManager.default.removeItem(at: temporary)
+            throw ExportError.cannotWrite(destination)
+        }
+        // Not replacing: a file that appeared meanwhile stays.
+        try FileManager.default.moveItem(at: temporary, to: destination)
+    }
+
+    /// What the exported file says about itself: the original's camera data, and the
+    /// keywords and the rating from the catalog.
+    static func metadata(of original: URL?, file: AssetFile, keywords: [String], includesLocation: Bool) -> [CFString: Any] {
+        var properties: [CFString: Any] = [:]
+        if let original, let source = CGImageSourceCreateWithURL(original as CFURL, nil),
+            let found = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        {
+            var copied = [kCGImagePropertyExifDictionary, kCGImagePropertyTIFFDictionary, kCGImagePropertyExifAuxDictionary,
+                kCGImagePropertyIPTCDictionary]
+            if includesLocation { copied.append(kCGImagePropertyGPSDictionary) }
+            for key in copied {
+                if let value = found[key] { properties[key] = value }
+            }
+        }
+        // The size and the orientation describe the original, not this file.
+        if var exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            exif[kCGImagePropertyExifPixelXDimension] = nil
+            exif[kCGImagePropertyExifPixelYDimension] = nil
+            properties[kCGImagePropertyExifDictionary] = exif
+        }
+        var tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
+        tiff[kCGImagePropertyTIFFOrientation] = 1
+        tiff[kCGImagePropertyTIFFSoftware] = "Folio"
+        properties[kCGImagePropertyTIFFDictionary] = tiff
+
+        var iptc = properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any] ?? [:]
+        iptc[kCGImagePropertyIPTCKeywords] = keywords.isEmpty ? nil : keywords
+        iptc[kCGImagePropertyIPTCStarRating] = file.rating > 0 ? file.rating : nil
+        iptc[kCGImagePropertyIPTCImageOrientation] = nil
+        if !includesLocation {
+            for key in [
+                kCGImagePropertyIPTCCity, kCGImagePropertyIPTCSubLocation, kCGImagePropertyIPTCProvinceState,
+                kCGImagePropertyIPTCCountryPrimaryLocationName, kCGImagePropertyIPTCCountryPrimaryLocationCode,
+            ] {
+                iptc[key] = nil
+            }
+        }
+        properties[kCGImagePropertyIPTCDictionary] = iptc.isEmpty ? nil : iptc
+        return properties
+    }
+}
+
+public enum ExportError: Error, LocalizedError {
+    case cannotWrite(URL)
+
+    public var errorDescription: String? {
+        switch self {
+        case .cannotWrite(let url):
+            L10n.text(
+                "\(url.lastPathComponent) konnte nicht geschrieben werden.",
+                en: "\(url.lastPathComponent) could not be written.")
+        }
+    }
+}
+
+/// A line of text in the lower right corner of an exported picture.
+enum Watermark {
+    static func draw(_ text: String, on image: CGImage) -> CGImage? {
+        let width = image.width
+        let height = image.height
+        let deep = image.bitsPerComponent > 8
+        guard let space = image.colorSpace,
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: deep ? 16 : 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                    | (deep ? CGBitmapInfo.byteOrder16Little.rawValue : 0))
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        let size = max(Double(max(width, height)) * 0.018, 10)
+        let font = CTFontCreateWithName("HelveticaNeue-Medium" as CFString, size, nil)
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 0.78),
+        ]
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+        let bounds = CTLineGetBoundsWithOptions(line, [])
+        let margin = size * 1.2
+        context.setShadow(offset: .zero, blur: size * 0.25, color: CGColor(gray: 0, alpha: 0.6))
+        context.textPosition = CGPoint(
+            x: max(Double(width) - bounds.width - margin, margin), y: margin - bounds.minY)
+        CTLineDraw(line, context)
+        return context.makeImage()
+    }
+}

@@ -24,6 +24,9 @@ struct FolioApp: App {
                 Button(L10n.text("Ordner hinzufügen …", en: "Add Folder …")) { model.chooseFolderToImport() }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(model.isImporting)
+                Button(L10n.text("Exportieren …", en: "Export …")) { model.beginExport() }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+                    .disabled(model.items.isEmpty || model.isWorkingOnOutput)
                 Divider()
                 Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
                     model.promptForNewCollection()
@@ -144,6 +147,10 @@ struct FolioApp: App {
                     model.requestPreviews(.full)
                 }
                 .disabled(!model.canMakePreviews)
+                Button(L10n.text("Smart-Vorschauen erstellen", en: "Make Smart Previews")) {
+                    model.requestSmartPreviews()
+                }
+                .disabled(!model.canMakePreviews || model.isWorkingOnOutput)
                 Divider()
                 Menu(L10n.text("Zur Sammlung hinzufügen", en: "Add to Collection")) {
                     ForEach(model.manualCollections) { collection in
@@ -174,5 +181,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    /// Quitting waits for the backup that is due, if the settings ask for one.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model = AppModel.current, model.isBackupDue else { return .terminateNow }
+        Task { @MainActor in
+            await model.backUpBeforeQuitting()
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }

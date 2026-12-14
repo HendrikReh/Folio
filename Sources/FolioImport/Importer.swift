@@ -158,7 +158,12 @@ public struct Importer: Sendable {
         let url = item.file.url
         let source = try ImageReader.openSource(url)
         var metadata = try ImageReader.metadata(from: source, url: url)
-        metadata.keywords += Sidecar.keywords(for: url)
+        let sidecar = Sidecar.content(for: url)
+        metadata.keywords += sidecar.keywords
+        // The sidecar is the newer word: it is what a program wrote after the camera.
+        metadata.rating = sidecar.rating ?? metadata.rating
+        metadata.flag = sidecar.flag
+        metadata.developJSON = sidecar.developJSON
         let hash = try PartialHash.compute(url, size: item.file.size)
         let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
         try ImageReader.writeThumbnail(
@@ -239,6 +244,20 @@ public struct Importer: Sendable {
                 // Import only ever adds keywords. What the user assigned in Folio stays,
                 // also when the file is read again without it.
                 try Keyword.assign(db, names: meta.keywords, to: [assetId])
+                // The same goes for the rating, the flag and the develop settings a
+                // file or its sidecar brings along: they fill what Folio has not set.
+                if let rating = meta.rating {
+                    try db.execute(
+                        sql: "UPDATE asset SET rating = ? WHERE id = ? AND rating = 0", arguments: [rating, assetId])
+                }
+                if let flag = meta.flag, flag != 0 {
+                    try db.execute(sql: "UPDATE asset SET flag = ? WHERE id = ? AND flag = 0", arguments: [flag, assetId])
+                }
+                if let json = meta.developJSON, let settings = DevelopSettings(json: json), !settings.isNeutral,
+                    try Edit.settings(db, assetId: assetId) == nil
+                {
+                    try Edit.save(db, assetId: assetId, settings: settings)
+                }
                 assetIds.append(assetId)
             }
             try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)

@@ -1,8 +1,8 @@
 import FolioCore
 import SwiftUI
 
-/// The settings window (⌘,), in two tabs: the general settings and the external
-/// developers.
+/// The settings window (⌘,), in three tabs: the general settings, the external
+/// developers, and backups and sidecars.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
@@ -19,6 +19,10 @@ struct SettingsView: View {
                         L10n.text("Externe Entwickler", en: "External Developers"),
                         systemImage: "arrow.up.forward.app")
                 }
+            SafetySettings()
+                .tabItem {
+                    Label(L10n.text("Sichern", en: "Safekeeping"), systemImage: "lock.shield")
+                }
         }
         .frame(width: 580, height: 620)
     }
@@ -28,6 +32,7 @@ struct SettingsView: View {
 /// may take.
 private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
+    @State private var showsSmartClear = false
 
     var body: some View {
         @Bindable var model = model
@@ -105,10 +110,33 @@ private struct GeneralSettings: View {
                         }
                     }
                 }
+                LabeledContent(L10n.text("Smart-Vorschauen", en: "Smart previews")) {
+                    HStack(spacing: 12) {
+                        Text(model.smartPreviewUsage.map(Texts.usage) ?? "…")
+                            .monospacedDigit()
+                        Button(L10n.text("Leeren …", en: "Empty …")) { showsSmartClear = true }
+                            .disabled((model.smartPreviewUsage?.fileCount ?? 0) == 0)
+                            .accessibilityLabel(L10n.text("Smart-Vorschauen leeren", en: "Empty the smart previews"))
+                    }
+                }
             }
         }
         .formStyle(.grouped)
-        .onAppear { model.tidyPreviews() }
+        .onAppear {
+            model.tidyPreviews()
+            model.measureSmartPreviews()
+        }
+        .alert(L10n.text("Smart-Vorschauen leeren?", en: "Empty the smart previews?"), isPresented: $showsSmartClear) {
+            Button(L10n.text("Leeren", en: "Empty"), role: .destructive) { model.clearSmartPreviews() }
+            Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(
+                L10n.text(
+                    "Ohne Smart-Vorschau lässt sich ein Foto nur entwickeln und exportieren, wenn sein Laufwerk angeschlossen ist. Die Originale bleiben.",
+                    en: "Without a smart preview a photo can only be developed and exported while its volume is connected. The originals stay."
+                )
+            )
+        }
         .alert(
             L10n.text(
                 "\(Texts.title(for: model.previewLevelPendingClear ?? .standard)) leeren?",
