@@ -75,6 +75,9 @@ private struct GeneralSettings: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                // The segments keep the labels they were built with as long as the
+                // choices stay the same, so a new language needs a new control.
+                .id(model.language)
             } header: {
                 Text(L10n.text("Vorschauen", en: "Previews"))
             } footer: {

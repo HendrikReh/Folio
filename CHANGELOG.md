@@ -35,6 +35,12 @@ Entwicklerhandbuch bekommen.
   wie die größeren Vorschauen. Ein Schreiben, das scheitert, lässt die alte
   Miniatur stehen, und das Raster liest nie eine halbe Datei.
 
+### Behoben
+
+- Einstellungen: Beim Umstellen der Sprache blieb die Auswahl „1:1-Vorschauen
+  behalten“ („1 Tag“, „7 Tage“, „30 Tage“) in der alten Sprache, bis man den Reiter
+  wechselte. Sie wechselt jetzt sofort mit.
+
 ## [0.6.1] – 2026-12-14
 
 Ergebnis der Prüfung mit echten RAW-Dateien (CR2 aus Canon EOS-1D X und
