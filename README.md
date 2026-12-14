@@ -125,4 +125,13 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 | `Folio` | SwiftUI-App mit AppKit-Raster |
 | `folio-cli` | Kommandozeile: `import`, `previews`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `stats` |
 
-Hinweise für die Arbeit am Code stehen in [AGENTS.md](AGENTS.md).
+## Dokumentation
+
+| Für wen | Dokument |
+| --- | --- |
+| Anwender | [Handbuch](docs/Handbuch.md) |
+| Tester | [Testhandbuch](docs/Testhandbuch.md) |
+| Entwickler | [Entwicklerhandbuch](docs/Entwicklerhandbuch.md) |
+
+Die [Übersicht](docs/README.md) sagt, was in welchem Dokument steht. Hinweise für
+Coding-Agenten stehen in [AGENTS.md](AGENTS.md).

@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Testhandbuch (`docs/Testhandbuch.md`): Testumgebung, was die automatischen Tests
+  abdecken, Prüfplan von Hand, Freigabe-Liste.
+- Entwicklerhandbuch (`docs/Entwicklerhandbuch.md`): Aufbau, Katalog, Abläufe,
+  Regeln, Handgriffe, Release.
+- Handbuch: Installieren und Starten, Abschnitt „Wenn etwas nicht stimmt“.
+- Übersicht der Dokumentation (`docs/README.md`), im README verlinkt.
+
 ## [0.6.1] – 2026-12-14
 
 Ergebnis der Prüfung mit echten RAW-Dateien (CR2 aus Canon EOS-1D X und

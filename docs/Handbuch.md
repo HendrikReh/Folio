@@ -4,6 +4,9 @@ Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
 liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.6.1.
 
+Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
+und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
+
 ## Inhalt
 
 1. [Das Wichtigste vorab](#1-das-wichtigste-vorab)
@@ -23,7 +26,8 @@ liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.6.1.
 15. [Einstellungen](#15-einstellungen)
 16. [Tastenkürzel](#16-tastenkürzel)
 17. [Kommandozeile](#17-kommandozeile)
-18. [Grenzen dieser Version](#18-grenzen-dieser-version)
+18. [Wenn etwas nicht stimmt](#18-wenn-etwas-nicht-stimmt)
+19. [Grenzen dieser Version](#19-grenzen-dieser-version)
 
 ## 1. Das Wichtigste vorab
 
@@ -40,6 +44,16 @@ liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.6.1.
 - **Sprache:** Deutsch oder Englisch, umstellbar in den Einstellungen (⌘,).
 
 ## 2. Erste Schritte
+
+Folio gibt es als Quelltext, nicht als fertige App. Gebraucht werden macOS 15 oder
+neuer, ein Mac mit Apple Silicon und Xcode 16 oder neuer. Im Projektordner baut und
+startet dieser Befehl die App:
+
+```bash
+swift run -c release Folio
+```
+
+Danach:
 
 1. Folio starten.
 2. Mit der Schaltfläche **+** in der Symbolleiste oder mit ⇧⌘I einen Ordner mit
@@ -171,7 +185,7 @@ wenn Tiefen oder Lichter beschnitten sind.
 **Freistellen (R).** Blendet den Rahmen ein: an den Griffen ziehen, ein
 Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit
 „Ausrichten“ den Horizont gerade stellen, in Vierteldrehungen drehen. Eingabetaste,
-Esc oder „Fertig“ schließen das Werkzeug. Hier drehen Sie auch ein Hochformat, das
+Esc oder „Fertig“ schließen das Werkzeug. Hier drehst du auch ein Hochformat, das
 auf der Seite liegt, weil die Kamera die Lage nicht in die Datei geschrieben hat:
 „Links drehen“ oder „Rechts drehen“, dann „Fertig“.
 
@@ -406,7 +420,26 @@ folio-cli external list                         # externe Entwickler und offene 
 `--min-rating <n>`, `--picked` oder `--all`. `folio-cli <Befehl> --help` nennt alle
 Optionen.
 
-## 18. Grenzen dieser Version
+## 18. Wenn etwas nicht stimmt
+
+| Was du siehst | Was hilft |
+| --- | --- |
+| Ein Hochformat liegt auf der Seite | Die Kamera hat die Lage nicht in die Datei geschrieben. D, dann R, „Links drehen“ oder „Rechts drehen“, „Fertig“ |
+| Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Standard-Vorschauen in den Einstellungen leeren und neu erstellen lassen. Eine Miniatur entsteht neu, sobald das Foto entwickelt wird |
+| Die Lupe bleibt unscharf | Das Laufwerk mit dem Original fehlt und es gibt nur die Miniatur. Laufwerk anschließen; beim nächsten Mal vorher Standard-Vorschauen erstellen |
+| Entwickeln meldet „Original nicht verfügbar“ | Laufwerk anschließen, oder vorher eine Smart-Vorschau erstellen ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
+| Die Zifferntasten vergeben keine Sterne | Der Cursor steht im Suchfeld. Esc oder ein Klick ins Raster |
+| In der Filterleiste fehlt „Personen“ | Die Bildanalyse ist aus: Einstellungen › Allgemein › Bildanalyse |
+| Die Karte zeigt „Keine Fotos mit Ort“ | Die Fotos, die zum Filter passen, haben keinen Aufnahmeort gespeichert |
+| Die Karte bleibt leer oder grau | Sie braucht eine Internetverbindung |
+| Ergebnisse eines externen Entwicklers kommen nicht an | „Foto › Ergebnisse abholen“. Hilft das nicht, in den Einstellungen prüfen, ob der Ergebnisordner stimmt |
+| Ein Foto, das es noch gibt, fehlt im Raster | Filter zurücksetzen. Liegt es im Inneren eines Stapels, klappt S die Stapel auf |
+| Der Katalog verhält sich seltsam oder meldet Fehler | Einstellungen › Sichern › „Katalog prüfen“. Meldet die Prüfung Schäden, ein Backup wiederherstellen ([Abschnitt 14](#14-backups-und-wiederherstellung)) |
+
+Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
+[Testhandbuch, Abschnitt 10](Testhandbuch.md#10-fehler-melden).
+
+## 19. Grenzen dieser Version
 
 - Smart-Vorschauen sind HEIC-Dateien mit 2560 px, kein lineares DNG. Für starke
   Korrekturen an Belichtung und Weißabgleich bieten sie weniger Spielraum als das

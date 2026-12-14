@@ -1,0 +1,435 @@
+# Folio – Testhandbuch
+
+Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
+neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
+was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
+Version 0.6.1.
+
+Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie der Code aufgebaut
+ist, steht im [Entwicklerhandbuch](Entwicklerhandbuch.md).
+
+## Inhalt
+
+1. [Drei Regeln](#1-drei-regeln)
+2. [Testumgebung einrichten](#2-testumgebung-einrichten)
+3. [Testfotos](#3-testfotos)
+4. [Automatische Tests](#4-automatische-tests)
+5. [Was die automatischen Tests nicht prüfen](#5-was-die-automatischen-tests-nicht-prüfen)
+6. [Prüfplan von Hand](#6-prüfplan-von-hand)
+7. [Neue Kamera, neues Dateiformat](#7-neue-kamera-neues-dateiformat)
+8. [Tempo messen](#8-tempo-messen)
+9. [Wenn Folio hängt](#9-wenn-folio-hängt)
+10. [Fehler melden](#10-fehler-melden)
+11. [Freigabe vor einem Release](#11-freigabe-vor-einem-release)
+
+## 1. Drei Regeln
+
+1. **Nie mit dem echten Katalog testen.** Der echte Katalog liegt in
+   `~/Pictures/Folio/Folio.folio`. Jeder Test läuft mit einem eigenen Katalog, den
+   man danach wegwerfen kann (Abschnitt 2).
+2. **Nie mit den einzigen Originalen testen.** Folio verändert Originale nicht, mit
+   einer Ausnahme: „… in den Papierkorb legen“ verschiebt die Originale der
+   abgelehnten Fotos in den Papierkorb von macOS. Wer das prüft, arbeitet mit
+   Kopien. Auch Sidecars schreibt Folio neben die Originale, sobald der Schalter
+   an ist.
+3. **Aufschreiben, was nicht geprüft wurde.** Ein Prüfbericht nennt auch die
+   Punkte, die ausgelassen wurden. Eine nicht geprüfte Funktion gilt nicht als in
+   Ordnung.
+
+## 2. Testumgebung einrichten
+
+Voraussetzung sind macOS 15 oder neuer auf Apple Silicon und Xcode 16 oder neuer.
+
+```bash
+swift build -c release
+```
+
+Meldet der Build, dass er kein Xcode findet, zeigt `xcode-select` auf die
+Kommandozeilen-Werkzeuge statt auf Xcode. Dann vor jedem Befehl den Pfad setzen:
+
+```bash
+export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+```
+
+**App mit Testkatalog starten.** Die Umgebungsvariable `FOLIO_CATALOG` legt den
+Katalog für diesen Start fest, `FOLIO_LANGUAGE` die Sprache (`de` oder `en`). Den
+Katalog legt Folio an, wenn es ihn nicht gibt.
+
+```bash
+FOLIO_CATALOG=~/Desktop/Test.folio FOLIO_LANGUAGE=de swift run -c release Folio
+```
+
+**Kommandozeile mit Testkatalog.** Jeder Befehl von `folio-cli` nimmt `--catalog`:
+
+```bash
+swift run -c release folio-cli import --catalog ~/Desktop/Test.folio ~/Desktop/Testfotos
+swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio
+```
+
+**Aufräumen.** Den Testkatalog löscht man als Ganzes; er ist ein Ordner, der im
+Finder wie eine Datei aussieht.
+
+Zu beachten:
+
+- Die Einstellungen der App (Sprache, Vorschau-Grenzen, Backup-Zeitplan,
+  Export-Vorgaben) liegen nicht im Katalog, sondern in den Benutzereinstellungen
+  von macOS. Sie gelten für jeden Katalog, auch für den echten. Wer sie für einen
+  Test ändert, stellt sie danach zurück.
+- Im Katalog selbst liegen dagegen die externen Entwickler, der Schalter für
+  Sidecars und der Schalter für die Bildanalyse. Sie sind in einem neuen
+  Testkatalog im Anfangszustand.
+- Fotos auf einem externen Laufwerk: Startet Folio aus dem Terminal, hat es die
+  Rechte des Terminals. Eine eigens gebaute Kopie der App hat sie nicht. Bei einer
+  solchen Kopie blieb in der Entwickeln-Ansicht das Ladesymbol stehen, weil jeder
+  Zugriff auf eine Datei des Laufwerks wartete, vermutlich auf die Antwort zur
+  Frage von macOS nach dem Zugriff auf Wechselmedien. Für Tests eignen sich Fotos
+  auf der internen Platte besser.
+
+## 3. Testfotos
+
+Ein brauchbarer Satz Testfotos liegt in einem eigenen Ordner auf der internen
+Platte und enthält:
+
+| Was | Wozu |
+| --- | --- |
+| JPEGs mit Aufnahmedaten, einige mit Aufnahmeort | Import, Filter, Zeitleiste, Karte |
+| RAW-Dateien der eigenen Kameras | Entwickeln, Vorschauen, Seitenverhältnis |
+| Hoch- und Querformat | Ausrichtung in Raster, Lupe und Export |
+| Eine Datei doppelt, unter zwei Namen | Duplikate |
+| Ein Foto mit XMP-Datei daneben (Stichwörter, Bewertung) | Sidecars lesen |
+| Ein Unterordner | Rekursiver Import, Ordner in der Seitenleiste |
+| Fotos mit und ohne Gesichter | Filter „Personen“ |
+| Eine Serie ähnlicher Fotos | „Ähnliche Fotos zeigen“ |
+
+**RAW-Beispiele für die automatischen Tests** liegen in `assets/RAW` im
+Projektordner. Der Ordner wird von git ignoriert, das Repository enthält keine
+RAW-Datei. Die Tests lesen die Dateien nur.
+
+Stand der Prüfung mit echten RAW-Dateien:
+
+| Kamera | Format | Geprüft |
+| --- | --- | --- |
+| Canon EOS-1D X | CR2 | Ja |
+| Canon EOS 5D Mark III | CR2 | Ja |
+| Sony ILCE-7M2 | ARW | Ja |
+| Canon EOS-1D X Mark II | CR2 | Nein |
+| Kameras mit CR3 | CR3 | Nein |
+| DxO PureRAW | DNG | Nein |
+
+## 4. Automatische Tests
+
+```bash
+swift test                                                               # alle
+swift test --filter FolioImportTests                                     # ein Testziel
+swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
+swift test --filter RawSample                                            # nur die RAW-Tests
+```
+
+Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
+RAW-Beispielen in `assets/RAW` laufen 208 Tests in rund 15 Sekunden; ohne
+Beispiele werden die 12 RAW-Tests übersprungen.
+
+| Testziel | Tests | Was geprüft wird |
+| --- | --- | --- |
+| `FolioCoreTests` | 24 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache |
+| `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
+| `FolioRenderTests` | 28 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig |
+| `FolioImportTests` | 59 | Import mit Metadaten und Miniaturen, erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Entwickeln bis zur Vorschau, Export, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, Export |
+
+Die Tests arbeiten nur in temporären Ordnern:
+
+- Jeder Test legt seinen eigenen Katalog an und erzeugt seine JPEGs selbst.
+- Der Papierkorb-Test bekommt einen eigenen Ordner als Papierkorb. Der Papierkorb
+  von macOS wird nie berührt.
+- Die Tests für externe Entwickler starten kein Programm.
+- Der Test der Motivmaske setzt die Maske von Hand, statt die Erkennung laufen zu
+  lassen.
+
+Ein Test, der hängen bleibt statt fehlzuschlagen, ist ein Befund, siehe
+[Abschnitt 9](#9-wenn-folio-hängt).
+
+## 5. Was die automatischen Tests nicht prüfen
+
+- **Die Oberfläche als Ganzes.** `swift test` startet die App nicht. Raster, Lupe,
+  Entwickeln-Ansicht, Menüs, Tastenkürzel und Einstellungen sind von Hand zu prüfen.
+- **Die Karte.** Sie braucht MapKit und eine Internetverbindung.
+- **Die Dateidialoge** von macOS: Ordner hinzufügen, Exportordner, Backup-Ordner,
+  App für externe Entwickler.
+- **Den Papierkorb von macOS.** Geprüft ist nur das Verschieben in einen Testordner.
+- **Einen echten externen Entwickler** wie DxO PureRAW.
+- **Die Erkennung des Motivs** auf echten Fotos und die Zahl der Gesichter. Beides
+  ist bisher nur an wenigen Fotos von Hand geprüft.
+- **Große Bestände.** Die Tests arbeiten mit einer Handvoll Fotos. Folio ist für
+  etwa 100.000 Fotos gedacht; das Tempo bei dieser Größe misst man mit der
+  Kommandozeile (Abschnitt 8).
+- **Kameras und Formate**, von denen keine Datei in `assets/RAW` liegt.
+
+## 6. Prüfplan von Hand
+
+Jeder Punkt nennt, was zu tun ist und was zu sehen sein muss. Die Kennung vorn
+(etwa `IMP-2`) gehört in den Prüfbericht. Alles läuft mit einem Testkatalog und
+Testfotos nach den Abschnitten 2 und 3.
+
+### Import
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| IMP-1 | Ordner mit **+** oder ⇧⌘I hinzufügen | Fotos erscheinen schon während des Imports im Raster; die Statuszeile zählt mit und nennt am Ende die Zahl der neuen Fotos |
+| IMP-2 | Denselben Ordner noch einmal hinzufügen | Kein Foto kommt doppelt; alle werden als unverändert übersprungen |
+| IMP-3 | Import abbrechen (Folio beenden), neu starten, Ordner noch einmal hinzufügen | Der Import geht weiter, am Ende sind alle Fotos da |
+| IMP-4 | Ein Foto mit XMP-Datei daneben importieren | Stichwörter und Bewertung aus der XMP-Datei stehen am Foto |
+| IMP-5 | Originale vor und nach dem Import vergleichen (Größe, Änderungsdatum) | Unverändert |
+| IMP-6 | Hochformat und Querformat ansehen | Miniaturen stehen aufrecht und sind nicht gestaucht |
+
+### Finden
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| FIN-1 | Im Suchfeld (⌘F) einen Teil eines Dateinamens eingeben | Auch Treffer mitten im Wort |
+| FIN-2 | Zwei Begriffe, dann einen mit Minus davor | Beide müssen vorkommen; das Minus schließt aus |
+| FIN-3 | `agypten` suchen, wenn ein Ordner oder Stichwort „Ägypten“ heißt | Wird gefunden |
+| FIN-4 | Menüs Kamera, Objektiv, Bewertung, Markierung kombinieren | Alle Filter gelten gemeinsam; „Zurücksetzen“ hebt sie auf, der Ordner bleibt gewählt |
+| FIN-5 | In der Zeitleiste einen Monat anklicken, dann einen Zeitraum ziehen | Das Raster zeigt nur diese Zeit; die Zeitleiste zeigt weiter alle Monate |
+| FIN-6 | Ziffern ins Suchfeld tippen | Die Ziffern landen im Feld und vergeben keine Sterne |
+
+### Sichten
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| SIC-1 | Foto mit E, Eingabetaste oder Doppelklick öffnen | Lupe zeigt das Foto eingepasst, erst unscharf, dann scharf |
+| SIC-2 | Leertaste, Z oder Klick | Wechsel auf 100 %; unten steht kurz „100 % wird geladen …“, danach ist das Bild scharf |
+| SIC-3 | Pfeiltasten | Nächstes und voriges Foto |
+| SIC-4 | 1 bis 5, 0, P, X, U im Raster mit mehreren Fotos und in der Lupe | Im Raster für alle ausgewählten, in der Lupe für das gezeigte Foto |
+| SIC-5 | G oder Esc | Zurück im Raster an derselben Stelle |
+
+### Ordnen
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| ORD-1 | Sammlung anlegen, Fotos hinzufügen, eines mit Entf herausnehmen | Das Foto bleibt im Katalog |
+| ORD-2 | Filter setzen, „Neue Smart-Sammlung aus Filter …“ | Die Sammlung zeigt, was zum Filter passt, auch nach neuen Importen |
+| ORD-3 | K: Stichwörter vergeben, mehrere mit Komma | Stichwörter stehen in der Seitenleiste mit Anzahl |
+| ORD-4 | Stichwort auf einen Namen umbenennen, den es schon gibt | Beide werden zusammengelegt |
+| ORD-5 | Fotos mit ⌘G stapeln, S drücken, ⇧⌘G | Ein Platz im Raster mit Anzahl; S klappt auf und zu; ⇧⌘G löst auf |
+| ORD-6 | Nach etwas filtern, das nur ein Foto im Inneren eines Stapels erfüllt | Das Foto wird gezeigt |
+
+### Aufräumen
+
+Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| AUF-1 | Fotos mit X ablehnen, „Abgelehnt“ wählen | Genau diese Fotos |
+| AUF-2 | „… in den Papierkorb legen“, Rückfrage bestätigen | Originale und ihre XMP-Dateien liegen im Papierkorb von macOS; die Fotos sind aus dem Katalog; endgültig gelöscht ist nichts |
+| AUF-3 | Wie AUF-2, aber vorher mit der Filterleiste einen Teil ausblenden | Nur die gezeigten Fotos gehen in den Papierkorb |
+| AUF-4 | „Duplikate“ wählen, „Überzählige ablehnen“ | Von jeder Gruppe bleibt eine Kopie; sie hat Stichwörter, Sammlungen und die beste Bewertung der anderen |
+
+### Entwickeln
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| ENT-1 | RAW mit D öffnen | Bild und Histogramm erscheinen; bei einem RAW zeigt der Weißabgleich die Werte der Kamera, nicht 6.500 und 0 |
+| ENT-2 | Belichtung, Temperatur, Tiefen ziehen | Das Bild folgt sofort; das Histogramm folgt |
+| ENT-3 | „Wie Aufnahme“, Doppelklick auf einen Regler | Weißabgleich und Regler springen zurück |
+| ENT-4 | Kurve: Punkt setzen, ziehen, aus dem Feld ziehen | Bild folgt; der Punkt verschwindet |
+| ENT-5 | HSL: Sättigung einer Farbe auf −100 | Nur diese Farbe wird grau |
+| ENT-6 | R: Rahmen ziehen, Seitenverhältnis wählen, ausrichten, „Links drehen“, „Fertig“ | Der Ausschnitt gilt; ein liegendes Hochformat steht danach aufrecht |
+| ENT-7 | Lokale Anpassung „Motiv“ hinzufügen, Sättigung ändern, „Umkehren“ | Erst ändert sich das Motiv, dann der Hintergrund |
+| ENT-8 | M oder `\` gedrückt halten | Das Foto, wie es kam |
+| ENT-9 | ⌘Z mehrfach, ⇧⌘Z | Jeder Schritt wird zurückgenommen und wiederholt |
+| ENT-10 | „Kopieren“, anderes Foto, „Einfügen“ | Einstellungen sind übertragen, der Ausschnitt nicht |
+| ENT-11 | Zurück ins Raster | Die Miniatur zeigt kurz darauf die Entwicklung und trägt das Zeichen ◐ |
+| ENT-12 | „Als Vorgabe sichern …“, auf anderes Foto anwenden | Einstellungen sind übertragen |
+| ENT-13 | „Entwicklung zurücksetzen“ | Foto und Miniatur sind wieder wie aufgenommen |
+
+### Externe Entwickler
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| EXT-1 | Einstellungen › Externe Entwickler | Ein installiertes DxO PureRAW ist eingetragen |
+| EXT-2 | „Foto › Bearbeiten in“ für ein RAW | Das Programm öffnet das Original |
+| EXT-3 | Das Programm sein Ergebnis schreiben lassen | Folio holt es von selbst ab, stapelt es mit dem Original und legt es oben auf |
+| EXT-4 | „Foto › Bearbeiten in“ für das Ergebnis | Übergeben wird das Original, nicht das Ergebnis |
+
+### Karte, ähnliche Fotos, Personen
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| KAR-1 | M drücken | Karte mit Marken für die Fotos, die zum Filter passen und einen Aufnahmeort haben |
+| KAR-2 | Hineinzoomen, Marke anklicken | Marken teilen sich auf; der Klick zeigt genau so viele Fotos im Raster, wie die Marke nennt; die Filterleiste zeigt „Ort“ |
+| KAR-3 | Bildanalyse einschalten (Einstellungen › Allgemein) | Die Statuszeile zeigt „Analysiere Fotos: … von …“; in der Filterleiste gibt es jetzt „Personen“ |
+| KAR-4 | „Personen“: mit Gesichtern, ohne Gesichter | Stimmt mit den Fotos überein; kleine Gesichter in weiten Aufnahmen können fehlen |
+| KAR-5 | „Ähnliche Fotos zeigen“ für ein Foto einer Serie | Die Serie steht vorn |
+
+### Export
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| EXP-1 | ⇧⌘E, JPEG, lange Kante 2048 | Dateien mit dieser Größe, entwickelt wie in Folio, aufrecht |
+| EXP-2 | TIFF | 16 Bit |
+| EXP-3 | Zweimal in denselben Ordner exportieren | Nichts wird überschrieben; die zweite Datei heißt `…-2.jpg` |
+| EXP-4 | „Aufnahmeort mitgeben“ aus | Die Datei enthält keinen Ort (im Finder oder in Vorschau unter „Informationen“ prüfen) |
+| EXP-5 | Namensvorlage `{date}_{name}` und Wasserzeichen | Name und Text stimmen |
+
+### Vorschauen und Arbeiten ohne Laufwerk
+
+Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick.
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| VOR-1 | „Foto › Standard-Vorschauen erstellen“ | Statuszeile zählt; die Einstellungen zeigen belegten Platz |
+| VOR-2 | Laufwerk auswerfen | Fotos bleiben im Raster; suchen, bewerten, verschlagworten geht |
+| VOR-3 | Foto in der Lupe öffnen | Zeigt die größte vorhandene Vorschau |
+| VOR-4 | Vorher: „Smart-Vorschauen erstellen“. Ohne Laufwerk: entwickeln und exportieren | Beides geht; die Entwickeln-Ansicht zeigt unten „Smart-Vorschau“; der Export hat höchstens 2560 px |
+| VOR-5 | Ohne Laufwerk und ohne Smart-Vorschau entwickeln | Meldung „Original nicht verfügbar“ mit dem Hinweis auf Laufwerk und Smart-Vorschau |
+| VOR-6 | Laufwerk unter anderem Namen oder an anderem Anschluss wieder anschließen | Folio findet die Fotos wieder |
+
+### Sidecars
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| SID-1 | Schalter aus, Foto bewerten | Keine XMP-Datei entsteht |
+| SID-2 | Schalter an, Foto bewerten, verschlagworten, entwickeln | `Name.xmp` neben einem RAW, `Name.jpg.xmp` neben einem JPEG |
+| SID-3 | Eine XMP-Datei eines anderen Programms liegt schon da | Dessen Einträge bleiben erhalten |
+| SID-4 | Neuen Testkatalog anlegen, denselben Ordner importieren | Bewertung, Markierung, Stichwörter und Entwicklung sind wieder da |
+| SID-5 | Bilddatei vor und nach SID-2 vergleichen | Unverändert |
+
+### Backups
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| BAK-1 | Einstellungen › Sichern › „Jetzt sichern“ | Ein Backup steht in der Liste |
+| BAK-2 | „Katalog prüfen“ | Meldet einen heilen Katalog |
+| BAK-3 | Fotos bewerten, dann das ältere Backup „Wiederherstellen …“ | Folio beendet sich; nach dem Start fehlen die neuen Bewertungen; der bisherige Katalog liegt als Datei bei den Backups |
+| BAK-4 | Zeitplan „bei jedem Beenden“, Folio beenden | Ein neues Backup ist entstanden; ältere über der eingestellten Zahl sind weg |
+
+### Sprache
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| SPR-1 | In den Einstellungen auf Englisch und zurück stellen | Fenster und Menüs wechseln sofort, ohne Neustart |
+| SPR-2 | Alle Ansichten in beiden Sprachen durchsehen | Kein Text bleibt in der anderen Sprache stehen; Zahlen und Daten folgen der Sprache |
+| SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | Englische Ausgabe |
+
+Die Menüs „Ablage“, „Bearbeiten“ und „Fenster“ liefert macOS. Sie folgen der
+Sprache des Systems, nicht der von Folio; das ist kein Fehler.
+
+### Kommandozeile
+
+| Nr. | Schritte | Erwartet |
+| --- | --- | --- |
+| CLI-1 | `import`, dann `stats` | Zahlen passen zum Ordner |
+| CLI-2 | `previews --level full` | Standard- und 1:1-Vorschauen für alle Fotos |
+| CLI-3 | `export --to <Ordner> --all --long-edge 2000` | So viele Dateien wie Fotos |
+| CLI-4 | `backup create`, `backup list`, `backup verify` | Backup steht in der Liste, Prüfung besteht |
+| CLI-5 | `analyze`, dann `similar <Dateiname>` | Liste ähnlicher Fotos mit Prozentwert |
+| CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Schalter und Dateien folgen |
+
+## 7. Neue Kamera, neues Dateiformat
+
+Jede Kamera bettet ihre Vorschau anders ein und schreibt die Lage des Bildes
+anders. Vor dem Import eines großen Bestands einer neuen Kamera:
+
+1. Einige Dateien in einen Testordner kopieren: Hoch- und Querformat, helle und
+   dunkle Motive.
+2. Importieren und die Miniaturen ansehen: aufrecht, nicht gestaucht, nicht
+   unscharf.
+3. `folio-cli previews --level full` laufen lassen und in der Lupe auf 100 %
+   gehen: scharf bis in die Ecken, kein Rand.
+4. In der Entwickeln-Ansicht prüfen, dass der Weißabgleich die Werte der Kamera
+   zeigt und das Bild dem der Kamera entspricht.
+5. Einmal exportieren und Größe und Ausrichtung prüfen.
+6. Sind die Dateien in Ordnung, einige davon in `assets/RAW` legen. Die RAW-Tests
+   nehmen jede Datei dort mit.
+
+Bekannte Eigenheiten:
+
+- Sony ARW bettet eine Vorschau von 1920 × 1080 ein, gestaucht aus dem 3:2-Bild.
+  Folio verwirft sie seit Version 0.6.1 und dekodiert das Bild selbst.
+- Canon CR2 bettet ein JPEG in voller Größe ein, das Folio für Miniatur und
+  Vorschau nimmt.
+- Manche Hochformate liegen auf der Seite, weil die Kamera die Lage nicht in die
+  Datei geschrieben hat. Andere Programme zeigen sie genauso. Das ist kein Fehler
+  von Folio; gedreht wird im Freistellen-Werkzeug.
+
+## 8. Tempo messen
+
+`folio-cli import` misst seine Zeit selbst und nennt am Ende Dauer und Bilder je
+Sekunde. Gemessen wird mit dem Release-Build; der Debug-Build ist um ein
+Mehrfaches langsamer.
+
+```bash
+swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Fotos/2016
+time swift run -c release folio-cli previews --catalog ~/Desktop/Test.folio --level standard
+swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio
+```
+
+Anhaltswerte aus der Prüfung vom 14. Dezember 2026 (Apple Silicon, Release-Build,
+wenige Dateien, also keine Aussage über 100.000 Fotos):
+
+| Messung | Wert |
+| --- | --- |
+| Import von 80 RAW-Dateien | etwa 35 Dateien je Sekunde |
+| Standard- und 1:1-Vorschauen für 80 RAW-Dateien | 18,6 s |
+| Miniatur aus der eingebetteten Vorschau (CR2) | etwa 20 ms |
+| Miniatur aus dem dekodierten Bild (ARW) | etwa 150 ms |
+| Ein Schritt eines Reglers bei 2000 px | etwa 65 ms |
+| Alle automatischen Tests | etwa 15 s |
+
+Zu einer Messung gehört immer: Zahl und Art der Dateien, wo sie liegen (intern,
+extern, Netz), Release- oder Debug-Build, und ob es der erste Lauf war. Ein zweiter
+Lauf ist schneller, weil macOS die Dateien noch im Speicher hält.
+
+## 9. Wenn Folio hängt
+
+Ein Hänger ohne Prozessorlast ist etwas anderes als ein langsamer Lauf. Bevor man
+das Programm beendet, hält man fest, worauf es wartet:
+
+```bash
+pgrep -fl Folio            # Prozessnummer finden
+sample <Prozessnummer> 3 -file ~/Desktop/folio-sample.txt
+```
+
+Die Datei gehört in die Fehlermeldung. Zwei Muster sind bekannt:
+
+- Viele Threads stehen in `open` auf einer Datei eines externen Laufwerks:
+  vermutlich wartet macOS auf die Antwort zur Frage nach dem Zugriff auf
+  Wechselmedien (Abschnitt 2).
+- Threads des Aufgaben-Pools von Swift warten auf die Queue des RAW-Decoders: der
+  Fehler, den Version 0.6.1 behoben hat. Tritt er wieder auf, ist an einer neuen
+  Stelle Bildarbeit im Aufgaben-Pool gelandet (siehe Entwicklerhandbuch,
+  „Nebenläufigkeit“).
+
+## 10. Fehler melden
+
+Fehler kommen als Issue ins Repository auf GitHub. Eine brauchbare Meldung enthält:
+
+- Version von Folio (steht im README und im Changelog) und von macOS.
+- Schritte, die zum Fehler führen, vom Start an.
+- Was erwartet war und was stattdessen geschah. Ein Bildschirmfoto hilft.
+- Bei Fotos: Kamera, Dateiformat, Hoch- oder Querformat, und ob das Original auf
+  einem externen Laufwerk liegt.
+- Die Ausgabe von `folio-cli stats` für den Testkatalog.
+- Bei einem Hänger die Datei aus Abschnitt 9.
+- Die Kennung aus dem Prüfplan, wenn der Fehler dort auffiel.
+
+Private Fotos gehören nicht in ein Issue. Reicht eine Beschreibung nicht, wird die
+Datei auf anderem Weg weitergegeben.
+
+Was in „Grenzen dieser Version“ im [Handbuch](Handbuch.md#19-grenzen-dieser-version)
+steht, ist bekannt und kein Fehler.
+
+## 11. Freigabe vor einem Release
+
+- [ ] `swift build -c release` läuft ohne Fehler.
+- [ ] `swift test` besteht, mit RAW-Beispielen in `assets/RAW`.
+- [ ] Die App startet mit einem neuen Testkatalog und mit der Kopie eines Katalogs
+      der vorigen Version. Bringt das Release eine Migration mit, entsteht bei der
+      Kopie vor der Umstellung ein Backup `…-pre-migration.sqlite`.
+- [ ] Aus dem Prüfplan mindestens: IMP-1, IMP-2, SIC-1, SIC-2, ENT-1, ENT-2,
+      ENT-11, EXP-1, BAK-1, SPR-1.
+- [ ] Jede Funktion, die das Release ändert, ist mit ihren Punkten aus dem
+      Prüfplan geprüft.
+- [ ] Das Changelog nennt die Änderungen; README und Handbuch nennen die neue
+      Version; was der Anwender sieht, steht im Handbuch.
+- [ ] Der Prüfbericht nennt, was nicht geprüft wurde.
