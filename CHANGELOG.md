@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.7.0] – 2026-12-14
+
+Miniaturen lassen sich neu erstellen, womit die gestauchten Sony-Miniaturen aus
+0.6.0 zu ersetzen sind, und die Dokumentation hat ein Test- und ein
+Entwicklerhandbuch bekommen.
+
 ### Hinzugefügt
 
 - „Foto › Miniaturen neu erstellen“ und `folio-cli thumbnails`: Miniaturen entstehen
@@ -94,6 +100,7 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.6.1...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.7.0
 [0.6.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.1
 [0.6.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.0

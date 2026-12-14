@@ -1,7 +1,7 @@
 # Dokumentation zu Folio
 
 Drei Handbücher, je eines für die Frage, mit der man kommt. Alle gelten für
-Version 0.6.1.
+Version 0.7.0.
 
 | Wer | Dokument | Inhalt |
 | --- | --- | --- |
