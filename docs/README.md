@@ -11,7 +11,7 @@ Version 0.7.0.
 
 Außerhalb dieses Ordners:
 
-- [README](../README.md): Überblick, Stand, Bauen und Starten.
+- [README](../README.md): Überblick, Stand, Bauen und Starten, auf Englisch.
 - [Changelog](../CHANGELOG.md): was sich von Version zu Version ändert.
 - [AGENTS.md](../AGENTS.md): Hinweise für Coding-Agenten, auf Englisch. Die
   dichteste Beschreibung des Codes.

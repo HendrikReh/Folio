@@ -447,8 +447,8 @@ umgestellt. Kommt dort je Core Image dazu, gilt die erste Regel.
    Ausgaben der Kommandozeile und Fehlerbeschreibungen. Kein blankes
    Zeichenketten-Literal, das der Anwender zu sehen bekommt.
 2. **Zahlen und Daten** werden mit `L10n.locale` formatiert.
-3. **Bezeichner und Kommentare sind Englisch.** README, Handbücher, Changelog und
-   Commit-Nachrichten sind Deutsch.
+3. **Bezeichner und Kommentare sind Englisch**, das README auch, weil es die
+   Seite auf GitHub ist. Handbücher, Changelog und Commit-Nachrichten sind Deutsch.
 4. **Das Schema ändert nur eine neue Migration.** `v1-core` und alle anderen
    bestehenden Schritte bleiben, wie sie sind.
 5. **Gespeichertes JSON muss lesbar bleiben.** Ein neues Feld in `PhotoFilter`
@@ -630,7 +630,7 @@ Notizen. Es enthält den Quelltext, keine fertige App.
 2. In `CHANGELOG.md` unter `## [Unveröffentlicht]` eine Überschrift
    `## [x.y.z] – JJJJ-MM-TT` einfügen und unten die Verweise ergänzen.
 3. Die Versionsnummer in `AppInfo.version` (`Sources/FolioCore/AppInfo.swift`), im
-   README (Badge und Abschnitt „Stand“) und in den Dokumenten unter `docs/` ändern.
+   README (Badge und Abschnitt „Status“) und in den Dokumenten unter `docs/` ändern.
    `AppInfoTests` prüft, dass alle Stellen die neueste Version des Changelogs
    nennen.
 4. `swift build -c release` und `swift test`.

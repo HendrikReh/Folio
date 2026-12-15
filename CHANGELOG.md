@@ -40,6 +40,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Das README ist jetzt Englisch, ebenso die Beschreibung des Repositorys auf
+  GitHub. Handbücher und Changelog bleiben Deutsch.
 - Höchstens 16 Bildarbeiten (Dekodieren, Rendern, Kodieren) laufen gleichzeitig,
   der Rest wartet. Mit 70 gleichzeitigen RAW-Renderings blieb die Testsuite
   stehen, weil macOS keine weiteren Threads mehr startete; die App selbst kam
