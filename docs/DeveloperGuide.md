@@ -184,6 +184,12 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   and triggers call the SQL function `folio_fold`, which `Catalog` registers on
   every connection. That is why the `sqlite3` tool can read the catalog but cannot
   write to these tables.
+- **The integrity check needs a connection of its own.** A connection that has read
+  the search index keeps part of it in memory. Once another connection has written
+  to the index, `PRAGMA integrity_check` on the first one reports
+  `fts5: checksum mismatch` for a sound catalog. The pool's readers serve the
+  searches and its writer imports, so `CatalogBackup.problems(of:)` opens a fresh
+  read-only connection. Never run the check through `dbPool.read` (fixed in 0.8.0).
 - **Sidecars keep themselves up to date.** Triggers put a photo on `sidecarPending`
   as soon as something changes that a sidecar holds. They insert with
   `WHERE NOT EXISTS`, not with `INSERT OR IGNORE`, because inside an upsert the

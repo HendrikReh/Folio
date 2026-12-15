@@ -48,6 +48,13 @@ Canon stehen auch bei abgeschalteter Bilddrehung aufrecht, und es gibt einen
   die schon im Katalog sind, stellt „Foto › Miniaturen neu erstellen“ oder
   `folio-cli thumbnails` aufrecht. Wer ein solches Foto im Freistellen-Werkzeug
   selbst gedreht hat, muss es dort zurückdrehen.
+- „Katalog prüfen“ meldete einen heilen Katalog als beschädigt und riet, ein Backup
+  wiederherzustellen, wenn seit dem Start gesucht und danach importiert worden war
+  oder folio-cli bei offener App in den Katalog geschrieben hatte
+  (`fts5: checksum mismatch`). Die Prüfung läuft jetzt auf einer eigenen
+  Verbindung. Wer deshalb ein Backup zurückgeholt hat: Der ersetzte Katalog liegt
+  als `catalog-replaced-…` bei den Backups und lässt sich ebenso zurückholen. Die
+  Meldung heißt bei einem Fund jetzt „1 Meldung“ statt „1 Meldungen“.
 
 ### Geändert
 

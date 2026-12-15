@@ -319,7 +319,7 @@ For these checks the test photos lie on an external volume or a USB stick.
 | No. | Steps | Expected |
 | --- | --- | --- |
 | BAK-1 | Settings › Safekeeping › “Back Up Now” | A backup is in the list |
-| BAK-2 | “Check Catalog” | Reports a sound catalog |
+| BAK-2 | Search for a word, add a folder, then “Check Catalog” | Reports a sound catalog |
 | BAK-3 | Rate photos, then “Restore …” the older backup | Folio quits; after the start the new ratings are missing; the previous catalog lies as a file with the backups |
 | BAK-4 | Schedule “Every time Folio quits”, quit Folio | A new backup has been written; older ones beyond the number set are gone |
 

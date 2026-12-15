@@ -188,6 +188,13 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
   jeder Verbindung anmeldet. Das Werkzeug `sqlite3` kann den Katalog deshalb lesen,
   aber nicht in diese Tabellen schreiben.
+- **Die Integritätsprüfung braucht eine eigene Verbindung.** Eine Verbindung, die
+  den Suchindex einmal gelesen hat, behält einen Teil davon im Speicher. Hat danach
+  eine andere Verbindung in den Index geschrieben, meldet `PRAGMA integrity_check`
+  auf der ersten `fts5: checksum mismatch` für einen heilen Katalog. Die Leser des
+  Pools bedienen die Suche und sein Schreiber importiert, deshalb öffnet
+  `CatalogBackup.problems(of:)` eine frische Verbindung nur zum Lesen. Die Prüfung
+  nie über `dbPool.read` laufen lassen (behoben in 0.8.0).
 - **Sidecars führen sich selbst nach.** Trigger setzen ein Foto auf
   `sidecarPending`, sobald sich etwas ändert, das ein Sidecar enthält. Sie fügen
   mit `WHERE NOT EXISTS` ein, nicht mit `INSERT OR IGNORE`, weil innerhalb eines

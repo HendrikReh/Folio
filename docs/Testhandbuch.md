@@ -321,7 +321,7 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | Nr. | Schritte | Erwartet |
 | --- | --- | --- |
 | BAK-1 | Einstellungen › Sichern › „Jetzt sichern“ | Ein Backup steht in der Liste |
-| BAK-2 | „Katalog prüfen“ | Meldet einen heilen Katalog |
+| BAK-2 | Ein Wort suchen, einen Ordner hinzufügen, dann „Katalog prüfen“ | Meldet einen heilen Katalog |
 | BAK-3 | Fotos bewerten, dann das ältere Backup „Wiederherstellen …“ | Folio beendet sich; nach dem Start fehlen die neuen Bewertungen; der bisherige Katalog liegt als Datei bei den Backups |
 | BAK-4 | Zeitplan „bei jedem Beenden“, Folio beenden | Ein neues Backup ist entstanden; ältere über der eingestellten Zahl sind weg |
 

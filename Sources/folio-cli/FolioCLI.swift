@@ -743,7 +743,7 @@ struct BackupVerify: AsyncParsableCommand {
             problems = try CatalogBackup.problems(inDatabaseAt: URL(filePath: (file as NSString).expandingTildeInPath))
         } else {
             let catalog = try options.open()
-            problems = try await catalog.dbPool.read { db in try CatalogBackup.problems(db) }
+            problems = try CatalogBackup.problems(of: catalog)
         }
         guard problems.isEmpty else {
             for problem in problems.prefix(20) { print("  \(problem)") }

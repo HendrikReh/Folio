@@ -81,6 +81,15 @@ public enum CatalogBackup {
         return try queue.read { db in try problems(db) }
     }
 
+    /// SQLite's own check of the catalog, on a connection of its own. A connection
+    /// that has read the search index keeps part of it in memory, and once another
+    /// connection has written to the index, the check on the first one reports
+    /// `fts5: checksum mismatch` for a sound catalog. The pool's readers serve the
+    /// searches and its writer imports, so the check must not run on one of them.
+    public static func problems(of catalog: Catalog) throws -> [String] {
+        try problems(inDatabaseAt: databaseURL(of: catalog.url))
+    }
+
     public static func problems(_ db: Database) throws -> [String] {
         let rows = try String.fetchAll(db, sql: "PRAGMA integrity_check")
         return rows == ["ok"] ? [] : rows

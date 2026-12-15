@@ -34,8 +34,39 @@ import Testing
 
     @Test func theCatalogItselfPassesTheCheck() throws {
         let catalog = try Catalog(url: url)
-        let problems = try catalog.dbPool.read { db in try CatalogBackup.problems(db) }
-        #expect(problems.isEmpty)
+        #expect(try CatalogBackup.problems(of: catalog).isEmpty)
+    }
+
+    /// A connection that has read the search index keeps part of it in memory. Once
+    /// another connection writes to the index, SQLite's check on the first one reports
+    /// `fts5: checksum mismatch` for a sound catalog: a pool reader that served a
+    /// search, then an import through the writer, or folio-cli importing while the app
+    /// is open. The check therefore opens a connection of its own.
+    @Test func theCheckFindsNothingAfterAnotherConnectionWroteToTheSearchIndex() throws {
+        let catalog = try Catalog(url: url)
+        try catalog.dbPool.write { db in
+            let volumeId = try Volume.findOrCreate(db, uuid: "VOL-1", name: "Fotos")
+            let folderId = try Folder.findOrCreate(db, volumeId: volumeId, path: "Reisen")
+            try SearchTests.add(db, "IMG_0001.CR2", folder: folderId, make: "Canon", camera: "Canon EOS-1D X", lens: nil)
+        }
+        var filter = PhotoFilter()
+        filter.text = "canon"
+        #expect(try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.count == 1)
+
+        // Another catalog object has connections of its own, as folio-cli has.
+        let other = try Catalog(url: url)
+        try other.dbPool.write { db in
+            let folderId = try #require(try Int64.fetchOne(db, sql: "SELECT id FROM folder"))
+            try SearchTests.add(db, "IMG_0002.CR2", folder: folderId, make: "Canon", camera: "Canon EOS-1D X", lens: nil)
+        }
+        try catalog.dbPool.write { db in
+            let folderId = try #require(try Int64.fetchOne(db, sql: "SELECT id FROM folder"))
+            try SearchTests.add(db, "IMG_0003.CR2", folder: folderId, make: "Canon", camera: "Canon EOS-1D X", lens: nil)
+        }
+
+        #expect(try CatalogBackup.problems(of: catalog).isEmpty)
+        #expect(try CatalogBackup.problems(of: other).isEmpty)
+        #expect(try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.count == 3)
     }
 
     @Test func aFileThatIsNoDatabaseFailsTheCheckAndCannotBeRestored() throws {

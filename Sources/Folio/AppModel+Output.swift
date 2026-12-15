@@ -385,14 +385,20 @@ extension AppModel {
         integrityNote = OutputNote(text: L10n.text("Prüfe den Katalog …", en: "Checking the catalog …"), isRunning: true)
         Task { [weak self] in
             do {
-                let problems = try await catalog.dbPool.read { db in try CatalogBackup.problems(db) }
+                let problems = try await Task.detached(priority: .userInitiated) {
+                    try CatalogBackup.problems(of: catalog)
+                }.value
+                let findings =
+                    problems.count == 1
+                    ? L10n.text("1 Meldung", en: "1 finding")
+                    : L10n.text("\(problems.count) Meldungen", en: "\(problems.count) findings")
                 self?.integrityNote =
                     problems.isEmpty
                     ? OutputNote(text: L10n.text("Der Katalog ist in Ordnung.", en: "The catalog is sound."))
                     : OutputNote(
                         text: L10n.text(
-                            "Der Katalog ist beschädigt (\(problems.count) Meldungen). Stelle ein Backup wieder her.",
-                            en: "The catalog is damaged (\(problems.count) findings). Restore a backup."),
+                            "Der Katalog ist beschädigt (\(findings)). Stelle ein Backup wieder her.",
+                            en: "The catalog is damaged (\(findings)). Restore a backup."),
                         isProblem: true, details: problems)
             } catch {
                 self?.integrityNote = OutputNote(text: error.localizedDescription, isProblem: true)
