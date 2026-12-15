@@ -101,6 +101,7 @@ Sources/folio-cli       die Kommandozeile
 Tests/…Tests            je ein Testziel für die vier Bibliotheken
 docs/                   Handbuch, Testhandbuch, dieses Handbuch
 assets/                 eigene Testdateien, von git ignoriert
+Branding/               App-Icon und Logo, mit dem Skript, das sie zeichnet
 AGENTS.md, CLAUDE.md    Hinweise für Coding-Agenten
 CHANGELOG.md            Änderungen je Version
 ```
@@ -512,6 +513,30 @@ gehört in die Befehlsliste in `AGENTS.md`, im README und im Handbuch.
    Lupe.
 3. Ins Kontextmenü des Rasters, wenn er dorthin passt (`makeGridContextMenu`).
 4. Ins Handbuch, auch in die Tabelle der Tastenkürzel.
+
+### Icon und Logo ändern
+
+Alles in `Branding/` zeichnet `make-branding.swift` aus denselben Formen: das
+App-Icon als `AppIcon.svg` und `Folio.icns` und das Logo der README als
+`folio-logo-light.svg` und `folio-logo-dark.svg`. Geändert wird das Skript, nie
+eine der Dateien:
+
+```bash
+swift Branding/make-branding.swift                 # schreibt die vier Dateien neu
+swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das Iconset
+```
+
+- Das Icon folgt Apples Raster: Der Körper ist 824 der 1024 Pixel groß, mittig,
+  mit den fließenden Ecken der macOS-Icons und dem Schatten der Vorlage.
+- Bis 32 Pixel fallen die dunklen Kacheln weg, damit das F lesbar bleibt.
+- Der Schriftzug „Folio“ besteht aus Strichen und Ringen, nicht aus einer Schrift,
+  und sieht deshalb überall gleich aus.
+- Die README zeigt das Logo mit `<picture>`: Die dunkle Fassung erscheint, wenn
+  GitHub dunkel dargestellt wird.
+
+SwiftPM baut kein App-Bundle, `swift run Folio` zeigt deshalb das allgemeine Icon.
+Ein Bundle bekommt das Icon über `Contents/Resources/Folio.icns` und den Eintrag
+`CFBundleIconFile` mit dem Wert `Folio` in seiner `Info.plist`.
 
 ## 11. Tests schreiben
 

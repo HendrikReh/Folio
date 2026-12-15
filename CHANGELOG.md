@@ -8,6 +8,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- App-Icon, ein F aus leuchtenden Miniaturen in einem Raster, und ein Logo für die
+  README in heller und dunkler Fassung. Beides liegt in `Branding/` zusammen mit
+  dem Skript, das es zeichnet (`swift Branding/make-branding.swift`).
 - Export als DNG (im Export-Dialog und mit `folio-cli export --format dng`): das
   entwickelte Bild als lineares DNG mit 16 Bit je Farbe in Rec. 2020, verlustfrei
   komprimiert, mit JPEG-Vorschau, Metadaten und dem Namen des RAW, aus dem es

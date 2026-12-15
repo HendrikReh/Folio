@@ -29,6 +29,7 @@ swift run -c release folio-cli backup create|list|verify [file]|restore <file>
 swift run -c release folio-cli analyze [--again]
 swift run -c release folio-cli similar <file name> [--limit <n>] [--threshold <percent>]
 swift run -c release folio-cli stats [--catalog <path.folio>]
+swift Branding/make-branding.swift [<preview folder>]                       # redraw app icon and README logo
 ```
 
 Tests use Swift Testing (`import Testing`, `@Suite`, `@Test`, `#expect`), not XCTest. The importer tests generate JPEGs with EXIF in a temp directory and use a throwaway catalog. The repository holds no RAW file: the two `RawSampleTests` files (render and import) run only where `assets/RAW` has some, which is ignored by git, and they only read them; their PureRAW tests need DNGs in a folder `assets/PureRAW<version>`. A git worktree has no `assets` folder: set `FOLIO_ASSETS` to the main checkout's (`FOLIO_ASSETS=…/Folio/assets swift test`). Use `--catalog` with the CLI and the `FOLIO_CATALOG` environment variable with the app when experimenting, so you don't touch the real catalog at `~/Pictures/Folio/Folio.folio`.
@@ -64,3 +65,5 @@ Module dependencies run one way: `FolioCore` ← (`FolioCatalog`, `FolioRender`)
 `swift test` does not start the app. To see a change, start it with a throwaway catalog and never with the real one: `FOLIO_CATALOG=/tmp/Demo.folio FOLIO_LANGUAGE=de swift run Folio`. The tests do not cover the map (MapKit), the open panels, the macOS Trash or a real external developer; say so when one of them was not checked by hand. A copy of the app started from a bundle of its own showed only a spinner for photos on a removable volume: every read of a file there waited in `open`, probably for the user's answer to macOS's question about removable volumes (the dialog itself was not seen). Check with photos copied to a folder on the internal disk instead.
 
 Catalog packages (`*.folio/`) and `/assets/` are gitignored.
+
+`Branding/` holds the app icon (`AppIcon.svg`, `Folio.icns`) and the README logo (`folio-logo-light.svg`, `folio-logo-dark.svg`). All four are written by `Branding/make-branding.swift` from one set of shapes: change the script and run it, never edit the files. SwiftPM builds no app bundle, so the icon shows only in a bundle that carries `Contents/Resources/Folio.icns` and `CFBundleIconFile` = `Folio`.

@@ -1,4 +1,9 @@
-# Folio
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Branding/folio-logo-dark.svg">
+    <img src="Branding/folio-logo-light.svg" alt="Folio" width="360">
+  </picture>
+</h1>
 
 Native Fotoverwaltung für macOS, als Eigenprojekt für den eigenen Bestand
 (ca. 100.000 RAWs von Canon EOS-1D X Mark II und Sony Alpha).
@@ -131,6 +136,9 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 | `FolioImport` | Import, Vorschauen, Export, Sidecars, externe Entwickler, Bildanalyse |
 | `Folio` | SwiftUI-App mit AppKit-Raster |
 | `folio-cli` | Kommandozeile: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `stats` |
+
+App-Icon und Logo liegen in `Branding/`. `swift Branding/make-branding.swift`
+zeichnet sie neu; geändert wird das Skript, nicht die Dateien.
 
 ## Dokumentation
 
