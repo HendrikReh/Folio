@@ -1,5 +1,7 @@
 # Folio – Testhandbuch
 
+*English: [Test Manual](TestManual.md)*
+
 Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
 neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
 was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
@@ -134,13 +136,13 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 250
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 253
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
 ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 29 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten |
+| `FolioCoreTests` | 32 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
 | `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
 | `FolioRenderTests` | 54 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 70 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
@@ -462,6 +464,7 @@ steht, ist bekannt und kein Fehler.
       ENT-11, EXP-1, BAK-1, SPR-1.
 - [ ] Jede Funktion, die das Release ändert, ist mit ihren Punkten aus dem
       Prüfplan geprüft.
-- [ ] Das Changelog nennt die Änderungen; README und Handbuch nennen die neue
-      Version; was der Anwender sieht, steht im Handbuch.
+- [ ] Das Changelog nennt die Änderungen; README und Handbücher nennen die neue
+      Version; was der Anwender sieht, steht im Handbuch, auf Deutsch und auf
+      Englisch.
 - [ ] Der Prüfbericht nennt, was nicht geprüft wurde.

@@ -1,0 +1,678 @@
+# Folio – Developer Guide
+
+*Deutsch: [Entwicklerhandbuch](Entwicklerhandbuch.md)*
+
+For everyone who works on Folio's code. This guide explains how it is built, the
+rules that the code does not show by itself, and the usual recipes: a field in the
+catalog, a filter, a control, a text, a release. It applies to version 0.7.0.
+
+How Folio is used is in the [Manual](Manual.md). How it is checked is in the
+[Test Manual](TestManual.md). The densest description of the code is
+[`AGENTS.md`](../AGENTS.md) in the project folder, in English and written for coding
+agents; this guide orders the same material for people. Where the two differ, that
+is a mistake, and it is fixed as soon as someone notices it.
+
+## Contents
+
+1. [What Folio is built on](#1-what-folio-is-built-on)
+2. [Setting up](#2-setting-up)
+3. [How the project is laid out](#3-how-the-project-is-laid-out)
+4. [The catalog](#4-the-catalog)
+5. [From folder to picture: the flows](#5-from-folder-to-picture-the-flows)
+6. [The develop pipeline](#6-the-develop-pipeline)
+7. [Concurrency](#7-concurrency)
+8. [The app](#8-the-app)
+9. [Rules](#9-rules)
+10. [Recipes](#10-recipes)
+11. [Writing tests](#11-writing-tests)
+12. [Debugging](#12-debugging)
+13. [Making a release](#13-making-a-release)
+14. [Known gaps](#14-known-gaps)
+
+## 1. What Folio is built on
+
+Folio is a native photo manager for macOS, written in Swift 6 as a SwiftPM package,
+for macOS 15 and later on Apple Silicon. It is meant for a library of about 100,000
+RAW files. Four decisions shape the code:
+
+- **Originals stay where they are.** The import copies and moves nothing, and no
+  place writes to an image file. Everything the user does is stored in the catalog.
+  The one exception is `PhotoTrasher`, which moves rejected photos to the macOS
+  Trash after asking first.
+- **Speed at 100,000 photos.** That is why the grid is an AppKit
+  `NSCollectionView`, the queries are hand-written SQL, the full-text search is an
+  FTS5 index, and previews lie as files next to the database.
+- **Volumes may be missing.** Folders are stored as a path relative to the root of
+  their volume, and the volume by its identifier (UUID). This way a catalog
+  survives a different mount point, and everything that needs only the catalog and
+  previews works without the original.
+- **Two languages without resources.** Every text is written with both languages at
+  the place where it is needed. There are no string tables and no resource bundle,
+  so that the same call works in the app, the import and the command line.
+
+There are two outside dependencies: [GRDB](https://github.com/groue/GRDB.swift)
+(7.0 or later) for SQLite and
+[swift-argument-parser](https://github.com/apple/swift-argument-parser) (1.5 or later)
+for the command line. Everything else comes from macOS: ImageIO, Core Image, Vision,
+MapKit, AppKit and SwiftUI.
+
+## 2. Setting up
+
+You need macOS 15 or later, Apple Silicon and Xcode 16 or later.
+
+```bash
+git clone https://github.com/HendrikReh/Folio.git
+cd Folio
+swift build
+swift test
+```
+
+The app starts from the Terminal or from Xcode (open `Package.swift`, scheme
+“Folio”, ⌘R). While developing, always use a catalog of your own, never the real one
+in `~/Pictures/Folio/Folio.folio`:
+
+```bash
+FOLIO_CATALOG=/tmp/Demo.folio FOLIO_LANGUAGE=de swift run Folio
+swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/TestPhotos
+```
+
+| Environment variable | Effect |
+| --- | --- |
+| `FOLIO_CATALOG` | Path of the catalog for this start of the app. The command line takes `--catalog` instead |
+| `FOLIO_LANGUAGE` | `de` or `en`, for the app and the command line. Without it, the app goes by the choice in the settings, otherwise by the system language |
+
+If `xcode-select` points to the command line tools instead of Xcode, build and tests
+fail. Then set the path for the session instead of changing the system's setting:
+
+```bash
+export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+```
+
+## 3. How the project is laid out
+
+```
+Package.swift           targets and dependencies
+Sources/FolioCore       foundations without dependencies
+Sources/FolioCatalog    database
+Sources/FolioRender     develop pipeline
+Sources/FolioImport     everything that reads and writes files
+Sources/Folio           the app
+Sources/folio-cli       the command line
+Tests/…Tests            one test target for each of the four libraries
+docs/                   manual, test manual, this guide, each in German and English
+assets/                 your own test files, ignored by git
+Branding/               app icon and logo, with the script that draws them
+AGENTS.md, CLAUDE.md    notes for coding agents
+CHANGELOG.md            changes per version
+```
+
+The modules depend on each other in one direction only. `FolioRender` and
+`FolioCatalog` do not know each other; whatever needs both lives in `FolioImport`
+or above.
+
+```mermaid
+graph TD
+    App[Folio App] --> Import[FolioImport]
+    CLI[folio-cli] --> Import
+    Import --> Catalog[FolioCatalog]
+    Import --> Render[FolioRender]
+    Catalog --> Core[FolioCore]
+    Render --> Core
+```
+
+| Module | Task | Important files |
+| --- | --- | --- |
+| `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
+| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
+| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject mask, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG`, `CameraOrientation` |
+| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
+| `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
+
+## 4. The catalog
+
+A catalog is a package, that is a folder with the extension `.folio`:
+
+```
+Folio.folio/
+  catalog.sqlite            database (GRDB DatabasePool)
+  previews/thumb/ab/cd/     thumbnails, 320 px, HEIC
+  previews/standard/ab/cd/  standard previews, 2560 px
+  previews/full/ab/cd/      1:1 previews
+  previews/smart/ab/cd/     smart previews, 2560 px
+  backups/                  copies of the database
+```
+
+A preview is named after the UUID of its photo, and the first two pairs of
+characters make the subfolders, so that no folder grows too large. **Which previews
+exist is not in the database; the files say so.** A preview's modification date is
+the time it was last used (`PreviewStore.markUsed`), and tidying up goes by that
+date. No limit clears thumbnails or smart previews away.
+
+### Tables
+
+The core is a chain with cascading deletes:
+`volume` → `folder` → `file` → `asset` → `exif`. Deleting the row in `file` deletes
+the photo with everything attached to it.
+
+| Migration | Brings |
+| --- | --- |
+| `v1-core` | `volume`, `folder`, `file`, `asset`, `exif` |
+| `v2-collections` | `collection`, `collectionAsset`; a smart collection stores a `PhotoFilter` as JSON in `ruleJSON` |
+| `v3-keywords` | `keyword`, `assetKeyword`; keywords with the same `foldedName` are the same keyword |
+| `v4-search` | FTS5 table `assetSearch` (trigram), view `assetSearchSource`, triggers that keep the index up to date |
+| `v5-previews` | `previewRequest`: previews still to be made |
+| `v6-stacks` | `stack`, the columns `asset.stackId` and `asset.derivedFromId`, triggers that dissolve orphaned stacks |
+| `v7-external` | `externalDeveloper`, `externalHandoff`, `setting` |
+| `v8-develop` | `edit` (one row of settings per developed photo), `developPreset` |
+| `v9-sidecars` | `sidecarPending` and triggers that put photos on that list |
+| `v10-analysis` | `analysis`: feature vector and number of faces per photo |
+
+Migrations run when a catalog is opened. Before it migrates a catalog that has data,
+`Catalog.init` writes a backup `…-pre-migration.sqlite`.
+
+### What you need to know
+
+- **Records and read models are separate.** `Records.swift` holds what is stored.
+  `Queries.swift` holds what the interface reads (`GridPhoto`, `FolderSummary`,
+  `PhotoDetail`, `CatalogStats`), as hand-written SQL.
+- **`PhotoFilter` builds the one WHERE clause** that the grid, the timeline and the
+  filter menus share. It has two layers: the scope, which the sidebar sets
+  (`folderId`, `collectionId`, `within`), and what the filter bar sets.
+- **The search keeps itself up to date.** Triggers on `asset`, `file`, `folder`,
+  `exif`, `assetKeyword` and `keyword` rewrite the affected rows of the index. View
+  and triggers call the SQL function `folio_fold`, which `Catalog` registers on
+  every connection. That is why the `sqlite3` tool can read the catalog but cannot
+  write to these tables.
+- **Sidecars keep themselves up to date.** Triggers put a photo on `sidecarPending`
+  as soon as something changes that a sidecar holds. They insert with
+  `WHERE NOT EXISTS`, not with `INSERT OR IGNORE`, because inside an upsert the
+  upsert's own conflict handling would apply.
+- **`asset.stackId` and `asset.derivedFromId` are deliberately not part of the
+  `Asset` record**, so that importing again does not reset them.
+- **An edit is pending** as long as `edit.renderedAt` differs from `edit.updatedAt`.
+  That is the work list of `EditRenderer`.
+- **Timeline months are local time.** The SQL calculates with `localtime`, the Swift
+  side with `TimelineBucket.calendar`. The two must agree.
+- **Settings in two places.** What the command line must know too is in the catalog
+  (`setting`, `externalDeveloper`: external developers, the sidecar switch, the
+  image analysis switch). What concerns only the app is in `UserDefaults`
+  (language, preview limits, backup schedule, export options, expanded sections).
+
+## 5. From folder to picture: the flows
+
+**Import** (`Importer.addFolder`). The folder is read recursively; hidden files,
+packages and `.folio` packages are left out. Files whose size and modification date
+(to within 1 s) are unchanged are skipped, which is why an interrupted import is
+simply started again. The rest runs in batches of 64: a `TaskGroup` reads the
+metadata of each file, computes the partial hash and writes the thumbnail, then a
+single write saves the batch, in file-name order.
+
+- The partial hash is SHA-256 over the size, the first and the last megabyte,
+  truncated to 16 bytes. It is for finding duplicates, not for integrity.
+- The thumbnail comes from the embedded preview. The image is decoded only when
+  that preview is too small or does not have the image's proportions
+  (`ImageReader.hasProportions`). `ImageReader.writeThumbnail` writes under a
+  temporary name and renames.
+- `asset.orientation` is the file's EXIF orientation or, when a Canon reports only
+  “upright” there, the orientation from its camera data (see “Orientation of Canon
+  RAWs”).
+- `captureTime` falls back to the file's modification date when EXIF has no date.
+- Keywords come from IPTC, embedded XMP and a sidecar. The import only adds
+  keywords and never removes one.
+- When a photo is imported again it keeps its UUID, and so the path of its
+  thumbnail.
+
+**Orientation of Canon RAWs** (`CameraOrientation`). With automatic image rotation
+switched off, a Canon writes EXIF orientation 1 into every file, portrait ones too.
+ImageIO and `CIRAWFilter` believe it, and ImageIO does not hand out the value that
+is right. `CameraOrientation.read(from:)` therefore reads the first 1 MB of the file
+itself: TIFF directory → Exif → MakerNote → field `0x000D` (CameraInfo). The position
+inside it depends on the model, its surroundings do not: the block begins with
+`AA AA`, `BB BB` follows somewhere after it, behind that, in steps of four, the number
+`0x101`, and 8 bytes after its start comes 0 (upright), 1 (EXIF 6) or 2 (EXIF 8). A
+DNG from DxO PureRAW or Adobe's DNG Converter carries the same MakerNote in
+`DNGPrivateData`.
+
+- The value counts only when the EXIF orientation is 1 or missing. If the file says
+  something else, the file is right.
+- Only `.cr2` and `.dng` are read. A JPEG stays as it is: a program may have turned
+  its pixels and kept the MakerNote.
+- **Whoever decodes an original must apply the orientation**, or two views show the
+  same photo differently. For pictures from ImageIO,
+  `CameraOrientation.upright(_:from:)` does that (thumbnail, previews, subject
+  mask); for the RAW decoder, `RenderSource` and `DevelopPipeline` set
+  `CIRAWFilter.orientation`.
+- Checked on CR2 from the EOS-1D X and the 5D Mark III and the PureRAW DNGs made from
+  them. A file whose EXIF orientation is right confirms which value means which
+  orientation.
+
+**Larger previews** are a second pass. The import puts photos on the
+`PreviewRequest` list, and `PreviewGenerator.run` works it off: it skips what
+exists, leaves photos on volumes that are not connected on the list, and stops when
+the room for standard previews is used up or the disk is nearly full. A cancelled
+run leaves the list as it is. `PreviewRenderer` decodes for the generator and for
+the loupe; `store` writes under a temporary name and renames, so that nobody reads
+half a preview.
+
+**Developing.** The app stores `DevelopSettings` as JSON in `edit`.
+`EditRenderer.run` then makes the thumbnail and the standard preview of every
+pending edit again, so that the grid and the loupe show the developed picture.
+
+**Making thumbnails again** (`ThumbnailRebuilder.run(assetIds:)`). An import skips
+unchanged files, and no tidying up touches thumbnails. To replace a thumbnail whose
+file has not changed, you therefore need this route: for the squeezed thumbnails
+that 0.6.0 wrote of Sony ARW, or for a damaged one.
+
+- A photo as it was taken gets the thumbnail that an import writes
+  (`ImageReader.writeThumbnail`).
+- A developed photo gets its thumbnail and standard preview from one render
+  (`EditRenderer.writeDeveloped`). Its row in `edit` stays as it is, and so does its
+  1:1 preview.
+- A photo on a volume that is not connected is skipped and counted (`offline`). If
+  the original is missing or cannot be read, the photo counts as failed. In both
+  cases the old thumbnail stays.
+- If `CameraOrientation` gives another orientation than the catalog holds, the run
+  writes it to `asset.orientation` and removes the larger previews and the smart
+  preview: they still show the photo lying on its side. This is how photos that
+  0.7.0 or older imported are put right.
+- Photos with a new thumbnail lose their row in `analysis`, as after the import of
+  a changed file: the analysis saw the old picture.
+- Several photos run at once, each through `PictureWork.run`.
+
+**Export** (`Exporter.run`). Renders each photo with its settings (16 bits for TIFF
+and DNG) and writes JPEG, HEIC, TIFF, PNG or DNG. It never overwrites, cleans the
+name so that a template cannot leave the folder, writes to a temporary file and
+renames. If the original is missing, it takes the smart preview. For DNG it renders
+in linear Rec. 2020 (`LinearDNG.colorSpace`; the colour profile in the options does
+not apply to it) and hands the picture to `LinearDNG.write`, since ImageIO reads DNG
+but does not write it.
+
+**Writing DNG** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). The file is a TIFF
+with three directories: first a small thumbnail with all metadata and DNG tags,
+beneath it the picture (16 bits per colour, `PhotometricInterpretation` 34892
+“linear raw”, tiles of 256 px, lossless JPEG after ITU-T T.81 with predictor 1 and
+one Huffman table per tile) and a JPEG preview of up to 2560 px; DxO PureRAW builds
+its DNGs the same way. ImageIO serialises the metadata: it writes a TIFF of one
+pixel into memory, `TIFFReader` reads its fields, and the Exif and GPS directories
+are taken over. Make and model are only in the XMP (`tiff:Make`, `tiff:Model`), not
+in the TIFF fields 271 and 272: RawTherapee looks the camera up there and then
+replaces the file's colour matrix with the camera's, which turned the photos of a
+5D Mark III pink and green. ImageIO reads both from the XMP, so Folio still finds
+the camera. The colour tags say that the file is a finished picture: a colour matrix
+for Rec. 2020, neutral 1, 1, 1, a straight tone curve (`ProfileToneCurve`),
+`DefaultBlackRender` 1, `ColorimetricReference` 1 and, as the camera model,
+`Folio Linear Rec.2020`, which no program mistakes for a camera profile. The pixels
+sit half a stop below white (`LinearDNG.headroom`), and `BaselineExposure` 0.5 lifts
+them again: close to the white point, Apple's decoder reconstructs highlights and
+in doing so shifts bright, strong colours by up to 20 of 255 steps. With the gap,
+Folio reads the file back to within one step.
+
+**Sidecars** (`SidecarWriter.run`). Works off `sidecarPending` only while the switch
+is on. It merges rating, keywords, flag and develop settings into the XMP that is
+already there, and leaves a sidecar it cannot read untouched.
+
+**External developers.** `ExternalSender.send` calls
+`/usr/bin/open -a <app> <files>` and records the hand-over.
+`ExternalCollector.collect` looks into the result folders, takes only files that
+were made after the hand-over and have not changed for 5 seconds, matches each to an
+original (`ResultMatcher`), imports it and stacks it on its original.
+
+**Image analysis** (`PhotoAnalyzer.run`). Looks at the thumbnail of every photo
+without a row in `analysis`: feature vector and faces with Vision, four photos at
+once. It needs no original.
+
+## 6. The develop pipeline
+
+`DevelopPipeline.image` builds a Core Image graph from a `RenderSource` and its
+`DevelopSettings`, always in the same order:
+
+1. **Decoding.** A RAW gets white balance, exposure and noise reduction already in
+   `CIRAWFilter`. Other files get them afterwards as filters (`adjustRaster`). A
+   linear DNG for which the decoder offers no noise reduction
+   (`decoderReducesNoise`, for example from DxO PureRAW) gets it as a filter after
+   decoding. A DNG with a finished picture (`isRendered`, the ones Folio exported)
+   is decoded without Apple's base contrast (`boostAmount` 0) and without its taming
+   of strong colours (`isGamutMappingEnabled` off); otherwise a re-imported DNG would
+   look different from the edit it came from.
+2. **Highlights and shadows.**
+3. **One colour table** for whites, blacks, contrast, curves, HSL, vibrance and
+   saturation (`ColorGrade`, cached in `CubeCache`).
+4. **Local adjustments** (gradient, radial, subject).
+5. **Sharpening.**
+6. **Geometry:** quarter turns, straighten, crop.
+
+`RenderOptions` sets the long edge, `draft` for a control that is being moved and
+`wholeFrame` for the crop tool. `RenderEngine.shared` renders (`develop`, `render`;
+16 bits with `deep`). `DevelopSession` keeps the decoded picture, so that moving a
+control does not decode again. A `RenderSource` is the original or a smart preview
+that stands in for it (`isStandIn`). It also knows whether a RAW is a linear DNG
+(`isLinearRaw`), whether it holds a finished picture (`isRendered`) and which noise
+reduction the decoder offers (`decoderReducesNoise`, `decoderReducesColorNoise`; the
+control “Color Noise” appears only where the decoder has it). `PreviewRenderer`
+makes the previews of a DNG with a finished picture through the same pipeline
+instead of through ImageIO, which would treat it like a camera RAW.
+
+`DevelopSettings` is versioned JSON (`process_version`). Saving leaves out whatever
+matches the default, so an untouched photo stores almost nothing.
+
+## 7. Concurrency
+
+These rules came out of bugs, and the code does not show them by itself.
+
+- **Picture work never runs in Swift's task pool.** Decoding, rendering and encoding
+  block. From async code they go through `PictureWork.run`, which puts the work on a
+  dispatch thread, and never through `Task { }` or `Task.detached`. The reason: the
+  system's RAW decoder hands part of a render to a dispatch queue and waits. Once
+  RAW renders hold every thread of the task pool, that queue gets no thread any
+  more. 28 RAW renders started as tasks never finish; the same 28 through
+  `PictureWork` take two seconds.
+- **At most 16 pieces of picture work run at once** (`PictureWork.limit`). Dispatch
+  has a ceiling too: from about 64 blocked threads on it starts no new ones, and the
+  RAW decoder's queue waits forever again. The test suite got there with 70 renders
+  at once (`sample` reported “Dispatch Thread Soft Limit: 70 reached”). Whatever is
+  over the limit waits in `PictureWork` without holding a thread.
+- **`DevelopSession` has a serial queue of its own** for the same reason and is not
+  an actor.
+- **Rendering never runs on the main thread.**
+- **Core Image is asked for pictures with `deferred: false`.** Otherwise it puts a
+  large render (about 4000 px and more) off until the picture is drawn, and does it
+  again at every draw, on the thread that draws.
+- **`AppModel` is `@MainActor` and `@Observable`.** The sidebar and the grid follow
+  the database through GRDB's `ValueObservation`, so the interface keeps up while an
+  import writes.
+- **Beyond that, the caller decides how much runs at once.** The preview generator,
+  making thumbnails again and the analysis work in groups of at most four, export
+  and developing one photo after another. That keeps the app below the limit of
+  `PictureWork`, and the loupe does not wait behind a run in the background.
+
+The import reads only with ImageIO in its `TaskGroup` and has therefore not been
+switched over. If Core Image ever comes in there, the first rule applies.
+
+## 8. The app
+
+- **`AppModel`** opens the catalog and holds the whole state of the interface. Its
+  stored properties all live in `AppModel.swift`; its behaviour is spread over
+  extensions by subject (`+Develop`, `+External`, `+Output`, `+Insight`).
+- **`AppModel.filter` is the one source** for what the grid shows. The sidebar sets
+  the scope (`applyScope`), `FilterBar` and `CaptureTimeline` the rest. The timeline
+  is queried without the date range, so that it shows every month.
+- **The grid** is an `NSCollectionView` in an `NSViewRepresentable`
+  (`ThumbnailGrid`). It stays AppKit; a SwiftUI grid does not keep up with 100,000
+  items.
+- **Thumbnails in memory.** `ThumbnailLoader` holds the thumbnails shown last,
+  under the file path and the photo's `renderStamp`. The stamp changes when
+  `EditRenderer` has rendered an edit again. If something else writes a thumbnail
+  again under its old name, nothing changes that would let the grid see it. That is
+  what `AppModel.thumbnailsChanged` is for: it empties the memory and counts
+  `thumbnailGeneration` up, upon which `ThumbnailGrid` reads the thumbnails of the
+  visible cells again. “Make Thumbnails Again” (`rebuildThumbnails`) calls it every
+  few seconds during the run and at the end.
+- **The loupe** (`LoupeView`) is a magnifying `NSScrollView` that lies over the
+  grid; the grid lives on underneath and keeps its position. Its document always has
+  the size of the full image, so magnification 1 always means 100 %, whichever
+  stage is loaded: thumbnail, standard preview, 1:1 preview.
+- **Commands.** The grid and the loupe turn keys, clicks and menu items into a
+  `PhotoCommand`, which `AppModel.perform` carries out: in the grid on the
+  selection, in the loupe on the photo shown.
+- **Keys without ⌘** (0 to 5, P, X, U, K, Delete) are handled in the views'
+  `keyDown` and are deliberately not keyboard shortcuts of menu items. Otherwise the
+  menus would swallow digits that someone types into the search field.
+- **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
+  renders a draft while a control is moved, `commit` saves and registers the step
+  with the window's `UndoManager`, `apply` does both in one step.
+- **Language.** Texts are read when a view is built. `FolioApp` therefore gives the
+  window's content `.id(model.language)`; switching the language rebuilds views and
+  menus at once.
+- **Quitting.** `AppDelegate` holds quitting back while a backup that is due is
+  being written.
+
+## 9. Rules
+
+1. **Every text the user sees has both languages in place:**
+   `L10n.text("Ordner", en: "Folders")`, German first. This applies to the
+   interface, the output of the command line and error descriptions. No bare string
+   literal that the user gets to see.
+2. **Numbers and dates** are formatted with `L10n.locale`.
+3. **Identifiers and comments are in English**, and so is the README, because it is
+   the page on GitHub. The manuals exist in German and in English (`Handbuch.md` and
+   `Manual.md`, `Testhandbuch.md` and `TestManual.md`, `Entwicklerhandbuch.md` and
+   `DeveloperGuide.md`); a change goes into both versions in the same commit. The
+   changelog and commit messages are in German.
+4. **Only a new migration changes the schema.** `v1-core` and all the other existing
+   steps stay as they are.
+5. **Stored JSON must stay readable.** A new field in `PhotoFilter` is read with
+   `decodeIfPresent`, a new field in `DevelopSettings` with `value(_:default:)`.
+   Otherwise stored smart collections, develop settings and sidecars stop loading.
+6. **Originals are not touched.** No new code moves, copies or writes to an image
+   file. The macOS Trash stays with `PhotoTrasher`.
+7. **Files are made under a temporary name** and renamed: previews, exports,
+   sidecars.
+8. **Picture work goes through `PictureWork.run`** (section 7).
+9. **The grid stays AppKit.**
+10. **Tests use Swift Testing**, not XCTest, and keep to the limits in
+    section 11.
+11. **What the user sees belongs in the manual**, in both languages, and, if it
+    changes the project's status, in the README and the changelog.
+
+## 10. Recipes
+
+### Adding a text
+
+```swift
+Button(L10n.text("Jetzt sichern", en: "Back Up Now")) { … }
+```
+
+Texts that occur in several places live in `Sources/Folio/Texts.swift`. With values
+filled in:
+
+```swift
+L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
+```
+
+### A field in the catalog
+
+1. In `Catalog.swift`, append a new step `registerMigration("v11-…")`.
+2. Extend the record in `Records.swift` or in the file of the subject.
+3. Adjust the read models in `Queries.swift` if the interface shows the field.
+4. If the field is to be searchable: add it to the view `assetSearchSource`, create
+   a trigger for its table and rebuild the index in the same migration
+   (`SearchIndex.rebuild`).
+5. If it is to go into the sidecar: add triggers for `sidecarPending` and extend
+   `SidecarWriter` and `Sidecar.content`.
+6. Write a test that opens a catalog in the old schema and runs the migration
+   (pattern: `existingCatalogsGetTheKeywordTables`).
+
+### A filter
+
+1. Add the property to `PhotoFilter` and read it in `init(from:)` with
+   `decodeIfPresent`.
+2. Add the condition for the WHERE clause in `appendConditions`.
+3. Decide which layer the filter belongs to. A part of the scope goes into `scope`,
+   a part of the filter bar into `narrowsWithinScope`.
+4. Add the control in `FilterBar`.
+5. Tests: the filter itself, its combination with other filters, and that a rule
+   stored before the new field existed still loads (pattern:
+   `rulesFromBeforeAFilterPartExistedStillLoad`).
+
+### A develop control
+
+1. Add the field to `DevelopSettings`, with a default value, and use
+   `value(_:default:)` when reading. When writing, the default value is left out.
+2. Build it into `DevelopPipeline` at the place in the order where it belongs. If
+   it acts on colour or tone as a whole, it belongs in `ColorGrade` and so in the
+   colour table.
+3. Add the control in `DevelopPanel`; `change` while dragging, `commit` on release.
+4. Check whether `Edit.paste` and presets should carry the field over (the crop is
+   not carried over).
+5. Tests in `RenderTests` (the effect on a generated image) and in
+   `DevelopSettingsTests` (saving and reading).
+6. If the way a stored value is rendered changes, `process_version` goes up.
+
+### A command-line command
+
+A new `AsyncParsableCommand` in `FolioCLI.swift`, entered among the subcommands.
+`SelectionOptions` chooses the photos (`--search`, `--min-rating`, `--picked`,
+`--all`). Output goes through `L10n.text`. The command belongs in the list of
+commands in `AGENTS.md`, in the README and in the manual.
+
+### A command in the app
+
+1. Add a case to `PhotoCommand` and carry it out in `AppModel.perform`. A command
+   that runs over many photos in the background (previews, smart previews,
+   thumbnails) calls a method of its own on the model instead (`requestPreviews`,
+   `requestThumbnails`), which asks first when there are many photos or nothing is
+   selected.
+2. Add the menu item in `FolioApp`. A shortcut with ⌘ can be a menu key equivalent;
+   a key without ⌘ belongs in the `keyDown` of the grid and the loupe.
+3. Add it to the grid's context menu if it fits there (`makeGridContextMenu`).
+4. Add it to the manual, including the table of keyboard shortcuts.
+
+### Changing the icon and logo
+
+Everything in `Branding/` is drawn by `make-branding.swift` from the same shapes:
+the app icon as `AppIcon.svg` and `Folio.icns`, and the README's logo as
+`folio-logo-light.svg` and `folio-logo-dark.svg`. Change the script, never one of
+the files:
+
+```bash
+swift Branding/make-branding.swift                 # writes the four files again
+swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the iconset
+```
+
+- The icon follows Apple's grid: the body is 824 of the 1024 pixels, centred, with
+  the continuous corners of macOS icons and the template's shadow.
+- Up to 32 pixels the dark tiles are left out, so that the F stays legible.
+- The wordmark “Folio” is made of strokes and rings, not of a font, and so looks
+  the same everywhere.
+- The README shows the logo with `<picture>`: the dark version appears when GitHub
+  is shown in dark mode.
+
+SwiftPM builds no app bundle, so `swift run Folio` shows the generic icon. A bundle
+gets the icon through `Contents/Resources/Folio.icns` and the entry
+`CFBundleIconFile` with the value `Folio` in its `Info.plist`. The About dialog
+(`AboutPanel`) takes version and copyright from `AppInfo`, not from the
+`Info.plist`, so that they are right under `swift run` too. If the `Info.plist`
+carries the entry `FolioCommit`, for example with `git rev-parse --short HEAD` when
+the bundle is assembled, that commit appears in parentheses after the version.
+
+## 11. Writing tests
+
+How the tests run and what they cover is in the
+[Test Manual](TestManual.md#4-automated-tests). For new tests:
+
+- Swift Testing: `import Testing`, `@Suite`, `@Test`, `#expect`.
+- Every test works in a temporary folder with a catalog of its own. The importer
+  tests make their JPEGs with EXIF themselves.
+- No test calls `FileManager.trashItem`. `PhotoTrasher` gets a folder of its own as
+  the Trash.
+- No test starts a program. `ExternalSender` gets a `launch` closure of its own.
+- The subject mask is set with `SubjectMask.set(_:for:)` instead of running the
+  detection.
+- A test that renders does so through `PictureWork.run`. The tests themselves run in
+  the task pool, so the same rule applies to them as to the app.
+- Tests with real RAW files are in the two `RawSampleTests` and are tied with
+  `.enabled(if:)` to files in `assets/RAW`, those with PureRAW DNGs to files in
+  `assets/PureRAW…`. They only read the files and check at the end that the folders
+  are unchanged. In a git worktree, which has no `assets` folder, `FOLIO_ASSETS`
+  sets the folder.
+- Test names say what is to hold: `aStackNeverHidesAPhotoTheFilterLooksFor`.
+- `DocumentationTests` checks the manuals: the German and the English version have
+  the same headings in the same order and the same checks, and every link in the
+  README, `AGENTS.md` and `docs/` leads to a file and a heading that exist. Whoever
+  adds a section adds it in both versions.
+
+`swift test` does not start the app. A change to the interface is looked at in the
+running app, with a throwaway catalog.
+
+## 12. Debugging
+
+- **Looking at the catalog:** `sqlite3 <catalog>.folio/catalog.sqlite` reads
+  everything. Writing to tables with search triggers fails there on `folio_fold`;
+  that is intended.
+- **Figures about the catalog:** `folio-cli stats --catalog <path>`.
+- **A hang:** record with `sample <process id>` what the threads are waiting for,
+  before the process is ended. If threads of the task pool wait for the RAW
+  decoder's queue, picture work has gone past `PictureWork`. If the decoder's queue
+  (`RawCamera-Provider-Render-Queue`) waits in `dispatch_group_wait` and `sample`
+  reports “Dispatch Thread Soft Limit”, too many renders are running at once.
+- **A spinner that stays:** if all threads are stuck in `open` on a file on an
+  external volume, macOS is probably waiting for the answer to its question about
+  access to removable volumes. This was seen with a copy of the app in a bundle of
+  its own, not when started from the Terminal; nobody saw the dialog itself. With
+  photos on the internal disk it did not happen.
+- **Slow at the first control:** the debug build makes a colour table in 0.4 to
+  1.4 seconds. Judge speed on the release build.
+- **A preview looks wrong:** the file is at `previews/<level>/ab/cd/<UUID>.heic` and
+  can be opened directly. Embedded previews differ from camera to camera; see the
+  [Test Manual, section 7](TestManual.md#7-a-new-camera-a-new-file-format).
+
+## 13. Making a release
+
+A release is an annotated tag on `main` and a release on GitHub with notes. It
+contains the source code, not a finished app.
+
+1. Work through the sign-off list in the
+   [Test Manual](TestManual.md#11-sign-off-before-a-release).
+2. In `CHANGELOG.md`, insert a heading `## [x.y.z] – YYYY-MM-DD` below
+   `## [Unveröffentlicht]` and add the links at the bottom.
+3. Change the version number in `AppInfo.version` (`Sources/FolioCore/AppInfo.swift`),
+   in the README (badge and section “Status”) and in the documents under `docs/`,
+   in both languages. `AppInfoTests` checks that every place names the newest
+   version in the changelog.
+4. `swift build -c release` and `swift test`.
+5. Commit, bring it onto `main`, tag, and push both:
+
+   ```bash
+   git tag -a vX.Y.Z -m "Folio X.Y.Z: <one sentence>"
+   git push origin main
+   git push origin vX.Y.Z
+   ```
+
+6. Create the release on GitHub, with the notes from the changelog, what to do after
+   the update, and the known limits:
+
+   ```bash
+   gh release create vX.Y.Z --verify-tag --title "Folio X.Y.Z" --notes-file <file>
+   ```
+
+Version numbers follow Semantic Versioning: fixes raise the third number, new
+features the second.
+
+## 14. Known gaps
+
+So that nobody takes them for done:
+
+- RAW files have gone through the tests and the app, but only four: CR2 from a Canon
+  EOS-1D X and a 5D Mark III, ARW from a Sony ILCE-7M2, plus the four DNGs that DxO
+  PureRAW 4 made of them. Not one file from the EOS-1D X Mark II, no CR3.
+- Smart previews are HEIC and not the linear DNG that the specification names.
+  `LinearDNG` could write them by now; nobody has switched them over.
+- A DNG export is the developed picture, not a conversion of the sensor data. Apple's
+  decoder shows strong colours in it muted with its default values (Preview,
+  Quick Look, Photos); no DNG tag that was tried changes that. RawTherapee does not
+  evaluate `BaselineExposure` and shows the file half a stop darker; with exposure
+  +0.5 it matches there to within one step. Lightroom and Adobe Camera Raw have not
+  been checked. Values above white are clipped, because the pipeline renders in
+  16 bits without floating point.
+- No AI noise reduction, no brush masks.
+- Faces are counted, people are not named. Faces are counted on the thumbnail, so
+  small faces in wide shots are missed.
+- The threshold for “similar” (`defaultMinimumSimilarity`, 0.7) comes from a few
+  dozen photos, not from a large library.
+- Sidecars hold no title. A sidecar that changes after the import is not read again
+  as long as the photo is unchanged.
+- Collections have no groups, keywords no hierarchy.
+- Thumbnails that version 0.6.0 wrote squeezed for Sony ARW are not replaced by
+  Folio on its own. The user has to run “Make Thumbnails Again” or
+  `folio-cli thumbnails`; nothing recognises a squeezed thumbnail.
+- The same goes for Canon portraits that 0.7.0 or older imported lying on their
+  side. Anyone who has already turned such a photo in the crop tool now sees that
+  turn on top; Folio does not take it back.
+- The orientation from the camera data has not been checked on any file from the
+  EOS-1D X Mark II, and `CameraOrientation` does not read CR3.
+- “Make Thumbnails Again” does not remember which photos it skipped because their
+  volume was missing. Run the command again later.
+- There is no quick rotate command in the grid; rotating is done in the crop tool.
+- The measurements in the Test Manual come from a few files. No measurement with the
+  whole library of 100,000 photos is recorded in the documents.

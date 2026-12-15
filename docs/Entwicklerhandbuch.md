@@ -1,5 +1,7 @@
 # Folio – Entwicklerhandbuch
 
+*English: [Developer Guide](DeveloperGuide.md)*
+
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
@@ -99,7 +101,7 @@ Sources/FolioImport     alles, was Dateien liest und schreibt
 Sources/Folio           die App
 Sources/folio-cli       die Kommandozeile
 Tests/…Tests            je ein Testziel für die vier Bibliotheken
-docs/                   Handbuch, Testhandbuch, dieses Handbuch
+docs/                   Handbuch, Testhandbuch, dieses Handbuch, je Deutsch und Englisch
 assets/                 eigene Testdateien, von git ignoriert
 Branding/               App-Icon und Logo, mit dem Skript, das sie zeichnet
 AGENTS.md, CLAUDE.md    Hinweise für Coding-Agenten
@@ -448,7 +450,10 @@ umgestellt. Kommt dort je Core Image dazu, gilt die erste Regel.
    Zeichenketten-Literal, das der Anwender zu sehen bekommt.
 2. **Zahlen und Daten** werden mit `L10n.locale` formatiert.
 3. **Bezeichner und Kommentare sind Englisch**, das README auch, weil es die
-   Seite auf GitHub ist. Handbücher, Changelog und Commit-Nachrichten sind Deutsch.
+   Seite auf GitHub ist. Die Handbücher gibt es auf Deutsch und auf Englisch
+   (`Handbuch.md` und `Manual.md`, `Testhandbuch.md` und `TestManual.md`,
+   `Entwicklerhandbuch.md` und `DeveloperGuide.md`); eine Änderung kommt im selben
+   Commit in beide Fassungen. Changelog und Commit-Nachrichten sind Deutsch.
 4. **Das Schema ändert nur eine neue Migration.** `v1-core` und alle anderen
    bestehenden Schritte bleiben, wie sie sind.
 5. **Gespeichertes JSON muss lesbar bleiben.** Ein neues Feld in `PhotoFilter`
@@ -463,8 +468,8 @@ umgestellt. Kommt dort je Core Image dazu, gilt die erste Regel.
 9. **Das Raster bleibt AppKit.**
 10. **Tests nutzen Swift Testing**, nicht XCTest, und halten die Grenzen aus
     Abschnitt 11 ein.
-11. **Was der Anwender sieht, gehört ins Handbuch** und, wenn es den Stand ändert,
-    ins README und ins Changelog.
+11. **Was der Anwender sieht, gehört ins Handbuch**, in beide Sprachen, und, wenn
+    es den Stand ändert, ins README und ins Changelog.
 
 ## 10. Handgriffe
 
@@ -592,6 +597,11 @@ Wie die Tests laufen und was sie abdecken, steht im
   die Ordner unverändert sind. In einem Git-Worktree, der keinen `assets`-Ordner
   hat, setzt `FOLIO_ASSETS` den Ordner.
 - Testnamen sagen, was gelten soll: `aStackNeverHidesAPhotoTheFilterLooksFor`.
+- `DocumentationTests` prüft die Handbücher: Die deutsche und die englische Fassung
+  haben dieselben Überschriften in derselben Ordnung und dieselben Prüfpunkte, und
+  jeder Verweis in README, `AGENTS.md` und `docs/` führt zu einer Datei und einer
+  Überschrift, die es gibt. Wer einen Abschnitt hinzufügt, fügt ihn in beiden
+  Fassungen hinzu.
 
 `swift test` startet die App nicht. Eine Änderung an der Oberfläche wird in der
 laufenden App angesehen, mit einem Wegwerf-Katalog.
@@ -630,9 +640,9 @@ Notizen. Es enthält den Quelltext, keine fertige App.
 2. In `CHANGELOG.md` unter `## [Unveröffentlicht]` eine Überschrift
    `## [x.y.z] – JJJJ-MM-TT` einfügen und unten die Verweise ergänzen.
 3. Die Versionsnummer in `AppInfo.version` (`Sources/FolioCore/AppInfo.swift`), im
-   README (Badge und Abschnitt „Status“) und in den Dokumenten unter `docs/` ändern.
-   `AppInfoTests` prüft, dass alle Stellen die neueste Version des Changelogs
-   nennen.
+   README (Badge und Abschnitt „Status“) und in den Dokumenten unter `docs/` ändern,
+   in beiden Sprachen. `AppInfoTests` prüft, dass alle Stellen die neueste Version
+   des Changelogs nennen.
 4. `swift build -c release` und `swift test`.
 5. Committen, auf `main` bringen, taggen und beides hochladen:
 

@@ -1,5 +1,7 @@
 # Folio – Handbuch
 
+*English: [Manual](Manual.md)*
+
 Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
 liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.7.0.

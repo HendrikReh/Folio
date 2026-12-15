@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
   <a href="#language"><img src="https://img.shields.io/badge/Language-German%20%7C%20English-E0557A" alt="Language: German and English"></a>
-  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-German-F6C453" alt="Documentation in German"></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-English%20%7C%20Deutsch-F6C453" alt="Documentation in English and German"></a>
 </p>
 
 A native photo manager for macOS, built as a personal project for one library of
@@ -21,7 +21,7 @@ und Implementierungsplan”.
 
 ## What Folio does
 
-The [manual](docs/Handbuch.md) (in German) describes everything in detail. In short:
+The [manual](docs/Manual.md) describes everything in detail. In short:
 
 - **Catalog and import.** The catalog is a package, `~/Pictures/Folio/Folio.folio`
   (SQLite through GRDB, previews as HEIC). An import reads folders recursively; the
@@ -96,7 +96,7 @@ language. The environment variable `FOLIO_LANGUAGE=de` or `FOLIO_LANGUAGE=en` se
 the language for one launch, in the app and in `folio-cli`. The menus macOS supplies
 itself (File, Edit, Window) follow the system language.
 
-The documentation in `docs/` and the changelog are in German.
+The manuals in `docs/` are in English and German; the changelog is in German.
 
 ## Requirements
 
@@ -152,13 +152,13 @@ draws them again; change the script, not the files.
 
 ## Documentation
 
-All in German:
+Each manual comes in English and in German:
 
-| For | Document |
-| --- | --- |
-| Users | [Handbuch](docs/Handbuch.md) (manual) |
-| Testers | [Testhandbuch](docs/Testhandbuch.md) (test manual) |
-| Developers | [Entwicklerhandbuch](docs/Entwicklerhandbuch.md) (developer guide) |
+| For | English | Deutsch |
+| --- | --- | --- |
+| Users | [Manual](docs/Manual.md) | [Handbuch](docs/Handbuch.md) |
+| Testers | [Test Manual](docs/TestManual.md) | [Testhandbuch](docs/Testhandbuch.md) |
+| Developers | [Developer Guide](docs/DeveloperGuide.md) | [Entwicklerhandbuch](docs/Entwicklerhandbuch.md) |
 
 The [overview](docs/README.md) says what is in which document. Guidance for coding
 agents is in [AGENTS.md](AGENTS.md), in English.

@@ -1,0 +1,467 @@
+# Folio – Test Manual
+
+*Deutsch: [Testhandbuch](Testhandbuch.md)*
+
+For everyone who checks Folio: before a release, after a change or with a new
+camera. This manual describes how to set up a safe test environment, what the
+automated tests cover and what has to be checked by hand. It applies to
+version 0.7.0.
+
+How Folio is used is in the [Manual](Manual.md). How the code is laid out is in the
+[Developer Guide](DeveloperGuide.md).
+
+## Contents
+
+1. [Three rules](#1-three-rules)
+2. [Setting up a test environment](#2-setting-up-a-test-environment)
+3. [Test photos](#3-test-photos)
+4. [Automated tests](#4-automated-tests)
+5. [What the automated tests do not check](#5-what-the-automated-tests-do-not-check)
+6. [Manual check plan](#6-manual-check-plan)
+7. [A new camera, a new file format](#7-a-new-camera-a-new-file-format)
+8. [Measuring speed](#8-measuring-speed)
+9. [When Folio hangs](#9-when-folio-hangs)
+10. [Reporting a bug](#10-reporting-a-bug)
+11. [Sign-off before a release](#11-sign-off-before-a-release)
+
+## 1. Three rules
+
+1. **Never test with the real catalog.** The real catalog lives in
+   `~/Pictures/Folio/Folio.folio`. Every test runs with a catalog of its own that
+   can be thrown away afterwards (section 2).
+2. **Never test with the only originals.** Folio does not change originals, with
+   one exception: “Move … to the Trash” moves the originals of the rejected photos
+   to the macOS Trash. Whoever checks that works with copies. Folio also writes
+   sidecars next to the originals once the switch is on.
+3. **Write down what was not checked.** A test report also names the checks that
+   were left out. A function that was not checked does not count as working.
+
+## 2. Setting up a test environment
+
+You need macOS 15 or later on Apple Silicon and Xcode 16 or later.
+
+```bash
+swift build -c release
+```
+
+If the build reports that it cannot find Xcode, `xcode-select` points to the
+command line tools instead of Xcode. Then set the path before every command:
+
+```bash
+export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+```
+
+**Starting the app with a test catalog.** The environment variable `FOLIO_CATALOG`
+sets the catalog for this start, `FOLIO_LANGUAGE` the language (`de` or `en`).
+Folio creates the catalog if it does not exist.
+
+```bash
+FOLIO_CATALOG=~/Desktop/Test.folio FOLIO_LANGUAGE=de swift run -c release Folio
+```
+
+**Command line with a test catalog.** Every `folio-cli` command takes `--catalog`:
+
+```bash
+swift run -c release folio-cli import --catalog ~/Desktop/Test.folio ~/Desktop/TestPhotos
+swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio
+```
+
+**Cleaning up.** The test catalog is deleted as a whole; it is a folder that looks
+like a file in the Finder.
+
+Keep in mind:
+
+- The app's settings (language, preview limits, backup schedule, export settings)
+  are not kept in the catalog but in the macOS user defaults. They apply to every
+  catalog, the real one too. Whoever changes them for a test sets them back
+  afterwards.
+- The catalog itself, on the other hand, holds the external developers, the
+  sidecar switch and the image analysis switch. In a new test catalog they are in
+  their initial state.
+- Photos on an external volume: when Folio starts from the Terminal, it has the
+  Terminal's permissions. A copy of the app built on its own does not. With such a
+  copy the loading spinner in the develop view stayed, because every access to a
+  file on the volume waited, probably for the answer to macOS's question about
+  access to removable volumes. Photos on the internal disk are better for tests.
+
+## 3. Test photos
+
+A usable set of test photos lies in a folder of its own on the internal disk and
+contains:
+
+| What | What for |
+| --- | --- |
+| JPEGs with capture data, some with the place where they were taken | Import, filters, timeline, map |
+| RAW files from your own cameras | Developing, previews, aspect ratio |
+| Portrait and landscape | Orientation in grid, loupe and export |
+| One file twice, under two names | Duplicates |
+| A photo with an XMP file next to it (keywords, rating) | Reading sidecars |
+| A subfolder | Recursive import, folders in the sidebar |
+| Photos with and without faces | The “People” filter |
+| A series of similar photos | “Show Similar Photos” |
+
+**RAW samples for the automated tests** lie in `assets/RAW` in the project folder,
+DNGs from DxO PureRAW in `assets/PureRAW4` (one folder per version, whose name
+begins with `PureRAW`). The `assets` folder is ignored by git; the repository holds
+no RAW file. The tests only read the files. A git worktree has no `assets` folder
+of its own; there the environment variable `FOLIO_ASSETS` points to the one in the
+project folder:
+
+```bash
+FOLIO_ASSETS="/path/to/the/project/folder/assets" swift test --filter RawSample
+```
+
+State of the checks with real RAW files:
+
+| Camera | Format | Checked |
+| --- | --- | --- |
+| Canon EOS-1D X | CR2 | Yes |
+| Canon EOS 5D Mark III | CR2 | Yes |
+| Sony ILCE-7M2 | ARW | Yes |
+| Canon EOS-1D X Mark II | CR2 | No |
+| Cameras with CR3 | CR3 | No |
+| DxO PureRAW 4 (from the three CR2 and the ARW above) | linear DNG | Yes |
+
+## 4. Automated tests
+
+```bash
+swift test                                                               # all
+swift test --filter FolioImportTests                                     # one test target
+swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
+swift test --filter RawSample                                            # only the RAW tests
+swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # writing and reading DNG
+```
+
+At the end every test target reports a line “Test run with … tests … passed”. With
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 253 tests run in
+about 20 seconds, on a heavily loaded Mac also several minutes; without samples
+the 22 tests with real files are skipped.
+
+| Test target | Tests | What is checked |
+| --- | --- | --- |
+| `FolioCoreTests` | 32 | EXIF date, file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
+| `FolioCatalogTests` | 97 | Schema and migrations, filters, timeline, collections and smart collections, keywords, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity |
+| `FolioRenderTests` | 54 | Every develop control on generated pictures, curve and colour table, crop and rotation, masks; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
+| `FolioImportTests` | 70 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+
+The tests work in temporary folders only:
+
+- Every test creates its own catalog and makes its JPEGs itself.
+- The Trash test gets a folder of its own as the Trash. The macOS Trash is never
+  touched.
+- The tests for external developers start no program.
+- The test of the subject mask sets the mask by hand instead of running the
+  detection.
+
+A test that hangs instead of failing is a finding, see
+[section 9](#9-when-folio-hangs).
+
+## 5. What the automated tests do not check
+
+- **The user interface as a whole.** `swift test` does not start the app. Grid,
+  loupe, develop view, menus, keyboard shortcuts and settings have to be checked
+  by hand.
+- **The map.** It needs MapKit and an internet connection.
+- **The file dialogs** of macOS: adding a folder, export folder, backup folder, the
+  app for external developers.
+- **The macOS Trash.** Only moving files into a test folder is checked.
+- **A real external developer** such as DxO PureRAW.
+- **Finding the subject** on real photos, and the number of faces. Both have only
+  been checked by hand on a few photos so far.
+- **Large libraries.** The tests work with a handful of photos. Folio is meant for
+  about 100,000 photos; the speed at that size is measured with the command line
+  (section 8).
+- **Cameras and formats** with no file in `assets/RAW`.
+- **Other programs with Folio's DNG files.** The tests read them with Apple's
+  decoder; Lightroom, RawTherapee and Preview have to be checked by hand (EXP-6 to
+  EXP-8).
+
+## 6. Manual check plan
+
+Every check says what to do and what must be seen. The id at the front (such as
+`IMP-2`) goes into the test report. Everything runs with a test catalog and test
+photos as described in sections 2 and 3.
+
+### Import
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| IMP-1 | Add a folder with **+** or ⇧⌘I | Photos appear in the grid while the import is still running; the status line counts along and at the end names the number of new photos |
+| IMP-2 | Add the same folder once more | No photo comes in twice; all are skipped as unchanged |
+| IMP-3 | Interrupt the import (quit Folio), start again, add the folder once more | The import goes on; at the end all photos are there |
+| IMP-4 | Import a photo with an XMP file next to it | Keywords and rating from the XMP file are on the photo |
+| IMP-5 | Compare the originals before and after the import (size, modification date) | Unchanged |
+| IMP-6 | Look at portrait and landscape photos | Thumbnails stand upright and are not squeezed |
+| IMP-7 | Import a portrait CR2 that was taken with automatic image rotation switched off (among the RAW samples 45497 and 01347), and the PureRAW DNG made of it; look at it in the grid, the loupe, at 100 % and in the develop view, then export it as JPEG | Upright everywhere and in the export, the same picture without a jump when the view changes |
+
+### Finding
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| FIN-1 | Type part of a file name into the search field (⌘F) | Matches in the middle of a word too |
+| FIN-2 | Two terms, then one with a minus in front | Both must occur; the minus excludes |
+| FIN-3 | Search for `agypten` when a folder or keyword is called “Ägypten” | It is found |
+| FIN-4 | Combine the menus Camera, Lens, Rating, Flag | All filters apply together; “Reset” clears them, the folder stays selected |
+| FIN-5 | Click a month in the timeline, then drag a range | The grid shows only that time; the timeline goes on showing all months |
+| FIN-6 | Type digits into the search field | The digits land in the field and give no stars |
+
+### Viewing
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| SIC-1 | Open a photo with E, Return or a double-click | The loupe shows the photo fitted, blurred at first, then sharp |
+| SIC-2 | Space, Z or a click | Switches to 100 %; “Loading 100 % …” shows briefly at the bottom, after that the picture is sharp |
+| SIC-3 | Arrow keys | Next and previous photo |
+| SIC-4 | 1 to 5, 0, P, X, U in the grid with several photos and in the loupe | In the grid for all selected photos, in the loupe for the photo shown |
+| SIC-5 | G or Esc | Back in the grid at the same place |
+
+### Organising
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| ORD-1 | Create a collection, add photos, take one out with the Delete key | The photo stays in the catalog |
+| ORD-2 | Set filters, “New Smart Collection from Filter …” | The collection shows what matches the filter, also after new imports |
+| ORD-3 | K: assign keywords, several separated by commas | The keywords are in the sidebar with a count |
+| ORD-4 | Rename a keyword to a name that exists already | The two are merged |
+| ORD-5 | Stack photos with ⌘G, press S, ⇧⌘G | One place in the grid with a count; S opens and closes the stack; ⇧⌘G dissolves it |
+| ORD-6 | Filter for something that only a photo inside a stack matches | The photo is shown |
+
+### Cleaning up
+
+Only with copies of the photos, see [rule 2](#1-three-rules).
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| AUF-1 | Reject photos with X, choose “Rejected” | Exactly these photos |
+| AUF-2 | “Move … to the Trash”, confirm the question | Originals and their XMP files are in the macOS Trash; the photos are gone from the catalog; nothing is deleted for good |
+| AUF-3 | As AUF-2, but first hide some of them with the filter bar | Only the photos shown go to the Trash |
+| AUF-4 | Choose “Duplicates”, “Reject Surplus Copies” | One copy of each group stays; it has the keywords, collections and the best rating of the others |
+
+### Developing
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| ENT-1 | Open a RAW with D | Picture and histogram appear; for a RAW the white balance shows the camera's values, not 6,500 and 0 |
+| ENT-2 | Drag Exposure, Temperature, Shadows | The picture follows at once; the histogram follows |
+| ENT-3 | “As Shot”, double-click on a control | White balance and control jump back |
+| ENT-4 | Curve: set a point, drag it, drag it out of the field | The picture follows; the point disappears |
+| ENT-5 | HSL: saturation of one colour to −100 | Only this colour turns grey |
+| ENT-6 | R: drag the frame, choose an aspect ratio, straighten, “Rotate Left”, “Done” | The crop applies; a portrait lying on its side stands upright afterwards |
+| ENT-7 | Add the local adjustment “Subject”, change the saturation, “Invert” | First the subject changes, then the background |
+| ENT-8 | Hold M or `\` down | The photo as it came |
+| ENT-9 | ⌘Z several times, ⇧⌘Z | Every step is undone and redone |
+| ENT-10 | “Copy”, another photo, “Paste” | The settings are carried over, the crop is not |
+| ENT-11 | Back to the grid | Shortly afterwards the thumbnail shows the developed picture and carries the mark ◐ |
+| ENT-12 | “Save as Preset …”, apply it to another photo | The settings are carried over |
+| ENT-13 | “Reset Develop Settings” | Photo and thumbnail are again as taken |
+
+### External developers
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| EXT-1 | Settings › External Developers | An installed DxO PureRAW is listed |
+| EXT-2 | “Photo › Edit In” for a RAW | The program opens the original |
+| EXT-3 | Let the program write its result | Folio collects it by itself, stacks it with the original and puts it on top |
+| EXT-4 | “Photo › Edit In” for the result | The original is handed over, not the result |
+
+### Map, similar photos, people
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| KAR-1 | Press M | A map with marks for the photos that match the filter and have a place where they were taken |
+| KAR-2 | Zoom in, click a mark | Marks split up; the click shows exactly as many photos in the grid as the mark names; the filter bar shows “Place” |
+| KAR-3 | Switch image analysis on (Settings › General) | The status line shows “Analysing photos: … of …”; the filter bar now has “People” |
+| KAR-4 | “People”: with faces, without faces | Agrees with the photos; small faces in wide shots can be missing |
+| KAR-5 | “Show Similar Photos” for a photo of a series | The series comes first |
+
+### Export
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| EXP-1 | ⇧⌘E, JPEG, long edge 2048 | Files of this size, developed as in Folio, upright |
+| EXP-2 | TIFF | 16 bits |
+| EXP-3 | Export twice into the same folder | Nothing is overwritten; the second file is called `…-2.jpg` |
+| EXP-4 | “Include the location” off | The file holds no place (check with “Get Info” in the Finder or in the inspector in Preview) |
+| EXP-5 | Name template `{date}_{name}` and a watermark | Name and text are right |
+| EXP-6 | ⇧⌘E, DNG, original size, a developed RAW | The colour profile is hidden; below the format it says what a DNG holds; the file `….dng` is written |
+| EXP-7 | Import the DNG from EXP-6 into a test catalog and look at it in the loupe next to the original | The same colours and brightness as the developed photo, upright, camera and capture time are right |
+| EXP-8 | Open the DNG from EXP-6 in Preview, and if they are installed also in RawTherapee or Lightroom | The picture appears; in Preview strong colours are a little muted, in RawTherapee it is half a stop darker. Both are expected |
+
+### Previews and working without the volume
+
+For these checks the test photos lie on an external volume or a USB stick.
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| VOR-1 | “Photo › Make Standard Previews” | The status line counts; the settings show the disk space used |
+| VOR-2 | Eject the volume | The photos stay in the grid; searching, rating and assigning keywords work |
+| VOR-3 | Open a photo in the loupe | Shows the largest preview there is |
+| VOR-4 | Beforehand: “Make Smart Previews”. Without the volume: develop and export | Both work; the develop view shows “Smart Preview” at the bottom; the export is at most 2560 px |
+| VOR-5 | Develop without the volume and without a smart preview | The message “Original Not Available” with the hint about the volume and the smart preview |
+| VOR-6 | Connect the volume again under another name or at another port | Folio finds the photos again |
+| VOR-7 | Select one photo, “Photo › Make Thumbnails Again” | No confirmation; the status line reports “Thumbnail made again for 1 photo”; the original has the same size and modification date as before |
+| VOR-8 | Quit Folio, replace the thumbnail of a photo in `<catalog>.folio/previews/thumb/…` with another HEIC picture, start Folio. Select no photo, “Make Thumbnails Again” | The confirmation names the number of photos shown; afterwards the grid shows the right picture again without a restart |
+| VOR-9 | Select a developed photo, “Make Thumbnails Again” | The thumbnail still shows the developed picture and the mark ◐ |
+| VOR-10 | Eject the volume, “Make Thumbnails Again” for photos on it | The status line reports them as skipped; the thumbnails stay as they are |
+
+### Sidecars
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| SID-1 | Switch off, rate a photo | No XMP file is written |
+| SID-2 | Switch on, rate a photo, assign keywords, develop it | `Name.xmp` next to a RAW, `Name.jpg.xmp` next to a JPEG |
+| SID-3 | An XMP file from another program is there already | Its entries are kept |
+| SID-4 | Create a new test catalog, import the same folder | Rating, flag, keywords and develop settings are back |
+| SID-5 | Compare the image file before and after SID-2 | Unchanged |
+
+### Backups
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| BAK-1 | Settings › Safekeeping › “Back Up Now” | A backup is in the list |
+| BAK-2 | “Check Catalog” | Reports a sound catalog |
+| BAK-3 | Rate photos, then “Restore …” the older backup | Folio quits; after the start the new ratings are missing; the previous catalog lies as a file with the backups |
+| BAK-4 | Schedule “Every time Folio quits”, quit Folio | A new backup has been written; older ones beyond the number set are gone |
+
+### Language
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| SPR-1 | In the settings, switch the language to “English” and back to “Deutsch” | Window and menus change at once, without a restart |
+| SPR-2 | Look through all views in both languages | No text stays in the other language; numbers and dates follow the language |
+| SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | English output |
+| SPR-4 | “Folio › About Folio” (“Folio › Über Folio” in German) in both languages | Name, version, description and copyright; in a bundle with `FolioCommit` the commit stands in brackets after the version |
+
+The menus “File”, “Edit” and “Window” (“Ablage”, “Bearbeiten”, “Fenster” in
+German) come from macOS. They follow the language of the system, not Folio's; that
+is not a bug.
+
+### Command line
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| CLI-1 | `import`, then `stats` | The numbers fit the folder |
+| CLI-2 | `previews --level full` | Standard and 1:1 previews for all photos |
+| CLI-3 | `export --to <folder> --all --long-edge 2000` | As many files as photos |
+| CLI-4 | `backup create`, `backup list`, `backup verify` | The backup is in the list, the check passes |
+| CLI-5 | `analyze`, then `similar <file name>` | A list of similar photos with a percentage |
+| CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Switch and files follow |
+| CLI-7 | `thumbnails --all`; then call it without a selection | Counts along and says how many thumbnails are new; without a selection the command asks for `--search`, `--min-rating`, `--picked` or `--all` |
+
+## 7. A new camera, a new file format
+
+Every camera embeds its preview differently and writes the picture's orientation
+differently. Before importing a large library from a new camera:
+
+1. Copy a few files into a test folder: portrait and landscape, bright and dark
+   subjects.
+2. Import them and look at the thumbnails: upright, not squeezed, not blurred.
+3. Run `folio-cli previews --level full` and go to 100 % in the loupe: sharp into
+   the corners, no border.
+4. In the develop view, check that the white balance shows the camera's values and
+   that the picture matches the camera's.
+5. Export once and check size and orientation.
+6. If the files are fine, put some of them into `assets/RAW`. The RAW tests take
+   every file there. DNGs from a new version of DxO PureRAW go into a folder of
+   their own, `assets/PureRAW<version>`.
+
+Known peculiarities:
+
+- Sony ARW embeds a preview of 1920 × 1080, squeezed from the 3:2 picture. Since
+  version 0.6.1 Folio discards it and decodes the picture itself.
+- Canon CR2 embeds a JPEG of the full size, which Folio takes for the thumbnail and
+  the preview.
+- DxO PureRAW writes linear DNGs with a JPEG of the full size. Apple's decoder
+  offers no noise reduction for them; Folio uses a filter of its own for it.
+- With automatic image rotation switched off, Canon writes “upright” into every
+  file, portraits too. Programs that read only this tag, Apple's for example, show
+  such photos lying on their side. For CR2 files and DNGs made of them, Folio also
+  reads the orientation from the camera data. This has been checked on an
+  EOS-1D X and a 5D Mark III. No file from an EOS-1D X Mark II was available yet,
+  and CR3 is not read. So with a new Canon, check a portrait taken with rotation
+  switched off, held once to the left and once to the right.
+- Where this information does not exist, a portrait stays on its side; it is
+  turned in the crop tool.
+
+## 8. Measuring speed
+
+`folio-cli import` times itself and at the end names the duration and the images
+per second. Measure with the release build; the debug build is several times
+slower.
+
+```bash
+swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Photos/2016
+time swift run -c release folio-cli previews --catalog ~/Desktop/Test.folio --level standard
+swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio
+```
+
+Reference values from the check of 14 December 2026 (Apple Silicon, release build,
+few files, so they say nothing about 100,000 photos):
+
+| Measurement | Value |
+| --- | --- |
+| Import of 80 RAW files | about 35 files per second |
+| Standard and 1:1 previews for 80 RAW files | 18.6 s |
+| Thumbnail from the embedded preview (CR2) | about 20 ms |
+| Thumbnail from the decoded picture (ARW) | about 150 ms |
+| One step of a control at 2000 px | about 65 ms |
+| All automated tests | about 15 s |
+
+A measurement always comes with: the number and kind of files, where they lie
+(internal, external, network), release or debug build, and whether it was the
+first run. A second run is faster because macOS still holds the files in memory.
+
+## 9. When Folio hangs
+
+A hang without processor load is something other than a slow run. Before quitting
+the program, record what it is waiting for:
+
+```bash
+pgrep -fl Folio            # find the process id
+sample <process id> 3 -file ~/Desktop/folio-sample.txt
+```
+
+The file belongs in the bug report. Two patterns are known:
+
+- Many threads sit in `open` on a file of an external volume: probably macOS is
+  waiting for the answer to its question about access to removable volumes
+  (section 2).
+- Threads of Swift's task pool wait for the queue of the RAW decoder: the bug that
+  version 0.6.1 fixed. If it occurs again, picture work has ended up in the task
+  pool at a new place (see the Developer Guide, “Concurrency”).
+
+## 10. Reporting a bug
+
+Bugs go into the repository on GitHub as issues. A useful report contains:
+
+- The version of Folio (“Folio › About Folio”, with the commit in brackets) and of
+  macOS.
+- The steps that lead to the bug, from the start.
+- What was expected and what happened instead. A screenshot helps.
+- For photos: camera, file format, portrait or landscape, and whether the original
+  lies on an external volume.
+- The output of `folio-cli stats` for the test catalog.
+- For a hang, the file from section 9.
+- The id from the check plan, if the bug showed up there.
+
+Private photos do not belong in an issue. If a description is not enough, the file
+is passed on another way.
+
+What is in “Limits of this version” in the
+[Manual](Manual.md#19-limits-of-this-version) is known and not a bug.
+
+## 11. Sign-off before a release
+
+- [ ] `swift build -c release` runs without errors.
+- [ ] `swift test` passes, with RAW samples in `assets/RAW` and PureRAW DNGs in
+      `assets/PureRAW…`.
+- [ ] The app starts with a new test catalog and with a copy of a catalog of the
+      previous version. If the release brings a migration, a backup
+      `…-pre-migration.sqlite` is written for the copy before the change.
+- [ ] From the check plan at least: IMP-1, IMP-2, SIC-1, SIC-2, ENT-1, ENT-2,
+      ENT-11, EXP-1, BAK-1, SPR-1.
+- [ ] Every function the release changes is checked with its checks from the check
+      plan.
+- [ ] The changelog names the changes; README and manuals name the new version;
+      what the user sees is in the manual, in German and in English.
+- [ ] The test report names what was not checked.

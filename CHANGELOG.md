@@ -8,6 +8,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- Die drei Handbücher gibt es jetzt auch auf Englisch: `docs/Manual.md`,
+  `docs/TestManual.md` und `docs/DeveloperGuide.md`. Jede Fassung verweist oben auf
+  die andere, die Übersicht `docs/README.md` ist zweisprachig.
+  `DocumentationTests` prüft, dass beide Fassungen dieselben Überschriften und
+  Prüfpunkte haben und dass jeder Verweis in den Dokumenten ankommt.
 - „Folio › Über Folio“ zeigt Version, Copyright und, wenn die App aus einem
   Paket mit dieser Angabe kommt, den Commit, aus dem sie gebaut wurde.
 - Badges in der README: Version, macOS, Apple Silicon, Swift, Sprachen,

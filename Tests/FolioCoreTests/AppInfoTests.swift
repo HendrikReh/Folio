@@ -18,9 +18,10 @@ struct AppInfoTests {
 
     @Test(arguments: [
         "README.md", "docs/README.md", "docs/Handbuch.md", "docs/Testhandbuch.md", "docs/Entwicklerhandbuch.md",
+        "docs/Manual.md", "docs/TestManual.md", "docs/DeveloperGuide.md",
     ])
     func theDocumentsNameTheVersion(_ path: String) throws {
-        #expect(try text(path).contains("Version \(AppInfo.version)"))
+        #expect(try text(path).lowercased().contains("version \(AppInfo.version)"))
     }
 
     @Test func theBadgeShowsTheVersion() throws {
