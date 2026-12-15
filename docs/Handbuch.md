@@ -71,7 +71,10 @@ nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import
 geht genauso weiter.
 
 Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC,
-TIFF und PNG. Versteckte Dateien und Pakete überspringt der Import.
+TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.JPG`,
+`.jpeg`). Versteckte Dateien und Pakete überspringt der Import. DNG-Dateien aus
+DxO PureRAW und die DNG-Dateien, die Folio selbst exportiert, liest Folio wie jedes
+RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 
 ## 3. Das Fenster
 
@@ -179,6 +182,12 @@ ein Doppelklick auf einen Regler setzt ihn zurück.
 | Details | Schärfen mit Radius, Rauschen, Farbrauschen |
 | Lokale Anpassungen | Verlauf, Radial und Motiv, siehe unten |
 
+**DNG aus DxO PureRAW.** Diese Dateien sind schon entrauscht und nicht mehr in
+einzelne Farbpunkte des Sensors zerlegt (lineares DNG). Der Regler „Rauschen“
+wirkt bei ihnen als eigener Filter, „Farbrauschen“ fehlt, weil Apples RAW-Decoder
+es für solche Dateien nicht anbietet. Meist braucht ein PureRAW-DNG keines von
+beiden.
+
 Über den Reglern steht das **Histogramm**. Die Dreiecke in seinen Ecken leuchten,
 wenn Tiefen oder Lichter beschnitten sind.
 
@@ -258,9 +267,9 @@ gezeigten, so wie sie entwickelt sind.
 
 | Einstellung | Bedeutung |
 | --- | --- |
-| Format | JPEG, HEIC, TIFF (16 Bit) oder PNG |
+| Format | JPEG, HEIC, TIFF (16 Bit), PNG oder DNG |
 | Qualität | Für JPEG und HEIC |
-| Farbprofil | sRGB für Web und Druckdienste, Display P3 für Apple-Geräte |
+| Farbprofil | sRGB für Web und Druckdienste, Display P3 für Apple-Geräte; nicht für DNG |
 | Größe | Originalgröße oder eine lange Kante in Pixeln |
 | Nachschärfen | Gleicht die Unschärfe des Verkleinerns aus |
 | Metadaten mitgeben | Aufnahmedaten, Kamera, Stichwörter, Bewertung |
@@ -271,6 +280,28 @@ gezeigten, so wie sie entwickelt sind.
 Platzhalter im Dateinamen: `{name}` Originalname, `{date}` Datum, `{time}` Uhrzeit,
 `{seq}` laufende Nummer, `{rating}` Sterne. Beispiel: `{date}_{name}` ergibt
 `2025-03-02_IMG_0042.jpg`.
+
+**DNG** ist zum Weiterbearbeiten in einem RAW-Entwickler gedacht. Geprüft ist das
+mit RawTherapee; Lightroom und Adobe Camera Raw lesen lineare DNGs ebenfalls, mit
+Folios Dateien ausprobiert ist das noch nicht. Folio schreibt das entwickelte Bild
+als lineares DNG: 16 Bit je Farbe, verlustfrei komprimiert, mit einer Vorschau im
+JPEG-Format. Weißabgleich, Belichtung, Ausschnitt und alle anderen Einstellungen
+sind darin schon angewandt; die Sensordaten der Kamera enthält die Datei nicht, sie
+ersetzt das RAW also nicht. Die Datei nennt das RAW, aus dem sie entstand, und trägt mit
+„Metadaten mitgeben“ Kamera, Aufnahmedaten, Stichwörter und Bewertung. Gut zu
+wissen:
+
+- Folio liest seine eigenen DNG-Dateien farbgetreu zurück, auch nach einem
+  erneuten Import.
+- Vorschau, Quick Look und Fotos zeigen kräftige Farben darin etwas gedämpft. Das
+  macht Apples RAW-Decoder mit jedem DNG so; die Datei selbst ist richtig.
+- RawTherapee zeigt die Datei eine halbe Blende dunkler, weil es die
+  Belichtungsangabe der Datei nicht auswertet. Belichtung +0,5 gleicht das genau
+  aus.
+- Was im entwickelten Bild heller als Weiß ist, ist abgeschnitten, wie bei TIFF.
+- Eine DNG-Datei in voller Größe ist etwa dreimal so groß wie das RAW, bei 18 bis
+  24 Megapixeln 65 bis 100 MB: so groß wie die DNGs von DxO PureRAW und gut halb
+  so groß wie ein TIFF. Ein Foto braucht rund zwei Sekunden.
 
 Folio überschreibt nie eine vorhandene Datei, sondern hängt eine Nummer an
 (`…-2.jpg`). Die Statuszeile nennt am Ende, wie viele Fotos exportiert wurden;
@@ -424,6 +455,7 @@ folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen
 folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
 folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name "{date}_{name}"
+folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # lineare DNGs
 folio-cli sidecars on                           # Sidecars einschalten
 folio-cli sidecars write --all                  # alle Sidecars neu schreiben
 folio-cli backup create --keep 10               # Backup schreiben, zehn behalten
@@ -470,7 +502,9 @@ Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
 - Smart-Vorschauen sind HEIC-Dateien mit 2560 px, kein lineares DNG. Für starke
   Korrekturen an Belichtung und Weißabgleich bieten sie weniger Spielraum als das
   RAW.
-- Kein Export als DNG.
+- Ein DNG-Export enthält das entwickelte Bild, nicht die Sensordaten der Kamera.
+  Apples Programme zeigen kräftige Farben darin etwas gedämpft, RawTherapee zeigt
+  ihn eine halbe Blende dunkler ([Abschnitt 11](#11-exportieren)).
 - Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.
 - Masken gibt es als Verlauf, Radial und Motiv, nicht als Pinsel.
 - Personen werden gezählt, nicht erkannt oder benannt.

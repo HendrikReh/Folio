@@ -96,14 +96,24 @@ public enum PreviewRenderer {
             Double(max(embedded.width, embedded.height)) < embeddedPreviewShare * Double(wanted)
                 || !ImageReader.hasProportions(embedded, of: source)
         {
+            if let picture = finishedPicture(url, maxPixelSize: maxPixelSize) { return picture }
             options[kCGImageSourceCreateThumbnailFromImageAlways] = true
             image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) ?? image
         }
         return image.map(DecodedImage.init)
     }
 
+    /// A DNG that holds a finished picture, like the ones Folio exports, decoded
+    /// through the develop pipeline. ImageIO would treat it like a camera's RAW and
+    /// give it Apple's contrast and its taming of strong colours. Nil for any other file.
+    private static func finishedPicture(_ url: URL, maxPixelSize: Int?) -> DecodedImage? {
+        guard RenderSource.holdsRenderedPicture(url) else { return nil }
+        return developed(url, settings: DevelopSettings(), maxPixelSize: maxPixelSize)
+    }
+
     /// The whole image at its own resolution, upright.
     public static func fullSize(_ url: URL) -> DecodedImage? {
+        if let picture = finishedPicture(url, maxPixelSize: nil) { return picture }
         guard let source = openSource(url) else { return nil }
         // Without a maximum size the "thumbnail" is the full image, and unlike
         // CGImageSourceCreateImageAtIndex this applies the EXIF orientation.

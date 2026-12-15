@@ -7,27 +7,48 @@ import Testing
 @testable import FolioCatalog
 @testable import FolioCore
 @testable import FolioImport
+import FolioRender
 
-/// The RAW files in `assets/RAW`. The repository does not hold them (`/assets/` is
-/// ignored), so the tests that need them only run where the folder has some.
+/// The RAW files in `assets/RAW` and the DNGs of DxO PureRAW in `assets/PureRAW…`.
+/// The repository does not hold them (`/assets/` is ignored), so the tests that need
+/// them only run where the folders have some. `FOLIO_ASSETS` names another `assets`
+/// folder, for a worktree, which has none of its own.
 private enum RawSamples {
-    static let folder = URL(fileURLWithPath: #filePath)
+    static let assets: URL =
+        ProcessInfo.processInfo.environment["FOLIO_ASSETS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        ?? URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "assets/RAW", directoryHint: .isDirectory)
+        .appending(path: "assets", directoryHint: .isDirectory)
 
-    static let files: [URL] =
-        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
-        .filter { SupportedFormats.isRaw($0) }
-        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    static let folder = assets.appending(path: "RAW", directoryHint: .isDirectory)
+
+    static let files: [URL] = rawFiles(in: folder)
 
     static var isAvailable: Bool { !files.isEmpty }
 
-    /// Everything in the folder with size and modification date: what must be the same
-    /// after a test as before it.
+    /// The folders of PureRAW's DNGs, one per version: `PureRAW4` and so on.
+    static let pureRawFolders: [URL] =
+        ((try? FileManager.default.contentsOfDirectory(at: assets, includingPropertiesForKeys: nil)) ?? [])
+        .filter { $0.lastPathComponent.hasPrefix("PureRAW") }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+    /// Linear DNGs: demosaiced and denoised by PureRAW.
+    static let pureRawFiles: [URL] = pureRawFolders.flatMap { rawFiles(in: $0) }
+
+    private static func rawFiles(in folder: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { SupportedFormats.isRaw($0) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Everything in the sample folders with size and modification date: what must be
+    /// the same after a test as before it.
     static func state() throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted().map { name in
-            let attributes = try FileManager.default.attributesOfItem(atPath: folder.appending(path: name).path)
-            return "\(name) \(attributes[.size] ?? 0) \(attributes[.modificationDate] ?? 0)"
+        try ([folder] + pureRawFolders).flatMap { folder in
+            try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted().map { name in
+                let attributes = try FileManager.default.attributesOfItem(atPath: folder.appending(path: name).path)
+                return "\(folder.lastPathComponent)/\(name) \(attributes[.size] ?? 0) \(attributes[.modificationDate] ?? 0)"
+            }
         }
     }
 }
@@ -71,10 +92,16 @@ struct RawSampleImportTests {
         var longEdge: Int { max(width, height) }
     }
 
-    private func importSamples() async throws -> [Imported] {
-        let result = try await Importer(catalog: catalog).addFolder(RawSamples.folder)
-        #expect(result.imported == RawSamples.files.count)
-        #expect(result.failed == 0)
+    private func importSamples(from folders: [URL] = [RawSamples.folder], expecting count: Int = RawSamples.files.count)
+        async throws -> [Imported]
+    {
+        var imported = 0
+        for folder in folders {
+            let result = try await Importer(catalog: catalog).addFolder(folder)
+            #expect(result.failed == 0)
+            imported += result.imported
+        }
+        #expect(imported == count)
         return try await catalog.dbPool.read { db in
             try Imported.fetchAll(
                 db,
@@ -224,6 +251,84 @@ struct RawSampleImportTests {
         let tiff = try await Exporter(catalog: catalog)
             .run(assetIds: [photos[0].id], options: options, to: root.appending(path: "TIFF"))
         #expect(try size(of: try #require(tiff.files.first)).depth == 16)
+
+        // A DNG names the RAW it came from and carries the camera's data.
+        options.format = .dng
+        let dngs = try await Exporter(catalog: catalog)
+            .run(assetIds: photos.map(\.id), options: options, to: root.appending(path: "DNG"))
+        #expect(dngs.exported == photos.count)
+        for (photo, file) in zip(photos, dngs.files) {
+            let source = try #require(CGImageSourceCreateWithURL(file as CFURL, nil))
+            let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+            let dng = try #require(properties[kCGImagePropertyDNGDictionary] as? [CFString: Any])
+            #expect(dng[kCGImagePropertyDNGOriginalRawFileName] as? String == photo.fileName)
+            let tiff = try #require(properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any])
+            #expect(tiff[kCGImagePropertyTIFFModel] as? String == photo.cameraModel, "\(photo.fileName)")
+            // Upright already: the exported picture has no orientation to apply.
+            let exported = try size(of: file)
+            #expect(max(exported.width, exported.height) == 600, "\(photo.fileName)")
+            #expect(hasRatio((exported.width, exported.height, 16), of: photo), "\(photo.fileName)")
+            #expect(RenderSource.holdsRenderedPicture(file))
+        }
+        try finish()
+    }
+
+    // MARK: DNGs of DxO PureRAW
+
+    @Test(.enabled(if: !RawSamples.pureRawFiles.isEmpty, "no DNG from DxO PureRAW in assets/PureRAW…"))
+    func pureRawDngsComeInWithMetadataThumbnailsAndPreviews() async throws {
+        let photos = try await importSamples(from: RawSamples.pureRawFolders, expecting: RawSamples.pureRawFiles.count)
+        let urls = Dictionary(uniqueKeysWithValues: RawSamples.pureRawFiles.map { ($0.lastPathComponent, $0) })
+        for photo in photos {
+            #expect(photo.cameraModel?.isEmpty == false, "\(photo.fileName)")
+            #expect(photo.lens?.isEmpty == false, "\(photo.fileName)")
+            #expect((photo.iso ?? 0) > 0, "\(photo.fileName)")
+            #expect(photo.longEdge >= 3000, "\(photo.fileName)")
+            let thumbnail = try size(of: catalog.previews.thumbnailURL(for: photo.uuid))
+            #expect(max(thumbnail.width, thumbnail.height) == 320, "\(photo.fileName)")
+            #expect(hasRatio(thumbnail, of: photo), "\(photo.fileName): \(thumbnail.width) × \(thumbnail.height)")
+
+            let url = try #require(urls[photo.fileName])
+            let standard = try #require(PreviewRenderer.fitted(url, maxPixelSize: PreviewStore.standardPixelSize)).image
+            #expect(max(standard.width, standard.height) == PreviewStore.standardPixelSize, "\(photo.fileName)")
+            #expect(hasRatio((standard.width, standard.height, 8), of: photo), "\(photo.fileName)")
+            let full = try #require(PreviewRenderer.fullSize(url)).image
+            #expect(max(full.width, full.height) == photo.longEdge, "\(photo.fileName)")
+            #expect(hasRatio((full.width, full.height, 8), of: photo), "\(photo.fileName)")
+        }
+        try finish()
+    }
+
+    /// What collecting the results of an external developer relies on: a PureRAW DNG
+    /// finds the RAW it came from by name and capture time.
+    @Test(.enabled(if: !RawSamples.pureRawFiles.isEmpty, "no DNG from DxO PureRAW in assets/PureRAW…"))
+    func aPureRawDngFindsItsOriginal() async throws {
+        let photos = try await importSamples()
+        let originals = try await catalog.dbPool.read { db in
+            try Row.fetchAll(
+                db,
+                sql: "SELECT asset.id, file.name, asset.captureTime FROM asset JOIN file ON file.id = asset.fileId"
+            ).map { row in
+                ResultMatcher.Original(
+                    assetId: row["id"], baseName: ResultMatcher.fold(row["name"]), captureTime: row["captureTime"],
+                    directoryKey: "")
+            }
+        }
+        #expect(originals.count == photos.count)
+        for url in RawSamples.pureRawFiles {
+            let source = try ImageReader.openSource(url)
+            let captureTime = try ImageReader.metadata(from: source, url: url).captureTime
+            #expect(captureTime != nil, "\(url.lastPathComponent)")
+            let match = ResultMatcher.match(
+                resultName: ResultMatcher.fold(url.lastPathComponent), captureTime: captureTime, among: originals)
+            // `20150427-HREH-45497-DxO_DeepPRIME XD2s.dng` came from `20150427-HREH-45497.CR2`.
+            let expected = photos.first { photo in
+                ResultMatcher.extends(
+                    ResultMatcher.fold(url.lastPathComponent), ResultMatcher.fold(photo.fileName))
+            }
+            let original = try #require(expected, "\(url.lastPathComponent)")
+            #expect(match == .original(original.id), "\(url.lastPathComponent)")
+        }
         try finish()
     }
 

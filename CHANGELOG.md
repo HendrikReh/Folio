@@ -6,6 +6,33 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Export als DNG (im Export-Dialog und mit `folio-cli export --format dng`): das
+  entwickelte Bild als lineares DNG mit 16 Bit je Farbe in Rec. 2020, verlustfrei
+  komprimiert, mit JPEG-Vorschau, Metadaten und dem Namen des RAW, aus dem es
+  entstand. macOS schreibt kein DNG, Folio setzt die Datei selbst zusammen. Folio
+  liest sie farbgetreu zurück; RawTherapee zeigt sie eine halbe Blende dunkler,
+  Apples Programme zeigen kräftige Farben etwas gedämpft. Die Sensordaten der
+  Kamera enthält die Datei nicht.
+- Tests mit den DNGs, die DxO PureRAW 4 aus den vier RAW-Beispielen gemacht hat:
+  Import, Metadaten, Vorschauen, Zuordnung zum Original, Rauschminderung und der
+  Weg über ein eigenes DNG. Die Beispiele liegen in `assets/PureRAW4`;
+  `FOLIO_ASSETS` zeigt auf einen anderen `assets`-Ordner.
+- Tests für JPEG mit jeder Endung (`.jpg`, `.JPG`, `.jpeg`), PNG im Import und den
+  Export in jedes Format mit erneutem Import.
+
+### Geändert
+
+- Höchstens 16 Bildarbeiten (Dekodieren, Rendern, Kodieren) laufen gleichzeitig,
+  der Rest wartet. Mit 70 gleichzeitigen RAW-Renderings blieb die Testsuite
+  stehen, weil macOS keine weiteren Threads mehr startete; die App selbst kam
+  nicht in die Nähe.
+- Bei DNGs aus DxO PureRAW wirkt der Regler „Rauschen“ jetzt als eigener Filter;
+  Apples RAW-Decoder bietet für solche linearen DNGs keine Rauschminderung an, der
+  Regler tat bisher nichts. „Farbrauschen“ erscheint nur noch, wo der Decoder es
+  anbietet.
+
 ## [0.7.0] – 2026-12-14
 
 Miniaturen lassen sich neu erstellen, womit die gestauchten Sony-Miniaturen aus

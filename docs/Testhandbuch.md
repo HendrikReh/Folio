@@ -102,8 +102,15 @@ Platte und enthält:
 | Eine Serie ähnlicher Fotos | „Ähnliche Fotos zeigen“ |
 
 **RAW-Beispiele für die automatischen Tests** liegen in `assets/RAW` im
-Projektordner. Der Ordner wird von git ignoriert, das Repository enthält keine
-RAW-Datei. Die Tests lesen die Dateien nur.
+Projektordner, DNGs aus DxO PureRAW in `assets/PureRAW4` (je Version ein Ordner,
+dessen Name mit `PureRAW` beginnt). Der Ordner `assets` wird von git ignoriert,
+das Repository enthält keine RAW-Datei. Die Tests lesen die Dateien nur. Ein
+Git-Worktree hat keinen eigenen `assets`-Ordner; dort zeigt die
+Umgebungsvariable `FOLIO_ASSETS` auf den des Projektordners:
+
+```bash
+FOLIO_ASSETS="/Pfad/zum/Projektordner/assets" swift test --filter RawSample
+```
 
 Stand der Prüfung mit echten RAW-Dateien:
 
@@ -114,7 +121,7 @@ Stand der Prüfung mit echten RAW-Dateien:
 | Sony ILCE-7M2 | ARW | Ja |
 | Canon EOS-1D X Mark II | CR2 | Nein |
 | Kameras mit CR3 | CR3 | Nein |
-| DxO PureRAW | DNG | Nein |
+| DxO PureRAW 4 (aus den drei CR2 und dem ARW oben) | lineares DNG | Ja |
 
 ## 4. Automatische Tests
 
@@ -123,18 +130,20 @@ swift test                                                               # alle
 swift test --filter FolioImportTests                                     # ein Testziel
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
 swift test --filter RawSample                                            # nur die RAW-Tests
+swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG schreiben und lesen
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` laufen 212 Tests in rund 15 Sekunden; ohne
-Beispiele werden die 13 RAW-Tests übersprungen.
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 237
+Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
+ohne Beispiele werden die 18 Tests mit echten Dateien übersprungen.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 24 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache |
+| `FolioCoreTests` | 26 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit |
 | `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
-| `FolioRenderTests` | 28 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig |
-| `FolioImportTests` | 63 | Import mit Metadaten und Miniaturen, erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, Export |
+| `FolioRenderTests` | 46 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
+| `FolioImportTests` | 68 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -163,6 +172,9 @@ Ein Test, der hängen bleibt statt fehlzuschlagen, ist ein Befund, siehe
   etwa 100.000 Fotos gedacht; das Tempo bei dieser Größe misst man mit der
   Kommandozeile (Abschnitt 8).
 - **Kameras und Formate**, von denen keine Datei in `assets/RAW` liegt.
+- **Andere Programme mit Folios DNG-Dateien.** Die Tests lesen sie mit Apples
+  Decoder; Lightroom, RawTherapee und Vorschau sind von Hand zu prüfen (EXP-6 bis
+  EXP-8).
 
 ## 6. Prüfplan von Hand
 
@@ -270,6 +282,9 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXP-3 | Zweimal in denselben Ordner exportieren | Nichts wird überschrieben; die zweite Datei heißt `…-2.jpg` |
 | EXP-4 | „Aufnahmeort mitgeben“ aus | Die Datei enthält keinen Ort (im Finder oder in Vorschau unter „Informationen“ prüfen) |
 | EXP-5 | Namensvorlage `{date}_{name}` und Wasserzeichen | Name und Text stimmen |
+| EXP-6 | ⇧⌘E, DNG, Originalgröße, ein entwickeltes RAW | Das Farbprofil ist ausgeblendet, darunter steht, was ein DNG enthält; die Datei `….dng` entsteht |
+| EXP-7 | Das DNG aus EXP-6 in einen Testkatalog importieren und in der Lupe neben dem Original ansehen | Gleiche Farben und Helligkeit wie die Entwicklung, aufrecht, Kamera und Aufnahmezeit stimmen |
+| EXP-8 | Das DNG aus EXP-6 in Vorschau öffnen, wenn vorhanden auch in RawTherapee oder Lightroom | Das Bild erscheint; in Vorschau sind kräftige Farben etwas gedämpft, in RawTherapee ist es eine halbe Blende dunkler. Beides ist erwartet |
 
 ### Vorschauen und Arbeiten ohne Laufwerk
 
@@ -345,7 +360,8 @@ anders. Vor dem Import eines großen Bestands einer neuen Kamera:
    zeigt und das Bild dem der Kamera entspricht.
 5. Einmal exportieren und Größe und Ausrichtung prüfen.
 6. Sind die Dateien in Ordnung, einige davon in `assets/RAW` legen. Die RAW-Tests
-   nehmen jede Datei dort mit.
+   nehmen jede Datei dort mit. DNGs aus einer neuen Version von DxO PureRAW kommen
+   in einen eigenen Ordner `assets/PureRAW<Version>`.
 
 Bekannte Eigenheiten:
 
@@ -353,6 +369,8 @@ Bekannte Eigenheiten:
   Folio verwirft sie seit Version 0.6.1 und dekodiert das Bild selbst.
 - Canon CR2 bettet ein JPEG in voller Größe ein, das Folio für Miniatur und
   Vorschau nimmt.
+- DxO PureRAW schreibt lineare DNGs mit einem JPEG in voller Größe. Apples Decoder
+  bietet für sie keine Rauschminderung an; Folio nimmt dafür einen eigenen Filter.
 - Manche Hochformate liegen auf der Seite, weil die Kamera die Lage nicht in die
   Datei geschrieben hat. Andere Programme zeigen sie genauso. Das ist kein Fehler
   von Folio; gedreht wird im Freistellen-Werkzeug.
@@ -427,7 +445,8 @@ steht, ist bekannt und kein Fehler.
 ## 11. Freigabe vor einem Release
 
 - [ ] `swift build -c release` läuft ohne Fehler.
-- [ ] `swift test` besteht, mit RAW-Beispielen in `assets/RAW`.
+- [ ] `swift test` besteht, mit RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in
+      `assets/PureRAW…`.
 - [ ] Die App startet mit einem neuen Testkatalog und mit der Kopie eines Katalogs
       der vorigen Version. Bringt das Release eine Migration mit, entsteht bei der
       Kopie vor der Umstellung ein Backup `…-pre-migration.sqlite`.

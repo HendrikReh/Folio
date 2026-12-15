@@ -74,8 +74,20 @@ struct ExportSheet: View {
                         Text("HEIC").tag(ExportOptions.Format.heic)
                         Text("TIFF (16 Bit)").tag(ExportOptions.Format.tiff)
                         Text("PNG").tag(ExportOptions.Format.png)
+                        Text("DNG").tag(ExportOptions.Format.dng)
                     }
                     .pickerStyle(.segmented)
+                    if model.exportOptions.format == .dng {
+                        Text(
+                            L10n.text(
+                                "Lineares DNG des entwickelten Bildes, 16 Bit in Rec. 2020, zum Weiterbearbeiten in einem RAW-Entwickler. Die Sensordaten der Kamera enthält es nicht.",
+                                en: "A linear DNG of the developed picture, 16 bits in Rec. 2020, to go on with in a RAW developer. It does not hold the camera's sensor data."
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                     if model.exportOptions.format.hasQuality {
                         LabeledContent(L10n.text("Qualität", en: "Quality")) {
                             HStack {
@@ -87,9 +99,11 @@ struct ExportSheet: View {
                             }
                         }
                     }
-                    Picker(L10n.text("Farbprofil", en: "Color profile"), selection: $model.exportOptions.colorProfile) {
-                        Text("sRGB").tag(ExportOptions.ColorProfile.sRGB)
-                        Text("Display P3").tag(ExportOptions.ColorProfile.displayP3)
+                    if model.exportOptions.format.hasColorProfile {
+                        Picker(L10n.text("Farbprofil", en: "Color profile"), selection: $model.exportOptions.colorProfile) {
+                            Text("sRGB").tag(ExportOptions.ColorProfile.sRGB)
+                            Text("Display P3").tag(ExportOptions.ColorProfile.displayP3)
+                        }
                     }
                 }
                 Section(L10n.text("Größe", en: "Size")) {

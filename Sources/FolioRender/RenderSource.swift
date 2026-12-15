@@ -12,6 +12,15 @@ public struct RenderSource: Sendable, Equatable {
     public let isRaw: Bool
     /// A RAW that is demosaiced and denoised already, like the DNGs DxO PureRAW writes.
     public let isLinearRaw: Bool
+    /// A DNG that holds a finished picture and not what a sensor saw, like the ones
+    /// Folio exports. The decoder must not give it the contrast and the taming of
+    /// strong colours it gives a camera's data.
+    public let isRendered: Bool
+    /// True if the RAW decoder takes noise out of this file's brightness. For a file it
+    /// does not, the pipeline does it afterwards, as for a JPEG.
+    public let decoderReducesNoise: Bool
+    /// True if the RAW decoder takes colour noise out of this file.
+    public let decoderReducesColorNoise: Bool
     /// The picture's size, upright.
     public let size: CGSize
     /// The white balance the camera set, for a RAW.
@@ -29,7 +38,11 @@ public struct RenderSource: Sendable, Equatable {
             size = image.extent.size
             asShot = DevelopSettings.WhiteBalance(
                 temperature: Double(raw.neutralTemperature), tint: Double(raw.neutralTint))
-            isLinearRaw = RenderSource.isLinearRaw(url)
+            let kind = RenderSource.dngKind(url)
+            isLinearRaw = kind.linear
+            isRendered = kind.rendered
+            decoderReducesNoise = raw.isLuminanceNoiseReductionSupported
+            decoderReducesColorNoise = raw.isColorNoiseReductionSupported
             return
         }
         guard
@@ -41,6 +54,9 @@ public struct RenderSource: Sendable, Equatable {
         let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
         isRaw = false
         isLinearRaw = false
+        isRendered = false
+        decoderReducesNoise = false
+        decoderReducesColorNoise = false
         asShot = nil
         size = (5...8).contains(orientation) ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
@@ -50,14 +66,24 @@ public struct RenderSource: Sendable, Equatable {
         asShot ?? DevelopSettings.WhiteBalance(temperature: DevelopSettings.WhiteBalance.daylight, tint: 0)
     }
 
-    /// A DNG says in its TIFF tags how its pixels are stored: 34892 is "linear raw",
-    /// a picture that needs no demosaicing any more.
-    private static func isLinearRaw(_ url: URL) -> Bool {
+    /// True if `url` is a DNG that holds a finished picture, see `isRendered`.
+    public static func holdsRenderedPicture(_ url: URL) -> Bool {
+        dngKind(url).rendered
+    }
+
+    /// A DNG says in its tags what its pixels are. TIFF tag 34892 as the photometric
+    /// interpretation is "linear raw", a picture that needs no demosaicing any more.
+    /// The DNG tag ColorimetricReference is 1 when the colours are those of a
+    /// finished picture ("output-referred") and not of the scene the camera saw.
+    private static func dngKind(_ url: URL) -> (linear: Bool, rendered: Bool) {
         guard url.pathExtension.lowercased() == "dng",
             let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-            let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
-        else { return false }
-        return (tiff[kCGImagePropertyTIFFPhotometricInterpretation] as? Int) == 34892
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else { return (false, false) }
+        let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        let dng = properties[kCGImagePropertyDNGDictionary] as? [CFString: Any]
+        let linear = (tiff?[kCGImagePropertyTIFFPhotometricInterpretation] as? Int) == 34892
+        let reference = (dng?[kCGImagePropertyDNGColorimetricReference] as? NSNumber)?.intValue
+        return (linear, linear && reference == 1)
     }
 }

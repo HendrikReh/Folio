@@ -193,7 +193,7 @@ private struct DetailControls: View {
         DevelopSlider(
             title: L10n.text("Rauschen", en: "Noise"), value: detail.noiseReduction, range: 0...100, showsSign: false
         ) { value in develop.change { $0.detail.noiseReduction = value } }
-        if develop.source?.isRaw == true {
+        if develop.source?.decoderReducesColorNoise == true {
             DevelopSlider(
                 title: L10n.text("Farbrauschen", en: "Color Noise"), value: detail.colorNoiseReduction, range: 0...100,
                 showsSign: false

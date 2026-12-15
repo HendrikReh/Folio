@@ -11,6 +11,9 @@ import UniformTypeIdentifiers
 public struct ExportOptions: Codable, Sendable, Equatable {
     public enum Format: String, Codable, CaseIterable, Sendable, Identifiable {
         case jpeg, heic, tiff, png
+        /// A linear DNG of the developed picture (`LinearDNG`), for a RAW developer
+        /// that goes on from there. Not a conversion of the camera's sensor data.
+        case dng
 
         public var id: String { rawValue }
 
@@ -20,6 +23,7 @@ public struct ExportOptions: Codable, Sendable, Equatable {
             case .heic: "heic"
             case .tiff: "tif"
             case .png: "png"
+            case .dng: "dng"
             }
         }
 
@@ -29,11 +33,18 @@ public struct ExportOptions: Codable, Sendable, Equatable {
             case .heic: .heic
             case .tiff: .tiff
             case .png: .png
+            case .dng: UTType("com.adobe.raw-image") ?? .rawImage
             }
         }
 
         /// JPEG and HEIC trade size for quality.
         public var hasQuality: Bool { self == .jpeg || self == .heic }
+
+        /// A DNG keeps its colours in linear Rec. 2020 whatever profile is chosen.
+        public var hasColorProfile: Bool { self != .dng }
+
+        /// TIFF and DNG keep 16 bits per channel; the other formats are written with 8.
+        var isDeep: Bool { self == .tiff || self == .dng }
     }
 
     public enum ColorProfile: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -235,10 +246,8 @@ public struct Exporter: Sendable {
                 parameters: [kCIInputSharpnessKey: options.sharpening / 100 * 0.9, kCIInputRadiusKey: 1.2]
             ).cropped(to: image.extent)
         }
-        // TIFF keeps 16 bits per channel; the other formats are written with 8.
-        guard
-            let rendered = RenderEngine.shared.render(
-                image, colorSpace: options.colorProfile.colorSpace, deep: options.format == .tiff)
+        let colorSpace = options.format == .dng ? LinearDNG.colorSpace : options.colorProfile.colorSpace
+        guard let rendered = RenderEngine.shared.render(image, colorSpace: colorSpace, deep: options.format.isDeep)
         else {
             throw ImportError.unreadableImage(url)
         }
@@ -261,6 +270,23 @@ public struct Exporter: Sendable {
 
         let temporary = destination.deletingLastPathComponent()
             .appending(path: ".\(UUID().uuidString).\(options.format.fileExtension)", directoryHint: .notDirectory)
+        if options.format == .dng {
+            // ImageIO reads DNG but does not write it.
+            do {
+                try LinearDNG.write(
+                    picture, properties: properties,
+                    originalFileName: !isStandIn && SupportedFormats.isRaw(url) ? file.fileName : nil, to: temporary)
+            } catch LinearDNG.Failure.cannotWrite {
+                throw ExportError.cannotWrite(destination)
+            }
+            do {
+                try FileManager.default.moveItem(at: temporary, to: destination)
+            } catch {
+                try? FileManager.default.removeItem(at: temporary)
+                throw error
+            }
+            return
+        }
         guard
             let output = CGImageDestinationCreateWithURL(
                 temporary as CFURL, options.format.type.identifier as CFString, 1, nil)

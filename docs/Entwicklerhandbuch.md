@@ -123,7 +123,7 @@ graph TD
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask` |
+| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, lineares DNG schreiben | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
@@ -254,9 +254,33 @@ hat, oder für eine beschädigte.
 - Einige Fotos laufen gleichzeitig, jedes über `PictureWork.run`.
 
 **Export** (`Exporter.run`). Rendert jedes Foto mit seinen Einstellungen (16 Bit
-für TIFF) und schreibt JPEG, HEIC, TIFF oder PNG. Er überschreibt nie, säubert den
-Namen, damit eine Vorlage den Ordner nicht verlassen kann, schreibt in eine
-vorläufige Datei und benennt um. Fehlt das Original, nimmt er die Smart-Vorschau.
+für TIFF und DNG) und schreibt JPEG, HEIC, TIFF, PNG oder DNG. Er überschreibt nie,
+säubert den Namen, damit eine Vorlage den Ordner nicht verlassen kann, schreibt in
+eine vorläufige Datei und benennt um. Fehlt das Original, nimmt er die
+Smart-Vorschau. Für DNG rendert er in linearem Rec. 2020 (`LinearDNG.colorSpace`,
+das Farbprofil der Optionen gilt dafür nicht) und gibt das Bild `LinearDNG.write`,
+denn ImageIO liest DNG, schreibt es aber nicht.
+
+**DNG schreiben** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). Die Datei ist ein
+TIFF mit drei Verzeichnissen: zuerst eine kleine Miniatur mit allen Metadaten und
+DNG-Angaben, darunter das Bild (16 Bit je Farbe, `PhotometricInterpretation`
+34892 „linear raw“, Kacheln von 256 px, verlustfreies JPEG nach ITU-T T.81 mit
+Prädiktor 1 und einer Huffman-Tabelle je Kachel) und eine JPEG-Vorschau bis
+2560 px; so baut auch DxO PureRAW seine DNGs. Die Metadaten serialisiert ImageIO:
+Es schreibt ein TIFF von einem Pixel in den Speicher, `TIFFReader` liest dessen
+Felder, und Exif- und GPS-Verzeichnis werden übernommen. Hersteller und Modell
+stehen nur im XMP (`tiff:Make`, `tiff:Model`), nicht in den TIFF-Feldern 271 und
+272: RawTherapee sucht die Kamera dort und ersetzt dann die Farbmatrix der Datei
+durch die der Kamera, was die Fotos einer 5D Mark III rosa und grün färbte. ImageIO
+liest beides aus dem XMP, Folio findet die Kamera also weiter. Die Farbangaben sagen,
+dass die Datei ein fertiges Bild ist: Farbmatrix für Rec. 2020, Neutral 1, 1, 1,
+eine gerade Tonkurve (`ProfileToneCurve`), `DefaultBlackRender` 1,
+`ColorimetricReference` 1 und als Kameramodell `Folio Linear Rec.2020`, das kein
+Programm mit einem Kameraprofil verwechselt. Die Pixel liegen eine halbe Blende
+unter Weiß (`LinearDNG.headroom`), `BaselineExposure` 0,5 hebt sie wieder an: Nahe
+am Weißpunkt baut Apples Decoder Lichter nach und verschiebt dabei helle, kräftige
+Farben um bis zu 20 von 255 Stufen. Mit dem Abstand liest Folio die Datei bis auf
+eine Stufe genau.
 
 **Sidecars** (`SidecarWriter.run`). Arbeitet `sidecarPending` nur ab, solange der
 Schalter an ist. Er fügt Bewertung, Stichwörter, Markierung und Entwicklung in das
@@ -280,7 +304,12 @@ einen Core-Image-Graphen, immer in derselben Reihenfolge:
 
 1. **Dekodieren.** Ein RAW bekommt Weißabgleich, Belichtung und Rauschminderung
    schon im `CIRAWFilter`. Andere Dateien bekommen sie danach als Filter
-   (`adjustRaster`).
+   (`adjustRaster`). Ein lineares DNG, für das der Decoder keine Rauschminderung
+   anbietet (`decoderReducesNoise`, etwa aus DxO PureRAW), bekommt sie als Filter
+   nach dem Dekodieren. Ein DNG mit fertigem Bild (`isRendered`, die von Folio
+   exportierten) dekodiert ohne Apples Grundkontrast (`boostAmount` 0) und ohne
+   dessen Zähmung kräftiger Farben (`isGamutMappingEnabled` aus); sonst sähe ein
+   reimportiertes DNG anders aus als die Entwicklung, aus der es kam.
 2. **Lichter und Tiefen.**
 3. **Eine Farbtabelle** für Weiß, Schwarz, Kontrast, Kurven, HSL, Dynamik und
    Sättigung (`ColorGrade`, zwischengespeichert in `CubeCache`).
@@ -293,7 +322,12 @@ bewegt wird, und `wholeFrame` für das Freistellen-Werkzeug. `RenderEngine.share
 rendert (`develop`, `render`; 16 Bit mit `deep`). `DevelopSession` behält das
 dekodierte Bild, damit ein bewegter Regler nicht neu dekodiert. Eine
 `RenderSource` ist das Original oder eine Smart-Vorschau, die für es einsteht
-(`isStandIn`).
+(`isStandIn`). Sie weiß auch, ob ein RAW ein lineares DNG ist (`isLinearRaw`), ob
+es ein fertiges Bild enthält (`isRendered`) und welche Rauschminderung der Decoder
+anbietet (`decoderReducesNoise`, `decoderReducesColorNoise`; der Regler
+„Farbrauschen“ erscheint nur, wo es sie gibt). Vorschauen eines DNG mit fertigem
+Bild nimmt `PreviewRenderer` aus derselben Pipeline statt aus ImageIO, das es wie
+ein Kamera-RAW behandeln würde.
 
 `DevelopSettings` ist versioniertes JSON (`process_version`). Beim Speichern
 bleibt weg, was dem Standard entspricht, sodass ein unberührtes Foto fast nichts
@@ -311,6 +345,12 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   Threads des Aufgaben-Pools, bekommt diese Queue keinen Thread mehr. 28
   RAW-Renderings als Tasks werden nie fertig; dieselben 28 über `PictureWork`
   brauchen zwei Sekunden.
+- **Höchstens 16 Bildarbeiten laufen gleichzeitig** (`PictureWork.limit`). Auch
+  Dispatch hat eine Decke: Ab etwa 64 blockierten Threads startet es keine neuen,
+  und die Queue des RAW-Decoders wartet wieder für immer. Die Testsuite kam mit 70
+  gleichzeitigen Renderings dorthin (`sample` meldete „Dispatch Thread Soft Limit:
+  70 reached“). Was über der Grenze liegt, wartet in `PictureWork`, ohne einen
+  Thread zu belegen.
 - **`DevelopSession` hat eine eigene serielle Queue** aus demselben Grund und ist
   kein Actor.
 - **Rendern läuft nie auf dem Hauptthread.**
@@ -320,9 +360,11 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
 - **`AppModel` ist `@MainActor` und `@Observable`.** Seitenleiste und Raster folgen
   der Datenbank über `ValueObservation` von GRDB, sodass die Oberfläche mitläuft,
   während ein Import schreibt.
-- **Wie viel gleichzeitig läuft, entscheidet der Aufrufer.** `PictureWork`
-  begrenzt nichts; der Vorschau-Generator und die Analyse arbeiten in kleinen
-  Gruppen.
+- **Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.** Der
+  Vorschau-Generator, das Neuerstellen der Miniaturen und die Analyse arbeiten in
+  Gruppen von höchstens vier, Export und Entwickeln ein Foto nach dem anderen. So
+  bleibt die App unter der Grenze von `PictureWork`, und die Lupe wartet nicht
+  hinter einem Lauf im Hintergrund.
 
 Der Import liest in seiner `TaskGroup` nur mit ImageIO und ist deshalb nicht
 umgestellt. Kommt dort je Core Image dazu, gilt die erste Regel.
@@ -488,8 +530,10 @@ Wie die Tests laufen und was sie abdecken, steht im
 - Ein Test, der rendert, tut das über `PictureWork.run`. Die Tests laufen selbst im
   Aufgaben-Pool, für sie gilt dieselbe Regel wie für die App.
 - Tests mit echten RAW-Dateien stehen in den beiden `RawSampleTests` und sind mit
-  `.enabled(if:)` an Dateien in `assets/RAW` gebunden. Sie lesen die Dateien nur
-  und prüfen am Ende, dass der Ordner unverändert ist.
+  `.enabled(if:)` an Dateien in `assets/RAW` gebunden, die mit PureRAW-DNGs an
+  Dateien in `assets/PureRAW…`. Sie lesen die Dateien nur und prüfen am Ende, dass
+  die Ordner unverändert sind. In einem Git-Worktree, der keinen `assets`-Ordner
+  hat, setzt `FOLIO_ASSETS` den Ordner.
 - Testnamen sagen, was gelten soll: `aStackNeverHidesAPhotoTheFilterLooksFor`.
 
 `swift test` startet die App nicht. Eine Änderung an der Oberfläche wird in der
@@ -504,6 +548,9 @@ laufenden App angesehen, mit einem Wegwerf-Katalog.
 - **Ein Hänger:** mit `sample <Prozessnummer>` festhalten, worauf die Threads
   warten, bevor der Prozess beendet wird. Warten Threads des Aufgaben-Pools auf
   die Queue des RAW-Decoders, ist Bildarbeit an `PictureWork` vorbeigelaufen.
+  Wartet die Queue des Decoders (`RawCamera-Provider-Render-Queue`) in
+  `dispatch_group_wait` und meldet `sample` „Dispatch Thread Soft Limit“, laufen zu
+  viele Renderings gleichzeitig.
 - **Ein Ladesymbol, das bleibt:** Stehen alle Threads in `open` auf einer Datei
   eines externen Laufwerks, wartet vermutlich macOS auf die Antwort zur Frage nach
   dem Zugriff auf Wechselmedien. Beobachtet wurde das bei einer Kopie der App in
@@ -551,11 +598,17 @@ Stelle, neue Funktionen die zweite.
 Damit niemand sie für erledigt hält:
 
 - RAW-Dateien sind durch Tests und App gegangen, aber nur vier: CR2 aus Canon
-  EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2. Keine Datei der EOS-1D X
-  Mark II, kein CR3, kein DNG aus DxO PureRAW.
+  EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2, dazu die vier DNGs, die DxO
+  PureRAW 4 daraus gemacht hat. Keine Datei der EOS-1D X Mark II, kein CR3.
 - Smart-Vorschauen sind HEIC und nicht das lineare DNG, das die Spezifikation
-  nennt. Weder ImageIO noch Core Image schreibt DNG; deshalb gibt es auch keinen
-  DNG-Export.
+  nennt. `LinearDNG` könnte sie inzwischen schreiben; umgestellt ist es nicht.
+- Ein DNG-Export ist das entwickelte Bild, keine Umwandlung der Sensordaten. Apples
+  Decoder zeigt kräftige Farben darin mit seinen Standardwerten gedämpft (Vorschau,
+  Quick Look, Fotos); keine DNG-Angabe, die ausprobiert wurde, ändert das.
+  RawTherapee wertet `BaselineExposure` nicht aus und zeigt die Datei eine halbe
+  Blende dunkler; mit Belichtung +0,5 stimmt sie dort auf eine Stufe genau.
+  Lightroom und Adobe Camera Raw sind nicht geprüft. Werte über
+  Weiß sind abgeschnitten, weil die Pipeline in 16 Bit ohne Gleitkomma rendert.
 - Keine KI-Rauschminderung, keine Pinsel-Masken.
 - Gesichter werden gezählt, Personen nicht benannt. Gezählt wird auf der Miniatur,
   kleine Gesichter in weiten Aufnahmen fehlen.

@@ -79,8 +79,8 @@ public enum DevelopPipeline {
             if source.isRaw {
                 exposure = settings.tone.exposure
                 whiteBalance = settings.whiteBalance
-                noiseReduction = settings.detail.noiseReduction
-                colorNoiseReduction = settings.detail.colorNoiseReduction
+                if source.decoderReducesNoise { noiseReduction = settings.detail.noiseReduction }
+                if source.decoderReducesColorNoise { colorNoiseReduction = settings.detail.colorNoiseReduction }
             }
         }
     }
@@ -111,6 +111,11 @@ public enum DevelopPipeline {
         raw.scaleFactor = Float(min(max(scale, 0.01), 1))
         raw.isDraftModeEnabled = draft && scale < 1
         raw.exposure = Float(settings.tone.exposure)
+        if source.isRendered {
+            // A finished picture: no tone curve on top, and strong colours stay as they are.
+            raw.boostAmount = 0
+            raw.isGamutMappingEnabled = false
+        }
         if let whiteBalance = settings.whiteBalance {
             raw.neutralTemperature = Float(whiteBalance.temperature)
             raw.neutralTint = Float(whiteBalance.tint)
@@ -143,6 +148,9 @@ public enum DevelopPipeline {
         var image = decoded
         if !source.isRaw {
             image = adjustRaster(image, source: source, settings: settings)
+        } else if !source.decoderReducesNoise {
+            // A linear DNG: the decoder leaves its noise alone, so the control would do nothing.
+            image = denoised(image, amount: settings.detail.noiseReduction)
         }
         image = highlightsAndShadows(image, tone: settings.tone, scale: scale)
         image = graded(image, grade: ColorGrade(settings), draft: options.draft)
@@ -159,14 +167,7 @@ public enum DevelopPipeline {
     /// White balance, exposure and noise reduction for a file the RAW decoder did not
     /// handle. The white balance is a shift from the one the file has baked in.
     private static func adjustRaster(_ input: CIImage, source: RenderSource, settings: DevelopSettings) -> CIImage {
-        var image = input
-        if settings.detail.noiseReduction > 0 {
-            let filter = CIFilter.noiseReduction()
-            filter.inputImage = image
-            filter.noiseLevel = Float(settings.detail.noiseReduction / 100 * 0.08)
-            filter.sharpness = 0.4
-            image = filter.outputImage?.cropped(to: input.extent) ?? image
-        }
+        var image = denoised(input, amount: settings.detail.noiseReduction)
         if let whiteBalance = settings.whiteBalance {
             let daylight = DevelopSettings.WhiteBalance.daylight
             let bakedTemperature = whiteBalance.asShotTemperature ?? daylight
@@ -187,6 +188,16 @@ public enum DevelopPipeline {
             image = filter.outputImage ?? image
         }
         return image
+    }
+
+    /// Noise reduction for a picture the RAW decoder did not denoise, 0 to 100.
+    private static func denoised(_ input: CIImage, amount: Double) -> CIImage {
+        guard amount > 0 else { return input }
+        let filter = CIFilter.noiseReduction()
+        filter.inputImage = input
+        filter.noiseLevel = Float(amount / 100 * 0.08)
+        filter.sharpness = 0.4
+        return filter.outputImage?.cropped(to: input.extent) ?? input
     }
 
     /// A local operator: it looks at the surroundings of a pixel, so lifting shadows

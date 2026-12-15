@@ -29,8 +29,9 @@ Das [Handbuch](docs/Handbuch.md) beschreibt alles im Einzelnen. Kurz:
 - **Karte, ähnliche Fotos, Personen.** Karte der Aufnahmeorte, „Ähnliche Fotos
   zeigen“ und ein Filter für Fotos mit Gesichtern über eine Bildanalyse, die
   vollständig auf dem Mac läuft.
-- **Export.** JPEG, HEIC, TIFF (16 Bit) und PNG mit Größe, Farbprofil,
-  Nachschärfen, Metadaten-Filter, Namensvorlagen und Wasserzeichen.
+- **Export.** JPEG, HEIC, TIFF (16 Bit), PNG und lineares DNG mit Größe,
+  Farbprofil, Nachschärfen, Metadaten-Filter, Namensvorlagen und Wasserzeichen. Das
+  DNG enthält das entwickelte Bild zum Weiterbearbeiten in einem RAW-Entwickler.
 - **Ohne Laufwerk arbeiten.** Standard- und 1:1-Vorschauen für die Lupe,
   Smart-Vorschauen zum Entwickeln und Exportieren, wenn das Original nicht
   angeschlossen ist. Miniaturen lassen sich aus den Originalen neu erstellen.
@@ -57,11 +58,14 @@ Version 0.7.0; was sich von Version zu Version ändert, steht im
 Was fehlt oder vom Plan abweicht:
 
 - Die Entwicklung von RAW-Dateien ist mit vier echten Dateien geprüft: CR2 aus
-  Canon EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2. Noch nicht geprüft sind
-  die EOS-1D X Mark II, CR3 und DNGs aus DxO PureRAW. Die RAW-Tests laufen nur, wenn
-  in `assets/RAW` Dateien liegen; das Repository enthält keine.
-- Smart-Vorschauen sind HEIC mit 2560 px, kein lineares DNG. macOS kann DNG nicht
-  schreiben; aus demselben Grund gibt es keinen DNG-Export.
+  Canon EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2, dazu die vier DNGs, die DxO
+  PureRAW 4 aus ihnen gemacht hat. Noch nicht geprüft sind die EOS-1D X Mark II und
+  CR3. Die Tests mit echten Dateien laufen nur, wenn in `assets/RAW` und
+  `assets/PureRAW…` Dateien liegen; das Repository enthält keine.
+- Smart-Vorschauen sind HEIC mit 2560 px, kein lineares DNG.
+- Ein DNG-Export enthält das entwickelte Bild, nicht die Sensordaten der Kamera.
+  Apples Programme zeigen kräftige Farben darin etwas gedämpft, RawTherapee eine
+  halbe Blende dunkler.
 - Keine KI-Rauschreduzierung, keine Pinsel-Masken.
 - Gesichter werden gezählt, Personen nicht erkannt oder benannt. Geprüft ist das
   Zählen bisher nur an vier Porträts.

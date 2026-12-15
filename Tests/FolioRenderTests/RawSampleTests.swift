@@ -6,19 +6,37 @@ import Testing
 @testable import FolioCore
 @testable import FolioRender
 
-/// The RAW files in `assets/RAW`. The repository does not hold them (`/assets/` is
-/// ignored), so the tests that need them only run where the folder has some.
+/// The RAW files in `assets/RAW` and the DNGs of DxO PureRAW in `assets/PureRAW…`.
+/// The repository does not hold them (`/assets/` is ignored), so the tests that need
+/// them only run where the folders have some. `FOLIO_ASSETS` names another `assets`
+/// folder, for a worktree, which has none of its own.
 enum RawSamples {
-    static let folder = URL(fileURLWithPath: #filePath)
+    static let assets: URL =
+        ProcessInfo.processInfo.environment["FOLIO_ASSETS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        ?? URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "assets/RAW", directoryHint: .isDirectory)
+        .appending(path: "assets", directoryHint: .isDirectory)
 
-    static let files: [URL] =
-        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
-        .filter { SupportedFormats.isRaw($0) }
-        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    static let folder = assets.appending(path: "RAW", directoryHint: .isDirectory)
+
+    static let files: [URL] = rawFiles(in: folder)
 
     static var isAvailable: Bool { !files.isEmpty }
+
+    /// The folders of PureRAW's DNGs, one per version: `PureRAW4` and so on.
+    static let pureRawFolders: [URL] =
+        ((try? FileManager.default.contentsOfDirectory(at: assets, includingPropertiesForKeys: nil)) ?? [])
+        .filter { $0.lastPathComponent.hasPrefix("PureRAW") }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+    /// Linear DNGs: demosaiced and denoised by PureRAW.
+    static let pureRawFiles: [URL] = pureRawFolders.flatMap { rawFiles(in: $0) }
+
+    private static func rawFiles(in folder: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { SupportedFormats.isRaw($0) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
 
     /// The size the file itself states, upright.
     static func uprightSize(of url: URL) throws -> CGSize {
@@ -202,5 +220,95 @@ struct RawSampleTests {
         }
         #expect(sizes.count == 32)
         #expect(sizes.allSatisfy { $0 == 300 })
+    }
+}
+
+/// The DNGs DxO PureRAW writes: demosaiced and denoised already, which the decoder
+/// treats differently from a camera's RAW.
+@Suite(.enabled(if: !RawSamples.pureRawFiles.isEmpty, "no DNG from DxO PureRAW in assets/PureRAW…"))
+struct PureRawSampleTests {
+    private func open(_ url: URL) async throws -> RenderSource {
+        try #require(await PictureWork.run { RenderSource(url: url) })
+    }
+
+    private func develop(
+        _ source: RenderSource, _ settings: DevelopSettings = DevelopSettings(), longEdge: Int = 600,
+        colorSpace: CGColorSpace = RenderEngine.displayP3, deep: Bool = false
+    ) async throws -> RenderedImage {
+        try #require(
+            await PictureWork.run {
+                RenderEngine.shared.develop(
+                    source, settings: settings, options: RenderOptions(maxPixelSize: longEdge), colorSpace: colorSpace,
+                    deep: deep)
+            })
+    }
+
+    /// How much neighbouring pixels differ, on average: noise and fine detail.
+    private func roughness(_ pixels: Pixels) -> Double {
+        var sum = 0
+        var count = 0
+        for row in stride(from: pixels.height / 4, to: pixels.height * 3 / 4, by: 3) {
+            for column in stride(from: pixels.width / 4, to: pixels.width * 3 / 4, by: 3) {
+                let here = pixels.at((Double(column) + 0.5) / Double(pixels.width), (Double(row) + 0.5) / Double(pixels.height))
+                let next = pixels.at((Double(column) + 1.5) / Double(pixels.width), (Double(row) + 0.5) / Double(pixels.height))
+                sum += abs(here.r - next.r) + abs(here.g - next.g) + abs(here.b - next.b)
+                count += 3
+            }
+        }
+        return Double(sum) / Double(max(count, 1))
+    }
+
+    @Test(arguments: RawSamples.pureRawFiles)
+    func aPureRawDngIsALinearRawThatComesOutUpright(_ url: URL) async throws {
+        let source = try await open(url)
+        #expect(source.isRaw && source.isLinearRaw)
+        // Its colours are the scene's, like a camera's: the decoder gives them its look.
+        #expect(!source.isRendered)
+        // The decoder takes no noise out of a linear DNG; the pipeline does.
+        #expect(!source.decoderReducesNoise)
+        let rendered = try await develop(source)
+        let size = try RawSamples.uprightSize(of: url)
+        #expect(max(rendered.image.width, rendered.image.height) == 600)
+        let ratio = Double(rendered.image.width) / Double(rendered.image.height)
+        #expect(abs(ratio / (size.width / size.height) - 1) < 0.02, "\(rendered.image.width) × \(rendered.image.height)")
+    }
+
+    @Test func noiseReductionWorksOnAPureRawDng() async throws {
+        let source = try await open(try #require(RawSamples.pureRawFiles.first))
+        var settings = DevelopSettings()
+        settings.detail.noiseReduction = 100
+        let plain = roughness(Pixels(try await develop(source, longEdge: 2000)))
+        let calm = roughness(Pixels(try await develop(source, settings, longEdge: 2000)))
+        #expect(calm < plain * 0.95, "\(plain) → \(calm)")
+    }
+
+    /// The way from a PureRAW DNG to a DNG of Folio's own and back changes nothing
+    /// visible, also in the bright, strong colours of a sunlit yellow.
+    @Test(arguments: RawSamples.pureRawFiles)
+    func aDevelopedPureRawDngComesBackFromALinearDng(_ url: URL) async throws {
+        let source = try await open(url)
+        var settings = DevelopSettings()
+        settings.tone.exposure = 0.3
+        settings.tone.contrast = 20
+        settings.tone.vibrance = 30
+        let linear = try await develop(source, settings, longEdge: 1200, colorSpace: LinearDNG.colorSpace, deep: true)
+        let written = FileManager.default.temporaryDirectory.appending(path: "folio-\(UUID().uuidString).dng")
+        defer { try? FileManager.default.removeItem(at: written) }
+        try LinearDNG.write(linear.image, originalFileName: url.lastPathComponent, to: written)
+
+        let again = try await open(written)
+        #expect(again.isRendered)
+        let back = Pixels(try await develop(again, longEdge: 1200, colorSpace: RenderEngine.sRGB))
+        // The picture as it went into the file, shown in sRGB.
+        let before = Pixels(linear)
+        #expect(back.width == before.width && back.height == before.height)
+        var worst = 0
+        for y in stride(from: 0.025, to: 1, by: 0.05) {
+            for x in stride(from: 0.025, to: 1, by: 0.05) {
+                let (a, b) = (back.at(x, y), before.at(x, y))
+                worst = max(worst, abs(a.r - b.r), abs(a.g - b.g), abs(a.b - b.b))
+            }
+        }
+        #expect(worst <= 2)
     }
 }

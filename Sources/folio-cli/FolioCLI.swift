@@ -388,7 +388,7 @@ struct ExportCommand: AsyncParsableCommand {
     @Option(help: ArgumentHelp(L10n.text("Zielordner.", en: "Destination folder.")))
     var to: String
 
-    @Option(help: ArgumentHelp("jpeg, heic, tiff, png"))
+    @Option(help: ArgumentHelp("jpeg, heic, tiff, png, dng"))
     var format: ExportOptions.Format = .jpeg
 
     @Option(help: ArgumentHelp(L10n.text("Lange Kante in Pixeln. Ohne Angabe die volle Größe.", en: "Long edge in pixels. Full size if left out.")))

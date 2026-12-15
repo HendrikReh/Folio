@@ -1,7 +1,8 @@
 import Dispatch
+import Synchronization
 
 /// Runs picture work that blocks (decoding, rendering, encoding) on dispatch threads
-/// instead of the threads of Swift's task pool.
+/// instead of the threads of Swift's task pool, and no more than `limit` pieces at once.
 ///
 /// The task pool has one thread per core and never grows. A RAW render blocks its
 /// thread while the system's RAW decoder hands part of the job to a dispatch queue and
@@ -12,21 +13,79 @@ import Dispatch
 /// instead, of which the system makes more as they block. `Task.detached` does not
 /// help: a detached task runs on the same pool.
 ///
-/// The callers decide how much runs at once; nothing is limited here.
+/// Dispatch has a ceiling too: past about 64 blocked threads it starts no more, and
+/// the decoder's queue waits for good once again. The test suite got there with 70
+/// renders running at once, so work beyond `limit` waits here, without holding a
+/// thread, until a piece before it is done. The callers still decide how much they
+/// start; the app's own runs stay below the limit, so the loupe does not queue behind
+/// them.
 public enum PictureWork {
+    /// How many pieces of work run at once. Each RAW render holds one dispatch thread
+    /// and the decoder one more of its own, which leaves room below dispatch's ceiling
+    /// for the work they wait for; more at once would not be faster on any Mac.
+    public static let limit = 16
+
+    private static let gate = Gate(limit: limit)
+
     public static func run<T: Sendable>(
         qos: DispatchQoS.QoSClass = .utility, _ work: @escaping @Sendable () -> T
     ) async -> T {
-        await withCheckedContinuation { continuation in
+        await gate.enter()
+        let result = await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: qos).async { continuation.resume(returning: work()) }
         }
+        gate.leave()
+        return result
     }
 
     public static func run<T: Sendable>(
         qos: DispatchQoS.QoSClass = .utility, _ work: @escaping @Sendable () throws -> T
     ) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: qos).async { continuation.resume(with: Result { try work() }) }
+        await gate.enter()
+        let result = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: qos).async { continuation.resume(returning: Result { try work() }) }
+        }
+        gate.leave()
+        return try result.get()
+    }
+
+    /// Lets `limit` callers through and the others wait in turn, suspended rather than
+    /// blocked, so waiting costs no thread.
+    private final class Gate: Sendable {
+        private struct State {
+            var running = 0
+            var waiting: [CheckedContinuation<Void, Never>] = []
+        }
+
+        private let limit: Int
+        private let state = Mutex(State())
+
+        init(limit: Int) { self.limit = limit }
+
+        func enter() async {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let admitted = state.withLock { state in
+                    guard state.running < limit else {
+                        state.waiting.append(continuation)
+                        return false
+                    }
+                    state.running += 1
+                    return true
+                }
+                if admitted { continuation.resume() }
+            }
+        }
+
+        /// Hands the place over to the caller that has waited longest, if there is one.
+        func leave() {
+            let next = state.withLock { state -> CheckedContinuation<Void, Never>? in
+                guard !state.waiting.isEmpty else {
+                    state.running -= 1
+                    return nil
+                }
+                return state.waiting.removeFirst()
+            }
+            next?.resume()
         }
     }
 }
