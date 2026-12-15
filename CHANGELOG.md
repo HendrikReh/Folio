@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-12-15
+
+Folio exportiert lineares DNG und liest die DNGs von DxO PureRAW, Hochformate einer
+Canon stehen auch bei abgeschalteter Bilddrehung aufrecht, und es gibt einen
+Über-Dialog, ein App-Icon und die Handbücher auch auf Englisch.
+
 ### Hinzugefügt
 
 - Die drei Handbücher gibt es jetzt auch auf Englisch: `docs/Manual.md`,
@@ -46,7 +52,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 ### Geändert
 
 - Das README ist jetzt Englisch, ebenso die Beschreibung des Repositorys auf
-  GitHub. Handbücher und Changelog bleiben Deutsch.
+  GitHub. Die Handbücher gibt es in beiden Sprachen, der Changelog bleibt
+  Deutsch.
 - Höchstens 16 Bildarbeiten (Dekodieren, Rendern, Kodieren) laufen gleichzeitig,
   der Rest wartet. Mit 70 gleichzeitigen RAW-Renderings blieb die Testsuite
   stehen, weil macOS keine weiteren Threads mehr startete; die App selbst kam
@@ -156,7 +163,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.7.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.8.0
 [0.7.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.7.0
 [0.6.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.1
 [0.6.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.0

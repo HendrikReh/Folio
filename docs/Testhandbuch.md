@@ -5,7 +5,7 @@
 Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
 neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
 was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
-Version 0.7.0.
+Version 0.8.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie der Code aufgebaut
 ist, steht im [Entwicklerhandbuch](Entwicklerhandbuch.md).
