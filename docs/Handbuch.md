@@ -66,6 +66,11 @@ aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
 (`IMG_0001.xmp` zu `IMG_0001.CR2`), übernimmt Folio daraus Stichwörter, Bewertung
 und, wenn sie von Folio stammt, Markierung und Entwicklung.
 
+Hochformate stellt Folio aufrecht. Ist an einer Canon die automatische
+Bilddrehung abgeschaltet, steht in der Datei „aufrecht“, auch wenn die Kamera
+hochkant war. Bei RAW-Dateien (CR2) und den DNGs, die DxO PureRAW daraus macht,
+sieht Folio dann in den Kameradaten nach, wie sie wirklich gehalten wurde.
+
 Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos
 nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import
 geht genauso weiter.
@@ -195,7 +200,7 @@ wenn Tiefen oder Lichter beschnitten sind.
 Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit
 „Ausrichten“ den Horizont gerade stellen, in Vierteldrehungen drehen. Eingabetaste,
 Esc oder „Fertig“ schließen das Werkzeug. Hier drehst du auch ein Hochformat, das
-auf der Seite liegt, weil die Kamera die Lage nicht in die Datei geschrieben hat:
+auf der Seite liegt, weil Folio in der Datei keine Angabe zur Lage findet:
 „Links drehen“ oder „Rechts drehen“, dann „Fertig“.
 
 **Lokale Anpassungen** ändern nur einen Teil des Bildes, jeweils mit Belichtung,
@@ -330,12 +335,18 @@ werden nie von selbst gelöscht.
 
 **Miniaturen** schreibt Folio beim Import und danach nur, wenn sich die Datei ändert
 oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht
-oder beschädigt ist, erstellt „Foto › Miniaturen neu erstellen“ sie aus dem Original
-neu: für die Auswahl oder, wenn kein Foto ausgewählt ist, nach einer Rückfrage für
-alle gezeigten Fotos. Das Raster zeigt die neuen Miniaturen sofort.
+oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Miniaturen neu
+erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein Foto ausgewählt
+ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt die neuen
+Miniaturen sofort.
 
 - Die Originale werden dafür gelesen und nicht verändert.
 - Ein entwickeltes Foto bekommt wieder die Miniatur seiner Entwicklung.
+- Ein Hochformat einer Canon, das Version 0.7.0 oder älter liegend eingelesen hat,
+  steht danach aufrecht. Seine größeren Vorschauen und seine Smart-Vorschau
+  entfernt Folio dabei, weil sie das liegende Bild zeigen. Standard- und
+  1:1-Vorschau entstehen beim Ansehen neu, die Smart-Vorschau erstellst du bei
+  Bedarf noch einmal.
 - Fotos, deren Laufwerk nicht angeschlossen ist, werden übersprungen; die
   Statuszeile nennt ihre Zahl, und ihre Miniatur bleibt, wie sie ist. Dasselbe gilt
   für ein Foto, dessen Original fehlt oder nicht lesbar ist.
@@ -481,7 +492,9 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 
 | Was du siehst | Was hilft |
 | --- | --- |
-| Ein Hochformat liegt auf der Seite | Die Kamera hat die Lage nicht in die Datei geschrieben. D, dann R, „Links drehen“ oder „Rechts drehen“, „Fertig“ |
+| Ein Hochformat einer Canon (CR2 oder DNG daraus) liegt auf der Seite | Version 0.7.0 oder älter hat es eingelesen. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Canon wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“ |
+| Ein anderes Hochformat liegt auf der Seite | Folio findet in der Datei keine Angabe zur Lage. D, dann R, „Links drehen“ oder „Rechts drehen“, „Fertig“ |
+| Ein Hochformat, das du früher selbst gedreht hast, liegt jetzt auf der anderen Seite oder auf dem Kopf | Folio stellt es inzwischen selbst aufrecht, deine Drehung kommt dazu. D, dann R, zurückdrehen, „Fertig“. Einen Ausschnitt und Masken danach prüfen |
 | Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all`. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren |
 | Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild | Foto auswählen, „Foto › Miniaturen neu erstellen“ ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Die Lupe bleibt unscharf | Das Laufwerk mit dem Original fehlt und es gibt nur die Miniatur. Laufwerk anschließen; beim nächsten Mal vorher Standard-Vorschauen erstellen |

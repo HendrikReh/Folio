@@ -1,5 +1,6 @@
 import FolioCatalog
 import FolioCore
+import FolioRender
 import Foundation
 
 /// What a run of `ThumbnailRebuilder` did, and how far it is while it runs.
@@ -59,6 +60,10 @@ public struct ThumbnailRebuildResult: Sendable, Equatable {
 /// from one render. A photo on a volume that is not connected is skipped and keeps
 /// what it has, and so does one whose thumbnail cannot be made. Originals are only
 /// read.
+///
+/// The run also puts right which way up a Canon RAW is, if an earlier version believed
+/// the file's orientation tag (see `CameraOrientation`): such a photo loses its larger
+/// previews and its smart preview, which still show it lying on its side.
 public struct ThumbnailRebuilder: Sendable {
     public let catalog: Catalog
     /// How many originals are decoded at once. A developed RAW takes a full render.
@@ -110,21 +115,37 @@ public struct ThumbnailRebuilder: Sendable {
                 }
             }
 
-            let failures = await rebuild(work, previews: previews)
+            let outcomes = await rebuild(work, previews: previews)
             var rebuilt: [Int64] = []
-            for (item, failure) in zip(work, failures) {
-                if let failure {
+            var orientations: [(file: AssetFile, orientation: Int)] = []
+            for (item, outcome) in zip(work, outcomes) {
+                if let failure = outcome.failure {
                     result.failed += 1
                     if result.failures.count < ThumbnailRebuildResult.maxFailures { result.failures.append(failure) }
                 } else {
                     result.rebuilt += 1
                     rebuilt.append(item.file.assetId)
+                    if let orientation = outcome.orientation { orientations.append((item.file, orientation)) }
                 }
             }
             if !rebuilt.isEmpty {
                 // The analysis looked at the thumbnail as it was.
                 let ids = rebuilt
-                try await catalog.dbPool.write { db in try PhotoAnalysis.forget(db, assetIds: ids) }
+                let noted = orientations
+                let turned = try await catalog.dbPool.write { db in
+                    try PhotoAnalysis.forget(db, assetIds: ids)
+                    return try noted.filter { file, orientation in
+                        try db.execute(
+                            sql: "UPDATE asset SET orientation = ? WHERE id = ? AND orientation <> ?",
+                            arguments: [orientation, file.assetId, orientation])
+                        return db.changesCount > 0
+                    }
+                }
+                for (file, _) in turned {
+                    // The standard preview of a developed photo was just made with the thumbnail.
+                    previews.remove(file.settings.isNeutral ? [.standard, .full] : [.full], for: file.uuid)
+                    previews.removeSmart(for: file.uuid)
+                }
             }
             report(result)
         }
@@ -134,11 +155,18 @@ public struct ThumbnailRebuilder: Sendable {
         return result
     }
 
+    private struct Outcome: Sendable {
+        /// Why the thumbnail could not be made, nil if it was.
+        var failure: String?
+        /// The orientation the camera noted, if the file's tag does not give it.
+        var orientation: Int?
+    }
+
     /// Makes the thumbnails of one batch, a few at a time. The answer has one entry per
-    /// photo, in the order of the batch: nil, or why it failed.
-    private func rebuild(_ work: [(file: AssetFile, root: URL)], previews: PreviewStore) async -> [String?] {
-        await withTaskGroup(of: (Int, String?).self) { group in
-            var failures = [String?](repeating: nil, count: work.count)
+    /// photo, in the order of the batch.
+    private func rebuild(_ work: [(file: AssetFile, root: URL)], previews: PreviewStore) async -> [Outcome] {
+        await withTaskGroup(of: (Int, Outcome).self) { group in
+            var outcomes = [Outcome](repeating: Outcome(), count: work.count)
             var next = 0
             func addNext() {
                 guard next < work.count else { return }
@@ -146,15 +174,20 @@ public struct ThumbnailRebuilder: Sendable {
                 let item = work[index]
                 next += 1
                 group.addTask {
-                    await PictureWork.run { (index, Self.rebuild(item.file, root: item.root, previews: previews)) }
+                    await PictureWork.run {
+                        let original = item.root.appending(path: item.file.relativePath, directoryHint: .notDirectory)
+                        let failure = Self.rebuild(item.file, root: item.root, previews: previews)
+                        let orientation = failure == nil ? CameraOrientation.read(from: original) : nil
+                        return (index, Outcome(failure: failure, orientation: orientation.map { Int($0.rawValue) }))
+                    }
                 }
             }
             for _ in 0..<concurrency { addNext() }
-            for await (index, failure) in group {
-                failures[index] = failure
+            for await (index, outcome) in group {
+                outcomes[index] = outcome
                 addNext()
             }
-            return failures
+            return outcomes
         }
     }
 

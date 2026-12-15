@@ -1,5 +1,6 @@
 import CryptoKit
 import FolioCore
+import FolioRender
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -8,6 +9,8 @@ import UniformTypeIdentifiers
 public struct ImageMetadata: Sendable, Equatable {
     public var width: Int?
     public var height: Int?
+    /// How the pixels have to be turned to stand upright: the file's tag, or what a
+    /// Canon noted elsewhere, see `CameraOrientation`.
     public var orientation = 1
     public var captureTime: Date?
     public var cameraMake: String?
@@ -52,7 +55,9 @@ enum ImageReader {
         var meta = ImageMetadata()
         meta.width = props[kCGImagePropertyPixelWidth] as? Int
         meta.height = props[kCGImagePropertyPixelHeight] as? Int
-        meta.orientation = props[kCGImagePropertyOrientation] as? Int ?? 1
+        meta.orientation =
+            CameraOrientation.read(from: url).map { Int($0.rawValue) }
+            ?? props[kCGImagePropertyOrientation] as? Int ?? 1
 
         if let original = exif[kCGImagePropertyExifDateTimeOriginal] as? String {
             let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String
@@ -110,7 +115,8 @@ enum ImageReader {
         return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
     }
 
-    /// True if `preview`, which is upright, has the proportions of the image in `source`.
+    /// True if `preview`, turned as the file's orientation tag asks and not yet by
+    /// `CameraOrientation`, has the proportions of the image in `source`.
     /// Sony RAWs embed a 16:9 preview squeezed from the 3:2 frame, and the small EXIF
     /// thumbnail of many cameras is 4:3 with black bars: neither shows the picture as
     /// it is, so the image itself is decoded instead.
@@ -155,7 +161,9 @@ enum ImageReader {
             options[kCGImageSourceCreateThumbnailFromImageAlways] = true
             thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         }
-        guard let thumbnail else { throw ImportError.thumbnailFailed(url) }
+        guard let thumbnail = thumbnail.map({ CameraOrientation.upright($0, from: url) }) else {
+            throw ImportError.thumbnailFailed(url)
+        }
 
         let directory = destination.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

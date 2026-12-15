@@ -17,7 +17,9 @@ Das [Handbuch](docs/Handbuch.md) beschreibt alles im Einzelnen. Kurz:
   (SQLite über GRDB, Vorschauen als HEIC). Der Import liest Ordner rekursiv ein, die
   Originale bleiben am Ort und werden nie verändert. Unveränderte Dateien werden
   übersprungen, ein abgebrochener Import lässt sich einfach neu starten. Laufwerke
-  erkennt Folio an ihrer Kennung, nicht am Pfad.
+  erkennt Folio an ihrer Kennung, nicht am Pfad. Hochformate einer Canon stehen auch
+  dann aufrecht, wenn die automatische Bilddrehung der Kamera abgeschaltet war (CR2
+  und DNGs daraus).
 - **Sichten.** Raster für 100.000 Fotos und mehr, Lupe mit 100-%-Ansicht,
   Zeitleiste, Filter nach Kamera, Objektiv, Stichwort, Bewertung und Markierung,
   Volltextsuche über Dateiname, Ordner, Kamera, Objektiv und Stichwörter.

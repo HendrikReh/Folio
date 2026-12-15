@@ -63,7 +63,7 @@ public final class SubjectMask: @unchecked Sendable {
             kCGImageSourceThumbnailMaxPixelSize: analysisSize,
         ]
         guard let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return find(in: picture)
+        return find(in: CameraOrientation.upright(picture, from: url))
     }
 
     static func find(in picture: CGImage) -> CIImage? {

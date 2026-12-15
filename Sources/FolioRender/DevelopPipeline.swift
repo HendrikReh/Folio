@@ -108,6 +108,7 @@ public enum DevelopPipeline {
 
     private static func decodeRaw(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
         guard let raw = CIRAWFilter(imageURL: source.url) else { return nil }
+        if let orientation = source.cameraOrientation { raw.orientation = orientation }
         raw.scaleFactor = Float(min(max(scale, 0.01), 1))
         raw.isDraftModeEnabled = draft && scale < 1
         raw.exposure = Float(settings.tone.exposure)

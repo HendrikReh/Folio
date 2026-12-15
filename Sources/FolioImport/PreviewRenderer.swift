@@ -100,7 +100,7 @@ public enum PreviewRenderer {
             options[kCGImageSourceCreateThumbnailFromImageAlways] = true
             image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) ?? image
         }
-        return image.map(DecodedImage.init)
+        return image.map { DecodedImage(CameraOrientation.upright($0, from: url)) }
     }
 
     /// A DNG that holds a finished picture, like the ones Folio exports, decoded
@@ -116,14 +116,15 @@ public enum PreviewRenderer {
         if let picture = finishedPicture(url, maxPixelSize: nil) { return picture }
         guard let source = openSource(url) else { return nil }
         // Without a maximum size the "thumbnail" is the full image, and unlike
-        // CGImageSourceCreateImageAtIndex this applies the EXIF orientation.
+        // CGImageSourceCreateImageAtIndex this applies the EXIF orientation. For a Canon
+        // whose tag does not tell the truth the rest follows below.
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-            .map(DecodedImage.init)
+            .map { DecodedImage(CameraOrientation.upright($0, from: url)) }
     }
 
     /// Reads a preview from the cache, decoded and ready to draw, and notes that it was

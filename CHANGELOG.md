@@ -25,6 +25,15 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Tests für JPEG mit jeder Endung (`.jpg`, `.JPG`, `.jpeg`), PNG im Import und den
   Export in jedes Format mit erneutem Import.
 
+### Behoben
+
+- Hochformate einer Canon, aufgenommen mit abgeschalteter automatischer Bilddrehung,
+  lagen auf der Seite. Die Datei meldet dann „aufrecht“; Folio liest die Lage jetzt
+  zusätzlich aus den Kameradaten, bei CR2 und bei DNGs daraus (DxO PureRAW). Fotos,
+  die schon im Katalog sind, stellt „Foto › Miniaturen neu erstellen“ oder
+  `folio-cli thumbnails` aufrecht. Wer ein solches Foto im Freistellen-Werkzeug
+  selbst gedreht hat, muss es dort zurückdrehen.
+
 ### Geändert
 
 - Höchstens 16 Bildarbeiten (Dekodieren, Rendern, Kodieren) laufen gleichzeitig,

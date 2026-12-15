@@ -124,7 +124,7 @@ graph TD
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, lineares DNG schreiben | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG` |
+| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
@@ -217,12 +217,36 @@ der Reihenfolge der Dateinamen.
   zu klein ist oder nicht das Seitenverhältnis des Bildes hat
   (`ImageReader.hasProportions`). `ImageReader.writeThumbnail` schreibt unter einem
   vorläufigen Namen und benennt um.
+- `asset.orientation` ist die EXIF-Lage der Datei oder, wenn eine Canon dort nur
+  „aufrecht“ meldet, die Lage aus ihren Kameradaten (siehe „Lage von Canon-RAWs“).
 - `captureTime` fällt auf das Änderungsdatum der Datei zurück, wenn EXIF kein
   Datum hat.
 - Stichwörter kommen aus IPTC, eingebettetem XMP und einem Sidecar. Der Import
   fügt Stichwörter nur hinzu und entfernt nie eines.
 - Bei erneutem Import behält ein Foto seine UUID, also auch den Pfad seiner
   Miniatur.
+
+**Lage von Canon-RAWs** (`CameraOrientation`). Mit abgeschalteter automatischer
+Bilddrehung schreibt eine Canon in jede Datei die EXIF-Lage 1, auch ins Hochformat.
+ImageIO und `CIRAWFilter` glauben ihr, und ImageIO gibt die Angabe, die stimmt,
+nicht heraus. `CameraOrientation.read(from:)` liest deshalb die ersten 1 MB der
+Datei selbst: TIFF-Verzeichnis → Exif → MakerNote → Feld `0x000D` (CameraInfo). Die
+Stelle darin hängt vom Modell ab, ihre Umgebung nicht: Der Block beginnt mit
+`AA AA`, es folgt irgendwann `BB BB`, dahinter in Viererschritten die Zahl `0x101`,
+und 8 Byte nach deren Anfang steht 0 (aufrecht), 1 (EXIF 6) oder 2 (EXIF 8). Ein DNG
+aus DxO PureRAW oder Adobes DNG Converter trägt dieselbe MakerNote in
+`DNGPrivateData`.
+
+- Die Angabe gilt nur, wenn die EXIF-Lage 1 ist oder fehlt. Steht dort etwas
+  anderes, hat die Datei recht.
+- Gelesen werden nur `.cr2` und `.dng`. Ein JPEG bleibt, wie es ist: Ein Programm
+  kann seine Pixel gedreht und die MakerNote mitgenommen haben.
+- **Wer ein Original dekodiert, muss die Lage anwenden**, sonst zeigen zwei
+  Ansichten dasselbe Foto verschieden. Für Bilder aus ImageIO tut das
+  `CameraOrientation.upright(_:from:)` (Miniatur, Vorschauen, Motivmaske), für den
+  RAW-Decoder setzen `RenderSource` und `DevelopPipeline` `CIRAWFilter.orientation`.
+- Geprüft an CR2 aus EOS-1D X und 5D Mark III und den PureRAW-DNGs daraus. Eine
+  Datei, deren EXIF-Lage stimmt, belegt die Zuordnung der Werte.
 
 **Größere Vorschauen** sind ein zweiter Durchgang. Der Import setzt Fotos auf die
 Liste `PreviewRequest`, `PreviewGenerator.run` arbeitet sie ab: Er überspringt,
@@ -250,6 +274,10 @@ hat, oder für eine beschädigte.
 - Ein Foto auf einem nicht angeschlossenen Laufwerk wird übersprungen und gezählt
   (`offline`). Fehlt das Original oder ist es nicht lesbar, zählt das Foto als
   Fehler. In beiden Fällen bleibt die alte Miniatur.
+- Nennt `CameraOrientation` eine andere Lage, als im Katalog steht, schreibt der Lauf
+  sie nach `asset.orientation` und entfernt die größeren Vorschauen und die
+  Smart-Vorschau: Sie zeigen das Foto noch liegend. So kommen Fotos in Ordnung, die
+  0.7.0 oder älter importiert hat.
 - Fotos mit neuer Miniatur verlieren ihre Zeile in `analysis`, wie nach dem Import
   einer geänderten Datei: Die Analyse hat das alte Bild gesehen.
 - Einige Fotos laufen gleichzeitig, jedes über `PictureWork.run`.
@@ -645,6 +673,11 @@ Damit niemand sie für erledigt hält:
 - Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt
   Folio nicht von selbst. Der Anwender muss „Miniaturen neu erstellen“ oder
   `folio-cli thumbnails` aufrufen; nichts erkennt eine gestauchte Miniatur.
+- Dasselbe gilt für Hochformate einer Canon, die 0.7.0 oder älter liegend importiert
+  hat. Wer ein solches Foto schon im Freistellen-Werkzeug gedreht hat, sieht seine
+  Drehung jetzt zusätzlich; Folio nimmt sie nicht zurück.
+- Die Lage aus den Kameradaten ist an keiner Datei der EOS-1D X Mark II geprüft, und
+  CR3 liest `CameraOrientation` nicht.
 - „Miniaturen neu erstellen“ merkt sich nicht, welche Fotos es übersprungen hat,
   weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.
 - Es gibt keinen schnellen Drehbefehl im Raster; gedreht wird im

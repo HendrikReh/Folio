@@ -28,12 +28,19 @@ public struct RenderSource: Sendable, Equatable {
     /// True if the file stands in for a RAW and has the camera's white balance and
     /// tone baked in: a smart preview.
     public let isStandIn: Bool
+    /// Which way up the RAW decoder has to show the file if its tag does not say, see
+    /// `CameraOrientation`.
+    let cameraOrientation: CGImagePropertyOrientation?
 
     /// Nil if the file cannot be read as an image.
     public init?(url: URL, isStandIn: Bool = false) {
         self.url = url
         self.isStandIn = isStandIn
-        if SupportedFormats.isRaw(url), let raw = CIRAWFilter(imageURL: url), let image = raw.outputImage {
+        let cameraOrientation = CameraOrientation.read(from: url)
+        self.cameraOrientation = cameraOrientation
+        let raw = SupportedFormats.isRaw(url) ? CIRAWFilter(imageURL: url) : nil
+        if let cameraOrientation { raw?.orientation = cameraOrientation }
+        if let raw, let image = raw.outputImage {
             isRaw = true
             size = image.extent.size
             asShot = DevelopSettings.WhiteBalance(

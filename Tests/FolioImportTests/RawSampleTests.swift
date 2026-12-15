@@ -269,6 +269,113 @@ struct RawSampleImportTests {
             #expect(max(exported.width, exported.height) == 600, "\(photo.fileName)")
             #expect(hasRatio((exported.width, exported.height, 16), of: photo), "\(photo.fileName)")
             #expect(RenderSource.holdsRenderedPicture(file))
+            // And no camera's note that would turn it a second time.
+            #expect(CameraOrientation.read(from: file) == nil, "\(photo.fileName)")
+        }
+        try finish()
+    }
+
+    // MARK: Canon files whose orientation tag does not say that they were taken in portrait
+
+    private static let untoldFiles = (RawSamples.files + RawSamples.pureRawFiles)
+        .filter { CameraOrientation.read(from: $0) != nil }
+
+    /// The picture as 24 × 24 grey values around their mean, turned by half if asked.
+    private func pattern(_ image: CGImage, upsideDown: Bool = false) -> [Double] {
+        let side = 24
+        var buffer = [UInt8](repeating: 0, count: side * side)
+        buffer.withUnsafeMutableBytes { raw in
+            let context = CGContext(
+                data: raw.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+            context.interpolationQuality = .high
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        let values = (upsideDown ? buffer.reversed() : buffer).map(Double.init)
+        let mean = values.reduce(0, +) / Double(values.count)
+        return values.map { $0 - mean }
+    }
+
+    /// 1 for the same picture, around 0 for pictures that have nothing to do with each other.
+    private func likeness(_ a: [Double], _ b: [Double]) -> Double {
+        let product = zip(a, b).reduce(0) { $0 + $1.0 * $1.1 }
+        let sizes = (a.reduce(0) { $0 + $1 * $1 } * b.reduce(0) { $0 + $1 * $1 }).squareRoot()
+        return sizes > 0 ? product / sizes : 0
+    }
+
+    private func image(at url: URL) throws -> CGImage {
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        return try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    }
+
+    /// ImageIO's pictures are turned by `CameraOrientation`, the RAW decoder turns its own:
+    /// both have to show the same picture the same way up.
+    @Test(.enabled(if: !untoldFiles.isEmpty, "no Canon file in portrait whose tag says upright"), arguments: untoldFiles)
+    func everyWayToDecodeShowsTheSameWayUp(_ url: URL) async throws {
+        let result = try await Importer(catalog: catalog).addFiles([url])
+        #expect(result.imported == 1 && result.failed == 0)
+        let photo = try #require(try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }.first)
+        let orientation = try await catalog.dbPool.read { db in try Int.fetchOne(db, sql: "SELECT orientation FROM asset") }
+        #expect(orientation == CameraOrientation.read(from: url).map { Int($0.rawValue) })
+
+        let developed = try #require(
+            await PictureWork.run { PreviewRenderer.developed(url, settings: DevelopSettings(), maxPixelSize: 600) }).image
+        #expect(developed.width < developed.height)
+        let (right, wrong) = (pattern(developed), pattern(developed, upsideDown: true))
+        let pictures = [
+            ("thumbnail", try image(at: catalog.previews.thumbnailURL(for: photo.uuid))),
+            ("fitted", try #require(await PictureWork.run { PreviewRenderer.fitted(url, maxPixelSize: 2560) }).image),
+            ("full", try #require(await PictureWork.run { PreviewRenderer.fullSize(url) }).image),
+        ]
+        for (name, picture) in pictures {
+            #expect(picture.width < picture.height, "\(name)")
+            let shown = pattern(picture)
+            #expect(likeness(shown, right) > 0.9, "\(name): \(likeness(shown, right))")
+            #expect(likeness(shown, right) > likeness(shown, wrong) + 0.2, "\(name): \(likeness(shown, wrong))")
+        }
+        try finish()
+    }
+
+    /// What a catalog holds that 0.7.0 filled: the photo lying on its side everywhere.
+    @Test(
+        .enabled(
+            if: untoldFiles.contains { RawSamples.files.contains($0) },
+            "no Canon file in assets/RAW in portrait whose tag says upright"))
+    func makingThumbnailsAgainPutsPhotosUpright() async throws {
+        let photos = try await importSamples()
+        let untold = Set(Self.untoldFiles.map(\.lastPathComponent))
+        let previews = catalog.previews
+        for photo in photos {
+            let thumbnail = DecodedImage(try image(at: previews.thumbnailURL(for: photo.uuid)))
+            for level in [PreviewLevel.standard, .full] {
+                try PreviewRenderer.store(thumbnail, as: level, for: photo.uuid, in: previews)
+            }
+            try FileManager.default.createDirectory(
+                at: previews.smartURL(for: photo.uuid).deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(
+                at: previews.thumbnailURL(for: photo.uuid), to: previews.smartURL(for: photo.uuid))
+        }
+        let ids = photos.filter { untold.contains($0.fileName) }.map(\.id)
+        #expect(!ids.isEmpty)
+        try await catalog.dbPool.write { db in
+            for id in ids { try db.execute(sql: "UPDATE asset SET orientation = 1 WHERE id = ?", arguments: [id]) }
+        }
+
+        let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: photos.map(\.id))
+
+        #expect(result.rebuilt == photos.count && result.failed == 0)
+        for photo in photos {
+            let orientation = try await catalog.dbPool.read { db in
+                try Int.fetchOne(db, sql: "SELECT orientation FROM asset WHERE id = ?", arguments: [photo.id])
+            }
+            #expect(orientation == photo.orientation, "\(photo.fileName)")
+            // Only the photos that were turned lose what still shows them lying.
+            let kept = !untold.contains(photo.fileName)
+            for level in [PreviewLevel.standard, .full] {
+                let exists = FileManager.default.fileExists(atPath: previews.url(for: photo.uuid, level: level).path)
+                #expect(exists == kept, "\(photo.fileName)")
+            }
+            #expect(previews.hasSmart(for: photo.uuid) == kept, "\(photo.fileName)")
         }
         try finish()
     }

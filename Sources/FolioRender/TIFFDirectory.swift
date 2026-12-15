@@ -167,6 +167,24 @@ struct TIFFReader {
         firstDirectoryOffset = Int(TIFFField.read(UInt32.self, data, 4, bigEndian: bigEndian))
     }
 
+    /// Where in the file the values of one field stand. Nil if the directory has no such
+    /// field or it points outside the file.
+    func valueRange(of tag: UInt16, inDirectoryAt offset: Int) -> Range<Int>? {
+        guard offset >= 8, offset + 2 <= data.count else { return nil }
+        let count = Int(TIFFField.read(UInt16.self, data, offset, bigEndian: bigEndian))
+        guard offset + 2 + count * 12 <= data.count else { return nil }
+        for entry in stride(from: offset + 2, to: offset + 2 + count * 12, by: 12)
+        where TIFFField.read(UInt16.self, data, entry, bigEndian: bigEndian) == tag {
+            let type = TIFFField.read(UInt16.self, data, entry + 2, bigEndian: bigEndian)
+            let valueCount = Int(TIFFField.read(UInt32.self, data, entry + 4, bigEndian: bigEndian))
+            guard let sizes = TIFFField.sizes(ofType: type), valueCount <= data.count else { return nil }
+            let length = valueCount * sizes.value
+            let start = length <= 4 ? entry + 8 : Int(TIFFField.read(UInt32.self, data, entry + 8, bigEndian: bigEndian))
+            return start + length <= data.count ? start..<(start + length) : nil
+        }
+        return nil
+    }
+
     /// The directory at `offset`. Fields of an unknown type and fields that point
     /// outside the file are left out.
     func directory(at offset: Int) -> TIFFDirectory? {

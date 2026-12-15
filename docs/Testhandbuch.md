@@ -134,16 +134,16 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 237
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 247
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
-ohne Beispiele werden die 18 Tests mit echten Dateien übersprungen.
+ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
 | `FolioCoreTests` | 26 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit |
 | `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
-| `FolioRenderTests` | 46 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
-| `FolioImportTests` | 68 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioRenderTests` | 54 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
+| `FolioImportTests` | 70 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -192,6 +192,7 @@ Testfotos nach den Abschnitten 2 und 3.
 | IMP-4 | Ein Foto mit XMP-Datei daneben importieren | Stichwörter und Bewertung aus der XMP-Datei stehen am Foto |
 | IMP-5 | Originale vor und nach dem Import vergleichen (Größe, Änderungsdatum) | Unverändert |
 | IMP-6 | Hochformat und Querformat ansehen | Miniaturen stehen aufrecht und sind nicht gestaucht |
+| IMP-7 | Ein CR2 im Hochformat importieren, das mit abgeschalteter automatischer Bilddrehung aufgenommen wurde (unter den RAW-Beispielen 45497 und 01347), dazu das PureRAW-DNG davon; Raster, Lupe, 100 % und Entwickeln ansehen, dann als JPEG exportieren | Überall und im Export aufrecht, dasselbe Bild ohne Sprung beim Wechsel der Ansicht |
 
 ### Finden
 
@@ -371,9 +372,15 @@ Bekannte Eigenheiten:
   Vorschau nimmt.
 - DxO PureRAW schreibt lineare DNGs mit einem JPEG in voller Größe. Apples Decoder
   bietet für sie keine Rauschminderung an; Folio nimmt dafür einen eigenen Filter.
-- Manche Hochformate liegen auf der Seite, weil die Kamera die Lage nicht in die
-  Datei geschrieben hat. Andere Programme zeigen sie genauso. Das ist kein Fehler
-  von Folio; gedreht wird im Freistellen-Werkzeug.
+- Canon schreibt bei abgeschalteter automatischer Bilddrehung „aufrecht“ in jede
+  Datei, auch ins Hochformat. Programme, die nur diese Angabe lesen, etwa die von
+  Apple, zeigen solche Fotos liegend. Folio liest die Lage bei CR2 und bei DNGs
+  daraus zusätzlich aus den Kameradaten. Geprüft ist das an einer EOS-1D X und einer
+  5D Mark III. Von einer EOS-1D X Mark II lag noch keine Datei vor, CR3 wird nicht
+  gelesen. Bei einer neuen Canon also ein Hochformat mit abgeschalteter Drehung
+  prüfen, einmal nach links und einmal nach rechts gehalten.
+- Wo es diese Angabe nicht gibt, bleibt ein Hochformat liegen; gedreht wird im
+  Freistellen-Werkzeug.
 
 ## 8. Tempo messen
 

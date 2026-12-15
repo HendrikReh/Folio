@@ -38,13 +38,16 @@ enum RawSamples {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    /// The size the file itself states, upright.
+    /// The size the file itself states, upright. A Canon may say only in its maker
+    /// notes which way that is.
     static func uprightSize(of url: URL) throws -> CGSize {
         let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
         let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
         let height = try #require(properties[kCGImagePropertyPixelHeight] as? Int)
-        let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
+        let orientation =
+            CameraOrientation.read(from: url).map { Int($0.rawValue) }
+            ?? properties[kCGImagePropertyOrientation] as? Int ?? 1
         return (5...8).contains(orientation)
             ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
@@ -57,7 +60,7 @@ enum RawSamples {
 /// side on Swift's task pool, and RAW renders that block all of its threads never finish.
 @Suite(.enabled(if: RawSamples.isAvailable, "no RAW files in assets/RAW"))
 struct RawSampleTests {
-    private func open(_ url: URL) async throws -> RenderSource {
+    func open(_ url: URL) async throws -> RenderSource {
         try #require(await PictureWork.run { RenderSource(url: url) })
     }
 
@@ -227,7 +230,7 @@ struct RawSampleTests {
 /// treats differently from a camera's RAW.
 @Suite(.enabled(if: !RawSamples.pureRawFiles.isEmpty, "no DNG from DxO PureRAW in assets/PureRAW…"))
 struct PureRawSampleTests {
-    private func open(_ url: URL) async throws -> RenderSource {
+    func open(_ url: URL) async throws -> RenderSource {
         try #require(await PictureWork.run { RenderSource(url: url) })
     }
 
