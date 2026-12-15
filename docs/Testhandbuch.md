@@ -134,13 +134,13 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 247
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 250
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
 ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 26 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit |
+| `FolioCoreTests` | 29 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten |
 | `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
 | `FolioRenderTests` | 54 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 70 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
@@ -330,6 +330,7 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | SPR-1 | In den Einstellungen auf Englisch und zurück stellen | Fenster und Menüs wechseln sofort, ohne Neustart |
 | SPR-2 | Alle Ansichten in beiden Sprachen durchsehen | Kein Text bleibt in der anderen Sprache stehen; Zahlen und Daten folgen der Sprache |
 | SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | Englische Ausgabe |
+| SPR-4 | „Folio › Über Folio“ in beiden Sprachen | Name, Version, Beschreibung und Copyright; in einem Paket mit `FolioCommit` steht der Commit in Klammern hinter der Version |
 
 Die Menüs „Ablage“, „Bearbeiten“ und „Fenster“ liefert macOS. Sie folgen der
 Sprache des Systems, nicht der von Folio; das ist kein Fehler.
@@ -434,7 +435,7 @@ Die Datei gehört in die Fehlermeldung. Zwei Muster sind bekannt:
 
 Fehler kommen als Issue ins Repository auf GitHub. Eine brauchbare Meldung enthält:
 
-- Version von Folio (steht im README und im Changelog) und von macOS.
+- Version von Folio („Folio › Über Folio“, mit dem Commit in Klammern) und von macOS.
 - Schritte, die zum Fehler führen, vom Start an.
 - Was erwartet war und was stattdessen geschah. Ein Bildschirmfoto hilft.
 - Bei Fotos: Kamera, Dateiformat, Hoch- oder Querformat, und ob das Original auf

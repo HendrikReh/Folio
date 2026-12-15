@@ -20,6 +20,9 @@ struct FolioApp: App {
                 .id(language)
         }
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button(L10n.text("Über Folio", en: "About Folio")) { AboutPanel.show() }
+            }
             CommandGroup(after: .newItem) {
                 Button(L10n.text("Ordner hinzufügen …", en: "Add Folder …")) { model.chooseFolderToImport() }
                     .keyboardShortcut("i", modifiers: [.command, .shift])

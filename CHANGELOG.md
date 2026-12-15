@@ -8,6 +8,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- „Folio › Über Folio“ zeigt Version, Copyright und, wenn die App aus einem
+  Paket mit dieser Angabe kommt, den Commit, aus dem sie gebaut wurde.
+- Badges in der README: Version, macOS, Apple Silicon, Swift, Sprachen,
+  Dokumentation.
 - App-Icon, ein F aus leuchtenden Miniaturen in einem Raster, und ein Logo für die
   README in heller und dunkler Fassung. Beides liegt in `Branding/` zusammen mit
   dem Skript, das es zeichnet (`swift Branding/make-branding.swift`).

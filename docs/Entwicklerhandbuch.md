@@ -122,7 +122,7 @@ graph TD
 
 | Modul | Aufgabe | Wichtige Dateien |
 | --- | --- | --- |
-| `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork` |
+| `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
@@ -564,7 +564,11 @@ swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das
 
 SwiftPM baut kein App-Bundle, `swift run Folio` zeigt deshalb das allgemeine Icon.
 Ein Bundle bekommt das Icon über `Contents/Resources/Folio.icns` und den Eintrag
-`CFBundleIconFile` mit dem Wert `Folio` in seiner `Info.plist`.
+`CFBundleIconFile` mit dem Wert `Folio` in seiner `Info.plist`. Der Über-Dialog
+(`AboutPanel`) nimmt Version und Copyright aus `AppInfo`, nicht aus der `Info.plist`,
+damit sie auch unter `swift run` stimmen. Trägt die `Info.plist` den Eintrag
+`FolioCommit`, etwa mit `git rev-parse --short HEAD` beim Zusammenbauen, steht
+dieser Commit in Klammern hinter der Version.
 
 ## 11. Tests schreiben
 
@@ -625,8 +629,10 @@ Notizen. Es enthält den Quelltext, keine fertige App.
    abarbeiten.
 2. In `CHANGELOG.md` unter `## [Unveröffentlicht]` eine Überschrift
    `## [x.y.z] – JJJJ-MM-TT` einfügen und unten die Verweise ergänzen.
-3. Die Versionsnummer im README (Abschnitt „Stand“) und in den Dokumenten unter
-   `docs/` ändern.
+3. Die Versionsnummer in `AppInfo.version` (`Sources/FolioCore/AppInfo.swift`), im
+   README (Badge und Abschnitt „Stand“) und in den Dokumenten unter `docs/` ändern.
+   `AppInfoTests` prüft, dass alle Stellen die neueste Version des Changelogs
+   nennen.
 4. `swift build -c release` und `swift test`.
 5. Committen, auf `main` bringen, taggen und beides hochladen:
 

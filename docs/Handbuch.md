@@ -412,6 +412,9 @@ fehlt dann. Der bisherige Katalog bleibt als Datei bei den Backups liegen.
 
 ## 15. Einstellungen
 
+„Folio › Über Folio“ nennt die Version, das Copyright und, wenn bekannt, den Commit,
+aus dem die App gebaut wurde. Bei einer Fehlermeldung gehört diese Angabe dazu.
+
 Die Einstellungen (⌘,) haben drei Reiter.
 
 **Allgemein**

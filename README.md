@@ -5,6 +5,15 @@
   </picture>
 </h1>
 
+<p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.7.0-9B5DE5" alt="Version 0.7.0"></a>
+  <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 oder neuer">
+  <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
+  <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
+  <a href="#sprache"><img src="https://img.shields.io/badge/Sprache-Deutsch%20%7C%20English-E0557A" alt="Sprache: Deutsch und Englisch"></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Doku-Handbuch-F6C453" alt="Dokumentation"></a>
+</p>
+
 Native Fotoverwaltung für macOS, als Eigenprojekt für den eigenen Bestand
 (ca. 100.000 RAWs von Canon EOS-1D X Mark II und Sony Alpha).
 Spezifikation und Plan: siehe Claude-Dokument „Folio – Technische Spezifikation und Implementierungsplan“.
