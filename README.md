@@ -167,9 +167,10 @@ The manuals in `docs/` are in English and German. The changelog is in German.
 ## Build, test, run
 
 Run [the local checks](scripts/check-local.sh) on your Mac before pushing.
-The script builds with the pinned dependencies, runs the debug tests, checks
-the CLI with Python 3 and a temporary catalog, then runs the release tests.
-It stops at the first failure. Pushes and pull requests no longer start a CI job.
+The script checks the branding, builds with the pinned dependencies, runs the
+debug tests, checks the CLI with Python 3 and a temporary catalog, then runs the
+release tests. It stops at the first failure. Pushes and pull requests no longer
+start a CI job.
 
 ```bash
 ./scripts/check-local.sh
@@ -223,6 +224,8 @@ The development branch includes the [transparent logo](Branding/folio-logo-trans
 and favicon ([SVG](Branding/favicon.svg) · [ICO](Branding/favicon.ico)).
 Edit [the generator](Branding/make-branding.swift) and run
 `swift Branding/make-branding.swift` to redraw the artwork, including the macOS icon.
+Run [`./scripts/check-branding.sh`](scripts/check-branding.sh) to regenerate the
+artwork in a temporary directory and compare it byte for byte with `HEAD`.
 
 ## Documentation
 

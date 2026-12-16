@@ -20,6 +20,7 @@ if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" == /Library/Developer/Comm
 fi
 
 set -x
+./scripts/check-branding.sh
 swift build --disable-automatic-resolution
 swift test --disable-automatic-resolution
 python3 Tests/cli-regression.py .build/debug/folio-cli

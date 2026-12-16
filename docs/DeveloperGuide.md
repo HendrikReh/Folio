@@ -67,9 +67,9 @@ cd Folio
 ```
 
 Run the script locally before pushing. It uses the versions in `Package.resolved`
-and stops on the first failure. It builds Folio, runs the debug tests, checks the
-CLI with Python 3 and a temporary catalog, then runs the release tests. For a
-custom Xcode installation, set `DEVELOPER_DIR` as shown below.
+and stops on the first failure. It checks the branding, builds Folio, runs the
+debug tests, checks the CLI with Python 3 and a temporary catalog, then runs the
+release tests. For a custom Xcode installation, set `DEVELOPER_DIR` as shown below.
 
 The app starts from the Terminal or from Xcode (open `Package.swift`, scheme
 “Folio”, ⌘R). While developing, always use a catalog of your own, never the real one
@@ -750,7 +750,14 @@ Edit the script and regenerate the artwork together.
 ```bash
 swift Branding/make-branding.swift                 # redraw all branding
 swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the iconset
+./scripts/check-branding.sh                       # compare with the committed artwork
 ```
+
+In development after 0.9.3, the [branding check](../scripts/check-branding.sh)
+runs a copy of the generator in an empty temporary directory and compares the
+file names and bytes with `Branding/` in `HEAD`. It also reports local changes
+to tracked artwork. For an intentional redesign, review and commit the generator
+and its outputs together, then rerun the check. Optional previews stay out of Git.
 
 - The icon follows Apple's grid: the body is 824 of the 1024 pixels, centred, with
   the continuous corners of macOS icons and the template's shadow.
