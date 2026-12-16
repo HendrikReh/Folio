@@ -208,6 +208,10 @@ To update the app icon and logo in `Branding/`, edit the generator and run
 
 ## Documentation
 
+The [Folio knowledge base](knowledge/index.md) connects photo workflows to the
+Swift code, catalog records and tests behind them. It uses Open Knowledge
+Format (OKF) and distinguishes released features from work in development.
+
 | For | English | Deutsch |
 | --- | --- | --- |
 | Users | [Manual](docs/Manual.md) | [Handbuch](docs/Handbuch.md) |

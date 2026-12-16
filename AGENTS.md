@@ -11,6 +11,8 @@ before relying on release behaviour.
 
 - Start with the [developer guide](docs/DeveloperGuide.md) for architecture and
   the [test manual](docs/TestManual.md) for fixtures, manual checks and releases.
+- The [Folio knowledge base](knowledge/index.md) links workflows to code, tests
+  and manuals. Check the cited revision against the current checkout.
 - Reflect user-visible changes in the README and user manual. Update this file
   and the developer guide for architecture or rule changes. State which version
   the change applies to.

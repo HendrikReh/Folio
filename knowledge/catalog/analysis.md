@@ -1,0 +1,49 @@
+---
+type: Data model
+title: "Map clusters and image similarity"
+description: "Separate GPS-based map filtering from local Vision analysis and interpret missing analysis results."
+tags: [map, gps, vision, similarity, analysis]
+generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
+sources:
+  - id: catalog
+    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Analysis.swift"
+    title: "Sources/FolioCatalog/Analysis.swift"
+  - id: worker
+    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioImport/PhotoAnalyzer.swift"
+    title: "Sources/FolioImport/PhotoAnalyzer.swift"
+  - id: app
+    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/Folio/AppModel+Insight.swift#L94-L153"
+    title: "Sources/Folio/AppModel+Insight.swift lines 94–153"
+  - id: filter
+    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/PhotoFilter.swift#L188-L211"
+    title: "Sources/FolioCatalog/PhotoFilter.swift lines 188–211"
+  - id: tests
+    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/AnalysisTests.swift"
+    title: "Tests/FolioCatalogTests/AnalysisTests.swift"
+  - id: manual
+    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L293-L342"
+    title: "docs/Manual.md lines 293–342"
+---
+
+The map uses catalog coordinates. Similarity uses feature vectors computed on the Mac. A photo can appear on the map before it has ever been analyzed. A photo without GPS can still be compared visually.[^catalog][^worker][^manual]
+
+# Selecting a place
+
+Press `M` in the grid or loupe. `GeoPoint.fetch` selects photos with both coordinates, dropping the current area from the [filter](filters.md). `GeoCluster.make` groups nearby points. Choosing a mark applies its geographic bounds and returns to the grid. The catalog tests check that the resulting area selects exactly the members counted by the mark.[^manual][^catalog][^app][^tests]
+
+# Finding related photographs
+
+1. Enable image analysis in Settings. `PhotoAnalyzer` uses a thumbnail for the whole-photo Vision print. [Face detection](../workflows/people.md) can use a larger preview.[^manual][^worker]
+2. `PhotoAnalysis` packs the vector into one byte per element and compares by cosine. The default minimum of 0.7 was chosen using a small sample. It is a similarity cutoff, with no calibrated probability of a match.[^catalog]
+3. On success, Show Similar Photos clears the previous scope and filters by the reference ID plus matching IDs across the catalog. An unanalyzed reference instead prompts more analysis.[^app]
+
+# Interpreting empty results
+
+An absent `analysis` row matches neither value of the face-presence filter. An unreadable thumbnail can produce a completed row with zero faces and no print. Check [preview availability](../workflows/previews.md) before interpreting that count as evidence about the picture.[^filter][^worker][^catalog]
+
+[^catalog]: [Sources/FolioCatalog/Analysis.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Analysis.swift)
+[^worker]: [Sources/FolioImport/PhotoAnalyzer.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioImport/PhotoAnalyzer.swift)
+[^app]: [Sources/Folio/AppModel+Insight.swift lines 94–153](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/Folio/AppModel+Insight.swift#L94-L153)
+[^filter]: [Sources/FolioCatalog/PhotoFilter.swift lines 188–211](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/PhotoFilter.swift#L188-L211)
+[^tests]: [Tests/FolioCatalogTests/AnalysisTests.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/AnalysisTests.swift)
+[^manual]: [docs/Manual.md lines 293–342](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L293-L342)
