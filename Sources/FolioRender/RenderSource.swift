@@ -48,7 +48,7 @@ public struct RenderSource: Sendable, Equatable {
         self.isStandIn = isStandIn
         let cameraOrientation = CameraOrientation.read(from: url)
         self.cameraOrientation = cameraOrientation
-        let raw = (dng != nil || SupportedFormats.isRaw(url)) ? Self.rawFilter(for: url) : nil
+        let raw = (dng != nil || SupportedFormats.isRaw(url)) ? Self.rawFilter(for: url, dng: dng) : nil
         if let cameraOrientation { raw?.orientation = cameraOrientation }
         if let raw, let image = raw.outputImage {
             isRaw = true
@@ -79,7 +79,10 @@ public struct RenderSource: Sendable, Equatable {
 
     /// Core Image dispatches by filename. For a DNG called .tif it can return
     /// IFD0's thumbnail, even though ImageIO identifies the file as a DNG.
-    static func rawFilter(for url: URL) -> CIRAWFilter? {
+    static func rawFilter(for url: URL, dng: DNGInput?) -> CIRAWFilter? {
+        if let data = dng?.paddedData {
+            return CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image")
+        }
         switch url.pathExtension.lowercased() {
         case "tif", "tiff":
             guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return nil }

@@ -407,10 +407,16 @@ jetzt den dunklen, ein Pixel breiten Rand, der bei Größen wie 1024 × 683
 auftreten konnte. Wenn ein älterer Export diesen Rand hat, exportiere das
 Original mit denselben Einstellungen erneut.
 
-Für sehr kleine Bilder eignen sich TIFF oder JPEG besser. Im Test gab
-RawTherapee 5.13 ein DNG mit 213 × 320 Pixeln fehlerhaft wieder. Folio öffnete
-ein Panorama mit 320 × 58 Pixeln nur in Miniaturgröße. Dasselbe Hochformat
-funktionierte mit 683 × 1024 Pixeln, das Panorama mit 768 × 140 Pixeln.
+**Kleine DNGs (unveröffentlicht nach 0.9.3).** LibRaw und RawTherapee 5.13
+zeigen neue schmale Exporte wie ein Hochformat mit 213 × 320 Pixeln ohne
+Zeilenversatz. Zeigt ein älterer Export dort Streifen, exportiere das Bild
+erneut aus Folio. Ist eine Seite kürzer als 22 Pixel, wähle für diese
+Programme TIFF oder PNG.
+
+Folio schreibt DNGs mit mindestens 100 KiB, damit macOS das Hauptbild erkennt.
+Auch ältere, kleinere Exporte öffnet Folio in voller Auflösung, ohne die Datei
+zu verändern. Hat ein früherer Export bereits nur die Miniatur gespeichert,
+exportiere das Bild erneut aus dem unversehrten Original.
 
 - Beim erneuten Öffnen dieser Exporte schaltet Folio Apples Farbumfangsanpassung
   und Kontrastverstärkung aus. Andere Programme können mit Apples Voreinstellungen
@@ -476,6 +482,11 @@ Miniaturen sofort.
 
 - Die Originale werden dafür gelesen und nicht verändert.
 - Ein entwickeltes Foto bekommt wieder die Miniatur seiner Entwicklung.
+- Zeigt der Katalog bei einem älteren DNG die Maße der Miniatur an, etwa
+  256 × 46 statt 320 × 58 Pixel, schließe das Laufwerk mit dem Original an.
+  Wähle das Bild und dann „Foto › Miniaturen neu erstellen“. Folio korrigiert
+  die Maße und entfernt veraltete Vorschauen. Erstelle bei Bedarf die
+  Smart-Vorschau erneut.
 - Ein Hochformat einer Canon, das Version 0.7.0 oder älter liegend eingelesen hat,
   steht danach aufrecht. Seine größeren Vorschauen und seine Smart-Vorschau
   entfernt Folio dabei, weil sie das liegende Bild zeigen. Standard- und

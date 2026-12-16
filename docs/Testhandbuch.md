@@ -177,6 +177,13 @@ Ein UTF-8-Stichwort prüft den IPTC-Feldtyp, die Byte-Reihenfolge und alle vier
 möglichen Fülllängen. Die Tests starten auch `folio-cli` mit einem temporären
 Katalog für teilweise und vollständige Fehlschläge und unerreichbare Dateien.
 
+`swift test --filter LinearDNGTests` prüft Kachelraster, JPEG-Abmessungen
+und Bildränder schmaler Bilder sowie ein kleines Panorama mit und ohne EXIF.
+Rote Miniaturen in den Importtests machen bei 102.399 und 102.400 Byte eine
+Verwechslung mit dem Hauptbild auch bei gleichen Maßen sichtbar. Die Tests
+prüfen auch fehlende Kacheldaten, die Katalogkorrektur mit und ohne
+Ausschnitt und den erneuten Export.
+
 `swift test --filter LinearDNGResizeTests` erzeugt graue und farbige DNGs.
 Geprüft werden alle vier Ränder bei ganzzahligen und gebrochenen Seitenlängen,
 Miniaturen und Panoramen, Ausschnitte, Vierteldrehungen, Ausrichten, Schärfen
@@ -357,6 +364,8 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXP-12 | Ein Foto mit Bewertung und dem Stichwort „Küste & Meer“ als DNG mit Metadaten exportieren. `exiftool -validate -a -warning -error -XMP:Rating -XMP:Subject -IPTC:Keywords photo.dng` ausführen und die Datei erneut importieren. | ExifTool meldet `OK` und zeigt die Bewertung sowie dasselbe Stichwort in XMP und IPTC. Folio übernimmt Bewertung und Stichwort. |
 | EXP-13 | Ein Foto mit Mitteltönen und kräftigen Farben mit denselben Einstellungen als DNG und 16-Bit-TIFF exportieren. In RawTherapee 5.13 „Neutral“ mit „Neutral“ plus [Folio-Profil](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3) vergleichen. | „Neutral“ ist etwa 0,5 EV dunkler. Die korrigierten Mitteltöne entsprechen in einem Programm mit Farbmanagement dem Referenz-TIFF. Das Ausgabeprofil ist `RTv4_Rec2020`. |
 | EXP-14 | Ein PureRAW-DNG im Format 3:2 auf 1023, 1024 und 1025 Pixel verkleinern. Bei 1024 Pixeln mit einem Ausschnitt am Rand, einer Vierteldrehung und einer lokalen Korrektur wiederholen. Das erneut geöffnete DNG mit einem 16-Bit-TIFF mit denselben Einstellungen vergleichen. Ecken bei starker Vergrößerung in Folio und in RawTherapee mit dem Profil aus EXP-13 prüfen. | Die lange Kante stimmt mit der Vorgabe überein. Ohne Ausschnitt misst die kurze Kante 682, 683 bzw. 683 Pixel. Kein dunkler Streifen und keine leere Ecke. Die lokale Korrektur bleibt auf dem Motiv. |
+| EXP-15 | Ein detailreiches Hochformat mit 213 × 320 Pixeln und ein einfarbiges Panorama mit 320 × 58 Pixeln als DNG exportieren. Beide mit `exiftool -validate -a -warning -error`, LibRaw und RawTherapee wie in EXP-13 prüfen. In Folio erneut öffnen und exportieren. | ExifTool meldet `OK`. Das Hochformat hat Kacheln mit 128 × 256 Pixeln und keinen Zeilenversatz. Das Panorama belegt mindestens 100 KiB und behält durchgehend 320 × 58 Pixel. |
+| EXP-16 | Einen älteren Katalog öffnen, der ein DNG mit 320 × 58 Pixeln als 256 × 46 anzeigt. Laufwerk mit dem Original anschließen, Foto auswählen und „Foto › Miniaturen neu erstellen“ wählen. | Der Katalog zeigt 320 × 58 Pixel. Bearbeitungen bleiben erhalten, das Original bleibt unverändert und die Lupe zeigt das ganze Bild. |
 
 Für EXP-13 (unveröffentlicht nach 0.9.3) im Hauptordner des Repositorys diese
 Befehle ausführen. `dir` auf den absoluten Pfad eines neuen Ordners mit dem

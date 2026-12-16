@@ -50,11 +50,31 @@ struct ImageReader {
     init(_ url: URL) throws {
         self.url = url
         dng = try DNGInput.read(url)
-        let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else {
+        guard let source = Self.imageSource(for: url, dng: dng) else {
             throw ImportError.unreadableImage(url)
         }
         self.source = source
+    }
+
+    /// Use the same validated representation for import and metadata transfer.
+    static func imageSource(for url: URL, dng: DNGInput?) -> CGImageSource? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        if let data = dng?.paddedData {
+            return CGImageSourceCreateWithData(data as CFData, options)
+        }
+        return CGImageSourceCreateWithURL(url as CFURL, options)
+    }
+
+    /// A catalog made before the small-DNG fix can hold IFD0's dimensions.
+    /// Use the original even if the thumbnail was rebuilt with a crop.
+    static func recoveredDNGSize(_ url: URL) -> (width: Int, height: Int)? {
+        guard let dng = try? DNGInput.read(url), dng.paddedData != nil,
+            let source = imageSource(for: url, dng: dng),
+            let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = props[kCGImagePropertyPixelWidth] as? Int,
+            let height = props[kCGImagePropertyPixelHeight] as? Int
+        else { return nil }
+        return (width, height)
     }
 
     func metadata() throws -> ImageMetadata {

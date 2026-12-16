@@ -327,6 +327,74 @@ private struct LosslessJPEGDecoder {
         #expect(isClose(pixels.bright, (225, 225, 225), within: 3))
     }
 
+    @Test(arguments: [(13, 16), (22, 16), (32, 32), (95, 64), (128, 128),
+                      (213, 128), (255, 128), (256, 256), (257, 256)])
+    func narrowDNGsKeepRowsAligned(width: Int, tileWidth: Int) async throws {
+        defer { picture.remove() }
+        let chart = try TestPicture(width: width, height: 320)
+        defer { chart.remove() }
+        try LinearDNG.write(try await rendered(chart), to: url)
+        let data = try Data(contentsOf: url)
+        let reader = try #require(TIFFReader(data))
+        let main = try #require(reader.directory(at: reader.firstDirectoryOffset))
+        let rawOffset = try #require(main[330]?.integers.first)
+        let raw = try #require(reader.directory(at: rawOffset))
+        #expect(raw[256]?.integers == [width])
+        #expect(raw[50720]?.integers == [width, 320])
+        // LibRaw wraps rows early when the sole tile is wider than the image.
+        // Below 16 px even the smallest allowed TIFF tile must overhang.
+        try #require(raw[322]?.integers == [tileWidth])
+        #expect(raw[323]?.integers == [256])
+        let offsets = try #require(raw[324]?.integers)
+        let counts = try #require(raw[325]?.integers)
+        #expect(offsets.count == (width <= tileWidth ? 2 : 4))
+        #expect(offsets.count == counts.count)
+        for (start, count) in zip(offsets, counts) {
+            try #require(start.isMultiple(of: 2) && start + count <= data.count)
+            let tile = try #require(LosslessJPEGDecoder(data[start..<(start + count)]))
+            #expect(tile.width == tileWidth && tile.height == 256 && tile.components == 3)
+        }
+        let pixels = try await develop(url)
+        #expect(pixels.width == width && pixels.height == 320)
+        #expect(isClose(pixels.at(0.99, 0.02), TestPicture.red, within: 3))
+        #expect(isClose(pixels.at(0.99, 0.99), TestPicture.blue, within: 3))
+        #expect(isClose(pixels.grey, TestPicture.grey, within: 3))
+    }
+
+    @Test(arguments: [false, true])
+    func smallDNGsOpenAsSixteenBitRawWithOrWithoutMetadata(metadata: Bool) throws {
+        defer { picture.remove() }
+        let context = try #require(CGContext(
+            data: nil, width: 320, height: 58, bitsPerComponent: 8, bytesPerRow: 0,
+            space: RenderEngine.sRGB, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.setFillColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 320, height: 58))
+        let exif = [kCGImagePropertyExifDateTimeOriginal: "2026:03:07 09:00:00"]
+        let properties: [CFString: Any] = metadata ? [kCGImagePropertyExifDictionary: exif] : [:]
+        try LinearDNG.write(try #require(context.makeImage()), properties: properties, to: url)
+        let data = try Data(contentsOf: url)
+        #expect(data.count == 102_400)
+        // Bypass Folio's compatibility path. The file itself must select the primary.
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        #expect(CGImageSourceGetType(source) as String? == "com.adobe.raw-image")
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        #expect(image.width == 320 && image.height == 58 && image.bitsPerComponent == 16)
+        let reader = try #require(TIFFReader(data))
+        let main = try #require(reader.directory(at: reader.firstDirectoryOffset))
+        #expect((main[34665] != nil) == metadata)
+        let children = try #require(main[330]?.integers)
+        try #require(children.count == 2)
+        let preview = try #require(reader.directory(at: children[1]))
+        let start = try #require(preview[273]?.integers.first)
+        let count = try #require(preview[279]?.integers.first)
+        try #require(start.isMultiple(of: 2) && start + count <= data.count)
+        let jpeg = try #require(CGImageSourceCreateWithData(data[start..<(start + count)] as CFData, nil))
+        #expect(CGImageSourceCreateImageAtIndex(jpeg, 0, nil)?.width == 320)
+        let raw = try #require(reader.directory(at: children[0]))
+        let end = try #require(raw[324]?.integers.last) + (try #require(raw[325]?.integers.last))
+        #expect(end == data.count || end == data.count - 1)
+    }
+
     @Test func aPictureThatEndsInsideATileKeepsItsEdges() async throws {
         // 301 × 203: the last tile of each row and the whole second row are filled up.
         let odd = try TestPicture(width: 301, height: 203)

@@ -154,7 +154,7 @@ public enum DevelopPipeline {
     }
 
     private static func decodeRaw(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
-        guard scale > 0, let raw = RenderSource.rawFilter(for: source.url) else { return nil }
+        guard scale > 0, let raw = RenderSource.rawFilter(for: source.url, dng: source.dng) else { return nil }
         if let orientation = source.cameraOrientation { raw.orientation = orientation }
         let resizeLinear = source.isLinearRaw && scale < 1
         let minimum = max(scale, 0.01)

@@ -4,6 +4,11 @@ import Foundation
 /// Inspect the primary image before letting ImageIO use a thumbnail or Core Image
 /// build a lazy graph. A preview can be intact even when every RAW tile is gone.
 package struct DNGInput: Sendable, Equatable {
+    // Below 100 KiB ImageIO and Core Image can select the 8-bit TIFF thumbnail
+    // even with a RAW hint. This is a decoder threshold, not a DNG requirement.
+    static let minimumRenderedBytes = 100 * 1024
+    /// Only small, validated, display-referred LinearRaw files need a copy.
+    package let paddedData: Data?
     let linear: Bool
     let rendered: Bool
     package let offsetTimeOriginal: String?
@@ -75,8 +80,17 @@ package struct DNGInput: Sendable, Equatable {
                 reader.directory(at: $0, selecting: [36881], byteLimit: 16)
             }
             let name = reader.directory(at: first, selecting: [50827], byteLimit: 4096)?[50827]
+            // Always validate storage against the real EOF before extending the
+            // decoder's view. Never let the extra bytes satisfy a missing tile.
+            let rendered = linear && main[50879]?.integers.first == 1
+            var paddedData: Data?
+            if rendered && reader.data.count < minimumRenderedBytes {
+                var copy = reader.data
+                copy.count = minimumRenderedBytes
+                paddedData = copy
+            }
             return DNGInput(
-                linear: linear, rendered: linear && main[50879]?.integers.first == 1,
+                paddedData: paddedData, linear: linear, rendered: rendered,
                 offsetTimeOriginal: exif?[36881]?.text.flatMap { ExifDate.zone(fromOffset: $0) == nil ? nil : $0 },
                 originalRawFileName: originalName(name))
         }

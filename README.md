@@ -106,7 +106,11 @@ depends on the camera and macOS support.
 uncompressed 8-bit LinearRaw files. Very small RAW exports keep the whole chosen
 frame. When reducing a linear DNG such as a DxO PureRAW file, Folio now
 resizes the whole frame before applying masks and crops. This prevents a dark
-one-pixel edge at sizes such as 1024 × 683. With metadata enabled, DNG
+one-pixel edge at sizes such as 1024 × 683. Narrow DNG exports use smaller
+tiles to prevent shifted rows in LibRaw and RawTherapee. Folio writes at
+least 100 KiB per DNG and opens earlier small exports at full resolution.
+Use **Photo › Make Thumbnails Again** to correct dimensions in older catalogs.
+With metadata enabled, DNG
 exports preserve the capture offset and known original RAW name. Folio wraps
 embedded XMP in an `xpacket` and stores IPTC in the TIFF `LONG` format
 ExifTool expects. For privacy, use
