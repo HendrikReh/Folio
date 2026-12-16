@@ -187,6 +187,10 @@ draws them again; change the script, not the files.
 
 ## Documentation
 
+The [Folio knowledge base](knowledge/index.md) connects photo workflows to the
+Swift code, catalog records and tests behind them. It uses Open Knowledge
+Format (OKF) and distinguishes released features from work in development.
+
 Each manual comes in English and in German:
 
 | For | English | Deutsch |

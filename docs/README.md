@@ -15,6 +15,8 @@ auf Englisch. Alle gelten für Version 0.9.3.
 
 Außerhalb dieses Ordners:
 
+- [Wissensbasis](../knowledge/index.md) auf Englisch. Sie verknüpft Arbeitsabläufe
+  mit dem Quellcode, den Katalogdaten und den zugehörigen Tests.
 - [README](../README.md): Überblick, Stand, Bauen und Starten, auf Englisch.
 - [Changelog](../CHANGELOG.md): was sich von Version zu Version ändert, auf Deutsch.
 - [AGENTS.md](../AGENTS.md): Hinweise für Coding-Agenten, auf Englisch. Die
@@ -43,6 +45,8 @@ All of them describe version 0.9.3.
 
 Outside this folder:
 
+- The [knowledge base](../knowledge/index.md) connects workflows to the source
+  code, catalog data and tests that explain them.
 - [README](../README.md): overview, status, building and running, in English.
 - [Changelog](../CHANGELOG.md): what changes from version to version, in German.
 - [AGENTS.md](../AGENTS.md): guidance for coding agents, in English. The densest
