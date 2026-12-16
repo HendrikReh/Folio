@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Ein freigestelltes Foto kam beim Export und in den Vorschauen oft ein Pixel größer
+  heraus als bestellt, etwa 2049 statt 2048 an der langen Kante. Der Decoder rundet
+  die Größe eines verkleinerten Bildes auf, und der Ausschnitt wurde an diesem Bild
+  gemessen. Er geht jetzt von der rechnerischen Größe aus; ohne Ausschnitt wird das
+  überzählige Pixel abgeschnitten.
+
 ## [0.9.0] – 2026-12-16
 
 Folio ordnet Stichwörter in einer Hierarchie, malt Pinsel-Masken in der Entwicklung

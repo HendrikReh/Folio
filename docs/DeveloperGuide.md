@@ -373,7 +373,12 @@ when it is at least 24 px. A second pass takes the photos analysed before 0.9.0
 6. **Geometry:** quarter turns, straighten, crop.
 
 `RenderOptions` sets the long edge, `draft` for a control that is being moved and
-`wholeFrame` for the crop tool. `RenderEngine.shared` renders (`develop`, `render`;
+`wholeFrame` for the crop tool. The result has exactly the size
+`DevelopPipeline.outputSize` names. The decoder rounds the size of a scaled-down
+picture up, so the geometry measures the crop on the frame that the source's size
+and the scale give, not on the decoded picture; without a crop, `finish` cuts the
+extra pixel off. Measured on the decoded picture, an export of 2048 came out 2049
+wide (fixed in 0.9.1). `RenderEngine.shared` renders (`develop`, `render`;
 16 bits with `deep`). `DevelopSession` keeps the decoded picture, so that moving a
 control does not decode again. A `RenderSource` is the original or a smart preview
 that stands in for it (`isStandIn`). It also knows whether a RAW is a linear DNG

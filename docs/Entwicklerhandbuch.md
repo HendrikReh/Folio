@@ -383,7 +383,12 @@ einen Core-Image-Graphen, immer in derselben Reihenfolge:
 6. **Geometrie:** Vierteldrehung, Ausrichten, Ausschnitt.
 
 `RenderOptions` legt die lange Kante fest, `draft` für einen Regler, der gerade
-bewegt wird, und `wholeFrame` für das Freistellen-Werkzeug. `RenderEngine.shared`
+bewegt wird, und `wholeFrame` für das Freistellen-Werkzeug. Das Ergebnis hat genau
+die Größe, die `DevelopPipeline.outputSize` nennt. Der Decoder rundet die Größe
+eines verkleinerten Bildes auf, darum misst die Geometrie den Ausschnitt am Rahmen,
+den Bildgröße und Maßstab ergeben, nicht am dekodierten Bild; ohne Ausschnitt
+schneidet `finish` das überzählige Pixel ab. Am dekodierten Bild gemessen kam ein
+Export von 2048 mit 2049 Pixeln heraus (behoben in 0.9.1). `RenderEngine.shared`
 rendert (`develop`, `render`; 16 Bit mit `deep`). `DevelopSession` behält das
 dekodierte Bild, damit ein bewegter Regler nicht neu dekodiert. Eine
 `RenderSource` ist das Original oder eine Smart-Vorschau, die für es einsteht

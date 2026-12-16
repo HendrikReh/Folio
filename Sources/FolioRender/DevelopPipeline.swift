@@ -160,7 +160,22 @@ public enum DevelopPipeline {
         }
         image = sharpened(image, detail: settings.detail, scale: scale)
         if let crop = settings.crop {
-            image = geometry(image, crop: crop, wholeFrame: options.wholeFrame)
+            // The frame as the picture's size and the scale give it. The decoder rounds
+            // the size of a scaled-down picture up, and a crop measured on what it
+            // delivers came out a pixel larger than `outputSize` (2049 for 2048).
+            let frame = crop.normalized.frameSize(for: source.size)
+            image = geometry(
+                image, crop: crop, wholeFrame: options.wholeFrame,
+                frame: CGSize(width: frame.width * scale, height: frame.height * scale))
+        }
+        // Without a crop the decoder's rounding shows directly; cut it off.
+        let size = outputSize(source: source, settings: settings, options: options)
+        let extent = image.extent
+        if extent.width > size.width || extent.height > size.height {
+            image = image.cropped(
+                to: CGRect(
+                    origin: extent.origin,
+                    size: CGSize(width: min(extent.width, size.width), height: min(extent.height, size.height))))
         }
         return image
     }
@@ -327,7 +342,11 @@ public enum DevelopPipeline {
     // MARK: Stage 8: geometry
 
     /// Turns, straightens and crops. The result has its origin at zero.
-    static func geometry(_ input: CIImage, crop: DevelopSettings.Crop, wholeFrame: Bool) -> CIImage {
+    /// `frame` is the size of the whole frame after turning and straightening, as the
+    /// render's scale gives it; nil measures it on `input`.
+    static func geometry(_ input: CIImage, crop: DevelopSettings.Crop, wholeFrame: Bool, frame: CGSize? = nil)
+        -> CIImage
+    {
         let crop = crop.normalized
         var image = input
         // Core Image counts angles counter-clockwise.
@@ -344,23 +363,31 @@ public enum DevelopPipeline {
         }
         // The frame keeps the picture's proportions and sits in its middle.
         var frameSize = turned.size
-        if crop.angle != 0 {
+        if let frame {
+            frameSize = frame
+        } else if crop.angle != 0 {
             let unturned = crop.turns % 2 == 0 ? turned.size : CGSize(width: turned.height, height: turned.width)
             frameSize = crop.frameSize(for: unturned)
         }
-        let frame = CGRect(
+        let frameRect = CGRect(
             x: turned.midX - frameSize.width / 2, y: turned.midY - frameSize.height / 2,
             width: frameSize.width, height: frameSize.height)
-        var rect = frame
+        var rect = frameRect
         if !wholeFrame {
             rect = CGRect(
-                x: frame.minX + crop.x * frame.width,
-                y: frame.maxY - (crop.y + crop.h) * frame.height,
-                width: crop.w * frame.width, height: crop.h * frame.height)
+                x: frameRect.minX + crop.x * frameRect.width,
+                y: frameRect.maxY - (crop.y + crop.h) * frameRect.height,
+                width: crop.w * frameRect.width, height: crop.h * frameRect.height)
         }
         rect = CGRect(
             x: rect.minX.rounded(), y: rect.minY.rounded(),
             width: max(rect.width.rounded(), 1), height: max(rect.height.rounded(), 1))
+        if crop.angle == 0 {
+            // A frame from outside can lie half a pixel off the picture; keep the
+            // rectangle on it, or the result loses a row.
+            rect.origin.x = max(min(rect.minX, turned.maxX - rect.width), turned.minX)
+            rect.origin.y = max(min(rect.minY, turned.maxY - rect.height), turned.minY)
+        }
         return image.cropped(to: rect).transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
     }
 }

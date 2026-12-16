@@ -263,6 +263,31 @@ func isClose(_ a: (r: Int, g: Int, b: Int), _ b: (r: Int, g: Int, b: Int), withi
                 == CGSize(width: 150, height: 200))
     }
 
+    /// The decoder rounds the size of a scaled-down picture up, so a crop measured on
+    /// what it delivers came out a pixel too large: 2049 instead of 2048 for a Canon
+    /// portrait turned and cropped (until 0.9.0).
+    @Test func aCroppedPictureHasTheLongEdgeThatWasAskedFor() throws {
+        defer { picture.remove() }
+        var settings = DevelopSettings()
+        settings.crop = .init(x: 0.1815, y: 0, w: 0.8185, h: 0.8811, turns: 1)
+        let straightened = DevelopSettings.Crop(x: 0.05, y: 0.1, w: 0.7, h: 0.6, angle: 3)
+        var wrong: [String] = []
+        for crop in [settings.crop!, straightened] {
+            settings.crop = crop
+            let natural = DevelopPipeline.outputSize(source: source, settings: settings, options: RenderOptions())
+            for edge in stride(from: 101, to: Int(max(natural.width, natural.height)), by: 7) {
+                let options = RenderOptions(maxPixelSize: edge)
+                let rendered = try #require(RenderEngine.shared.develop(source, settings: settings, options: options))
+                let size = CGSize(width: rendered.image.width, height: rendered.image.height)
+                let expected = DevelopPipeline.outputSize(source: source, settings: settings, options: options)
+                if Int(max(size.width, size.height)) != edge || size != expected {
+                    wrong.append("\(edge): \(Int(size.width)) × \(Int(size.height)), expected \(expected)")
+                }
+            }
+        }
+        #expect(wrong.isEmpty, "\(wrong)")
+    }
+
     @Test func aGradientChangesOneEndOfThePicture() throws {
         defer { picture.remove() }
         // Brighter from the left edge, fading out at 40 % of the width.

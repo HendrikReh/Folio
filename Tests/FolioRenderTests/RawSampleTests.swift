@@ -199,6 +199,15 @@ struct RawSampleTests {
                 == CGSize(width: (source.size.height / 2).rounded(), height: (source.size.width / 2).rounded()))
         let rendered = try await develop(source, settings, options: RenderOptions(maxPixelSize: 400))
         #expect((rendered.image.width > rendered.image.height) == (source.size.height > source.size.width))
+        #expect(max(rendered.image.width, rendered.image.height) == 400)
+
+        // The crop that came out 2049 × 1471 for an export of 2048 until 0.9.0.
+        settings.crop = .init(x: 0.1815, y: 0, w: 0.8185, h: 0.8811, turns: 1)
+        let options = RenderOptions(maxPixelSize: 2048)
+        let exported = try await develop(source, settings, options: options)
+        let expected = DevelopPipeline.outputSize(source: source, settings: settings, options: options)
+        #expect(max(exported.image.width, exported.image.height) == 2048)
+        #expect(CGSize(width: exported.image.width, height: exported.image.height) == expected)
     }
 
     @Test(arguments: RawSamples.files)
