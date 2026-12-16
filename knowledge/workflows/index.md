@@ -8,4 +8,4 @@
 * [People, suggestions and face regions](people.md) - Explain face naming, rejected suggestions and which regions survive a sidecar or export round trip.
 * [XMP writing and retries](sidecars.md) - Find the sidecar Folio uses and diagnose why a write remains pending after a pass.
 * [Duplicate review and Trash](cleanup.md) - Distinguish catalog-wide duplicate rejection from moving only the visible rejected originals to the macOS Trash.
-* [Backup verification and restore](backups.md) - Choose a database backup, understand retention and follow a restore through the package lock and recovery copy.
+* [Backup verification and restore](backups.md) - Choose and verify a backup, understand retention and decide how to retry a restore when the catalog is in use.

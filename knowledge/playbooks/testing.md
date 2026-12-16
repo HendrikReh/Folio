@@ -1,52 +1,67 @@
 ---
 type: Playbook
 title: "Local checks and release sign-off"
-description: "Choose automated tests, synthetic DNG fixtures, private samples and manual checks for a change."
-tags: [testing, swift-testing, release, localization, raw, dng, exiftool]
-generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
+description: "Choose checks for catalog locking, synthetic DNG fixtures, private samples and release sign-off."
+tags: [testing, swift-testing, release, localization, raw, dng, exiftool, locking, restore, rawtherapee]
+generated: { by: "codex/gpt-6", at: "2026-12-16T19:09:02Z" }
 sources:
   - id: script
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/scripts/check-local.sh"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/scripts/check-local.sh"
     title: "scripts/check-local.sh"
   - id: rules
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md"
     title: "AGENTS.md"
   - id: plan
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md"
     title: "docs/TestManual.md"
   - id: raw
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/RawSampleTests.swift#L12-L71"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/RawSampleTests.swift#L12-L71"
     title: "Tests/FolioImportTests/RawSampleTests.swift lines 12–71"
   - id: render
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioRenderTests/RawSampleTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioRenderTests/RawSampleTests.swift"
     title: "Tests/FolioRenderTests/RawSampleTests.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioTests/WindowTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioTests/WindowTests.swift"
     title: "Tests/FolioTests/WindowTests.swift"
   - id: docs
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCoreTests/DocumentationTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCoreTests/DocumentationTests.swift"
     title: "Tests/FolioCoreTests/DocumentationTests.swift"
   - id: version
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCoreTests/AppInfoTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCoreTests/AppInfoTests.swift"
     title: "Tests/FolioCoreTests/AppInfoTests.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L772-L802"
-    title: "docs/DeveloperGuide.md lines 772–802"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L799-L829"
+    title: "docs/DeveloperGuide.md lines 799–829"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/cli-regression.py"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/cli-regression.py"
     title: "Tests/cli-regression.py"
   - id: log
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L22"
-    title: "CHANGELOG.md lines 7–22"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L7-L29"
+    title: "CHANGELOG.md lines 7–29"
   - id: fixtures
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/Fixtures/DNG/README.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/Fixtures/DNG/README.md"
     title: "Tests/Fixtures/DNG/README.md"
   - id: dngtests
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/DNGRegressionTests.swift"
     title: "Tests/FolioImportTests/DNGRegressionTests.swift"
   - id: changes
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L24-L41"
-    title: "CHANGELOG.md lines 24–41"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L31-L48"
+    title: "CHANGELOG.md lines 31–48"
+  - id: fixture
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L7-L17"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 7–17"
+  - id: locktests
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L211-L270"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 211–270"
+  - id: staged
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/CatalogRestore.swift#L47-L50"
+    title: "Sources/FolioCatalog/CatalogRestore.swift lines 47–50"
+  - id: comparison
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L341-L362"
+    title: "docs/TestManual.md lines 341–362"
+  - id: profile
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3"
+    title: "profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3"
 ---
 
 Run `./scripts/check-local.sh` before pushing. It builds with pinned dependencies, runs debug Swift tests, invokes the Python CLI regression script on the debug executable, then runs optimized tests with testing enabled. It stops on the first failure. The [development checkout](../reference/status.md) uses local checks.[^script][^rules][^cli][^log]
@@ -59,8 +74,23 @@ Run `./scripts/check-local.sh` before pushing. It builds with pinned dependencie
 | Selection, undo or Trash | `WindowTests`, `TrashTests` with disposable destinations | UI-3, AUF-2 through AUF-6 [^app][^plan][^rules] |
 | [Edits](../workflows/development.md), masks or output | `RenderTests`, `BrushTests`, `ExportTests`, `LinearDNGTests` | ENT-6 through ENT-16, EXP-1 through EXP-9 [^plan][^rules] |
 | [DNG input and export](../reference/dng.md), tiny RAWs or batch failures | `ImporterTests/dng` with synthetic charts | EXP-10 through EXP-12 [^plan][^dngtests] |
+| DNG color across readers | Use matching DNG and 16-bit TIFF exports for a manual comparison | EXP-8 and EXP-13 [^comparison] |
 | XMP, backups or CLI | `SidecarTests`, `BackupTests`, `Tests/cli-regression.py` | SID-1 through SID-8, BAK-1 through BAK-6, CLI-1 through CLI-9 [^cli][^plan] |
 | Language and documentation | `DocumentationTests`, `AppInfoTests` | SPR-1 through SPR-4 and UI-1 in both languages [^docs][^version][^plan] |
+
+# Test the last open SQLite connection
+
+Run the focused [catalog lock](../catalog/storage.md) regression from the repository root. `BackupTests` creates a disposable catalog and backup.[^rules][^fixture][^locktests]
+
+```bash
+swift test --disable-automatic-resolution --filter BackupTests/restoreRequiresTheLastSQLiteConnectionToClose
+```
+
+1. Let `Catalog` go out of scope but retain its open pool. An immediate restore must throw `catalogInUse` and leave no `catalog.restore.sqlite`.[^locktests][^staged]
+2. Make a snapshot, then close the pool. The reader still blocks restore and Folio still creates no staged file.[^locktests]
+3. Close the snapshot and retry immediately. The test keeps both closed GRDB objects alive with `withExtendedLifetime` and expects restore to succeed.[^locktests]
+
+For the wider [restore workflow](../workflows/backups.md), run `swift test --filter BackupTests`. The neighboring cases check that a previously staged request survives a blocked open and that a direct SQLite reader can prevent replacement independently of the package lock.[^locktests]
 
 # Reproduce DNG issues without camera files
 
@@ -87,6 +117,21 @@ For EXP-12, export a rated photo with the keyword `Küste & Meer` and metadata e
 exiftool -validate -a -warning -error -XMP:Rating -XMP:Subject -IPTC:Keywords photo.dng
 ```
 
+# Compare a DNG across readers
+
+For EXP-8, compare the DNG and a matching 16-bit TIFF in a color-managed viewer. Record the reader version and processing profile. Check orientation and saturated colors separately in the full image and thumbnail. The thumbnail can show an embedded JPEG even when the RAW rendering looks different.[^comparison]
+
+For EXP-13, export the same developed photo with midtones and saturated colors in both formats. Compare Neutral in RawTherapee 5.13 with Neutral plus the [Folio profile](../reference/dng.md). For the CLI comparison, put the Folio export named `input.dng` in a fresh directory, set `dir` to its absolute path and run these commands from the repository root. Omit `-d` and `-s` to keep default profiles and sidecars out of the comparison.[^comparison][^profile]
+
+```bash
+rawtherapee-cli -o "$dir/neutral.tif" -t -b16 -c "$dir/input.dng"
+rawtherapee-cli -o "$dir/corrected.tif" \
+  -p "$PWD/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3" \
+  -t -b16 -c "$dir/input.dng"
+```
+
+The corrected TIFF should use `RTv4_Rec2020` and match the reference midtones. For a numerical check, convert both results to sRGB before sampling the patch centers. On the manual’s chart, gray and white measured about 116 and 219 with Neutral, then 136 and 255 with the profile.[^comparison][^profile]
+
 # Private samples
 
 Set `FOLIO_ASSETS` to the main checkout’s `assets` directory from a worktree. The import and render suites each maintain a sample selector. They use the first and last filename per camera, file type and orientation category. `FOLIO_ALL_SAMPLES=1` opts into every file. RAW tests depend on `assets/RAW` and PureRAW tests need `assets/PureRAW<version>`. Record skips explicitly.[^raw][^render][^rules]
@@ -97,17 +142,22 @@ Use a [new catalog](setup.md) and a copy from the prior release. Confirm a pre-m
 
 Update the German changelog, `AppInfo.version`, README badge and version references together. Keep each English and German manual pair in step. Documentation tests compare structure and check IDs and resolve relative links in the root documents and top-level docs. Report what remains untested.[^guide][^version][^docs][^plan]
 
-[^script]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/scripts/check-local.sh)
-[^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md)
-[^plan]: [docs/TestManual.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md)
-[^raw]: [Tests/FolioImportTests/RawSampleTests.swift lines 12–71](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/RawSampleTests.swift#L12-L71)
-[^render]: [Tests/FolioRenderTests/RawSampleTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioRenderTests/RawSampleTests.swift)
-[^app]: [Tests/FolioTests/WindowTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioTests/WindowTests.swift)
-[^docs]: [Tests/FolioCoreTests/DocumentationTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCoreTests/DocumentationTests.swift)
-[^version]: [Tests/FolioCoreTests/AppInfoTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCoreTests/AppInfoTests.swift)
-[^guide]: [docs/DeveloperGuide.md lines 772–802](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L772-L802)
-[^cli]: [Tests/cli-regression.py](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/cli-regression.py)
-[^log]: [CHANGELOG.md lines 7–22](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L22)
-[^fixtures]: [Tests/Fixtures/DNG/README.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/Fixtures/DNG/README.md)
-[^dngtests]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift)
-[^changes]: [CHANGELOG.md lines 24–41](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L24-L41)
+[^script]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/scripts/check-local.sh)
+[^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md)
+[^plan]: [docs/TestManual.md](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md)
+[^raw]: [Tests/FolioImportTests/RawSampleTests.swift lines 12–71](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/RawSampleTests.swift#L12-L71)
+[^render]: [Tests/FolioRenderTests/RawSampleTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioRenderTests/RawSampleTests.swift)
+[^app]: [Tests/FolioTests/WindowTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioTests/WindowTests.swift)
+[^docs]: [Tests/FolioCoreTests/DocumentationTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCoreTests/DocumentationTests.swift)
+[^version]: [Tests/FolioCoreTests/AppInfoTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCoreTests/AppInfoTests.swift)
+[^guide]: [docs/DeveloperGuide.md lines 799–829](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L799-L829)
+[^cli]: [Tests/cli-regression.py](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/cli-regression.py)
+[^log]: [CHANGELOG.md lines 7–29](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L7-L29)
+[^fixtures]: [Tests/Fixtures/DNG/README.md](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/Fixtures/DNG/README.md)
+[^dngtests]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/DNGRegressionTests.swift)
+[^changes]: [CHANGELOG.md lines 31–48](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L31-L48)
+[^fixture]: [Tests/FolioCatalogTests/BackupTests.swift lines 7–17](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L7-L17)
+[^locktests]: [Tests/FolioCatalogTests/BackupTests.swift lines 211–270](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L211-L270)
+[^staged]: [Sources/FolioCatalog/CatalogRestore.swift lines 47–50](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/CatalogRestore.swift#L47-L50)
+[^comparison]: [docs/TestManual.md lines 341–362](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L341-L362)
+[^profile]: [profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)

@@ -1,58 +1,73 @@
 ---
 type: Reference
 title: "Version 0.9.3 and the development checkout"
-description: "Separate the last named release from changes already present in the source and identify documented limits."
+description: "Distinguish release 0.9.3 from later changes to the catalog, rendering, CLI and tests."
 tags: [version, changelog, limitations]
-generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-16T19:09:02Z" }
 sources:
   - id: info
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/AppInfo.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/AppInfo.swift"
     title: "Sources/FolioCore/AppInfo.swift"
   - id: changes
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L63"
-    title: "CHANGELOG.md lines 7–63"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L7-L70"
+    title: "CHANGELOG.md lines 7–70"
   - id: readme
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/README.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/README.md"
     title: "README.md"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L637-L653"
-    title: "docs/Manual.md lines 637–653"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L655-L671"
+    title: "docs/Manual.md lines 655–671"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCoreTests/AppInfoTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCoreTests/AppInfoTests.swift"
     title: "Tests/FolioCoreTests/AppInfoTests.swift"
   - id: docs
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/README.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/README.md"
     title: "docs/README.md"
   - id: schema
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L251-L266"
-    title: "Sources/FolioCatalog/Catalog.swift lines 251–266"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Catalog.swift#L254-L269"
+    title: "Sources/FolioCatalog/Catalog.swift lines 254–269"
   - id: pr2
     resource: "https://github.com/HendrikReh/Folio/pull/2"
     title: "PR #2 – DNG import and export fixes"
   - id: regressions
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/DNGRegressionTests.swift"
     title: "Tests/FolioImportTests/DNGRegressionTests.swift"
   - id: pr3
     resource: "https://github.com/HendrikReh/Folio/pull/3"
     title: "PR #3 – README, CLI and agent guidance"
   - id: agents
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L27-L58"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L27-L58"
     title: "AGENTS.md lines 27–58"
   - id: pr5
     resource: "https://github.com/HendrikReh/Folio/pull/5"
     title: "PR #5 – XMP packet and IPTC field in DNG exports"
   - id: check
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L344-L346"
-    title: "docs/TestManual.md lines 344–346"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L343-L345"
+    title: "docs/TestManual.md lines 343–345"
   - id: pr6
     resource: "https://github.com/HendrikReh/Folio/pull/6"
     title: "PR #6 – grid test timing and completion checks"
   - id: grid
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L456-L469"
-    title: "docs/TestManual.md lines 456–469"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L472-L485"
+    title: "docs/TestManual.md lines 472–485"
+  - id: pr8
+    resource: "https://github.com/HendrikReh/Folio/pull/8"
+    title: "PR #8 – release the catalog lock when the last SQLite connection closes"
+  - id: locking
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L213-L223"
+    title: "docs/DeveloperGuide.md lines 213–223"
+  - id: locktests
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L223-L253"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 223–253"
+  - id: pr9
+    resource: "https://github.com/HendrikReh/Folio/pull/9"
+    title: "PR #9 – RawTherapee profile and DNG color rendering"
+  - id: profile
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3"
+    title: "profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3"
 ---
 
-`AppInfo.version` names **0.9.3**, released on 16 December 2026. This knowledge base describes the development checkout at `1e4c62d`. Its changelog distinguishes the numbered release from `Unveröffentlicht` (unreleased). The version string alone cannot tell you whether a build includes those changes.[^info][^changes][^tests]
+`AppInfo.version` names **0.9.3**, released on 16 December 2026. This knowledge base describes the development checkout at `94f30b9`. Its changelog distinguishes the numbered release from `Unveröffentlicht` (unreleased). The version string alone cannot tell you whether a build includes those changes.[^info][^changes][^tests]
 
 # What changed when?
 
@@ -65,25 +80,32 @@ sources:
 | Documentation in [PR #3](https://github.com/HendrikReh/Folio/pull/3) | The README walks through a [disposable catalog](../playbooks/setup.md) and CLI examples. The [agent guide](../playbooks/agents.md) explains the optional Stack Overflow for Agents workflow. This PR changes guidance only. [^pr3][^readme][^agents] |
 | Unreleased follow-up in [PR #5](https://github.com/HendrikReh/Folio/pull/5) | DNG exports wrap XMP in one packet and store IPTC as TIFF `LONG`. Manual check EXP-12 verifies both fields with ExifTool and reimport. [^pr5][^changes][^check] |
 | Test coverage in [PR #6](https://github.com/HendrikReh/Folio/pull/6) | The [grid timing test](../playbooks/scale.md) waits for import and previews after measuring the rating update. The scale run repeats the test with large JPEGs. [^changes][^pr6][^grid] |
+| Unreleased catalog fix in [PR #8](https://github.com/HendrikReh/Folio/pull/8) | The [shared catalog lock](../catalog/storage.md) lasts through the last open SQLite connection. A snapshot can still block restore after the pool closes. Closing the final reader allows immediate restore even if GRDB retains its configuration. [^pr8][^locking][^locktests] |
+| Unreleased profile in [PR #9](https://github.com/HendrikReh/Folio/pull/9) | The optional [RawTherapee 5.13 profile](dng.md) corrects the half-stop brightness difference from Neutral on Folio DNGs. The file encoding stays the same. [^changes][^pr9][^profile] |
 
 # Known boundaries
 
 The target library is about 100,000 RAWs. [Synthetic scale measurements](../playbooks/scale.md) measure catalog performance. Check [camera coverage](cameras.md) separately. Smart previews are 2560-pixel HEICs, [DNG exports](dng.md) are rendered, and the feature list excludes AI noise reduction and nested collection sets. Face suggestions need review. Third-party interpretation of face regions remains untested in the documented snapshot.[^readme][^manual]
 
-The [manuals](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/README.md) pair English and German versions for users, testers and developers. Use the changelog for release attribution and the cited implementation for checkout behavior.[^docs][^changes]
+The [manuals](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/README.md) pair English and German versions for users, testers and developers. Use the changelog for release attribution and the cited implementation for checkout behavior.[^docs][^changes]
 
-[^info]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/AppInfo.swift)
-[^changes]: [CHANGELOG.md lines 7–63](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L63)
-[^readme]: [README.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/README.md)
-[^manual]: [docs/Manual.md lines 637–653](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L637-L653)
-[^tests]: [Tests/FolioCoreTests/AppInfoTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCoreTests/AppInfoTests.swift)
-[^docs]: [docs/README.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/README.md)
-[^schema]: [Sources/FolioCatalog/Catalog.swift lines 251–266](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L251-L266)
+[^info]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/AppInfo.swift)
+[^changes]: [CHANGELOG.md lines 7–70](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L7-L70)
+[^readme]: [README.md](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/README.md)
+[^manual]: [docs/Manual.md lines 655–671](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L655-L671)
+[^tests]: [Tests/FolioCoreTests/AppInfoTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCoreTests/AppInfoTests.swift)
+[^docs]: [docs/README.md](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/README.md)
+[^schema]: [Sources/FolioCatalog/Catalog.swift lines 254–269](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Catalog.swift#L254-L269)
 [^pr2]: [PR #2 – DNG import and export fixes](https://github.com/HendrikReh/Folio/pull/2)
-[^regressions]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift)
+[^regressions]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/DNGRegressionTests.swift)
 [^pr3]: [PR #3 – README, CLI and agent guidance](https://github.com/HendrikReh/Folio/pull/3)
-[^agents]: [AGENTS.md lines 27–58](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L27-L58)
+[^agents]: [AGENTS.md lines 27–58](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L27-L58)
 [^pr5]: [PR #5 – XMP packet and IPTC field in DNG exports](https://github.com/HendrikReh/Folio/pull/5)
-[^check]: [docs/TestManual.md lines 344–346](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L344-L346)
+[^check]: [docs/TestManual.md lines 343–345](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L343-L345)
 [^pr6]: [PR #6 – grid test timing and completion checks](https://github.com/HendrikReh/Folio/pull/6)
-[^grid]: [docs/TestManual.md lines 456–469](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L456-L469)
+[^grid]: [docs/TestManual.md lines 472–485](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L472-L485)
+[^pr8]: [PR #8 – release the catalog lock when the last SQLite connection closes](https://github.com/HendrikReh/Folio/pull/8)
+[^locking]: [docs/DeveloperGuide.md lines 213–223](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L213-L223)
+[^locktests]: [Tests/FolioCatalogTests/BackupTests.swift lines 223–253](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L223-L253)
+[^pr9]: [PR #9 – RawTherapee profile and DNG color rendering](https://github.com/HendrikReh/Folio/pull/9)
+[^profile]: [profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
