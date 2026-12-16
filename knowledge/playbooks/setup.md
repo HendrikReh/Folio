@@ -6,31 +6,31 @@ tags: [setup, swiftpm, macos, isolation, localization]
 generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
 sources:
   - id: tester
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L27-L85"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L27-L85"
     title: "docs/TestManual.md lines 27–85"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L60-L104"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L60-L104"
     title: "docs/DeveloperGuide.md lines 60–104"
   - id: manifest
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Package.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Package.swift"
     title: "Package.swift"
   - id: lock
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Package.resolved"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Package.resolved"
     title: "Package.resolved"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/folio-cli/FolioCLI.swift#L24-L35"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/folio-cli/FolioCLI.swift#L24-L35"
     title: "Sources/folio-cli/FolioCLI.swift lines 24–35"
   - id: locale
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/Localization.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/Localization.swift"
     title: "Sources/FolioCore/Localization.swift"
   - id: setup
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/scripts/check-local.sh"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/scripts/check-local.sh"
     title: "scripts/check-local.sh"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L221-L231"
-    title: "docs/TestManual.md lines 221–231"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L220-L230"
+    title: "docs/TestManual.md lines 220–230"
   - id: demo
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/README.md?plain=1#L24-L54"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/README.md?plain=1#L24-L54"
     title: "README.md lines 24–54"
 ---
 
@@ -72,12 +72,12 @@ Repeat the [import](../workflows/import.md) to check that unchanged files are sk
 
 Restore any changed app defaults, including language, preview limits, backup schedule and export settings. External developers, the sidecar switch and image analysis belong to the catalog. For a removable-drive issue try local photo copies as a control.[^tester]
 
-[^tester]: [docs/TestManual.md lines 27–85](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L27-L85)
-[^guide]: [docs/DeveloperGuide.md lines 60–104](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L60-L104)
-[^manifest]: [Package.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Package.swift)
-[^lock]: [Package.resolved](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Package.resolved)
-[^cli]: [Sources/folio-cli/FolioCLI.swift lines 24–35](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/folio-cli/FolioCLI.swift#L24-L35)
-[^locale]: [Sources/FolioCore/Localization.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/Localization.swift)
-[^setup]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/scripts/check-local.sh)
-[^checks]: [docs/TestManual.md lines 221–231](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L221-L231)
-[^demo]: [README.md lines 24–54](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/README.md?plain=1#L24-L54)
+[^tester]: [docs/TestManual.md lines 27–85](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L27-L85)
+[^guide]: [docs/DeveloperGuide.md lines 60–104](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L60-L104)
+[^manifest]: [Package.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Package.swift)
+[^lock]: [Package.resolved](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Package.resolved)
+[^cli]: [Sources/folio-cli/FolioCLI.swift lines 24–35](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/folio-cli/FolioCLI.swift#L24-L35)
+[^locale]: [Sources/FolioCore/Localization.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/Localization.swift)
+[^setup]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/scripts/check-local.sh)
+[^checks]: [docs/TestManual.md lines 220–230](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L220-L230)
+[^demo]: [README.md lines 24–54](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/README.md?plain=1#L24-L54)

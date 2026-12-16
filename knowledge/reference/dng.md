@@ -1,55 +1,61 @@
 ---
 type: Reference
 title: "DNG input, export and color reproduction"
-description: "Check a DNG’s primary image, trace capture time and filename metadata, and compare colors across viewers."
-tags: [dng, color, raw, interoperability, tiff, xmp, iptc, exif]
-generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
+description: "Check the primary image and metadata, compare color across readers and apply Folio’s optional RawTherapee profile."
+tags: [dng, color, raw, interoperability, tiff, xmp, iptc, exif, rawtherapee]
+generated: { by: "codex/gpt-6", at: "2026-12-16T19:09:02Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L371-L401"
-    title: "docs/Manual.md lines 371–401"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L373-L418"
+    title: "docs/Manual.md lines 373–418"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L388-L407"
-    title: "docs/DeveloperGuide.md lines 388–407"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L391-L433"
+    title: "docs/DeveloperGuide.md lines 391–433"
   - id: write
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/LinearDNG.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/LinearDNG.swift"
     title: "Sources/FolioRender/LinearDNG.swift"
   - id: source
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/RenderSource.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/RenderSource.swift"
     title: "Sources/FolioRender/RenderSource.swift"
   - id: graph
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/DevelopPipeline.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/DevelopPipeline.swift"
     title: "Sources/FolioRender/DevelopPipeline.swift"
   - id: preview
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/PreviewRenderer.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/PreviewRenderer.swift"
     title: "Sources/FolioImport/PreviewRenderer.swift"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioRenderTests/LinearDNGTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioRenderTests/LinearDNGTests.swift"
     title: "Tests/FolioRenderTests/LinearDNGTests.swift"
   - id: plan
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L340-L346"
-    title: "docs/TestManual.md lines 340–346"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L339-L346"
+    title: "docs/TestManual.md lines 339–346"
   - id: input
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/DNGInput.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/DNGInput.swift"
     title: "Sources/FolioRender/DNGInput.swift"
   - id: reading
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L361-L386"
-    title: "docs/DeveloperGuide.md lines 361–386"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L364-L389"
+    title: "docs/DeveloperGuide.md lines 364–389"
   - id: reader
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/ImageReader.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/ImageReader.swift"
     title: "Sources/FolioImport/ImageReader.swift"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/DNGRegressionTests.swift"
     title: "Tests/FolioImportTests/DNGRegressionTests.swift"
   - id: importing
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L85-L91"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L85-L91"
     title: "docs/Manual.md lines 85–91"
   - id: exporter
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/Exporter.swift#L288-L320"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/Exporter.swift#L288-L320"
     title: "Sources/FolioImport/Exporter.swift lines 288–320"
   - id: pr5
     resource: "https://github.com/HendrikReh/Folio/pull/5"
     title: "PR #5 – XMP packet and IPTC field in DNG exports"
+  - id: profile
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3"
+    title: "profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3"
+  - id: pr9
+    resource: "https://github.com/HendrikReh/Folio/pull/9"
+    title: "PR #9 – RawTherapee profile and DNG color rendering"
 ---
 
 A Folio DNG stores the [developed picture](../workflows/development.md) with exposure, white balance and crop applied. Keep the camera RAW for access to sensor data. The [export](../workflows/export.md) uses 16-bit linear Rec. 2020 and lossless compression regardless of the selected display profile.[^manual][^write]
@@ -85,26 +91,40 @@ The [regression suite](../playbooks/testing.md) checks both XMP paths and every 
 
 # Why two readers disagree
 
+Folio leaves half a stop of headroom to reduce highlight reconstruction artifacts. It stores white at 46340 of 65535 and requests +0.5 EV through `BaselineExposure`. PR #9 adds an optional reader profile and leaves this encoding unchanged.[^write][^guide][^pr9]
+
 | Reader | What to check |
 | --- | --- |
 | Folio | Finished pictures skip the decoder’s contrast boost and gamut mapping. The [preview path](../workflows/previews.md) also uses the pipeline for this case. [^graph][^preview] |
-| Preview, Quick Look and Photos | The manual reports muted saturated colors. Folio leaves half a stop of headroom to reduce highlight reconstruction artifacts and records `BaselineExposure` 0.5. [^manual][^write][^guide] |
-| RawTherapee | The manual reports an image half a stop darker and suggests +0.5 exposure. Folio stores real camera make and model in XMP to avoid triggering a camera-specific matrix via TIFF tags 271 and 272. [^manual][^guide] |
+| Readers using Apple’s default RAW settings | Gamut mapping can mute saturated colors even with the contrast boost off. The developer guide’s 512-pixel Quick Look test showed the embedded JPEG. Compare the full image separately in each reader. [^manual][^guide] |
+| RawTherapee 5.13 | Neutral renders midtones about half a stop dark because this reader clears the baseline for integer data. Folio keeps real camera make and model in XMP to avoid triggering a camera-specific matrix via TIFF tags 271 and 272. [^manual][^guide] |
 
 `LinearDNGTests` covers tile edges, metadata and strong colors. EXP-6 through EXP-8 compare reimport and other readers. The manual leaves Lightroom and Adobe Camera Raw results open.[^tests][^plan][^manual]
 
-[^manual]: [docs/Manual.md lines 371–401](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L371-L401)
-[^guide]: [docs/DeveloperGuide.md lines 388–407](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L388-L407)
-[^write]: [Sources/FolioRender/LinearDNG.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/LinearDNG.swift)
-[^source]: [Sources/FolioRender/RenderSource.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/RenderSource.swift)
-[^graph]: [Sources/FolioRender/DevelopPipeline.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/DevelopPipeline.swift)
-[^preview]: [Sources/FolioImport/PreviewRenderer.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/PreviewRenderer.swift)
-[^tests]: [Tests/FolioRenderTests/LinearDNGTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioRenderTests/LinearDNGTests.swift)
-[^plan]: [docs/TestManual.md lines 340–346](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L340-L346)
-[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/DNGInput.swift)
-[^reading]: [docs/DeveloperGuide.md lines 361–386](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L361-L386)
-[^reader]: [Sources/FolioImport/ImageReader.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/ImageReader.swift)
-[^checks]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift)
-[^importing]: [docs/Manual.md lines 85–91](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L85-L91)
-[^exporter]: [Sources/FolioImport/Exporter.swift lines 288–320](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/Exporter.swift#L288-L320)
+# Matching brightness in RawTherapee 5.13
+
+Use this correction only for a Folio DNG export. Start with **Neutral** on a fresh image. Applying another half stop on top of Auto-Matched Curve can make the image too bright.[^manual]
+
+1. Save [Folio-Neutral-Plus-0.5.pp3](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3) with **Download raw file**. Leave fill mode off and choose **Load a profile from file** in Processing Profiles.[^manual][^profile]
+2. Load the partial profile. It sets exposure compensation to +0.5 EV, turns off automatic exposure and histogram matching, and selects `RTv4_Rec2020` for output. The wider output gamut protects saturated colors that clipped in the project’s sRGB test.[^profile][^guide]
+3. Keep the profile embedded for a wide-gamut TIFF. Convert to sRGB for the web. Use [EXP-13](../playbooks/testing.md) to compare midtones with a matching Folio TIFF.[^manual][^plan]
+
+The developer guide reports matching midtones on eight exports from four camera RAWs and their PureRAW derivatives. Isolated pixels at the outer edge of the resized PureRAW exports still differed. The cause remains open.[^guide]
+
+[^manual]: [docs/Manual.md lines 373–418](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L373-L418)
+[^guide]: [docs/DeveloperGuide.md lines 391–433](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L391-L433)
+[^write]: [Sources/FolioRender/LinearDNG.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/LinearDNG.swift)
+[^source]: [Sources/FolioRender/RenderSource.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/RenderSource.swift)
+[^graph]: [Sources/FolioRender/DevelopPipeline.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/DevelopPipeline.swift)
+[^preview]: [Sources/FolioImport/PreviewRenderer.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/PreviewRenderer.swift)
+[^tests]: [Tests/FolioRenderTests/LinearDNGTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioRenderTests/LinearDNGTests.swift)
+[^plan]: [docs/TestManual.md lines 339–346](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L339-L346)
+[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/DNGInput.swift)
+[^reading]: [docs/DeveloperGuide.md lines 364–389](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L364-L389)
+[^reader]: [Sources/FolioImport/ImageReader.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/ImageReader.swift)
+[^checks]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioImportTests/DNGRegressionTests.swift)
+[^importing]: [docs/Manual.md lines 85–91](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L85-L91)
+[^exporter]: [Sources/FolioImport/Exporter.swift lines 288–320](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/Exporter.swift#L288-L320)
 [^pr5]: [PR #5 – XMP packet and IPTC field in DNG exports](https://github.com/HendrikReh/Folio/pull/5)
+[^profile]: [profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
+[^pr9]: [PR #9 – RawTherapee profile and DNG color rendering](https://github.com/HendrikReh/Folio/pull/9)

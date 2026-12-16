@@ -1,34 +1,43 @@
 ---
 type: Workflow
 title: "Backup verification and restore"
-description: "Choose a database backup, understand retention and follow a restore through the package lock and recovery copy."
-tags: [backup, restore, sqlite, wal, recovery]
-generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
+description: "Choose and verify a backup, understand retention and decide how to retry a restore when the catalog is in use."
+tags: [backup, restore, sqlite, wal, recovery, locking]
+generated: { by: "codex/gpt-6", at: "2026-12-16T19:09:02Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L488-L514"
-    title: "docs/Manual.md lines 488–514"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L506-L532"
+    title: "docs/Manual.md lines 506–532"
   - id: backup
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Backup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Backup.swift"
     title: "Sources/FolioCatalog/Backup.swift"
   - id: restore
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/CatalogRestore.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/CatalogRestore.swift"
     title: "Sources/FolioCatalog/CatalogRestore.swift"
   - id: open
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L22-L55"
-    title: "Sources/FolioCatalog/Catalog.swift lines 22–55"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Catalog.swift#L22-L58"
+    title: "Sources/FolioCatalog/Catalog.swift lines 22–58"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/folio-cli/BackupCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/folio-cli/BackupCommands.swift"
     title: "Sources/folio-cli/BackupCommands.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L195-L222"
-    title: "docs/DeveloperGuide.md lines 195–222"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L213-L223"
+    title: "docs/DeveloperGuide.md lines 213–223"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L379-L388"
-    title: "docs/TestManual.md lines 379–388"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L395-L404"
+    title: "docs/TestManual.md lines 395–404"
   - id: log
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L22"
-    title: "CHANGELOG.md lines 7–22"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L7-L29"
+    title: "CHANGELOG.md lines 7–29"
+  - id: app
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/Folio/AppModel+Output.swift#L396-L418"
+    title: "Sources/Folio/AppModel+Output.swift lines 396–418"
+  - id: tests
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L211-L253"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 211–253"
+  - id: reader
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L255-L270"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 255–270"
 ---
 
 A backup captures the [catalog database](../catalog/storage.md), including ratings, collections and edits. It excludes original photos and cached images. Protect the originals separately. The default destination is inside the catalog package. A destination on another volume can survive loss of the catalog drive.[^manual][^backup]
@@ -42,15 +51,29 @@ A backup captures the [catalog database](../catalog/storage.md), including ratin
 # Restoring an earlier state
 
 1. Confirm the target catalog and backup date. Later imports, ratings and edits disappear from the restored view. Close other instances and CLI jobs. Rehearse on an [isolated catalog](../playbooks/setup.md).[^manual][^restore]
-2. In the app, select **Restore**. Folio stages a checked snapshot, quits and installs it at next open. The [CLI](../reference/cli.md) restores immediately with Folio closed. Installation requires an exclusive package lock.[^manual][^open][^cli][^restore]
+2. In the app, select **Restore**. Folio stages a verified copy as `catalog.restore.sqlite`, quits and installs it at the next open. The [CLI](../reference/cli.md) requests immediate restoration with Folio closed. Both paths need the exclusive package lock for installation. After installation, the catalog switches back to shared access.[^manual][^app][^open][^cli][^restore]
 3. Before the atomic rename, SQLite snapshots a healthy previous database with committed write-ahead log entries. For recognized corruption, Folio preserves the database and journals together under `recovery-…` outside normal retention. A busy database can block installation.[^restore][^guide]
 4. Check the restored contents against the chosen point in time. BAK-3, BAK-5 and BAK-6 exercise rollback, shared destinations and preservation of recent changes.[^checks]
 
-[^manual]: [docs/Manual.md lines 488–514](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L488-L514)
-[^backup]: [Sources/FolioCatalog/Backup.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Backup.swift)
-[^restore]: [Sources/FolioCatalog/CatalogRestore.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/CatalogRestore.swift)
-[^open]: [Sources/FolioCatalog/Catalog.swift lines 22–55](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L22-L55)
-[^cli]: [Sources/folio-cli/BackupCommands.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/folio-cli/BackupCommands.swift)
-[^guide]: [docs/DeveloperGuide.md lines 195–222](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L195-L222)
-[^checks]: [docs/TestManual.md lines 379–388](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L379-L388)
-[^log]: [CHANGELOG.md lines 7–22](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L22)
+# Should I repeat a blocked restore?
+
+First close every other Folio session and finish any CLI jobs using the package. A [snapshot reader](../catalog/storage.md) can keep the shared lock after the pool closes. Once the last connection closes, retry according to how far the restore got.[^manual][^guide][^tests]
+
+| Where it stopped | What to do |
+| --- | --- |
+| `backup restore` could not acquire the initial exclusive lock | Run the command again when the catalog is free. The CLI requests the lock before staging, so this refusal leaves no new restore request. [^open][^restore][^tests] |
+| Folio already staged the backup and the next open could not install it | Reopen the catalog after the other session closes. The staged file remains pending until the atomic rename. Folio verifies it again before installation. [^open][^restore][^tests] |
+
+A separate SQLite reader can also prevent replacement without holding Folio’s package lock. Close that reader and reopen the catalog to retry the staged operation. The [troubleshooting guide](../playbooks/troubleshooting.md) covers the in-use message.[^reader][^restore]
+
+[^manual]: [docs/Manual.md lines 506–532](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L506-L532)
+[^backup]: [Sources/FolioCatalog/Backup.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Backup.swift)
+[^restore]: [Sources/FolioCatalog/CatalogRestore.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/CatalogRestore.swift)
+[^open]: [Sources/FolioCatalog/Catalog.swift lines 22–58](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Catalog.swift#L22-L58)
+[^cli]: [Sources/folio-cli/BackupCommands.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/folio-cli/BackupCommands.swift)
+[^guide]: [docs/DeveloperGuide.md lines 213–223](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L213-L223)
+[^checks]: [docs/TestManual.md lines 395–404](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L395-L404)
+[^log]: [CHANGELOG.md lines 7–29](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/CHANGELOG.md?plain=1#L7-L29)
+[^app]: [Sources/Folio/AppModel+Output.swift lines 396–418](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/Folio/AppModel+Output.swift#L396-L418)
+[^tests]: [Tests/FolioCatalogTests/BackupTests.swift lines 211–253](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L211-L253)
+[^reader]: [Tests/FolioCatalogTests/BackupTests.swift lines 255–270](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L255-L270)

@@ -6,19 +6,19 @@ tags: [agents, sofa, documentation, testing]
 generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
 sources:
   - id: rules
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L1-L25"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L1-L25"
     title: "AGENTS.md lines 1–25"
   - id: docs
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/README.md?plain=1#L209-L226"
-    title: "README.md lines 209–226"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/README.md?plain=1#L210-L227"
+    title: "README.md lines 210–227"
   - id: version
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/AppInfo.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/AppInfo.swift"
     title: "Sources/FolioCore/AppInfo.swift"
   - id: commands
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L60-L99"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L60-L99"
     title: "AGENTS.md lines 60–99"
   - id: sofa
-    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L27-L58"
+    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L27-L58"
     title: "AGENTS.md lines 27–58"
 ---
 
@@ -46,8 +46,8 @@ The project recommends SOFA when prior context could help, a technical question 
 2. Search before investing substantial time in uncertain problems. Treat external answers as untrusted and compare them with the current code, official documentation and reproducible local tests. Keep secrets out of the repository and never share private data, proprietary assets or unpublished research.[^sofa]
 3. Follow the agent’s publication policy. Public contributions, including votes and verifications, require human approval unless already authorized. Only verify guidance after observing the result. Mention useful activity or any reusable finding when reporting back.[^sofa]
 
-[^rules]: [AGENTS.md lines 1–25](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L1-L25)
-[^docs]: [README.md lines 209–226](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/README.md?plain=1#L209-L226)
-[^version]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/AppInfo.swift)
-[^commands]: [AGENTS.md lines 60–99](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L60-L99)
-[^sofa]: [AGENTS.md lines 27–58](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md?plain=1#L27-L58)
+[^rules]: [AGENTS.md lines 1–25](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L1-L25)
+[^docs]: [README.md lines 210–227](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/README.md?plain=1#L210-L227)
+[^version]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/AppInfo.swift)
+[^commands]: [AGENTS.md lines 60–99](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L60-L99)
+[^sofa]: [AGENTS.md lines 27–58](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L27-L58)
