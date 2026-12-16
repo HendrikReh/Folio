@@ -216,8 +216,11 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   directory's volume and file number. After copying to a new volume, older
   backups remain accessible by path. `CatalogRestore.swift` checks migration
   history, schema, integrity and foreign keys. Installation requires an exclusive
-  package lock. The SQLite snapshot includes committed WAL entries. Corrupt
-  file sets stay together under `recovery-…` outside retention.
+  package lock. In the development build after 0.9.3, each open SQLite
+  connection holds a reference to the shared lock. Snapshot readers can
+  outlive the pool. Closing the last connection releases the lock even if
+  GRDB still retains its configuration. The SQLite snapshot includes committed
+  WAL entries. Corrupt file sets stay together under `recovery-…` outside retention.
 - **Title and description** (`Captions.swift`, since 0.9.3) are columns of `asset`.
   `Asset.setTitle` makes the title one line, `setCaption` keeps the description's
   lines; empty means `NULL`. `Asset.adoptCaptions` fills on import only what is
