@@ -303,6 +303,7 @@ For these checks the test photos lie on an external volume or a USB stick.
 | VOR-8 | Quit Folio, replace the thumbnail of a photo in `<catalog>.folio/previews/thumb/…` with another HEIC picture, start Folio. Select no photo, “Make Thumbnails Again” | The confirmation names the number of photos shown; afterwards the grid shows the right picture again without a restart |
 | VOR-9 | Select a developed photo, “Make Thumbnails Again” | The thumbnail still shows the developed picture and the mark ◐ |
 | VOR-10 | Eject the volume, “Make Thumbnails Again” for photos on it | The status line reports them as skipped; the thumbnails stay as they are |
+| VOR-11 | With the volume connected, open a photo that was never developed and has no full-size preview in the loupe, go to 100 %, back to the grid, eject the volume, open the photo again and go to 100 % | After the first time the full-size preview lies in `<catalog>.folio/previews/full/`; the second time the picture is sharp at 100 % without the volume too |
 
 ### Sidecars
 

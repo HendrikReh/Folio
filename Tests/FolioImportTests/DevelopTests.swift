@@ -66,6 +66,17 @@ extension ImporterTests {
             })
     }
 
+    /// The loupe passes over the cached previews of a pending photo and does not store
+    /// what it decodes, so a photo without develop settings must not count as pending.
+    @Test func aPhotoThatWasNeverDevelopedIsNotPending() async throws {
+        try await importPhotos(1)
+        let id = try await assetId(catalog, named: "IMG_0000.jpg")
+        let detail = try #require(try await catalog.dbPool.read { db in try PhotoDetail.fetch(db, assetId: id) })
+        #expect(detail.editJSON == nil)
+        #expect(!detail.editPending)
+        try await expectPending(0)
+    }
+
     @Test func settingsAreStoredPerPhotoAndPastingKeepsEachCrop() async throws {
         try await importPhotos(3)
         let first = try await assetId(catalog, named: "IMG_0000.jpg")
@@ -164,11 +175,13 @@ extension ImporterTests {
         #expect(abs(restored.g - before.g) < 6)
         #expect(restored.width == before.width)
         #expect(!catalog.previews.has(.standard, for: uuid))
-        let (left, grid) = try await catalog.dbPool.read { db in
-            (try Edit.settings(db, assetId: id), try GridPhoto.fetchGrid(db))
+        let (left, grid, plain) = try await catalog.dbPool.read { db in
+            (try Edit.settings(db, assetId: id), try GridPhoto.fetchGrid(db), try PhotoDetail.fetch(db, assetId: id))
         }
         #expect(left == nil)
         #expect(grid.allSatisfy { !$0.isEdited && $0.renderStamp == nil })
+        #expect(plain?.editJSON == nil)
+        #expect(plain?.editPending == false)
     }
 
     @Test func aPhotoOnAVolumeThatIsNotConnectedWaits() async throws {

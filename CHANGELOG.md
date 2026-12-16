@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Die Lupe hielt jedes Foto, das nie entwickelt worden war, für entwickelt und
+  noch nicht neu berechnet (seit 0.6.0). Sie las darum bei jedem Besuch das Original,
+  statt die Vorschau aus dem Zwischenspeicher zu nehmen, legte nichts von dem, was
+  sie gelesen hatte, dort ab und berechnete die 100-%-Ansicht jedes Mal neu. Bei
+  einem Foto, dessen Volume nicht angeschlossen war, zeigte sie in 100 % „Original
+  nicht verfügbar“, auch wenn eine 1:1-Vorschau gespeichert war. Dasselbe galt für
+  Fotos nach „Entwicklung zurücksetzen“.
+
 ## [0.8.0] – 2026-12-15
 
 Folio exportiert lineares DNG und liest die DNGs von DxO PureRAW, Hochformate einer

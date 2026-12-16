@@ -305,6 +305,7 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | VOR-8 | Folio beenden, die Miniatur eines Fotos in `<Katalog>.folio/previews/thumb/…` durch ein anderes HEIC-Bild ersetzen, Folio starten. Kein Foto auswählen, „Miniaturen neu erstellen“ | Rückfrage nennt die Zahl der gezeigten Fotos; danach zeigt das Raster ohne Neustart wieder das richtige Bild |
 | VOR-9 | Ein entwickeltes Foto auswählen, „Miniaturen neu erstellen“ | Die Miniatur zeigt weiter die Entwicklung und das Zeichen ◐ |
 | VOR-10 | Laufwerk auswerfen, „Miniaturen neu erstellen“ für Fotos darauf | Statuszeile meldet sie als übersprungen; die Miniaturen bleiben, wie sie sind |
+| VOR-11 | Mit angeschlossenem Laufwerk ein nie entwickeltes Foto ohne 1:1-Vorschau in der Lupe öffnen, auf 100 % gehen, zum Raster zurück, Laufwerk auswerfen, das Foto wieder öffnen und auf 100 % gehen | Nach dem ersten Mal liegt die 1:1-Vorschau unter `<Katalog>.folio/previews/full/`; beim zweiten Mal ist das Bild in 100 % auch ohne Laufwerk scharf |
 
 ### Sidecars
 

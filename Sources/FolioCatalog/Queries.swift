@@ -194,7 +194,11 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                         JOIN file AS originalFile ON originalFile.id = original.fileId
                         WHERE original.id = asset.derivedFromId) AS originalName,
                        edit.settingsJSON AS editJSON, CAST(edit.updatedAt AS TEXT) AS editStamp,
-                       COALESCE(edit.renderedAt IS NULL OR edit.renderedAt <> edit.updatedAt, 0) AS editPending,
+                       -- Without an edit row the join leaves renderedAt NULL too: such a
+                       -- photo was never developed, or is back to how it came, and its
+                       -- cached previews are right.
+                       (edit.assetId IS NOT NULL
+                        AND (edit.renderedAt IS NULL OR edit.renderedAt <> edit.updatedAt)) AS editPending,
                        (SELECT GROUP_CONCAT(name, char(31)) FROM (
                             SELECT keyword.name FROM assetKeyword
                             JOIN keyword ON keyword.id = assetKeyword.keywordId
