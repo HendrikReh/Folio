@@ -6,7 +6,13 @@ cd "$(dirname "$0")/.."
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/folio-branding.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 mkdir "$scratch/committed" "$scratch/generated"
-git archive HEAD:Branding | tar -xf - -C "$scratch/committed"
+
+# Read raw blobs because git archive can convert SVG line endings.
+git ls-tree -r -z --name-only HEAD:Branding | while IFS= read -r -d '' path; do
+    destination="$scratch/committed/$path"
+    mkdir -p "${destination%/*}"
+    git cat-file blob "HEAD:Branding/$path" > "$destination"
+done
 
 # The generator writes beside its own source. Start with no pre-existing assets
 # so removing an output from the generator also fails the comparison.
