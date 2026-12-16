@@ -111,6 +111,17 @@ project folder:
 FOLIO_ASSETS="/path/to/the/project/folder/assets" swift test --filter RawSample
 ```
 
+`assets/RAW` may hold hundreds of files. Running every test over every one of them
+would take hours, so the tests take a selection: of every camera, file type and
+way the file tells which side is up (in the orientation tag, only in the camera's
+data, not at all because it was taken level), the first and the last by name. They
+take every file with `FOLIO_ALL_SAMPLES=1`, for instance after a new camera was
+added:
+
+```bash
+FOLIO_ALL_SAMPLES=1 swift test --filter RawSample
+```
+
 State of the checks with real RAW files:
 
 | Camera | Format | Checked |
@@ -133,16 +144,16 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 253 tests run in
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 278 tests run in
 about 20 seconds, on a heavily loaded Mac also several minutes; without samples
 the 22 tests with real files are skipped.
 
 | Test target | Tests | What is checked |
 | --- | --- | --- |
-| `FolioCoreTests` | 32 | EXIF date, file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 97 | Schema and migrations, filters, timeline, collections and smart collections, keywords, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity |
-| `FolioRenderTests` | 54 | Every develop control on generated pictures, curve and colour table, crop and rotation, masks; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
-| `FolioImportTests` | 70 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioCoreTests` | 36 | EXIF date, file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
+| `FolioCatalogTests` | 114 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo), full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity |
+| `FolioRenderTests` | 56 | Every develop control on generated pictures, curve and colour table, crop and rotation, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
+| `FolioImportTests` | 72 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 
 The tests work in temporary folders only:
 
@@ -166,8 +177,12 @@ A test that hangs instead of failing is a finding, see
   app for external developers.
 - **The macOS Trash.** Only moving files into a test folder is checked.
 - **A real external developer** such as DxO PureRAW.
-- **Finding the subject** on real photos, and the number of faces. Both have only
-  been checked by hand on a few photos so far.
+- **Finding the subject** on real photos, finding faces and how good the
+  suggestions for people are. The tests hand faces and features over by hand. On 40
+  RAW samples the analysis found faces on 38 photos; two people on one photo
+  looked up to 87 % alike to it.
+- **Painting with the brush.** What is checked is that strokes work where they lie,
+  also on a turned and cropped picture, not the mouse.
 - **Large libraries.** The tests work with a handful of photos. Folio is meant for
   about 100,000 photos; the speed at that size is measured with the command line
   (section 8).
@@ -225,6 +240,10 @@ photos as described in sections 2 and 3.
 | ORD-4 | Rename a keyword to a name that exists already | The two are merged |
 | ORD-5 | Stack photos with ⌘G, press S, ⇧⌘G | One place in the grid with a count; S opens and closes the stack; ⇧⌘G dissolves it |
 | ORD-6 | Filter for something that only a photo inside a stack matches | The photo is shown |
+| ORD-7 | K, type “Places > Iceland” | In the sidebar “Iceland” stands below “Places”; “Places” shows the photo and counts it |
+| ORD-8 | Context menu of a keyword › “Move To” › another one, then “Top Level” | It moves with its sub-keywords; it cannot be moved below itself or one of its own sub-keywords |
+| ORD-9 | Delete a keyword that has sub-keywords | The sub-keywords then stand one level higher |
+| ORD-10 | Sidecars on, tag a photo with “Places > Iceland”, look at the XMP file | `dc:subject` holds “Places” and “Iceland”, `lr:hierarchicalSubject` “Places\|Iceland” |
 
 ### Cleaning up
 
@@ -254,6 +273,9 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | ENT-11 | Back to the grid | Shortly afterwards the thumbnail shows the developed picture and carries the mark ◐ |
 | ENT-12 | “Save as Preset …”, apply it to another photo | The settings are carried over |
 | ENT-13 | “Reset Develop Settings” | Photo and thumbnail are again as taken |
+| ENT-14 | Local adjustments › “Brush”, paint over the picture, change exposure | Only the painted area changes; the circle follows the mouse and shows the size |
+| ENT-15 | Paint over part of it with Option held down, then [ and ], then ⌘Z | Paint disappears under the brush; the size changes; ⌘Z takes back exactly one stroke |
+| ENT-16 | After painting, R: change the crop and turn, “Done” | The painted spot stays on the same part of the subject |
 
 ### External developers
 
@@ -273,6 +295,11 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | KAR-3 | Switch image analysis on (Settings › General) | The status line shows “Analysing photos: … of …”; the filter bar now has “People” |
 | KAR-4 | “People”: with faces, without faces | Agrees with the photos; small faces in wide shots can be missing |
 | KAR-5 | “Show Similar Photos” for a photo of a series | The series comes first |
+| KAR-6 | Image analysis on, a photo with faces in the loupe | The faces stand above the info bar from left to right; the button with the person symbol hides and shows them |
+| KAR-7 | Click a face, type a name, Return | The name stands below the face; “People” in the sidebar lists it with 1 photo; the search field finds the photo by the name |
+| KAR-8 | Look at the same person on further photos | Where they look alike enough, “Name?” stands there with ✓ and ✗; ✓ names, ✗ stops asking about this face |
+| KAR-9 | The person's context menu › “Review Suggestions …” | Faces without a name, the most alike first, none from a photo on which the person is named already; ✓ and ✗ take it off the list |
+| KAR-10 | Rename the person to another one's name, then delete it | Both become one person; after deleting, the faces have no name, the photos stay |
 
 ### Export
 
@@ -362,8 +389,9 @@ differently. Before importing a large library from a new camera:
 4. In the develop view, check that the white balance shows the camera's values and
    that the picture matches the camera's.
 5. Export once and check size and orientation.
-6. If the files are fine, put some of them into `assets/RAW`. The RAW tests take
-   every file there. DNGs from a new version of DxO PureRAW go into a folder of
+6. If the files are fine, put some of them into `assets/RAW`, portrait and
+   landscape. The RAW tests take two files of every camera and orientation, every
+   file with `FOLIO_ALL_SAMPLES=1`. DNGs from a new version of DxO PureRAW go into a folder of
    their own, `assets/PureRAW<version>`.
 
 Known peculiarities:

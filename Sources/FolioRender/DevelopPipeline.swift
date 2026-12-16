@@ -312,6 +312,8 @@ public enum DevelopPipeline {
                 scaled = blur.outputImage ?? scaled
             }
             image = scaled
+        case .brush:
+            image = BrushMask.image(strokes: mask.strokes, feather: mask.feather, extent: extent)
         }
         guard var result = image?.cropped(to: extent) else { return nil }
         if mask.invert {

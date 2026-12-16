@@ -2,7 +2,8 @@ import FolioCatalog
 import FolioCore
 import SwiftUI
 
-/// The sidebar's list of keywords. Selecting one shows every photo that carries it.
+/// The sidebar's tree of keywords. Selecting one shows every photo that carries it or
+/// a keyword below it; the number counts those.
 struct KeywordsSection: View {
     @Environment(AppModel.self) private var model
     /// A long list can be folded away. Stored, because the views are rebuilt when the
@@ -11,26 +12,80 @@ struct KeywordsSection: View {
 
     var body: some View {
         Section(isExpanded: $isExpanded) {
-            ForEach(model.keywords) { keyword in
-                Label(keyword.name, systemImage: "tag")
-                    .badge(keyword.photoCount)
-                    .tag(SidebarSelection.keyword(keyword.id))
-                    .contextMenu {
-                        Button(L10n.text("Der Auswahl zuweisen", en: "Assign to Selection")) {
-                            model.assignKeywordToTargets(keyword.id)
-                        }
-                        .disabled(!model.canRate)
-                        Divider()
-                        Button(L10n.text("Umbenennen …", en: "Rename …")) {
-                            model.promptToRename(keyword)
-                        }
-                        Button(L10n.text("Löschen …", en: "Delete …")) {
-                            model.keywordPendingDeletion = keyword
-                        }
-                    }
+            OutlineGroup(KeywordNode.nodes(of: model.keywordTree, under: nil), children: \.children) { node in
+                KeywordSidebarRow(keyword: node.summary)
             }
         } header: {
             Text(L10n.text("Stichwörter", en: "Keywords"))
+                .contextMenu {
+                    Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
+                        model.promptForNewKeyword(under: nil)
+                    }
+                }
+        }
+    }
+}
+
+/// A keyword with the keywords below it, nil for none: what `OutlineGroup` takes.
+private struct KeywordNode: Identifiable, Hashable {
+    let summary: KeywordSummary
+    let children: [KeywordNode]?
+
+    var id: Int64 { summary.id }
+
+    static func nodes(of tree: KeywordTree, under parent: Int64?, depth: Int = 0) -> [KeywordNode] {
+        tree.children(of: parent).map { summary in
+            let below = depth < 64 ? nodes(of: tree, under: summary.id, depth: depth + 1) : []
+            return KeywordNode(summary: summary, children: below.isEmpty ? nil : below)
+        }
+    }
+}
+
+private struct KeywordSidebarRow: View {
+    @Environment(AppModel.self) private var model
+    let keyword: KeywordSummary
+
+    var body: some View {
+        Label(keyword.name, systemImage: "tag")
+            .badge(keyword.shownCount)
+            .tag(SidebarSelection.keyword(keyword.id))
+            .contextMenu {
+                Button(L10n.text("Der Auswahl zuweisen", en: "Assign to Selection")) {
+                    model.assignKeywordToTargets(keyword.id)
+                }
+                .disabled(!model.canRate)
+                Divider()
+                Button(L10n.text("Neues Unterstichwort …", en: "New Sub-Keyword …")) {
+                    model.promptForNewKeyword(under: keyword.id)
+                }
+                moveMenu
+                Divider()
+                Button(L10n.text("Umbenennen …", en: "Rename …")) {
+                    model.promptToRename(keyword)
+                }
+                Button(L10n.text("Löschen …", en: "Delete …")) {
+                    model.keywordPendingDeletion = keyword
+                }
+            }
+    }
+
+    /// Every place the keyword can go: the top, or under any keyword that is not the
+    /// keyword itself or below it.
+    private var moveMenu: some View {
+        let tree = model.keywordTree
+        let excluded = tree.subtree(of: keyword.id)
+        return Menu(L10n.text("Verschieben nach", en: "Move To")) {
+            Button(L10n.text("Oberste Ebene", en: "Top Level")) {
+                model.moveKeyword(keyword.id, under: nil)
+            }
+            .disabled(keyword.parentId == nil)
+            Divider()
+            ForEach(tree.flattened().filter { !excluded.contains($0.summary.id) }, id: \.summary.id) { entry in
+                Button(String(repeating: "    ", count: entry.depth) + entry.summary.name) {
+                    model.moveKeyword(keyword.id, under: entry.summary.id)
+                }
+                .disabled(entry.summary.id == keyword.parentId)
+            }
         }
     }
 }
@@ -67,7 +122,9 @@ struct KeywordEditor: View {
             }
 
             TextField(
-                L10n.text("Hinzufügen, mehrere durch Komma getrennt", en: "Add, several separated by commas"),
+                L10n.text(
+                    "Hinzufügen, durch Komma getrennt; „Orte > Island“ für eine Ebene darunter",
+                    en: "Add, separated by commas; “Places > Iceland” for a level below"),
                 text: $model.keywordDraft
             )
             .textFieldStyle(.roundedBorder)
@@ -100,7 +157,7 @@ struct KeywordEditor: View {
                     model.addDraftKeywords()
                     fieldIsFocused = true
                 }
-                .disabled(Keyword.split(model.keywordDraft).isEmpty)
+                .disabled(Keyword.splitPaths(model.keywordDraft).isEmpty)
                 Button(L10n.text("Fertig", en: "Done")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
@@ -122,8 +179,9 @@ private struct KeywordRow: View {
         HStack(spacing: 6) {
             Image(systemName: "tag")
                 .foregroundStyle(.secondary)
-            Text(keyword.name)
+            Text(model.keywordTree.pathText(of: keyword.id))
                 .lineLimit(1)
+                .truncationMode(.head)
             if keyword.photoCount < targetCount {
                 Text(
                     L10n.text(

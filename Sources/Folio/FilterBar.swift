@@ -75,7 +75,9 @@ struct FilterBar: View {
             ChoiceMenu(
                 title: L10n.text("Stichwort", en: "Keyword"),
                 options: [(nil, L10n.text("Alle Stichwörter", en: "All Keywords"))]
-                    + model.facets.keywords.map { (Optional($0.id), "\($0.name) (\($0.photoCount))") },
+                    + model.facets.keywords.map {
+                        (Optional($0.id), "\(model.keywordTree.pathText(of: $0.id)) (\($0.photoCount))")
+                    },
                 selection: $model.filter.keywordId,
                 selectedTitle: { id in
                     id.map { id in model.keywords.first { $0.id == id }?.name ?? "?" }

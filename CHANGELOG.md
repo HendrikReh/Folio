@@ -6,6 +6,38 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Stichwörter in einer Hierarchie: „Orte > Island“ im Stichwort-Dialog legt beide
+  an und ordnet sie, die Seitenleiste zeigt sie als Baum mit „Neues
+  Unterstichwort …“ und „Verschieben nach“ im Kontextmenü. Ein Stichwort zeigt
+  auch die Fotos seiner Unterstichwörter, ein gelöschtes gibt sie nach oben ab.
+  Sidecars schreiben und lesen die Hierarchie wie Lightroom
+  (`lr:hierarchicalSubject`), `dc:subject` und der IPTC-Block eines Exports nennen
+  die übergeordneten Stichwörter mit. Migration `v11-keyword-tree`.
+- Pinsel-Masken in der Entwickeln-Ansicht: malen, mit Wahltaste oder „Radieren“
+  wegnehmen, Größe mit [ und ], weiche Kante, jeder Strich mit ⌘Z zurücknehmbar.
+  Die Striche liegen auf dem Foto und bleiben bei Ausschnitt und Drehung, wo sie
+  gemalt wurden.
+- Personen benennen: Die Bildanalyse merkt sich jedes Gesicht mit Lage und
+  Merkmalen (aus der Standard-Vorschau, wo es eine gibt). Die Lupe zeigt die
+  Gesichter des Fotos zum Benennen, mit „Name?“, ✓ und ✗, wo eines einer benannten
+  Person ähnlich sieht. Personen stehen in der Seitenleiste, im Suchfeld und als
+  Regel einer Smart-Sammlung; „Vorschläge prüfen …“ zeigt die ähnlichsten
+  Gesichter ohne Namen. Folio ordnet nie selbst zu, und wer auf einem Foto benannt
+  ist, wird für ein anderes Gesicht desselben Fotos nicht vorgeschlagen. Migration
+  `v12-people`; Fotos, die schon analysiert waren, werden einmal auf Gesichter
+  nachgesehen.
+- `folio-cli people list|faces|name|suggest`, und `stats` zählt Gesichter und
+  Personen.
+
+### Geändert
+
+- Die Tests mit echten RAW-Dateien nehmen aus `assets/RAW` nur noch eine Auswahl:
+  von jeder Kamera, jedem Dateityp und jeder Art der Lage-Angabe die erste und die
+  letzte Datei. Mit fast 500 Dateien im Ordner dauerte `swift test` sonst Stunden.
+  `FOLIO_ALL_SAMPLES=1` nimmt alle.
+
 ## [0.8.1] – 2026-12-16
 
 Die Lupe nimmt bei Fotos, die nie entwickelt wurden, wieder die Vorschauen aus dem

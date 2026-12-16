@@ -9,6 +9,8 @@ struct LoupeScreen: View {
     let photo: GridPhoto
 
     @State private var status = LoupeStatus.loading
+    /// The row of faces above the info bar, switched by a button in it.
+    @AppStorage("showsFaces") private var showsFaces = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,7 +21,13 @@ struct LoupeScreen: View {
                 onCommand: { model.perform($0) },
                 onStatus: { status = $0 }
             )
-            LoupeInfoBar(photo: photo, detail: model.focusedDetail, status: status)
+            if showsFaces, model.analysisEnabled, !model.focusedFaces.isEmpty,
+                model.focusedFaces.first?.assetId == photo.id
+            {
+                Divider()
+                LoupeFaceStrip()
+            }
+            LoupeInfoBar(photo: photo, detail: model.focusedDetail, status: status, showsFaces: $showsFaces)
         }
     }
 }
@@ -29,6 +37,7 @@ private struct LoupeInfoBar: View {
     let photo: GridPhoto
     let detail: PhotoDetail?
     let status: LoupeStatus
+    @Binding var showsFaces: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -74,6 +83,15 @@ private struct LoupeInfoBar: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .fixedSize()
+            }
+            if model.analysisEnabled, !model.focusedFaces.isEmpty {
+                Toggle(isOn: $showsFaces) {
+                    Image(systemName: "person.crop.rectangle")
+                }
+                .toggleStyle(.button)
+                .buttonStyle(.borderless)
+                .help(L10n.text("Gesichter zeigen und benennen", en: "Show and name faces"))
+                .accessibilityLabel(L10n.text("Gesichter", en: "Faces"))
             }
             Button {
                 model.perform(.editKeywords)

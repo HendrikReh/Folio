@@ -125,8 +125,8 @@ graph TD
 | Modul | Aufgabe | Wichtige Dateien |
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG`, `CameraOrientation` |
+| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
+| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, Pinselmaske, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
@@ -170,6 +170,8 @@ löscht das Foto mit allem, was daran hängt.
 | `v8-develop` | `edit` (eine Zeile Einstellungen je entwickeltem Foto), `developPreset` |
 | `v9-sidecars` | `sidecarPending` und Trigger, die Fotos auf diese Liste setzen |
 | `v10-analysis` | `analysis`: Merkmalsvektor und Zahl der Gesichter je Foto |
+| `v11-keyword-tree` | `keyword.parentId`: das Stichwort, unter dem ein Stichwort steht |
+| `v12-people` | `person`, `face` (Lage und Merkmalsvektor jedes Gesichts, die Person, als die es benannt ist), `faceRejection` („nicht diese Person“), `analysis.facesKept`; Namen der Personen im Suchindex |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -184,8 +186,8 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   setzt (`folderId`, `collectionId`, `within`), und das, was die Filterleiste
   setzt.
 - **Die Suche führt sich selbst nach.** Trigger auf `asset`, `file`, `folder`,
-  `exif`, `assetKeyword` und `keyword` schreiben die betroffenen Zeilen des Index
-  neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
+  `exif`, `assetKeyword`, `keyword`, `face` und `person` schreiben die betroffenen
+  Zeilen des Index neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
   jeder Verbindung anmeldet. Das Werkzeug `sqlite3` kann den Katalog deshalb lesen,
   aber nicht in diese Tabellen schreiben.
 - **Die Integritätsprüfung braucht eine eigene Verbindung.** Eine Verbindung, die
@@ -201,6 +203,27 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Upserts dessen Konfliktbehandlung gelten würde.
 - **`asset.stackId` und `asset.derivedFromId` gehören absichtlich nicht zum
   Datensatz `Asset`**, damit ein erneuter Import sie nicht zurücksetzt.
+- **Stichwörter bilden einen Baum** über `keyword.parentId` (seit 0.9.0).
+  `Keyword.subtreeSQL` ist die rekursive Abfrage unter einem Stichwort;
+  `PhotoFilter.keywordId` und die Zahlen der Seitenleiste
+  (`KeywordSummary.shownCount`) nutzen sie, der Suchindex nicht. `setParent`
+  verweigert einen Kreis, `delete` gibt die Kinder nach oben ab, `rename` auf einen
+  vorhandenen Namen legt zusammen und nimmt die Kinder mit. Ein Sidecar hält die
+  Pfade in `lr:hierarchicalSubject` („Orte|Island“) und jeden Namen samt seinen
+  Eltern in `dc:subject`; `Keyword.forFile` liefert beides,
+  `Keyword.paths(names:hierarchical:)` macht aus dem, was eine Datei enthält,
+  wieder Pfade. Ein als „A > B“ getipptes Stichwort geht durch
+  `Keyword.splitPaths`. Ein vorhandenes Stichwort behält seinen Platz: Eingeordnet
+  wird nur ein neues oder eines ohne Elternteil.
+- **Gesichter werden je Foto behalten** (`People.swift`, seit 0.9.0).
+  `People.keep` ersetzt die unbenannten Gesichter eines Fotos durch das, was die
+  Analyse fand, und lässt ein benanntes Gesicht und ein gefundenes, das es
+  überdeckt (IoU über 0,4), in Ruhe. Ein Gesicht trägt den Merkmalsvektor seines
+  Ausschnitts. `People.suggestions` und `People.guess` ordnen nach dem höchsten
+  Kosinus gegen die benannten Gesichter einer Person und lassen abgelehnte Paare
+  und Gesichter auf Fotos, auf denen die Person schon benannt ist, weg; nichts
+  vergibt einen Namen ohne den Anwender. Ab `People.defaultMinimumSimilarity` (0,8)
+  rät die Lupe.
 - **Eine Entwicklung ist offen**, solange `edit.renderedAt` von `edit.updatedAt`
   abweicht. Das ist die Arbeitsliste von `EditRenderer`.
 - **Monate der Zeitleiste sind Ortszeit.** Das SQL rechnet mit `localtime`, die
@@ -332,8 +355,12 @@ Sekunden unverändert sind, ordnet jede einem Original zu (`ResultMatcher`),
 importiert sie und stapelt sie auf ihr Original.
 
 **Bildanalyse** (`PhotoAnalyzer.run`). Sieht sich die Miniatur jedes Fotos ohne
-Zeile in `analysis` an: Merkmalsvektor und Gesichter mit Vision, vier Fotos
-gleichzeitig. Sie braucht kein Original.
+Zeile in `analysis` an: Merkmalsvektor mit Vision, vier Fotos gleichzeitig.
+Gesichter sucht sie in der Standard-Vorschau, wo es eine gibt, sonst in der
+Miniatur; der Ausschnitt jedes Gesichts, an jeder Seite um ein Viertel größer,
+bekommt einen eigenen Merkmalsvektor, wenn er mindestens 24 px misst. Ein zweiter
+Durchgang nimmt die Fotos, die vor 0.9.0 analysiert wurden (`analysis.facesKept`
+falsch, `People.pendingFaces`). Sie braucht kein Original.
 
 ## 6. Die Entwicklungs-Pipeline
 
@@ -495,7 +522,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v11-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v13-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
@@ -594,6 +621,8 @@ Wie die Tests laufen und was sie abdecken, steht im
   Ordner als Papierkorb.
 - Kein Test startet ein Programm. `ExternalSender` bekommt einen eigenen
   `launch`-Abschluss.
+- Gesichter werden mit `People.keep` und selbst gebauten Merkmalsvektoren
+  (`PhotoAnalysis.pack`) geschrieben, statt Vision laufen zu lassen.
 - Die Motivmaske wird mit `SubjectMask.set(_:for:)` gesetzt, statt die Erkennung
   laufen zu lassen.
 - Ein Test, der rendert, tut das über `PictureWork.run`. Die Tests laufen selbst im
@@ -602,7 +631,11 @@ Wie die Tests laufen und was sie abdecken, steht im
   `.enabled(if:)` an Dateien in `assets/RAW` gebunden, die mit PureRAW-DNGs an
   Dateien in `assets/PureRAW…`. Sie lesen die Dateien nur und prüfen am Ende, dass
   die Ordner unverändert sind. In einem Git-Worktree, der keinen `assets`-Ordner
-  hat, setzt `FOLIO_ASSETS` den Ordner.
+  hat, setzt `FOLIO_ASSETS` den Ordner. Aus `assets/RAW` nehmen sie je Kamera,
+  Dateityp und Art der Lage-Angabe die erste und die letzte Datei
+  (`RawSamples.files`), mit `FOLIO_ALL_SAMPLES=1` alle (`RawSamples.allFiles`).
+  Ein Test importiert genau diese Dateien, nie den ganzen Ordner. Beide Dateien
+  haben ihre eigene Kopie von `RawSamples`; wer eine ändert, ändert die andere mit.
 - Testnamen sagen, was gelten soll: `aStackNeverHidesAPhotoTheFilterLooksFor`.
 - `DocumentationTests` prüft die Handbücher: Die deutsche und die englische Fassung
   haben dieselben Überschriften in derselben Ordnung und dieselben Prüfpunkte, und
@@ -685,14 +718,20 @@ Damit niemand sie für erledigt hält:
   Blende dunkler; mit Belichtung +0,5 stimmt sie dort auf eine Stufe genau.
   Lightroom und Adobe Camera Raw sind nicht geprüft. Werte über
   Weiß sind abgeschnitten, weil die Pipeline in 16 Bit ohne Gleitkomma rendert.
-- Keine KI-Rauschminderung, keine Pinsel-Masken.
-- Gesichter werden gezählt, Personen nicht benannt. Gezählt wird auf der Miniatur,
-  kleine Gesichter in weiten Aufnahmen fehlen.
+- Keine KI-Rauschminderung.
+- Die Vorschläge für Gesichter vergleichen Visions allgemeinen Bild-Merkmalsvektor
+  (`VNGenerateImageFeaturePrintRequest`) des Gesichtsausschnitts, kein
+  Gesichtsmodell. An 495 RAW-Beispielen sahen sich zwei Menschen auf demselben Foto
+  oft ähnlicher als Serienbilder eines Menschen; die Regel, dass niemand zweimal auf
+  einem Foto ist, fängt davon nur einen Teil ab. Gesichter werden in der
+  Standard-Vorschau gesucht, ohne sie in der Miniatur, wo kleine fehlen.
 - Die Schwelle für „ähnlich“ (`defaultMinimumSimilarity`, 0,7) stammt von einigen
   Dutzend Fotos, nicht von einem großen Bestand.
-- Sidecars enthalten keinen Titel. Ein Sidecar, das sich nach dem Import ändert,
-  wird nicht neu gelesen, solange das Foto unverändert ist.
-- Sammlungen haben keine Gruppen, Stichwörter keine Hierarchie.
+- Sidecars enthalten keinen Titel und keine Namen von Personen. Ein Sidecar, das
+  sich nach dem Import ändert, wird nicht neu gelesen, solange das Foto unverändert
+  ist.
+- Sammlungen haben keine Gruppen. Die Suche findet ein Foto nur unter seinen
+  eigenen Stichwörtern, nicht unter den übergeordneten.
 - Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt
   Folio nicht von selbst. Der Anwender muss „Miniaturen neu erstellen“ oder
   `folio-cli thumbnails` aufrufen; nichts erkennt eine gestauchte Miniatur.

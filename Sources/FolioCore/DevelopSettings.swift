@@ -418,15 +418,82 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             let frame = frameSize(for: size)
             return CGSize(width: frame.width * w, height: frame.height * h)
         }
+
+        /// Where a point of the developed picture lies in the picture before turning,
+        /// straightening and cropping, where local adjustments are placed. Both in
+        /// shares of their picture from the top left; `size` is the original's,
+        /// upright. With `wholeFrame` the point is one of the whole frame, as the crop
+        /// tool shows it. The reverse of the pipeline's geometry.
+        public func sourcePoint(of point: CGPoint, size: CGSize, wholeFrame: Bool = false) -> CGPoint {
+            let crop = normalized
+            guard size.width > 0, size.height > 0 else { return point }
+            let inFrame =
+                wholeFrame ? point : CGPoint(x: crop.x + point.x * crop.w, y: crop.y + point.y * crop.h)
+            let frame = crop.frameSize(for: size)
+            // From the middle, in pixels, y downwards: straightening turned the picture
+            // clockwise by `angle`, so it is turned back.
+            var x = (inFrame.x - 0.5) * frame.width
+            var y = (inFrame.y - 0.5) * frame.height
+            let radians = crop.angle * .pi / 180
+            (x, y) = (x * cos(radians) + y * sin(radians), -x * sin(radians) + y * cos(radians))
+            // Each turn was a quarter clockwise.
+            for _ in 0..<crop.turns {
+                (x, y) = (y, -x)
+            }
+            return CGPoint(x: 0.5 + x / size.width, y: 0.5 + y / size.height)
+        }
+    }
+
+    /// One stroke of the brush: a line through `points` with round ends, `size` wide
+    /// as a share of the picture's long edge. Points are in shares of the picture
+    /// before cropping, from the top left, like the other masks' geometry.
+    public struct BrushStroke: Codable, Sendable, Equatable {
+        public var points: [CGPoint]
+        public var size: Double
+        /// Takes away what the strokes before it painted.
+        public var erases: Bool
+
+        public init(points: [CGPoint] = [], size: Double = 0.05, erases: Bool = false) {
+            self.points = points
+            self.size = size
+            self.erases = erases
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case points, size, erases
+        }
+
+        /// The points as one flat list, x and y in turn, to four places: a stroke
+        /// holds hundreds of them, and a ten-thousandth of the picture is finer than a
+        /// pixel of a 40-megapixel RAW at the brush sizes there are.
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(points.flatMap { [Self.rounded($0.x), Self.rounded($0.y)] }, forKey: .points)
+            try c.encode(Self.rounded(size), forKey: .size)
+            try c.put(erases, .erases, unless: false)
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let flat: [Double] = c.value(.points, default: [])
+            points = stride(from: 0, to: flat.count - 1, by: 2).map { CGPoint(x: flat[$0], y: flat[$0 + 1]) }
+            size = c.value(.size, default: 0.05)
+            erases = c.value(.erases, default: false)
+        }
+
+        private static func rounded(_ value: Double) -> Double {
+            (value * 10_000).rounded() / 10_000
+        }
     }
 
     /// A change that applies to a part of the picture only. Each kind keeps its
     /// geometry in `x1` … `y2`, 0 … 1 inside the developed picture before cropping:
     /// a linear gradient runs from the point 1 (full effect) to the point 2 (none), a
-    /// radial one has its centre at point 1 and its radii in `x2` and `y2`.
+    /// radial one has its centre at point 1 and its radii in `x2` and `y2`. A brush
+    /// mask is what its `strokes` paint, in the same coordinates.
     public struct LocalAdjustment: Codable, Sendable, Equatable, Identifiable {
         public enum Kind: String, Codable, Sendable, CaseIterable {
-            case linear, radial, subject
+            case linear, radial, subject, brush
         }
 
         public var id = UUID()
@@ -443,6 +510,9 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         public var saturation = 0.0
         /// Warmer (+) or cooler (−), −100 … +100.
         public var warmth = 0.0
+        /// What a brush mask covers: the strokes in the order they were painted, an
+        /// erasing one taking away what the ones before it painted.
+        public var strokes: [BrushStroke] = []
 
         public init(kind: Kind) {
             self.kind = kind
@@ -451,16 +521,36 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
                 (x1, y1, x2, y2) = (0.5, 0.0, 0.5, 0.5)
             case .radial:
                 (x1, y1, x2, y2) = (0.5, 0.5, 0.3, 0.3)
-            case .subject:
+            case .subject, .brush:
                 break
             }
         }
 
         /// True if the mask changes nothing.
-        public var isNeutral: Bool { exposure == 0 && contrast == 0 && saturation == 0 && warmth == 0 }
+        public var isNeutral: Bool {
+            (exposure == 0 && contrast == 0 && saturation == 0 && warmth == 0)
+                || (kind == .brush && !invert && !strokes.contains { !$0.erases })
+        }
 
         enum CodingKeys: String, CodingKey {
-            case id, kind, invert, x1, y1, x2, y2, feather, exposure, contrast, saturation, warmth
+            case id, kind, invert, x1, y1, x2, y2, feather, exposure, contrast, saturation, warmth, strokes
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(id, forKey: .id)
+            try c.encode(kind, forKey: .kind)
+            try c.encode(invert, forKey: .invert)
+            try c.encode(x1, forKey: .x1)
+            try c.encode(y1, forKey: .y1)
+            try c.encode(x2, forKey: .x2)
+            try c.encode(y2, forKey: .y2)
+            try c.encode(feather, forKey: .feather)
+            try c.encode(exposure, forKey: .exposure)
+            try c.encode(contrast, forKey: .contrast)
+            try c.encode(saturation, forKey: .saturation)
+            try c.encode(warmth, forKey: .warmth)
+            try c.put(strokes, .strokes, unless: [])
         }
 
         public init(from decoder: any Decoder) throws {
@@ -477,6 +567,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             contrast = c.value(.contrast, default: 0)
             saturation = c.value(.saturation, default: 0)
             warmth = c.value(.warmth, default: 0)
+            strokes = c.value(.strokes, default: [])
         }
     }
 

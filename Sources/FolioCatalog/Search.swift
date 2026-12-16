@@ -3,8 +3,8 @@ import GRDB
 
 /// The full-text index: table `assetSearch` (FTS5, trigram tokenizer) with one row per
 /// asset, whose rowid is the asset id. The row's text is what the search looks at: file
-/// name, folder path, camera make and model, lens and keyword names, one per line and
-/// folded with `SearchText.fold`.
+/// name, folder path, camera make and model, lens, keyword names and the names of the
+/// people on the photo, one per line and folded with `SearchText.fold`.
 ///
 /// Triggers keep the index current whenever one of those values changes, so no code
 /// that writes to the catalog has to think of it. The triggers call the SQL function
@@ -74,6 +74,56 @@ enum SearchIndex {
                 """)
         }
 
+        try rebuild(db)
+    }
+
+    /// Puts the names of the people on a photo into its text, after the keywords, and
+    /// keeps them current: migration `v12-people`. The view is replaced; the triggers
+    /// from before read it by name and so take the new one.
+    static func addPeople(_ db: Database) throws {
+        try db.execute(sql: "DROP VIEW assetSearchSource")
+        try db.execute(sql: """
+            CREATE VIEW assetSearchSource AS
+            SELECT asset.id AS assetId,
+                   folio_fold(
+                       file.name || char(10) || folder.path
+                       || char(10) || COALESCE(exif.cameraMake, '')
+                       || char(10) || COALESCE(exif.cameraModel, '')
+                       || char(10) || COALESCE(exif.lens, '')
+                       || char(10) || COALESCE((
+                           SELECT GROUP_CONCAT(name, char(10)) FROM (
+                               SELECT keyword.name AS name FROM assetKeyword
+                               JOIN keyword ON keyword.id = assetKeyword.keywordId
+                               WHERE assetKeyword.assetId = asset.id
+                               ORDER BY keyword.foldedName)), '')
+                       || char(10) || COALESCE((
+                           SELECT GROUP_CONCAT(name, char(10)) FROM (
+                               SELECT DISTINCT person.name AS name FROM face
+                               JOIN person ON person.id = face.personId
+                               WHERE face.assetId = asset.id
+                               ORDER BY person.foldedName)), '')
+                   ) AS text
+            FROM asset
+            JOIN file ON file.id = asset.fileId
+            JOIN folder ON folder.id = file.folderId
+            LEFT JOIN exif ON exif.assetId = asset.id
+            """)
+        let triggers: [(name: String, event: String, assets: String)] = [
+            ("faceInsert", "AFTER INSERT ON face", "SELECT NEW.assetId"),
+            ("faceName", "AFTER UPDATE OF personId ON face", "SELECT NEW.assetId"),
+            ("faceDelete", "AFTER DELETE ON face", "SELECT OLD.assetId"),
+            ("personRename", "AFTER UPDATE OF name ON person",
+             "SELECT assetId FROM face WHERE personId = NEW.id"),
+        ]
+        for trigger in triggers {
+            try db.execute(sql: """
+                CREATE TRIGGER assetSearch_\(trigger.name) \(trigger.event) BEGIN
+                    DELETE FROM assetSearch WHERE rowid IN (\(trigger.assets));
+                    INSERT INTO assetSearch(rowid, text)
+                    SELECT assetId, text FROM assetSearchSource WHERE assetId IN (\(trigger.assets));
+                END
+                """)
+        }
         try rebuild(db)
     }
 

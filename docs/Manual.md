@@ -85,7 +85,8 @@ from DxO PureRAW and the DNG files Folio exports itself like any RAW
 ## 3. The window
 
 - **Sidebar** on the left: “All Photos”, the clean-up entries “Rejected” and
-  “Duplicates”, the folders, the collections and the keywords. A click decides
+  “Duplicates”, the folders, the collections, the keywords and the people named. A
+  click decides
   what the grid shows.
 - **Filter bar** above the grid: search field and menus for camera, lens, keyword,
   rating and flag. Below it the **timeline**.
@@ -97,7 +98,8 @@ from DxO PureRAW and the DNG files Folio exports itself like any RAW
 
 ## 4. Finding photos
 
-**Search field (⌘F).** Searches file name, folder, camera, lens and keywords.
+**Search field (⌘F).** Searches file name, folder, camera, lens, keywords and the
+names of people.
 
 | Input | Effect |
 | --- | --- |
@@ -147,6 +149,22 @@ macOS supplies the “File” and “Edit” menus. They are called “Ablage”
 and “island” are the same keyword. The sidebar lists all keywords. Renaming applies
 to all photos; if the new name exists already, Folio merges the two.
 
+**Keywords in a hierarchy.** A keyword can stand below another one, such as
+“Iceland” below “Places”:
+
+- In the keyword dialog, “Places > Iceland” creates both and arranges them that
+  way. A keyword that has a place already keeps it.
+- In the sidebar, a keyword's context menu creates a sub-keyword (“New
+  Sub-Keyword …”) or puts it somewhere else (“Move To”). “File › New Keyword …”
+  creates one below the selected keyword.
+- A keyword also shows the photos of its sub-keywords, and its number in the
+  sidebar counts them. The search field, on the other hand, finds a photo only by
+  its own keywords.
+- A deleted keyword hands its sub-keywords to the one above it.
+- Sidecars and exports list a photo with “Iceland” under “Places” too. In sidecars
+  the hierarchy is written the way Lightroom writes and reads it, and an import
+  takes it over from there.
+
 **Stacks** gather photos that belong together into one place in the grid, such as
 a RAW and its developed version.
 
@@ -184,7 +202,7 @@ double-click on a control resets it.
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
-| Local Adjustments | Gradient, Radial and Subject, see below |
+| Local Adjustments | Gradient, Radial, Subject and Brush, see below |
 
 **DNG from DxO PureRAW.** These files are denoised already and no longer split into
 the single colour points of the sensor (linear DNG). The “Noise” control works on
@@ -208,6 +226,12 @@ Contrast, Saturation and Warmth:
 - *Radial:* an ellipse with a soft edge.
 - *Subject:* Folio finds the subject in the foreground by itself. “Invert” makes it
   work on the background instead.
+- *Brush:* you paint the mask with the mouse. The circle shows the size; the keys
+  [ and ] or the “Size” control change it, “Feather” the transition. With Option
+  held down or with “Erase”, the brush takes paint away again; “Clear” takes all
+  of it away. Esc stops painting, “Paint” takes it up again. Every stroke can be
+  undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or
+  turn does not move them.
 
 **Comparing.** Holding M or the `\` key down shows the photo as it came.
 
@@ -249,18 +273,39 @@ then shows “Place”; a click on it clears the choice. Only photos in which th
 camera stored where they were taken appear on the map. The map needs an internet
 connection.
 
-**Image analysis.** “Similar Photos” and the “People” filter need the image
+**Image analysis.** “Similar Photos” and everything about people need the image
 analysis. It is off at first. Once it is switched on (Settings › General › Image
 analysis), Folio looks at the thumbnail of every photo once and remembers what it
-looks like and whether there are faces on it. That happens in the background on
-this Mac; nothing is sent anywhere. New photos are added after every import.
+looks like. It looks for faces on the standard preview where there is one, else on
+the thumbnail, where small faces escape it. That happens in the background on this
+Mac; nothing is sent anywhere. New photos are added after every import.
 
 **Show Similar Photos** (“Photo” menu). Shows, for the selected photo, the photos of
 the whole catalog that look like it: the same subject, the same scene, a series.
 The filter bar then shows “Similar Photos”.
 
-**People.** This menu in the filter bar shows photos with or without faces. Folio
-counts faces and does not recognise who is shown.
+**Naming people.** The loupe shows the photo's faces above the info bar, from left
+to right; the button with the person symbol in the info bar hides and shows them.
+A click on a face asks for the name: type it, or choose someone named before. If a
+face looks like someone who has been named, “Name?” stands below it with ✓ and ✗.
+✗ means “not this person”, and Folio does not ask about it again.
+
+- Folio never assigns anyone by itself; it only suggests. Its features describe
+  what a part of a picture looks like, not a face in particular: light and
+  surroundings count too, and two people on the same photo often look more alike
+  to it than one person on two photos. Check every suggestion.
+- Someone already named on a photo is not suggested for another face of the same
+  photo.
+- The sidebar lists everyone named under “People”, with their number of photos. A
+  click shows their photos, the name finds them in the search field too, and a
+  smart collection can have a person as its rule.
+- In a person's context menu, “Review Suggestions …” shows the faces without a name
+  that look most like them, with ✓ and ✗ on each. “Rename …” (a name that exists
+  already merges the two) and “Delete …” (the faces lose the name, the photos stay)
+  are there too.
+- Names stay in the catalog. Sidecars and exports do not hold them.
+
+The “People” menu in the filter bar shows photos with or without faces.
 
 ## 11. Exporting
 
@@ -441,6 +486,7 @@ The settings (⌘,) have three tabs.
 | ⌘G, ⇧⌘G | Stack, unstack |
 | Delete | Remove from the collection shown |
 | R | Developing: crop |
+| [ and ] | Developing, brush: smaller, larger |
 | ⇧⌘C, ⇧⌘V | Copy and paste develop settings |
 | ⌘Z, ⇧⌘Z | Undo, redo a develop step |
 | ⌘F | Search field |
@@ -470,6 +516,10 @@ folio-cli backup verify                         # check the catalog
 folio-cli backup restore <file>                 # bring a backup back
 folio-cli analyze                               # image analysis for all photos
 folio-cli similar IMG_0042.CR2                  # list similar photos
+folio-cli people faces IMG_0042.CR2             # a photo's faces, numbered
+folio-cli people name IMG_0042.CR2 1 Anna       # name the first of them
+folio-cli people suggest Anna                   # faces that look like Anna
+folio-cli people list                           # everyone named
 folio-cli external list                         # external developers and open hand-overs
 ```
 
@@ -514,9 +564,9 @@ If a problem remains, a report with the details from the
   programs show strong colours in it somewhat muted, RawTherapee shows it half a
   stop darker ([section 11](#11-exporting)).
 - No AI noise reduction; an external developer can be brought in for that.
-- Masks come as gradient, radial and subject, not as a brush.
-- People are counted, not recognised or named.
-- Sidecars hold no title and no caption.
-- Collections cannot be arranged in groups, nor keywords in a hierarchy.
+- You name people yourself. Folio suggests by general picture features, not by a
+  face model, and is often wrong.
+- Sidecars hold no title, no caption and no names of people.
+- Collections cannot be arranged in groups.
 - A sidecar that changes after the import is only read again by Folio once the
   photo changes too.

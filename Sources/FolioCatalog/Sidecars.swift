@@ -87,7 +87,7 @@ public enum SidecarQueue {
                 """,
             arguments: [assetId, limit])
         return try files.map { file in
-            SidecarContent(file: file, keywords: try Keyword.names(db, assetId: file.assetId))
+            SidecarContent(file: file, keywords: try Keyword.forFile(db, assetId: file.assetId))
         }
     }
 
@@ -101,9 +101,9 @@ public enum SidecarQueue {
 /// Everything Folio writes into one photo's sidecar.
 public struct SidecarContent: Sendable, Equatable {
     public var file: AssetFile
-    public var keywords: [String]
+    public var keywords: FileKeywords
 
-    public init(file: AssetFile, keywords: [String]) {
+    public init(file: AssetFile, keywords: FileKeywords) {
         self.file = file
         self.keywords = keywords
     }

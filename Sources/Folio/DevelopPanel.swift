@@ -605,21 +605,35 @@ private struct MaskControls: View {
     var body: some View {
         let develop = model.develop
         let masks = develop.settings.masks
-        HStack {
-            Button {
-                add(.linear)
-            } label: {
-                Label(L10n.text("Verlauf", en: "Gradient"), systemImage: "rectangle.tophalf.inset.filled")
+        // Two rows of two: four in one row are cut off in a narrow panel.
+        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+            GridRow {
+                Button {
+                    add(.linear)
+                } label: {
+                    Label(L10n.text("Verlauf", en: "Gradient"), systemImage: "rectangle.tophalf.inset.filled")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button {
+                    add(.radial)
+                } label: {
+                    Label(L10n.text("Radial", en: "Radial"), systemImage: "circle.dashed")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            Button {
-                add(.radial)
-            } label: {
-                Label(L10n.text("Radial", en: "Radial"), systemImage: "circle.dashed")
-            }
-            Button {
-                add(.subject)
-            } label: {
-                Label(L10n.text("Motiv", en: "Subject"), systemImage: "person.crop.rectangle")
+            GridRow {
+                Button {
+                    add(.subject)
+                } label: {
+                    Label(L10n.text("Motiv", en: "Subject"), systemImage: "person.crop.rectangle")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button {
+                    add(.brush)
+                } label: {
+                    Label(L10n.text("Pinsel", en: "Brush"), systemImage: "paintbrush.pointed")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
         .controlSize(.small)
@@ -637,6 +651,7 @@ private struct MaskControls: View {
                     .buttonStyle(.plain)
                     Spacer()
                     Button {
+                        if develop.paintingMaskID == mask.id { develop.paintingMaskID = nil }
                         develop.apply(L10n.text("Maske löschen", en: "Delete Mask")) { settings in
                             settings.masks.removeAll { $0.id == mask.id }
                         }
@@ -656,8 +671,8 @@ private struct MaskControls: View {
         if masks.isEmpty {
             Text(
                 L10n.text(
-                    "Ein Verlauf oder eine Maske ändert nur einen Teil des Bildes, etwa einen zu hellen Himmel.",
-                    en: "A gradient or mask changes one part of the picture only, such as a sky that is too bright.")
+                    "Ein Verlauf oder eine Maske ändert nur einen Teil des Bildes, etwa einen zu hellen Himmel. Mit dem Pinsel malen Sie die Stelle selbst.",
+                    en: "A gradient or mask changes one part of the picture only, such as a sky that is too bright. With the brush you paint the area yourself.")
             )
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -671,6 +686,8 @@ private struct MaskControls: View {
         mask.exposure = kind == .linear ? -0.5 : 0.5
         selected = mask.id
         model.develop.apply(L10n.text("Maske hinzufügen", en: "Add Mask")) { $0.masks.append(mask) }
+        // A new brush mask covers nothing yet: the next drag over the picture paints.
+        if kind == .brush { model.develop.paintingMaskID = mask.id }
     }
 
     static func title(for kind: DevelopSettings.LocalAdjustment.Kind) -> String {
@@ -678,6 +695,7 @@ private struct MaskControls: View {
         case .linear: L10n.text("Linearer Verlauf", en: "Linear Gradient")
         case .radial: L10n.text("Radialer Verlauf", en: "Radial Gradient")
         case .subject: L10n.text("Motiv", en: "Subject")
+        case .brush: L10n.text("Pinsel", en: "Brush")
         }
     }
 }
@@ -712,6 +730,9 @@ private struct MaskEditor: View {
             )
             .font(.caption)
             .foregroundStyle(.secondary)
+        case .brush:
+            BrushControls(mask: mask)
+            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, sign: false) { $0.feather = $1 }
         }
         Toggle(
             L10n.text("Umkehren", en: "Invert"),
@@ -742,5 +763,61 @@ private struct MaskEditor: View {
                 }
             }
         }
+    }
+}
+
+/// Painting, the brush's width, erasing and clearing for a brush mask.
+private struct BrushControls: View {
+    @Environment(AppModel.self) private var model
+    let mask: DevelopSettings.LocalAdjustment
+
+    var body: some View {
+        let develop = model.develop
+        HStack {
+            Toggle(
+                isOn: Binding(
+                    get: { develop.paintingMaskID == mask.id },
+                    set: { develop.paintingMaskID = $0 ? mask.id : nil })
+            ) {
+                Label(L10n.text("Malen", en: "Paint"), systemImage: "paintbrush.pointed")
+            }
+            .toggleStyle(.button)
+            .help(L10n.text("Auf dem Bild malen; Esc hört auf", en: "Paint on the picture; Esc stops"))
+            Toggle(
+                isOn: Binding(
+                    get: { develop.brushErases },
+                    set: { erases in
+                        develop.brushErases = erases
+                        // Erasing is painting too.
+                        if erases { develop.paintingMaskID = mask.id }
+                    })
+            ) {
+                Label(L10n.text("Radieren", en: "Erase"), systemImage: "eraser")
+            }
+            .toggleStyle(.button)
+            .help(L10n.text("Nimmt Gemaltes weg; Wahltaste gedrückt halten tut dasselbe", en: "Takes paint away; holding Option does the same"))
+            Spacer()
+            Button(L10n.text("Leeren", en: "Clear")) {
+                develop.apply(L10n.text("Pinselmaske leeren", en: "Clear Brush Mask")) { settings in
+                    if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
+                        settings.masks[index].strokes = []
+                    }
+                }
+            }
+            .disabled(mask.strokes.isEmpty)
+        }
+        .controlSize(.small)
+        DevelopSlider(
+            title: L10n.text("Größe", en: "Size"), value: develop.brushSize * 100, range: 0.5...40, step: 0.5,
+            neutral: 5, fractionDigits: 1, showsSign: false
+        ) { develop.brushSize = $0 / 100 }
+        Text(
+            L10n.text(
+                "Größe in Prozent der langen Bildkante; [ und ] ändern sie beim Malen.",
+                en: "Size in percent of the picture's long edge; [ and ] change it while painting.")
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

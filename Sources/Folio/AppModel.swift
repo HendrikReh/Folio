@@ -10,6 +10,8 @@ enum SidebarSelection: Hashable {
     case folder(Int64)
     case collection(Int64)
     case keyword(Int64)
+    /// Every photo with a face named as this person.
+    case person(Int64)
     /// Every rejected photo of the catalog.
     case rejected
     /// Every photo whose file is in the catalog more than once.
@@ -22,6 +24,9 @@ enum NamePrompt: Equatable {
     case newSmartCollection
     case renameCollection(Int64)
     case renameKeyword(Int64)
+    /// A keyword without photos, under the given one or at the top.
+    case newKeyword(parent: Int64?)
+    case renamePerson(Int64)
     case newPreset
 }
 
@@ -63,6 +68,8 @@ final class AppModel {
     private(set) var collections: [CollectionSummary] = []
     /// Every keyword of the catalog with the number of photos that carry it.
     private(set) var keywords: [KeywordSummary] = []
+    /// The same keywords as a tree.
+    private(set) var keywordTree = KeywordTree([])
     private(set) var items: [GridPhoto] = []
     /// How many photos are rejected and how many are duplicates.
     private(set) var cleanup = CleanupSummary()
@@ -178,6 +185,19 @@ final class AppModel {
     var isLoadingMap = false
     var analysisCounts: (analysed: Int, pending: Int)?
     @ObservationIgnored var analysisTask: Task<Void, Never>?
+
+    /// Everyone whose face was named, with their number of photos.
+    var people: [PersonSummary] = []
+    /// The faces of the photo in the loupe, from left to right, and whom the unnamed
+    /// ones look like.
+    var focusedFaces: [FaceInfo] = []
+    var faceGuesses: [Int64: FaceSuggestion] = [:]
+    var personPendingDeletion: PersonSummary?
+    /// The person whose suggested faces the sheet shows, and those faces.
+    var suggestionsPerson: PersonSummary?
+    var suggestions: [FaceSuggestion] = []
+    @ObservationIgnored var peopleTask: Task<Void, Never>?
+    @ObservationIgnored var facesTask: Task<Void, Never>?
     @ObservationIgnored var mapTask: Task<Void, Never>?
 
     /// The develop view's state. It lives as long as the app, the photo in it changes.
@@ -317,7 +337,8 @@ final class AppModel {
         switch selection {
         case .folder(let id): folders.first { $0.id == id }?.assetCount ?? 0
         case .collection(let id): collections.first { $0.id == id }?.photoCount ?? 0
-        case .keyword(let id): keywords.first { $0.id == id }?.photoCount ?? 0
+        case .keyword(let id): keywords.first { $0.id == id }?.shownCount ?? 0
+        case .person(let id): people.first { $0.id == id }?.photoCount ?? 0
         case .rejected: cleanup.rejectedCount
         case .duplicates: cleanup.duplicateCount
         case .all, .none: totalCount
@@ -353,6 +374,7 @@ final class AppModel {
             observeFolders()
             observeCollections()
             observeKeywords()
+            observePeople()
             observeCleanup()
             observeDevelopers()
             observeHandoffs()
@@ -437,6 +459,7 @@ final class AppModel {
                 collections.first { $0.id == id }?.scope ?? PhotoFilter(collectionId: id)
             // As a rule, so the filter bar can narrow it by a second keyword.
             case .keyword(let id): PhotoFilter(within: [PhotoFilter(keywordId: id)])
+            case .person(let id): PhotoFilter(within: [PhotoFilter(personId: id)])
             // As rules too, so the flag menu of the filter bar stays free.
             case .rejected: PhotoFilter(within: [PhotoFilter(flag: .rejected)])
             case .duplicates: PhotoFilter(within: [PhotoFilter(duplicatesOnly: true)])
@@ -502,6 +525,10 @@ final class AppModel {
             writeCatalog { db in try PhotoCollection.rename(db, id: id, name: name) }
         case .renameKeyword(let id):
             renameKeyword(id, to: name)
+        case .newKeyword(let parent):
+            createKeyword(named: name, under: parent)
+        case .renamePerson(let id):
+            renamePerson(id, to: name)
         case .newPreset:
             savePreset(named: name)
         }
@@ -540,8 +567,12 @@ final class AppModel {
         if let camera = rule.cameraModel { parts.append(camera) }
         if let lens = rule.lens { parts.append(lens) }
         if let keywordId = rule.keywordId {
-            let name = keywords.first { $0.id == keywordId }?.name ?? "?"
+            let name = keywordTree.path(of: keywordId).isEmpty ? "?" : keywordTree.pathText(of: keywordId)
             parts.append(L10n.text("Stichwort „\(name)“", en: "keyword “\(name)”"))
+        }
+        if let personId = rule.personId {
+            let name = people.first { $0.id == personId }?.name ?? "?"
+            parts.append(L10n.text("Person „\(name)“", en: "person “\(name)”"))
         }
         if let range = rule.captureRange { parts.append(CaptureRangeFormat.string(for: range)) }
         if rule.minimumRating > 0 {
@@ -803,13 +834,14 @@ final class AppModel {
         keywordDraft = ""
     }
 
-    /// Gives the sheet's photos every keyword typed into the field.
+    /// Gives the sheet's photos every keyword typed into the field. "Places > Iceland"
+    /// puts Iceland under Places.
     func addDraftKeywords() {
-        let names = Keyword.split(keywordDraft)
+        let paths = Keyword.splitPaths(keywordDraft)
         let ids = keywordEditorTargets
         keywordDraft = ""
-        guard !names.isEmpty else { return }
-        writeCatalog { db in try Keyword.assign(db, names: names, to: ids) }
+        guard !paths.isEmpty else { return }
+        writeCatalog { db in try Keyword.assign(db, paths: paths, to: ids) }
     }
 
     /// Gives the sheet's photos an existing keyword: one suggested below the field, or
@@ -841,7 +873,7 @@ final class AppModel {
     /// most used ones while nothing is typed. Keywords all photos carry are left out.
     var keywordSuggestions: [KeywordSummary] {
         let typed = keywordDraft.split(
-            omittingEmptySubsequences: false, whereSeparator: { $0 == "," || $0 == ";" }
+            omittingEmptySubsequences: false, whereSeparator: { $0 == "," || $0 == ";" || $0 == ">" }
         ).last ?? ""
         let token = Keyword.clean(String(typed)).lowercased()
         let complete = Set(
@@ -883,6 +915,26 @@ final class AppModel {
 
     func deleteKeyword(_ id: Int64) {
         writeCatalog { db in try Keyword.delete(db, id: id) }
+    }
+
+    func promptForNewKeyword(under parent: Int64?) {
+        nameDraft = ""
+        namePrompt = .newKeyword(parent: parent)
+    }
+
+    /// A keyword without photos, to build the tree before assigning. A name that exists
+    /// already is moved under `parent` instead.
+    private func createKeyword(named name: String, under parent: Int64?) {
+        writeCatalog { db in
+            guard let id = try Keyword.findOrCreate(db, name: name) else { return }
+            try Keyword.setParent(db, id: id, parentId: parent)
+        }
+    }
+
+    /// Puts a keyword under another one, or at the top with nil. The menu offers no
+    /// place below the keyword itself, and the catalog refuses one.
+    func moveKeyword(_ id: Int64, under parent: Int64?) {
+        writeCatalog { db in try Keyword.setParent(db, id: id, parentId: parent) }
     }
 
     // MARK: Selection, loupe, ratings
@@ -1041,6 +1093,7 @@ final class AppModel {
             return
         }
         if focusedDetail?.id != id { focusedDetail = nil }
+        loadFocusedFaces()
         detailTask = Task { [weak self] in
             let detail = try? await catalog.dbPool.read { db in
                 try PhotoDetail.fetch(db, assetId: id)
@@ -1249,6 +1302,7 @@ final class AppModel {
 
     private func keywordsDidChange(_ newKeywords: [KeywordSummary]) {
         keywords = newKeywords
+        keywordTree = KeywordTree(newKeywords)
         let known = Set(newKeywords.map(\.id))
         if case .keyword(let id) = selection, !known.contains(id) { selection = .all }
         if let id = filter.keywordId, !known.contains(id) { filter.keywordId = nil }

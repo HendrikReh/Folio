@@ -118,6 +118,30 @@ import UniformTypeIdentifiers
         #expect(try await keywords(of: "a.jpg") == ["Eigenes", "Gletscher", "Island", "Wasserfall"])
     }
 
+    @Test func readsLightroomsKeywordTreeFromASidecar() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", keywords: ["Island"])
+        // As Lightroom writes it: every name in the plain list, the paths beside it.
+        try Data(
+            """
+            <x:xmpmeta xmlns:x="adobe:ns:meta/">
+             <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+              <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"
+                xmlns:lr="http://ns.adobe.com/lightroom/1.0/">
+               <dc:subject><rdf:Bag><rdf:li>Tiere</rdf:li><rdf:li>Vögel</rdf:li><rdf:li>Adler</rdf:li></rdf:Bag></dc:subject>
+               <lr:hierarchicalSubject><rdf:Bag><rdf:li>Tiere|Vögel|Adler</rdf:li></rdf:Bag></lr:hierarchicalSubject>
+              </rdf:Description>
+             </rdf:RDF>
+            </x:xmpmeta>
+            """.utf8
+        ).write(to: photos.appending(path: "a.jpg.xmp"))
+
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        #expect(try await keywords(of: "a.jpg") == ["Adler", "Island"])
+        let tree = KeywordTree(try await catalog.dbPool.read(KeywordSummary.fetchSummaries))
+        let eagle = try #require(tree.summaries.first { $0.name == "Adler" })
+        #expect(tree.path(of: eagle.id) == ["Tiere", "Vögel", "Adler"])
+    }
+
     @Test func sidecarWithoutExtensionBelongsToTheRAW() throws {
         let raw = photos.appending(path: "IMG_0001.CR2")
         let jpeg = photos.appending(path: "IMG_0001.JPG")

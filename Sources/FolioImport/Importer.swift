@@ -160,6 +160,7 @@ public struct Importer: Sendable {
         var metadata = try ImageReader.metadata(from: source, url: url)
         let sidecar = Sidecar.content(for: url)
         metadata.keywords += sidecar.keywords
+        metadata.hierarchicalKeywords += sidecar.hierarchicalKeywords
         // The sidecar is the newer word: it is what a program wrote after the camera.
         metadata.rating = sidecar.rating ?? metadata.rating
         metadata.flag = sidecar.flag
@@ -243,7 +244,9 @@ public struct Importer: Sendable {
                 ).save(db)
                 // Import only ever adds keywords. What the user assigned in Folio stays,
                 // also when the file is read again without it.
-                try Keyword.assign(db, names: meta.keywords, to: [assetId])
+                try Keyword.assign(
+                    db, paths: Keyword.paths(names: meta.keywords, hierarchical: meta.hierarchicalKeywords),
+                    to: [assetId])
                 // The same goes for the rating, the flag and the develop settings a
                 // file or its sidecar brings along: they fill what Folio has not set.
                 if let rating = meta.rating {

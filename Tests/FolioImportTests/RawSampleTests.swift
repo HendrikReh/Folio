@@ -13,6 +13,8 @@ import FolioRender
 /// The repository does not hold them (`/assets/` is ignored), so the tests that need
 /// them only run where the folders have some. `FOLIO_ASSETS` names another `assets`
 /// folder, for a worktree, which has none of its own.
+///
+/// The same as in the render tests' `RawSampleTests`: keep the two alike.
 private enum RawSamples {
     static let assets: URL =
         ProcessInfo.processInfo.environment["FOLIO_ASSETS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -22,9 +24,38 @@ private enum RawSamples {
 
     static let folder = assets.appending(path: "RAW", directoryHint: .isDirectory)
 
-    static let files: [URL] = rawFiles(in: folder)
+    /// Every RAW file in `assets/RAW`.
+    static let allFiles: [URL] = rawFiles(in: folder)
+
+    /// The RAW files the tests take. `assets/RAW` may hold hundreds of files, and every
+    /// test over every one of them takes hours. So the tests take a few of each kind:
+    /// of every camera, file type and way the file says which side is up, the first and
+    /// the last by name. `FOLIO_ALL_SAMPLES=1` makes them take every file.
+    static let files: [URL] =
+        ProcessInfo.processInfo.environment["FOLIO_ALL_SAMPLES"] == "1" ? allFiles : chosen(from: allFiles)
 
     static var isAvailable: Bool { !files.isEmpty }
+
+    private static func chosen(from all: [URL]) -> [URL] {
+        Dictionary(grouping: all, by: kind)
+            .values
+            .flatMap { urls in urls.count <= 2 ? urls : [urls[0], urls[urls.count - 1]] }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Camera, file type and how the file tells which side is up: by its orientation
+    /// tag, only in the camera's notes (a Canon in portrait with the automatic
+    /// rotation switched off, see `CameraOrientation`), or not at all because it was
+    /// held level.
+    private static func kind(of url: URL) -> String {
+        let properties = CGImageSourceCreateWithURL(url as CFURL, nil)
+            .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
+        let tiff = properties?[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        let model = tiff?[kCGImagePropertyTIFFModel] as? String ?? "?"
+        let tag = properties?[kCGImagePropertyOrientation] as? Int ?? 1
+        let way = (5...8).contains(tag) ? "tag" : CameraOrientation.read(from: url) != nil ? "notes" : "level"
+        return "\(model) \(url.pathExtension.lowercased()) \(way)"
+    }
 
     /// The folders of PureRAW's DNGs, one per version: `PureRAW4` and so on.
     static let pureRawFolders: [URL] =
@@ -92,16 +123,11 @@ struct RawSampleImportTests {
         var longEdge: Int { max(width, height) }
     }
 
-    private func importSamples(from folders: [URL] = [RawSamples.folder], expecting count: Int = RawSamples.files.count)
-        async throws -> [Imported]
-    {
-        var imported = 0
-        for folder in folders {
-            let result = try await Importer(catalog: catalog).addFolder(folder)
-            #expect(result.failed == 0)
-            imported += result.imported
-        }
-        #expect(imported == count)
+    /// Imports the files the tests take, not the whole folder, which may hold hundreds.
+    private func importSamples(_ files: [URL] = RawSamples.files) async throws -> [Imported] {
+        let result = try await Importer(catalog: catalog).addFiles(files)
+        #expect(result.failed == 0)
+        #expect(result.imported == files.count)
         return try await catalog.dbPool.read { db in
             try Imported.fetchAll(
                 db,
@@ -384,7 +410,7 @@ struct RawSampleImportTests {
 
     @Test(.enabled(if: !RawSamples.pureRawFiles.isEmpty, "no DNG from DxO PureRAW in assets/PureRAW…"))
     func pureRawDngsComeInWithMetadataThumbnailsAndPreviews() async throws {
-        let photos = try await importSamples(from: RawSamples.pureRawFolders, expecting: RawSamples.pureRawFiles.count)
+        let photos = try await importSamples(RawSamples.pureRawFiles)
         let urls = Dictionary(uniqueKeysWithValues: RawSamples.pureRawFiles.map { ($0.lastPathComponent, $0) })
         for photo in photos {
             #expect(photo.cameraModel?.isEmpty == false, "\(photo.fileName)")

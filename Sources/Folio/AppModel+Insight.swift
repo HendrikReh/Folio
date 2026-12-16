@@ -49,6 +49,7 @@ extension AppModel {
             isAnalysing = false
             analysisProgress = nil
             refreshAnalysisState()
+            loadFocusedFaces()
             if let result, result.analysed + result.failed > 0, !Task.isCancelled {
                 insightNote = result.summary
             }

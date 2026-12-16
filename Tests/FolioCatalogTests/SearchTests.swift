@@ -306,7 +306,11 @@ import Testing
                 let folder = try Folder.findOrCreate(db, volumeId: volumeId, path: "Reisen/Ägypten")
                 let assetId = try Self.add(
                     db, "DSC00042.ARW", folder: folder, make: "SONY", camera: "ILCE-7M2", lens: nil)
-                try Keyword.assign(db, names: ["Pyramide"], to: [assetId])
+                // As the schema of then had it: keywords had no parent yet.
+                try db.execute(sql: "INSERT INTO keyword (name, foldedName) VALUES ('Pyramide', 'pyramide')")
+                try db.execute(
+                    sql: "INSERT INTO assetKeyword (assetId, keywordId) VALUES (?, ?)",
+                    arguments: [assetId, db.lastInsertedRowID])
             }
         }
 

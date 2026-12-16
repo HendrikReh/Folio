@@ -1,4 +1,5 @@
 import CryptoKit
+import FolioCatalog
 import FolioCore
 import FolioRender
 import Foundation
@@ -24,6 +25,9 @@ public struct ImageMetadata: Sendable, Equatable {
     public var gpsLongitude: Double?
     /// Keywords stored in the file itself or in an XMP sidecar next to it.
     public var keywords: [String] = []
+    /// Lightroom's keyword paths from the same places, "Animals|Birds|Eagle", see
+    /// `Keyword.paths(names:hierarchical:)`.
+    public var hierarchicalKeywords: [String] = []
     /// The stars the camera or another program gave the photo, 1 to 5.
     public var rating: Int?
     /// The flag a sidecar written by Folio carries: -1, 0 or 1.
@@ -87,6 +91,7 @@ enum ImageReader {
         meta.keywords = iptc[kCGImagePropertyIPTCKeywords] as? [String] ?? []
         if let embedded = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
             meta.keywords += subjects(in: embedded)
+            meta.hierarchicalKeywords = hierarchicalSubjects(in: embedded)
             meta.rating = rating(in: embedded)
         }
         if meta.rating == nil, let stars = iptc[kCGImagePropertyIPTCStarRating] as? Int, (1...5).contains(stars) {
@@ -106,8 +111,17 @@ enum ImageReader {
 
     /// The entries of `dc:subject`, where XMP keeps keywords.
     static func subjects(in metadata: CGImageMetadata) -> [String] {
+        strings(at: "dc:subject", in: metadata)
+    }
+
+    /// The entries of `lr:hierarchicalSubject`, where Lightroom keeps keyword paths.
+    static func hierarchicalSubjects(in metadata: CGImageMetadata) -> [String] {
+        strings(at: "\(Sidecar.lightroomPrefix):hierarchicalSubject", in: metadata)
+    }
+
+    private static func strings(at path: String, in metadata: CGImageMetadata) -> [String] {
         guard
-            let tag = CGImageMetadataCopyTagWithPath(metadata, nil, "dc:subject" as CFString),
+            let tag = CGImageMetadataCopyTagWithPath(metadata, nil, path as CFString),
             let entries = CGImageMetadataTagCopyValue(tag) as? [CGImageMetadataTag]
         else {
             return []
@@ -194,6 +208,7 @@ enum Sidecar {
     /// What a sidecar says about its photo.
     struct Content: Equatable {
         var keywords: [String] = []
+        var hierarchicalKeywords: [String] = []
         var rating: Int?
         var flag: Int?
         var developJSON: String?
@@ -201,6 +216,8 @@ enum Sidecar {
 
     static let folioNamespace = "https://github.com/HendrikReh/Folio/ns/1.0/"
     static let folioPrefix = "folio"
+    static let lightroomNamespace = "http://ns.adobe.com/lightroom/1.0/"
+    static let lightroomPrefix = "lr"
 
     /// Where Folio writes the sidecar of `image`: the one that exists, else
     /// `name.xmp` for a RAW and `name.ext.xmp` for everything else.
@@ -223,6 +240,7 @@ enum Sidecar {
         }
         var content = Content()
         content.keywords = ImageReader.subjects(in: metadata)
+        content.hierarchicalKeywords = ImageReader.hierarchicalSubjects(in: metadata)
         content.rating = ImageReader.rating(in: metadata)
         if let flag = CGImageMetadataCopyStringValueWithPath(metadata, nil, "\(folioPrefix):flag" as CFString) as String? {
             content.flag = flag == "picked" ? 1 : flag == "rejected" ? -1 : nil
@@ -233,9 +251,10 @@ enum Sidecar {
     }
 
     /// Writes Folio's part into the sidecar at `url` and leaves what else is in it.
-    /// A sidecar that exists but cannot be read is not touched.
+    /// A sidecar that exists but cannot be read is not touched. The keywords go in as a
+    /// plain list with their parents (`dc:subject`) and as Lightroom's paths.
     static func write(
-        rating: Int, flag: Int, keywords: [String], developJSON: String?, to url: URL
+        rating: Int, flag: Int, keywords: FileKeywords, developJSON: String?, to url: URL
     ) throws {
         let metadata: CGMutableImageMetadata
         if FileManager.default.fileExists(atPath: url.path) {
@@ -251,7 +270,9 @@ enum Sidecar {
         }
         guard
             CGImageMetadataRegisterNamespaceForPrefix(
-                metadata, folioNamespace as CFString, folioPrefix as CFString, nil)
+                metadata, folioNamespace as CFString, folioPrefix as CFString, nil),
+            CGImageMetadataRegisterNamespaceForPrefix(
+                metadata, lightroomNamespace as CFString, lightroomPrefix as CFString, nil)
         else {
             throw SidecarError.cannotWrite(url)
         }
@@ -266,14 +287,18 @@ enum Sidecar {
         set("xmp:Rating", rating > 0 ? String(rating) : nil)
         set("\(folioPrefix):flag", flag > 0 ? "picked" : flag < 0 ? "rejected" : nil)
         set("\(folioPrefix):settings", developJSON)
-        CGImageMetadataRemoveTagWithPath(metadata, nil, "dc:subject" as CFString)
-        if !keywords.isEmpty,
-            let tag = CGImageMetadataTagCreate(
-                kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject" as CFString,
-                .arrayUnordered, keywords as CFArray)
-        {
-            CGImageMetadataSetTagWithPath(metadata, nil, "dc:subject" as CFString, tag)
+        func setList(_ namespace: CFString, _ prefix: CFString, _ name: String, _ values: [String]) {
+            let path = "\(prefix):\(name)" as CFString
+            CGImageMetadataRemoveTagWithPath(metadata, nil, path)
+            if !values.isEmpty,
+                let tag = CGImageMetadataTagCreate(namespace, prefix, name as CFString, .arrayUnordered, values as CFArray)
+            {
+                CGImageMetadataSetTagWithPath(metadata, nil, path, tag)
+            }
         }
+        setList(kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject", keywords.names)
+        setList(
+            lightroomNamespace as CFString, lightroomPrefix as CFString, "hierarchicalSubject", keywords.hierarchical)
         guard let data = CGImageMetadataCreateXMPData(metadata, nil) as Data? else {
             throw SidecarError.cannotWrite(url)
         }

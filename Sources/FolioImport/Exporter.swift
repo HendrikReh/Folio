@@ -143,7 +143,8 @@ public struct Exporter: Sendable {
             let chunk = Array(assetIds[start..<min(start + 64, assetIds.count)])
             let items = try await catalog.dbPool.read { db in
                 try AssetFile.fetch(db, assetIds: chunk).map { file in
-                    (file, try Keyword.names(db, assetId: file.assetId))
+                    // With their parents, so that other programs find the eagle under "Animals".
+                    (file, try Keyword.forFile(db, assetId: file.assetId).names)
                 }
             }
             for (file, keywords) in items {

@@ -27,6 +27,7 @@ struct ContentView: View {
                 }
                 CollectionsSection()
                 KeywordsSection()
+                PeopleSection()
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 240)
             .nameAlerts()
@@ -187,6 +188,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $model.showsKeywordEditor, onDismiss: { model.keywordEditorDidClose() }) {
             KeywordEditor()
+                .environment(model)
+        }
+        .sheet(item: $model.suggestionsPerson, onDismiss: { model.suggestions = [] }) { person in
+            PersonSuggestionsSheet(person: person)
                 .environment(model)
         }
         .alert(

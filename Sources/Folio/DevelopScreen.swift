@@ -45,7 +45,10 @@ private struct DevelopCanvas: View {
                     onCommand: { model.perform($0) },
                     onCrop: { develop.toggleCrop() },
                     onCompare: { develop.showsOriginal = $0 },
-                    isCropping: develop.isCropping)
+                    onStopPainting: { develop.paintingMaskID = nil },
+                    onBrushSize: { develop.stepBrushSize(by: $0) },
+                    isCropping: develop.isCropping,
+                    isPainting: develop.paintingMask != nil)
                 if let picture = develop.picture {
                     let size = fitted(CGSize(width: picture.width, height: picture.height), into: space)
                     Image(decorative: picture, scale: 1)
@@ -56,6 +59,9 @@ private struct DevelopCanvas: View {
                         .accessibilityLabel(L10n.text("Entwickeltes Foto", en: "Developed photo"))
                     if develop.isCropping, !develop.showsOriginal {
                         CropOverlay(size: size)
+                            .frame(width: size.width, height: size.height)
+                    } else if develop.paintingMask != nil, !develop.showsOriginal {
+                        BrushOverlay(size: size)
                             .frame(width: size.width, height: size.height)
                     }
                 }
@@ -233,14 +239,68 @@ private struct CropOverlay: View {
     }
 }
 
+/// Paints into the brush mask being painted: a drag paints a stroke, with Option held
+/// it erases. A circle shows how wide the brush is.
+private struct BrushOverlay: View {
+    @Environment(AppModel.self) private var model
+    let size: CGSize
+
+    @State private var pointer: CGPoint?
+    @State private var isStroking = false
+
+    var body: some View {
+        let develop = model.develop
+        let diameter = max(develop.brushDiameter(inViewOfWidth: size.width), 2)
+        ZStack(alignment: .topLeading) {
+            Rectangle()
+                .fill(Color.white.opacity(0.001))
+                .accessibilityLabel(L10n.text("Pinselfläche", en: "Brush area"))
+            if let pointer {
+                Circle()
+                    .stroke(Color.white, lineWidth: 1)
+                    .shadow(color: .black.opacity(0.8), radius: 1)
+                    .frame(width: diameter, height: diameter)
+                    .offset(x: pointer.x - diameter / 2, y: pointer.y - diameter / 2)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let location): pointer = location
+            case .ended: pointer = nil
+            }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    pointer = value.location
+                    let share = CGPoint(x: value.location.x / size.width, y: value.location.y / size.height)
+                    if isStroking {
+                        develop.continueStroke(to: share)
+                    } else {
+                        isStroking = true
+                        develop.beginStroke(at: share, erases: NSEvent.modifierFlags.contains(.option))
+                    }
+                }
+                .onEnded { _ in
+                    isStroking = false
+                    develop.endStroke()
+                })
+    }
+}
+
 /// Takes the keys of the develop view: the arrow keys step through the photos, G and
 /// Escape go to the grid, E to the loupe, R opens the crop tool, and holding the
-/// backslash key or M shows the picture as it came.
+/// backslash key or M shows the picture as it came. While a brush mask is painted,
+/// Escape stops painting and the bracket keys make the brush narrower and wider.
 private struct DevelopKeyCatcher: NSViewRepresentable {
     let onCommand: (PhotoCommand) -> Void
     let onCrop: () -> Void
     let onCompare: (Bool) -> Void
+    let onStopPainting: () -> Void
+    let onBrushSize: (Int) -> Void
     let isCropping: Bool
+    let isPainting: Bool
 
     func makeNSView(context: Context) -> KeyView {
         let view = KeyView()
@@ -256,14 +316,20 @@ private struct DevelopKeyCatcher: NSViewRepresentable {
         view.onCommand = onCommand
         view.onCrop = onCrop
         view.onCompare = onCompare
+        view.onStopPainting = onStopPainting
+        view.onBrushSize = onBrushSize
         view.isCropping = isCropping
+        view.isPainting = isPainting
     }
 
     final class KeyView: NSView {
         var onCommand: ((PhotoCommand) -> Void)?
         var onCrop: (() -> Void)?
         var onCompare: ((Bool) -> Void)?
+        var onStopPainting: (() -> Void)?
+        var onBrushSize: ((Int) -> Void)?
         var isCropping = false
+        var isPainting = false
 
         override var acceptsFirstResponder: Bool { true }
 
@@ -286,6 +352,20 @@ private struct DevelopKeyCatcher: NSViewRepresentable {
                 // Return and Escape close the crop tool before anything else.
                 onCrop?()
                 return
+            }
+            if isPainting {
+                switch event.keyCode {
+                case 53:
+                    onStopPainting?()
+                    return
+                case 33:  // [
+                    onBrushSize?(-1)
+                    return
+                case 30:  // ]
+                    onBrushSize?(1)
+                    return
+                default: break
+                }
             }
             switch event.keyCode {
             case 123, 126: onCommand?(.previous)

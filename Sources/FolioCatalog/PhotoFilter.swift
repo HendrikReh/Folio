@@ -25,7 +25,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var text: String
     public var cameraModel: String?
     public var lens: String?
-    /// Only photos that carry this keyword.
+    /// Only photos that carry this keyword or one below it.
     public var keywordId: Int64?
     /// Half-open range of capture times. Photos without a capture time never match it.
     public var captureRange: Range<Date>?
@@ -42,6 +42,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// true: only photos on which the analysis found a face. false: only analysed
     /// photos without one. Photos that were not analysed match neither.
     public var hasFaces: Bool?
+    /// Only photos on which a face was named as this person.
+    public var personId: Int64?
 
     public init(
         folderId: Int64? = nil,
@@ -57,7 +59,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         duplicatesOnly: Bool = false,
         area: GeoArea? = nil,
         assetIds: [Int64]? = nil,
-        hasFaces: Bool? = nil
+        hasFaces: Bool? = nil,
+        personId: Int64? = nil
     ) {
         self.folderId = folderId
         self.collectionId = collectionId
@@ -73,6 +76,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.area = area
         self.assetIds = assetIds
         self.hasFaces = hasFaces
+        self.personId = personId
     }
 
     /// Stored rules must stay readable when the filter gains a part, so every key is
@@ -93,13 +97,14 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         area = try container.decodeIfPresent(GeoArea.self, forKey: .area)
         assetIds = try container.decodeIfPresent([Int64].self, forKey: .assetIds)
         hasFaces = try container.decodeIfPresent(Bool.self, forKey: .hasFaces)
+        personId = try container.decodeIfPresent(Int64.self, forKey: .personId)
     }
 
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
         !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
             || captureRange != nil || minimumRating > 0 || flag != nil || duplicatesOnly
-            || area != nil || assetIds != nil || hasFaces != nil
+            || area != nil || assetIds != nil || hasFaces != nil || personId != nil
     }
 
     /// The same filter without the area. The map uses it, so it keeps showing every
@@ -168,7 +173,9 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
             arguments += [lens]
         }
         if let keywordId {
-            conditions.append("asset.id IN (SELECT assetId FROM assetKeyword WHERE keywordId = ?)")
+            // The keyword and every keyword below it: "Animals" shows the eagles too.
+            conditions.append(
+                "asset.id IN (SELECT assetId FROM assetKeyword WHERE keywordId IN (\(Keyword.subtreeSQL)))")
             arguments += [keywordId]
         }
         if let captureRange {
@@ -197,6 +204,10 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         if let hasFaces {
             conditions.append(
                 "asset.id IN (SELECT assetId FROM analysis WHERE faceCount \(hasFaces ? "> 0" : "= 0"))")
+        }
+        if let personId {
+            conditions.append("asset.id IN (SELECT assetId FROM face WHERE personId = ?)")
+            arguments += [personId]
         }
     }
 }

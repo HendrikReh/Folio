@@ -15,7 +15,8 @@ struct FolioCLI: AsyncParsableCommand {
         subcommands: [
             ImportCommand.self, PreviewsCommand.self, ThumbnailsCommand.self, ExternalCommand.self, ExportCommand.self,
             SmartCommand.self,
-            SidecarsCommand.self, BackupCommand.self, AnalyzeCommand.self, SimilarCommand.self, StatsCommand.self,
+            SidecarsCommand.self, BackupCommand.self, AnalyzeCommand.self, SimilarCommand.self, PeopleCommand.self,
+            StatsCommand.self,
         ]
     )
 }
@@ -563,6 +564,150 @@ struct SimilarCommand: AsyncParsableCommand {
     }
 }
 
+struct PeopleCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "people",
+        abstract: L10n.text(
+            "Personen und Gesichter: auflisten, benennen, Vorschläge zeigen. Braucht vorher „analyze“.",
+            en: "People and faces: list, name, show suggestions. Needs “analyze” first."
+        ),
+        subcommands: [PeopleList.self, PeopleFaces.self, PeopleName.self, PeopleSuggest.self]
+    )
+
+    static func noPhoto(_ fileName: String) -> ValidationError {
+        ValidationError(L10n.text("Kein Foto heißt „\(fileName)“.", en: "No photo is called “\(fileName)”."))
+    }
+
+    /// Where a face is, in percent of the picture: left, top, width.
+    static func place(_ face: FaceInfo) -> String {
+        "\(Int((face.x * 100).rounded()))/\(Int((face.y * 100).rounded())) \(Int((face.w * 100).rounded())) %"
+    }
+}
+
+struct PeopleList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "list", abstract: L10n.text("Alle Personen mit ihrer Zahl Fotos.", en: "Everyone, with their number of photos."))
+
+    @OptionGroup var options: CatalogOptions
+
+    func run() async throws {
+        let catalog = try options.open()
+        let (people, faces, unnamed) = try await catalog.dbPool.read { db in
+            (
+                try PersonSummary.fetchAll(db),
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face") ?? 0,
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face WHERE personId IS NULL") ?? 0
+            )
+        }
+        for person in people {
+            print("\(person.name): \(person.photoCount)")
+        }
+        print(
+            L10n.text(
+                "\(faces) Gesichter, \(unnamed) davon ohne Namen", en: "\(faces) faces, \(unnamed) of them without a name"))
+    }
+}
+
+struct PeopleFaces: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "faces",
+        abstract: L10n.text(
+            "Die Gesichter eines Fotos, von links nach rechts nummeriert.",
+            en: "The faces of a photo, numbered from left to right."))
+
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Dateiname des Fotos.", en: "The photo's file name.")))
+    var name: String
+
+    func run() async throws {
+        let catalog = try options.open()
+        let name = name
+        let lines = try await catalog.dbPool.read { db in
+            guard let assetId = try People.assetId(db, fileName: name) else { throw PeopleCommand.noPhoto(name) }
+            return try FaceInfo.fetch(db, assetId: assetId).enumerated().map { index, face in
+                let guess = face.personId == nil ? try People.guess(db, faceId: face.id) : nil
+                let who =
+                    face.personName
+                    ?? guess.map { L10n.text("vielleicht \($0.personName)", en: "maybe \($0.personName)") + " (\(Int(($0.similarity * 100).rounded())) %)" }
+                    ?? L10n.text("ohne Namen", en: "no name")
+                return "\(index + 1)  \(PeopleCommand.place(face))  \(who)"
+            }
+        }
+        if lines.isEmpty { print(L10n.text("Keine Gesichter gefunden.", en: "No faces found.")) }
+        lines.forEach { print($0) }
+    }
+}
+
+struct PeopleName: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "name",
+        abstract: L10n.text("Ein Gesicht eines Fotos benennen.", en: "Name a face of a photo."))
+
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Dateiname des Fotos.", en: "The photo's file name.")))
+    var file: String
+
+    @Argument(help: ArgumentHelp(L10n.text("Nummer des Gesichts, wie „faces“ sie zeigt.", en: "Number of the face, as “faces” shows it.")))
+    var face: Int
+
+    @Argument(help: ArgumentHelp(L10n.text("Name der Person.", en: "The person's name.")))
+    var person: String
+
+    func run() async throws {
+        let catalog = try options.open()
+        let (file, number, person) = (file, face, person)
+        try await catalog.dbPool.write { db in
+            guard let assetId = try People.assetId(db, fileName: file) else { throw PeopleCommand.noPhoto(file) }
+            let faces = try FaceInfo.fetch(db, assetId: assetId)
+            guard (1...max(faces.count, 1)).contains(number), number <= faces.count else {
+                throw ValidationError(
+                    L10n.text("Das Foto hat \(faces.count) Gesichter.", en: "The photo has \(faces.count) faces."))
+            }
+            try People.name(db, faceId: faces[number - 1].id, as: person)
+        }
+    }
+}
+
+struct PeopleSuggest: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "suggest",
+        abstract: L10n.text(
+            "Gesichter ohne Namen, die einer Person am ähnlichsten sehen.",
+            en: "Faces without a name that look most like a person."))
+
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Name der Person.", en: "The person's name.")))
+    var person: String
+
+    @Option(name: .long, help: ArgumentHelp(L10n.text("Höchstens so viele Gesichter.", en: "At most this many faces.")))
+    var limit = 20
+
+    func run() async throws {
+        let catalog = try options.open()
+        let (person, limit) = (person, limit)
+        let lines = try await catalog.dbPool.read { db -> [String] in
+            guard
+                let id = try PersonSummary.fetchAll(db).first(where: {
+                    $0.name.compare(person, options: .caseInsensitive) == .orderedSame
+                })?.id
+            else {
+                throw ValidationError(L10n.text("Niemand heißt „\(person)“.", en: "Nobody is called “\(person)”."))
+            }
+            return try People.suggestions(db, for: id, limit: limit).map { suggestion in
+                let faces = try FaceInfo.fetch(db, assetId: suggestion.face.assetId)
+                let number = (faces.firstIndex { $0.id == suggestion.face.id } ?? 0) + 1
+                return "\(Int((suggestion.similarity * 100).rounded())) %  "
+                    + "\(try People.fileName(db, assetId: suggestion.face.assetId) ?? "?") #\(number)"
+            }
+        }
+        if lines.isEmpty { print(L10n.text("Kein Vorschlag.", en: "No suggestion.")) }
+        lines.forEach { print($0) }
+    }
+}
+
 struct SidecarsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "sidecars",
@@ -820,13 +965,16 @@ struct StatsCommand: AsyncParsableCommand {
         )
         try await SidecarsCommand.printStatus(catalog)
         print("Backups: \(CatalogBackup.list(in: CatalogBackup.directory(of: catalog.url)).count)")
-        let (analysed, places) = try await catalog.dbPool.read { db in
+        let (analysed, places, faces, people) = try await catalog.dbPool.read { db in
             (
                 try PhotoAnalysis.analysedCount(db),
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0,
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face") ?? 0,
+                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM person") ?? 0
             )
         }
         print("\(L10n.text("Analysiert:", en: "Analysed:")) \(analysed)")
+        print(L10n.text("Gesichter: \(faces), Personen: \(people)", en: "Faces: \(faces), people: \(people)"))
         print("\(L10n.text("Mit Ort:", en: "With a place:")) \(places)")
         print(L10n.text("Kameras:", en: "Cameras:"))
         for camera in stats.cameras {

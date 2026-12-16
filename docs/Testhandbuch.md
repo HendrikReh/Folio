@@ -114,6 +114,17 @@ Umgebungsvariable `FOLIO_ASSETS` auf den des Projektordners:
 FOLIO_ASSETS="/Pfad/zum/Projektordner/assets" swift test --filter RawSample
 ```
 
+In `assets/RAW` dürfen Hunderte Dateien liegen. Jeden Test über jede davon laufen
+zu lassen, dauerte Stunden; deshalb nehmen die Tests eine Auswahl: von jeder
+Kamera, jedem Dateityp und jeder Art, wie die Datei sagt, wo oben ist (im
+Lage-Tag, nur in den Kameradaten, gar nicht, weil quer aufgenommen), die erste und
+die letzte nach Namen. Alle Dateien nehmen sie mit `FOLIO_ALL_SAMPLES=1`, etwa
+nachdem eine neue Kamera dazukam:
+
+```bash
+FOLIO_ALL_SAMPLES=1 swift test --filter RawSample
+```
+
 Stand der Prüfung mit echten RAW-Dateien:
 
 | Kamera | Format | Geprüft |
@@ -136,16 +147,16 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 253
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 278
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
 ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 32 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
-| `FolioCatalogTests` | 97 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
-| `FolioRenderTests` | 54 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
-| `FolioImportTests` | 70 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioCoreTests` | 36 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
+| `FolioCatalogTests` | 114 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto), Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
+| `FolioRenderTests` | 56 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
+| `FolioImportTests` | 72 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -168,8 +179,12 @@ Ein Test, der hängen bleibt statt fehlzuschlagen, ist ein Befund, siehe
   App für externe Entwickler.
 - **Den Papierkorb von macOS.** Geprüft ist nur das Verschieben in einen Testordner.
 - **Einen echten externen Entwickler** wie DxO PureRAW.
-- **Die Erkennung des Motivs** auf echten Fotos und die Zahl der Gesichter. Beides
-  ist bisher nur an wenigen Fotos von Hand geprüft.
+- **Die Erkennung des Motivs** auf echten Fotos, das Finden der Gesichter und wie
+  gut die Vorschläge für Personen sind. Die Tests geben Gesichter und Merkmale von
+  Hand vor. An 40 RAW-Beispielen fand die Analyse auf 38 Fotos Gesichter; zwei
+  Menschen auf einem Foto sahen sich dabei bis zu 87 % ähnlich.
+- **Das Malen mit dem Pinsel.** Geprüft ist, dass Striche dort wirken, wo sie liegen,
+  auch auf einem gedrehten und beschnittenen Bild, nicht die Maus.
 - **Große Bestände.** Die Tests arbeiten mit einer Handvoll Fotos. Folio ist für
   etwa 100.000 Fotos gedacht; das Tempo bei dieser Größe misst man mit der
   Kommandozeile (Abschnitt 8).
@@ -227,6 +242,10 @@ Testfotos nach den Abschnitten 2 und 3.
 | ORD-4 | Stichwort auf einen Namen umbenennen, den es schon gibt | Beide werden zusammengelegt |
 | ORD-5 | Fotos mit ⌘G stapeln, S drücken, ⇧⌘G | Ein Platz im Raster mit Anzahl; S klappt auf und zu; ⇧⌘G löst auf |
 | ORD-6 | Nach etwas filtern, das nur ein Foto im Inneren eines Stapels erfüllt | Das Foto wird gezeigt |
+| ORD-7 | K, „Orte > Island“ eingeben | In der Seitenleiste steht „Island“ unter „Orte“; „Orte“ zeigt das Foto und zählt es mit |
+| ORD-8 | Kontextmenü eines Stichworts › „Verschieben nach“ › ein anderes, dann „Oberste Ebene“ | Es wandert mit seinen Unterstichwörtern; unter sich selbst oder sein eigenes Unterstichwort lässt es sich nicht schieben |
+| ORD-9 | Ein Stichwort mit Unterstichwörtern löschen | Die Unterstichwörter stehen danach eine Ebene höher |
+| ORD-10 | Sidecars an, Foto mit „Orte > Island“ verschlagworten, die XMP-Datei ansehen | `dc:subject` enthält „Orte“ und „Island“, `lr:hierarchicalSubject` „Orte\|Island“ |
 
 ### Aufräumen
 
@@ -256,6 +275,9 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | ENT-11 | Zurück ins Raster | Die Miniatur zeigt kurz darauf die Entwicklung und trägt das Zeichen ◐ |
 | ENT-12 | „Als Vorgabe sichern …“, auf anderes Foto anwenden | Einstellungen sind übertragen |
 | ENT-13 | „Entwicklung zurücksetzen“ | Foto und Miniatur sind wieder wie aufgenommen |
+| ENT-14 | Lokale Anpassungen › „Pinsel“, über das Bild malen, Belichtung ändern | Nur die bemalte Fläche ändert sich; der Kreis folgt der Maus und zeigt die Größe |
+| ENT-15 | Mit gedrückter Wahltaste über einen Teil malen, dann [ und ], dann ⌘Z | Gemaltes verschwindet unter dem Pinsel; die Größe ändert sich; ⌘Z nimmt genau einen Strich zurück |
+| ENT-16 | Nach dem Malen R: Ausschnitt ändern und drehen, „Fertig“ | Die bemalte Stelle bleibt auf demselben Teil des Motivs |
 
 ### Externe Entwickler
 
@@ -275,6 +297,11 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | KAR-3 | Bildanalyse einschalten (Einstellungen › Allgemein) | Die Statuszeile zeigt „Analysiere Fotos: … von …“; in der Filterleiste gibt es jetzt „Personen“ |
 | KAR-4 | „Personen“: mit Gesichtern, ohne Gesichter | Stimmt mit den Fotos überein; kleine Gesichter in weiten Aufnahmen können fehlen |
 | KAR-5 | „Ähnliche Fotos zeigen“ für ein Foto einer Serie | Die Serie steht vorn |
+| KAR-6 | Bildanalyse an, ein Foto mit Gesichtern in der Lupe | Über der Infoleiste stehen die Gesichter von links nach rechts; die Taste mit dem Personensymbol blendet sie aus und ein |
+| KAR-7 | Auf ein Gesicht klicken, einen Namen eingeben, Eingabetaste | Der Name steht unter dem Gesicht; „Personen“ in der Seitenleiste nennt ihn mit 1 Foto; das Suchfeld findet das Foto unter dem Namen |
+| KAR-8 | Dieselbe Person auf weiteren Fotos ansehen | Wo sie ähnlich genug aussieht, steht „Name?“ mit ✓ und ✗; ✓ benennt, ✗ fragt bei diesem Gesicht nicht mehr |
+| KAR-9 | Kontextmenü der Person › „Vorschläge prüfen …“ | Gesichter ohne Namen, die ähnlichsten zuerst, keines von einem Foto, auf dem die Person schon benannt ist; ✓ und ✗ nehmen es aus der Liste |
+| KAR-10 | Person umbenennen auf den Namen einer anderen, dann löschen | Beide werden eine Person; nach dem Löschen haben die Gesichter keinen Namen, die Fotos bleiben |
 
 ### Export
 
@@ -364,8 +391,9 @@ anders. Vor dem Import eines großen Bestands einer neuen Kamera:
 4. In der Entwickeln-Ansicht prüfen, dass der Weißabgleich die Werte der Kamera
    zeigt und das Bild dem der Kamera entspricht.
 5. Einmal exportieren und Größe und Ausrichtung prüfen.
-6. Sind die Dateien in Ordnung, einige davon in `assets/RAW` legen. Die RAW-Tests
-   nehmen jede Datei dort mit. DNGs aus einer neuen Version von DxO PureRAW kommen
+6. Sind die Dateien in Ordnung, einige davon in `assets/RAW` legen, Hoch- und
+   Querformat. Die RAW-Tests nehmen von jeder Kamera und Lage zwei Dateien mit,
+   mit `FOLIO_ALL_SAMPLES=1` alle. DNGs aus einer neuen Version von DxO PureRAW kommen
    in einen eigenen Ordner `assets/PureRAW<Version>`.
 
 Bekannte Eigenheiten:

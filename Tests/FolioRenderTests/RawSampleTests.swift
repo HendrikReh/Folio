@@ -10,6 +10,8 @@ import Testing
 /// The repository does not hold them (`/assets/` is ignored), so the tests that need
 /// them only run where the folders have some. `FOLIO_ASSETS` names another `assets`
 /// folder, for a worktree, which has none of its own.
+///
+/// The same as in the import tests' `RawSampleTests`: keep the two alike.
 enum RawSamples {
     static let assets: URL =
         ProcessInfo.processInfo.environment["FOLIO_ASSETS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -19,9 +21,38 @@ enum RawSamples {
 
     static let folder = assets.appending(path: "RAW", directoryHint: .isDirectory)
 
-    static let files: [URL] = rawFiles(in: folder)
+    /// Every RAW file in `assets/RAW`.
+    static let allFiles: [URL] = rawFiles(in: folder)
+
+    /// The RAW files the tests take. `assets/RAW` may hold hundreds of files, and every
+    /// test over every one of them takes hours. So the tests take a few of each kind:
+    /// of every camera, file type and way the file says which side is up, the first and
+    /// the last by name. `FOLIO_ALL_SAMPLES=1` makes them take every file.
+    static let files: [URL] =
+        ProcessInfo.processInfo.environment["FOLIO_ALL_SAMPLES"] == "1" ? allFiles : chosen(from: allFiles)
 
     static var isAvailable: Bool { !files.isEmpty }
+
+    private static func chosen(from all: [URL]) -> [URL] {
+        Dictionary(grouping: all, by: kind)
+            .values
+            .flatMap { urls in urls.count <= 2 ? urls : [urls[0], urls[urls.count - 1]] }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Camera, file type and how the file tells which side is up: by its orientation
+    /// tag, only in the camera's notes (a Canon in portrait with the automatic
+    /// rotation switched off, see `CameraOrientation`), or not at all because it was
+    /// held level.
+    private static func kind(of url: URL) -> String {
+        let properties = CGImageSourceCreateWithURL(url as CFURL, nil)
+            .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
+        let tiff = properties?[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        let model = tiff?[kCGImagePropertyTIFFModel] as? String ?? "?"
+        let tag = properties?[kCGImagePropertyOrientation] as? Int ?? 1
+        let way = (5...8).contains(tag) ? "tag" : CameraOrientation.read(from: url) != nil ? "notes" : "level"
+        return "\(model) \(url.pathExtension.lowercased()) \(way)"
+    }
 
     /// The folders of PureRAW's DNGs, one per version: `PureRAW4` and so on.
     static let pureRawFolders: [URL] =

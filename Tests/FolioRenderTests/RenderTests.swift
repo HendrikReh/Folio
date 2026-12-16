@@ -328,6 +328,54 @@ func isClose(_ a: (r: Int, g: Int, b: Int), _ b: (r: Int, g: Int, b: Int), withi
         #expect(isClose(untouched.red, TestPicture.red))
     }
 
+    @Test func aBrushChangesWhereItPaintedOnly() throws {
+        defer { picture.remove() }
+        func brush(_ strokes: [DevelopSettings.BrushStroke]) throws -> Pixels {
+            try develop {
+                var mask = DevelopSettings.LocalAdjustment(kind: .brush)
+                mask.exposure = 1
+                mask.feather = 0
+                mask.strokes = strokes
+                $0.masks = [mask]
+            }
+        }
+        // A stroke 30 pixels wide across the grey half.
+        let line = DevelopSettings.BrushStroke(points: [CGPoint(x: 0.2, y: 0.3), CGPoint(x: 0.4, y: 0.3)], size: 0.05)
+        let painted = try brush([line])
+        #expect(painted.at(0.3, 0.3).g > 165)
+        #expect(isClose(painted.at(0.3, 0.6), TestPicture.grey))
+        #expect(isClose(painted.red, TestPicture.red))
+
+        // Erasing takes the end away again and leaves the rest.
+        let erased = try brush([line, .init(points: [CGPoint(x: 0.4, y: 0.3)], size: 0.1, erases: true)])
+        #expect(isClose(erased.at(0.38, 0.3), TestPicture.grey))
+        #expect(erased.at(0.25, 0.3).g > 165)
+    }
+
+    @Test func aStrokeLandsWhereItWasPaintedOnATurnedAndCroppedPicture() throws {
+        defer { picture.remove() }
+        let crop = DevelopSettings.Crop(x: 0.1, y: 0.15, w: 0.8, h: 0.7, angle: 7, turns: 1)
+        let size = source.size
+        // What the develop view does with a click at 40 % across, 30 % down.
+        let clicked = CGPoint(x: 0.4, y: 0.3)
+        let stroke = DevelopSettings.BrushStroke(points: [crop.sourcePoint(of: clicked, size: size)], size: 0.04)
+        let plain = try develop { $0.crop = crop }
+        let painted = try develop {
+            $0.crop = crop
+            var mask = DevelopSettings.LocalAdjustment(kind: .brush)
+            mask.exposure = 2
+            mask.feather = 0
+            mask.strokes = [stroke]
+            $0.masks = [mask]
+        }
+        let before = plain.at(clicked.x, clicked.y)
+        let after = painted.at(clicked.x, clicked.y)
+        let gain = (after.r - before.r) + (after.g - before.g) + (after.b - before.b)
+        #expect(gain > 60)
+        #expect(isClose(painted.at(0.6, 0.7), plain.at(0.6, 0.7)))
+        #expect(isClose(painted.at(0.4, 0.6), plain.at(0.4, 0.6)))
+    }
+
     @Test func aSessionGivesTheSamePictureAsOneRender() async throws {
         defer { picture.remove() }
         var settings = DevelopSettings()

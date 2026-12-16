@@ -71,6 +71,7 @@ final class DevelopModel {
     var isCropping = false {
         didSet {
             guard oldValue != isCropping else { return }
+            if isCropping { paintingMaskID = nil }
             render(draft: false)
         }
     }
@@ -83,6 +84,12 @@ final class DevelopModel {
         }
     }
     var curveChannel = DevelopSettings.CurveChannel.luma
+    /// The brush mask that a drag over the picture paints into, nil while none does.
+    var paintingMaskID: UUID?
+    /// The width of the next stroke, as a share of the picture's long edge.
+    var brushSize = 0.05
+    /// The next stroke takes away instead of painting. Holding Option does the same.
+    var brushErases = false
     /// The long edge of the canvas in pixels. The picture is rendered at this size.
     var canvasPixelSize = 1600 {
         didSet {
@@ -174,6 +181,7 @@ final class DevelopModel {
         usesSmartPreview = false
         isCropping = false
         showsOriginal = false
+        paintingMaskID = nil
         settings = DevelopSettings()
         committed = settings
     }
@@ -235,6 +243,64 @@ final class DevelopModel {
             commit(L10n.text("Freistellen", en: "Crop"))
         }
         isCropping.toggle()
+    }
+
+    // MARK: Painting a brush mask
+
+    /// The brush mask being painted, if it still exists: an undo may have taken it away.
+    var paintingMask: DevelopSettings.LocalAdjustment? {
+        guard let paintingMaskID else { return nil }
+        return settings.masks.first { $0.id == paintingMaskID && $0.kind == .brush }
+    }
+
+    /// How wide the brush is on a picture shown `viewWidth` points wide.
+    func brushDiameter(inViewOfWidth viewWidth: CGFloat) -> CGFloat {
+        guard let source, source.size.width > 0, source.size.height > 0 else { return 0 }
+        let output = (settings.crop ?? DevelopSettings.Crop()).outputSize(for: source.size)
+        guard output.width > 0 else { return 0 }
+        return brushSize * max(source.size.width, source.size.height) * viewWidth / output.width
+    }
+
+    /// Starts a stroke at a point of the picture shown, in shares from its top left.
+    func beginStroke(at point: CGPoint, erases: Bool) {
+        guard let id = paintingMask?.id, let start = sourcePoint(of: point) else { return }
+        let stroke = DevelopSettings.BrushStroke(points: [start], size: brushSize, erases: erases || brushErases)
+        change { settings in
+            if let index = settings.masks.firstIndex(where: { $0.id == id }) {
+                settings.masks[index].strokes.append(stroke)
+            }
+        }
+    }
+
+    /// Carries the stroke on. Points closer than a sixth of the brush to the last one
+    /// are left out: they would change nothing but the size of the settings.
+    func continueStroke(to point: CGPoint) {
+        guard let mask = paintingMask, let last = mask.strokes.last?.points.last, let source,
+            let next = sourcePoint(of: point)
+        else { return }
+        let longEdge = max(source.size.width, source.size.height)
+        let distance = hypot((next.x - last.x) * source.size.width, (next.y - last.y) * source.size.height)
+        guard distance >= brushSize * longEdge / 6 else { return }
+        change { settings in
+            if let index = settings.masks.firstIndex(where: { $0.id == mask.id }), !settings.masks[index].strokes.isEmpty {
+                settings.masks[index].strokes[settings.masks[index].strokes.count - 1].points.append(next)
+            }
+        }
+    }
+
+    func endStroke() {
+        commit(L10n.text("Pinselstrich", en: "Brush Stroke"))
+    }
+
+    /// Makes the brush wider or narrower by one step, as the bracket keys do.
+    func stepBrushSize(by steps: Int) {
+        brushSize = min(max(brushSize * pow(1.25, Double(steps)), 0.005), 0.4)
+    }
+
+    private func sourcePoint(of point: CGPoint) -> CGPoint? {
+        guard let source else { return nil }
+        let shown = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
+        return (settings.crop ?? DevelopSettings.Crop()).sourcePoint(of: shown, size: source.size)
     }
 
     private func restore(_ old: DevelopSettings, name: String?) {

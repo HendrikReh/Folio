@@ -227,6 +227,19 @@ public final class Catalog: Sendable {
             }
         }
 
+        migrator.registerMigration("v11-keyword-tree") { db in
+            // The keyword a keyword sits under, see `Keyword.setParent`. Names stay
+            // unique in the whole catalog: a keyword has one place in the tree.
+            try db.alter(table: "keyword") { t in
+                t.add(column: "parentId", .integer).references("keyword", onDelete: .setNull)
+            }
+            try db.create(index: "keyword_on_parentId", on: "keyword", columns: ["parentId"])
+        }
+
+        migrator.registerMigration("v12-people") { db in
+            try People.create(db)
+        }
+
         return migrator
     }
 }

@@ -123,8 +123,8 @@ graph TD
 | Module | Task | Important files |
 | --- | --- | --- |
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject mask, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `LinearDNG`, `CameraOrientation` |
+| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
+| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject mask, brush mask, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
@@ -167,6 +167,8 @@ the photo with everything attached to it.
 | `v8-develop` | `edit` (one row of settings per developed photo), `developPreset` |
 | `v9-sidecars` | `sidecarPending` and triggers that put photos on that list |
 | `v10-analysis` | `analysis`: feature vector and number of faces per photo |
+| `v11-keyword-tree` | `keyword.parentId`: the keyword a keyword stands below |
+| `v12-people` | `person`, `face` (place and feature print of every face, the person it was named as), `faceRejection` (“not this person”), `analysis.facesKept`; person names in the search index |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -180,7 +182,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   filter menus share. It has two layers: the scope, which the sidebar sets
   (`folderId`, `collectionId`, `within`), and what the filter bar sets.
 - **The search keeps itself up to date.** Triggers on `asset`, `file`, `folder`,
-  `exif`, `assetKeyword` and `keyword` rewrite the affected rows of the index. View
+  `exif`, `assetKeyword`, `keyword`, `face` and `person` rewrite the affected rows
+  of the index. View
   and triggers call the SQL function `folio_fold`, which `Catalog` registers on
   every connection. That is why the `sqlite3` tool can read the catalog but cannot
   write to these tables.
@@ -196,6 +199,24 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   upsert's own conflict handling would apply.
 - **`asset.stackId` and `asset.derivedFromId` are deliberately not part of the
   `Asset` record**, so that importing again does not reset them.
+- **Keywords form a tree** through `keyword.parentId` (since 0.9.0).
+  `Keyword.subtreeSQL` is the recursive query below a keyword; `PhotoFilter.keywordId`
+  and the counts of the sidebar (`KeywordSummary.shownCount`) use it, the search
+  index does not. `setParent` refuses a cycle, `delete` hands the children up,
+  `rename` to an existing name merges and moves the children along. A sidecar holds
+  the paths in `lr:hierarchicalSubject` (“Places|Iceland”) and every name with its
+  parents in `dc:subject`; `Keyword.forFile` gives both, `Keyword.paths(names:
+  hierarchical:)` turns what a file holds back into paths. A keyword typed as
+  “A > B” goes through `Keyword.splitPaths`. An existing keyword keeps its place:
+  only a new one or one without a parent is placed.
+- **Faces are kept per photo** (`People.swift`, since 0.9.0). `People.keep`
+  replaces the unnamed faces of a photo with what the analysis found and leaves a
+  named face, and a found face that overlaps it (IoU above 0.4), alone. A face
+  carries the feature print of its crop. `People.suggestions` and `People.guess`
+  rank by the highest cosine against the named faces of a person, leave out
+  rejected pairs and faces on photos where the person is named already; nothing
+  assigns a name without the user. `People.defaultMinimumSimilarity` (0.8) is
+  where the loupe starts guessing.
 - **An edit is pending** as long as `edit.renderedAt` differs from `edit.updatedAt`.
   That is the work list of `EditRenderer`.
 - **Timeline months are local time.** The SQL calculates with `localtime`, the Swift
@@ -325,8 +346,11 @@ were made after the hand-over and have not changed for 5 seconds, matches each t
 original (`ResultMatcher`), imports it and stacks it on its original.
 
 **Image analysis** (`PhotoAnalyzer.run`). Looks at the thumbnail of every photo
-without a row in `analysis`: feature vector and faces with Vision, four photos at
-once. It needs no original.
+without a row in `analysis`: feature vector with Vision, four photos at once. Faces
+are looked for on the standard preview where it exists, else on the thumbnail;
+each face's crop, a quarter wider on each side, gets a feature print of its own
+when it is at least 24 px. A second pass takes the photos analysed before 0.9.0
+(`analysis.facesKept` false, `People.pendingFaces`). It needs no original.
 
 ## 6. The develop pipeline
 
@@ -478,7 +502,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v11-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v13-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create
@@ -573,6 +597,8 @@ How the tests run and what they cover is in the
 - No test calls `FileManager.trashItem`. `PhotoTrasher` gets a folder of its own as
   the Trash.
 - No test starts a program. `ExternalSender` gets a `launch` closure of its own.
+- Faces are written with `People.keep` and hand-made feature prints
+  (`PhotoAnalysis.pack`) instead of running Vision.
 - The subject mask is set with `SubjectMask.set(_:for:)` instead of running the
   detection.
 - A test that renders does so through `PictureWork.run`. The tests themselves run in
@@ -581,7 +607,11 @@ How the tests run and what they cover is in the
   `.enabled(if:)` to files in `assets/RAW`, those with PureRAW DNGs to files in
   `assets/PureRAW…`. They only read the files and check at the end that the folders
   are unchanged. In a git worktree, which has no `assets` folder, `FOLIO_ASSETS`
-  sets the folder.
+  sets the folder. Of `assets/RAW` they take the first and the last file of every
+  camera, file type and kind of orientation (`RawSamples.files`), every file with
+  `FOLIO_ALL_SAMPLES=1` (`RawSamples.allFiles`). A test imports exactly these files,
+  never the whole folder. Each of the two files has its own copy of `RawSamples`;
+  whoever changes one changes the other too.
 - Test names say what is to hold: `aStackNeverHidesAPhotoTheFilterLooksFor`.
 - `DocumentationTests` checks the manuals: the German and the English version have
   the same headings in the same order and the same checks, and every link in the
@@ -661,14 +691,19 @@ So that nobody takes them for done:
   +0.5 it matches there to within one step. Lightroom and Adobe Camera Raw have not
   been checked. Values above white are clipped, because the pipeline renders in
   16 bits without floating point.
-- No AI noise reduction, no brush masks.
-- Faces are counted, people are not named. Faces are counted on the thumbnail, so
-  small faces in wide shots are missed.
+- No AI noise reduction.
+- The face suggestions compare Vision's generic image feature print
+  (`VNGenerateImageFeaturePrintRequest`) of each face crop, not a face model. On
+  495 RAW samples two people on the same photo often scored more alike than
+  burst shots of one person; the rule that nobody is twice on one photo catches
+  only part of that. Faces are found on the standard preview, or on the thumbnail
+  where there is none, which misses small faces.
 - The threshold for “similar” (`defaultMinimumSimilarity`, 0.7) comes from a few
   dozen photos, not from a large library.
-- Sidecars hold no title. A sidecar that changes after the import is not read again
-  as long as the photo is unchanged.
-- Collections have no groups, keywords no hierarchy.
+- Sidecars hold no title and no names of people. A sidecar that changes after the
+  import is not read again as long as the photo is unchanged.
+- Collections have no groups. The search finds a photo by its own keywords only,
+  not by their parents.
 - Thumbnails that version 0.6.0 wrote squeezed for Sony ARW are not replaced by
   Folio on its own. The user has to run “Make Thumbnails Again” or
   `folio-cli thumbnails`; nothing recognises a squeezed thumbnail.

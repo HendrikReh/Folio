@@ -265,10 +265,14 @@ extension ImporterTests {
             try SidecarQueue.setEnabled(db, true)
             try Asset.setRating(db, assetIds: [id], rating: 3)
             try Asset.setFlag(db, assetIds: [id], flag: .rejected)
-            try Keyword.assign(db, names: ["Nordlicht"], to: [id])
+            try Keyword.assign(db, paths: [["Himmel", "Nordlicht"]], to: [id])
             try Edit.save(db, assetId: id, settings: settings)
         }
         _ = try await SidecarWriter(catalog: catalog).run()
+        // The plain list names the parent too, for programs that know no tree.
+        let written = Sidecar.content(for: photos.appending(path: "IMG_0000.jpg"))
+        #expect(written.keywords.sorted() == ["Himmel", "Nordlicht"])
+        #expect(written.hierarchicalKeywords == ["Himmel|Nordlicht"])
 
         let other = try Catalog(url: root.appending(path: "Zweiter.folio", directoryHint: .isDirectory))
         _ = try await Importer(catalog: other).addFolder(photos)
@@ -281,6 +285,9 @@ extension ImporterTests {
         #expect(asset?.flag == PhotoFlag.rejected.rawValue)
         #expect(keywords == ["Nordlicht"])
         #expect(edit == settings)
+        let tree = KeywordTree(try await other.dbPool.read(KeywordSummary.fetchSummaries))
+        let northernLights = try #require(tree.summaries.first { $0.name == "Nordlicht" })
+        #expect(tree.path(of: northernLights.id) == ["Himmel", "Nordlicht"])
 
         // What was set in Folio wins over the file when it is read again.
         try await other.dbPool.write { db in try Asset.setRating(db, assetIds: [otherId], rating: 5) }

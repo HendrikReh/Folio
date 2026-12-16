@@ -47,6 +47,10 @@ struct FolioApp: App {
                 }
                 .disabled(model.selectedCollection == nil)
                 Divider()
+                Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
+                    model.promptForNewKeyword(under: model.selectedKeyword?.id)
+                }
+                .disabled(model.catalog == nil)
                 Button(L10n.text("Stichwort umbenennen …", en: "Rename Keyword …")) {
                     if let keyword = model.selectedKeyword { model.promptToRename(keyword) }
                 }

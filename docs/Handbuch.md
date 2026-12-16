@@ -86,7 +86,8 @@ RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 ## 3. Das Fenster
 
 - **Seitenleiste** links: „Alle Fotos“, die Aufräum-Einträge „Abgelehnt“ und
-  „Duplikate“, die Ordner, die Sammlungen und die Stichwörter. Ein Klick legt fest,
+  „Duplikate“, die Ordner, die Sammlungen, die Stichwörter und die benannten
+  Personen. Ein Klick legt fest,
   was das Raster zeigt.
 - **Filterleiste** über dem Raster: Suchfeld und Menüs für Kamera, Objektiv,
   Stichwort, Bewertung und Markierung. Darunter die **Zeitleiste**.
@@ -98,7 +99,8 @@ RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 
 ## 4. Fotos finden
 
-**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv und Stichwörtern.
+**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern und
+den Namen der Personen.
 
 | Eingabe | Wirkung |
 | --- | --- |
@@ -150,6 +152,22 @@ entfernen. „Island“ und „island“ sind dasselbe Stichwort. Die Seitenleis
 alle Stichwörter. Umbenennen gilt für alle Fotos; gibt es den neuen Namen schon,
 legt Folio beide zusammen.
 
+**Stichwörter in einer Hierarchie.** Ein Stichwort kann unter einem anderen stehen,
+etwa „Island“ unter „Orte“:
+
+- Im Stichwort-Dialog legt „Orte > Island“ beide an und ordnet sie so. Ein
+  Stichwort, das schon einen Platz hat, behält ihn.
+- In der Seitenleiste legt das Kontextmenü eines Stichworts ein Unterstichwort an
+  („Neues Unterstichwort …“) oder ordnet es anders ein („Verschieben nach“).
+  „Ablage › Neues Stichwort …“ legt eines unter dem gewählten an.
+- Ein Stichwort zeigt auch die Fotos seiner Unterstichwörter, und seine Zahl in der
+  Seitenleiste zählt sie mit. Das Suchfeld findet ein Foto dagegen nur unter
+  seinen eigenen Stichwörtern.
+- Ein gelöschtes Stichwort gibt seine Unterstichwörter an das darüber ab.
+- Sidecars und Exporte nennen ein Foto mit „Island“ auch unter „Orte“. In den
+  Sidecars steht die Hierarchie so, wie Lightroom sie schreibt und liest, und ein
+  Import übernimmt sie von dort.
+
 **Stapel** fassen zusammengehörige Fotos zu einem Platz im Raster zusammen, etwa
 ein RAW und seine entwickelte Fassung.
 
@@ -187,7 +205,7 @@ ein Doppelklick auf einen Regler setzt ihn zurück.
 | Gradationskurve | Für alle Kanäle oder Rot, Grün, Blau. Ziehen an der Kurve setzt einen Punkt und verschiebt ihn; aus dem Feld herausgezogen verschwindet er |
 | Farbe (HSL) | Farbton, Sättigung und Luminanz für acht Farben |
 | Details | Schärfen mit Radius, Rauschen, Farbrauschen |
-| Lokale Anpassungen | Verlauf, Radial und Motiv, siehe unten |
+| Lokale Anpassungen | Verlauf, Radial, Motiv und Pinsel, siehe unten |
 
 **DNG aus DxO PureRAW.** Diese Dateien sind schon entrauscht und nicht mehr in
 einzelne Farbpunkte des Sensors zerlegt (lineares DNG). Der Regler „Rauschen“
@@ -213,6 +231,13 @@ Kontrast, Sättigung und Wärme:
 - *Radial:* eine Ellipse mit weicher Kante.
 - *Motiv:* Folio erkennt das Motiv im Vordergrund selbst. „Umkehren“ wirkt
   stattdessen auf den Hintergrund.
+- *Pinsel:* Du malst die Maske mit der Maus. Der Kreis zeigt die Größe, die Tasten
+  [ und ] oder der Regler „Größe“ ändern sie, „Weiche Kante“ den Übergang. Mit
+  gedrückter Wahltaste oder mit „Radieren“ nimmt der Pinsel Gemaltes wieder weg,
+  „Leeren“ nimmt alles weg. Esc beendet das Malen, „Malen“ setzt es fort. Jeder
+  Strich lässt sich mit ⌘Z zurücknehmen. Die Striche liegen auf dem Foto, nicht
+  auf dem Ausschnitt: Ein späterer Ausschnitt oder eine Drehung verschiebt sie
+  nicht.
 
 **Vergleichen.** M oder die Taste `\` gedrückt halten zeigt das Foto, wie es kam.
 
@@ -254,18 +279,41 @@ Fotos im Raster. In der Filterleiste steht dann „Ort“, ein Klick darauf hebt
 Wahl auf. Auf der Karte erscheinen nur Fotos, in denen die Kamera den Aufnahmeort
 gespeichert hat. Die Karte braucht eine Internetverbindung.
 
-**Bildanalyse.** „Ähnliche Fotos“ und der Filter „Personen“ brauchen die
+**Bildanalyse.** „Ähnliche Fotos“ und alles über Personen brauchen die
 Bildanalyse. Sie ist anfangs aus. Eingeschaltet (Einstellungen › Allgemein ›
 Bildanalyse) sieht sich Folio einmal die Miniatur jedes Fotos an und merkt sich,
-wie es aussieht und ob Gesichter darauf sind. Das geschieht im Hintergrund auf
-diesem Mac, nichts wird übertragen. Neue Fotos kommen nach jedem Import dazu.
+wie es aussieht. Gesichter sucht es in der Standard-Vorschau, wo es eine gibt,
+sonst in der Miniatur; dort entgehen ihm kleine Gesichter. Das geschieht im
+Hintergrund auf diesem Mac, nichts wird übertragen. Neue Fotos kommen nach jedem
+Import dazu.
 
 **Ähnliche Fotos zeigen** (Menü „Foto“). Zeigt zum gewählten Foto die Fotos des
 ganzen Katalogs, die ihm ähnlich sehen: dasselbe Motiv, dieselbe Szene, eine
 Serie. In der Filterleiste steht dann „Ähnliche Fotos“.
 
-**Personen.** Das Menü in der Filterleiste zeigt Fotos mit oder ohne Gesichter.
-Folio zählt Gesichter und erkennt nicht, wer zu sehen ist.
+**Personen benennen.** Die Lupe zeigt über der Infoleiste die Gesichter des Fotos,
+von links nach rechts; die Taste mit dem Personensymbol in der Infoleiste blendet
+sie aus und ein. Ein Klick auf ein Gesicht fragt nach dem Namen: eintippen oder
+eine schon benannte Person wählen. Sieht ein Gesicht einer benannten Person
+ähnlich, steht darunter „Name?“ mit ✓ und ✗. ✗ heißt „nicht diese Person“, und
+Folio fragt danach nicht mehr.
+
+- Folio ordnet nie selbst zu, es schlägt nur vor. Seine Merkmale beschreiben, wie
+  ein Bildausschnitt aussieht, nicht ein Gesicht im Besonderen: Licht und
+  Umgebung zählen mit, zwei Menschen auf demselben Foto sehen sich darin oft
+  ähnlicher als ein Mensch auf zwei Fotos. Prüfe jeden Vorschlag.
+- Wer auf einem Foto schon benannt ist, wird für ein anderes Gesicht desselben
+  Fotos nicht vorgeschlagen.
+- Die Seitenleiste listet unter „Personen“ alle Benannten mit der Zahl ihrer Fotos.
+  Ein Klick zeigt ihre Fotos, der Name findet sie auch im Suchfeld, und eine
+  Smart-Sammlung kann eine Person zur Regel haben.
+- Im Kontextmenü einer Person zeigt „Vorschläge prüfen …“ die Gesichter ohne Namen,
+  die ihr am ähnlichsten sehen, mit ✓ und ✗ an jedem. Dort stehen auch
+  „Umbenennen …“ (ein Name, den es schon gibt, legt beide zusammen) und
+  „Löschen …“ (die Gesichter verlieren den Namen, die Fotos bleiben).
+- Namen bleiben im Katalog. Sidecars und Exporte enthalten sie nicht.
+
+Das Menü „Personen“ in der Filterleiste zeigt Fotos mit oder ohne Gesichter.
 
 ## 11. Exportieren
 
@@ -450,6 +498,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | ⌘G, ⇧⌘G | Stapeln, Stapel auflösen |
 | Entf | Aus der gezeigten Sammlung entfernen |
 | R | Entwickeln: Freistellen |
+| [ und ] | Entwickeln, Pinsel: kleiner, größer |
 | ⇧⌘C, ⇧⌘V | Entwicklung kopieren und einfügen |
 | ⌘Z, ⇧⌘Z | Entwicklungsschritt zurücknehmen, wiederholen |
 | ⌘F | Suchfeld |
@@ -479,6 +528,10 @@ folio-cli backup verify                         # Katalog prüfen
 folio-cli backup restore <Datei>                # Backup zurückholen
 folio-cli analyze                               # Bildanalyse für alle Fotos
 folio-cli similar IMG_0042.CR2                  # ähnliche Fotos nennen
+folio-cli people faces IMG_0042.CR2             # Gesichter eines Fotos, nummeriert
+folio-cli people name IMG_0042.CR2 1 Anna       # das erste davon benennen
+folio-cli people suggest Anna                   # Gesichter, die Anna ähnlich sehen
+folio-cli people list                           # alle Personen
 folio-cli external list                         # externe Entwickler und offene Übergaben
 ```
 
@@ -524,10 +577,10 @@ Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
   Apples Programme zeigen kräftige Farben darin etwas gedämpft, RawTherapee zeigt
   ihn eine halbe Blende dunkler ([Abschnitt 11](#11-exportieren)).
 - Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.
-- Masken gibt es als Verlauf, Radial und Motiv, nicht als Pinsel.
-- Personen werden gezählt, nicht erkannt oder benannt.
-- Sidecars enthalten keinen Titel und keine Bildbeschreibung.
-- Sammlungen lassen sich nicht in Gruppen ordnen, Stichwörter nicht in einer
-  Hierarchie.
+- Personen benennst du selbst. Folio schlägt nach allgemeinen Bildmerkmalen vor,
+  nicht nach einem Gesichtsmodell, und liegt dabei oft daneben.
+- Sidecars enthalten keinen Titel, keine Bildbeschreibung und keine Namen von
+  Personen.
+- Sammlungen lassen sich nicht in Gruppen ordnen.
 - Ein Sidecar, das sich nach dem Import ändert, liest Folio erst wieder, wenn sich
   auch das Foto ändert.

@@ -31,19 +31,20 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
   the camera's automatic rotation was switched off (CR2 and DNGs made from them).
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
-  search over file name, folder, camera, lens and keywords.
-- **Organising.** Stars and flags, collections and smart collections, keywords,
-  stacks.
+  search over file name, folder, camera, lens, keywords and names of people.
+- **Organising.** Stars and flags, collections and smart collections, keywords in a
+  hierarchy (read from and written to sidecars the way Lightroom does), stacks.
 - **Cleaning up.** Rejected photos go to the macOS Trash after a confirmation;
   duplicates are found and the surplus copies rejected.
 - **Developing.** Non-destructive with Core Image: white balance, tone, tone curve,
   HSL, sharpening and noise reduction, crop and straighten, local adjustments as
-  linear, radial and subject masks, presets, copy and paste, undo.
+  linear, radial, subject and brush masks, presets, copy and paste, undo.
 - **External RAW developers.** Hand photos to programs such as DxO PureRAW; Folio
   picks up the results by itself and stacks them with the original.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar
-  Photos” and a filter for photos with faces, from an image analysis that runs
-  entirely on the Mac.
+  Photos”, faces to name in the loupe with suggestions for the rest, and people in
+  the sidebar and the search, from an image analysis that runs entirely on the
+  Mac. Folio suggests; it never names anyone by itself.
 - **Export.** JPEG, HEIC, TIFF (16 bit), PNG and linear DNG, with size, colour
   profile, output sharpening, a metadata filter, name templates and a watermark. The
   DNG holds the developed picture, for further work in a RAW developer.
@@ -81,11 +82,13 @@ What is missing or differs from the plan:
 - A DNG export holds the developed picture, not the camera's sensor data. Apple's
   apps show its strong colours slightly muted, RawTherapee shows it half a stop
   darker.
-- No AI noise reduction, no brush masks.
-- Faces are counted; people are neither recognised nor named. Counting has only
-  been checked on four portraits.
-- Sidecars hold rating, keywords, flag and develop settings, but no title.
-- Collections cannot be nested, keywords have no hierarchy.
+- No AI noise reduction.
+- People are named by hand. The suggestions compare Vision's general image feature
+  print of each face, not a face model: light and surroundings count, and two
+  people on one photo often look more alike to it than one person on two photos.
+- Sidecars hold rating, keywords, flag and develop settings, but no title and no
+  names of people.
+- Collections cannot be nested.
 
 ## Language
 
