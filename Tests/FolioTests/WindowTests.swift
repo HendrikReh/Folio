@@ -36,10 +36,10 @@ import FolioImport
         model = AppModel(catalog: catalog)
     }
 
-    func until(_ ready: () -> Bool) async throws {
+    private func until(sourceLocation: SourceLocation = #_sourceLocation, _ ready: () -> Bool) async throws {
         let limit = ContinuousClock.now + .seconds(5)
         while !ready() && ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(10)) }
-        try #require(ready())
+        try #require(ready(), sourceLocation: sourceLocation)
     }
 
     @Test func trashRequiresCurrentScopeAndSettledSearch() async throws {
@@ -184,12 +184,13 @@ import FolioImport
         }
     }
 
-    private func writeImage(_ url: URL, gray: CGFloat) throws {
+    private func writeImage(_ url: URL, gray: CGFloat, width: Int = 80) throws {
+        let height = width * 3 / 4
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let context = try #require(CGContext(data: nil, width: 80, height: 60, bitsPerComponent: 8,
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
             bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.setFillColor(CGColor(red: gray, green: gray, blue: gray, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: 80, height: 60))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let image = try #require(context.makeImage())
         let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
@@ -246,7 +247,11 @@ import FolioImport
 
     /// Optional scale runs take a verified snapshot into this test's own package.
     /// No rating, preview or imported row is written to the source catalog.
-    @Test func rapidRatingsDuringImportReachTheGrid() async throws {
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: ProcessInfo.processInfo.environment["FOLIO_GRID_FIXTURE"] == nil ? [80] : [80, 3200]
+    )
+    func rapidRatingsDuringImportReachTheGrid(imageWidth: Int) async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let working: AppModel
         if let source = ProcessInfo.processInfo.environment["FOLIO_GRID_FIXTURE"] {
@@ -262,7 +267,7 @@ import FolioImport
         let photos = root.appending(path: "Batch")
         try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
         let seed = photos.appending(path: "seed.jpg")
-        try writeImage(seed, gray: 0.6)
+        try writeImage(seed, gray: 0.6, width: imageWidth)
         for n in 1...65 { try FileManager.default.copyItem(at: seed, to: photos.appending(path: "\(n).jpg")) }
         let grid = GridCollectionView(frame: NSRect(x: 0, y: 0, width: 420, height: 240))
         let layout = NSCollectionViewFlowLayout()
@@ -276,7 +281,7 @@ import FolioImport
         coordinator.update(snapshot: working.library.grid, previews: previews, thumbnailGeneration: 0)
         grid.layoutSubtreeIfNeeded()
         working.select([photo.id], clicked: photo.id)
-        working.startImport(photos)
+        let importing = try #require(working.startImport(photos))
         let final = photo.rating == 5 ? 4 : 5
         let start = ContinuousClock.now
         for rating in [1, 2, 3, final] { working.perform(.rate(rating)) }
@@ -289,9 +294,23 @@ import FolioImport
         let cell = coordinator.collectionView(grid, itemForRepresentedObjectAt: index)
         let label = try #require(cell.view.subviews.compactMap { $0 as? NSTextField }.first)
         #expect(label.stringValue.contains(RatingText.stars(final)))
-        print("Grid rows \(working.items.count), rating burst to offscreen badge \(ContinuousClock.now - start)")
-        try await until { !working.isImporting && working.importCompletion == nil && !working.isMakingPreviews }
+        let elapsed = ContinuousClock.now - start
+        print("Grid rows \(working.items.count), JPEG width \(imageWidth), rating burst to offscreen badge \(elapsed)")
+
+        // Each stage publishes the next task on the main actor before it returns.
+        // Keep the catalog alive through the last preview, outside the badge timing.
+        await importing.value
+        await working.importCompletion?.value
+        await working.previewTask?.value
+        #expect(!working.isImporting)
+        #expect(working.importCompletion == nil)
+        #expect(!working.isMakingPreviews)
         #expect(working.importProgress?.imported == 66)
+        if working.importPreviewLevel > .thumbnail {
+            let progress = try #require(working.previewProgress)
+            #expect(progress.isFinished)
+            #expect(progress.created == 66)
+        }
     }
 }
 

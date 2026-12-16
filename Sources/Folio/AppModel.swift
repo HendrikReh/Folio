@@ -400,7 +400,7 @@ final class AppModel {
     @ObservationIgnored private var facetsTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
-    @ObservationIgnored private var previewTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var previewTask: Task<Void, Never>?
     @ObservationIgnored private var presetsTask: Task<Void, Never>?
     @ObservationIgnored private var tidyTask: Task<Void, Never>?
     @ObservationIgnored private var neighbourTask: Task<Void, Never>?
@@ -1223,14 +1223,17 @@ final class AppModel {
         if !isImporting { importProgress = nil }
     }
 
-    func startImport(_ folder: URL) {
-        guard let catalog, !isImporting else { return }
+    /// The returned task finishes after the last batch and the handoff to
+    /// `importCompletion`. Preview generation runs separately in `previewTask`.
+    @discardableResult
+    func startImport(_ folder: URL) -> Task<Void, Never>? {
+        guard let catalog, !isImporting else { return nil }
         isImporting = true
         analysisTask?.cancel()
         importProgress = ImportProgress()
 
         let previewLevel = importPreviewLevel
-        Task { [self] in
+        return Task { [self] in
             await analysisTask?.value
             var importer = Importer(catalog: catalog)
             importer.previewLevel = previewLevel

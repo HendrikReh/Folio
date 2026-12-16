@@ -23,6 +23,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Behoben
 
+- Der Rastertest wartet nach der Zeitmessung auf den Abschluss von Import und
+  Vorschauen. Der Lasttest prüft zusätzlich große JPEGs.
 - Ungültige XMP-Bewertungen in Dateien und Sidecars bringen den Import nicht mehr
   zum Absturz. Folio übernimmt nur ganze Sterne von 1 bis 5.
 - Bei DNG prüft Folio die Streifen oder Kacheln des Hauptbilds vor dem Einlesen.

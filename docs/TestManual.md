@@ -457,7 +457,13 @@ worktree, set `FOLIO_ASSETS` to the main checkout's `assets` directory.
 Run the scale tests separately in release mode. To measure rating updates, set
 `FOLIO_GRID_FIXTURE` to the generated scale catalog and run
 `swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`.
-The test uses a copy of the database and an offscreen grid cell.
+In the development build after 0.9.3, the scale run imports 66 generated JPEGs
+at 80 × 60 pixels, then repeats the test at 3200 × 2400 pixels on a fresh copy
+of the catalog. The normal local checks use only the small images. The reported
+time ends when the offscreen grid cell shows the final rating. The test then
+waits for import, edits and requested previews to finish and checks the counts.
+Each case has a one-minute limit. The grid update still has five seconds after
+the rating writes finish.
 
 `folio-cli import` times itself and at the end names the duration and the images
 per second. Measure with the release build; the debug build is several times
