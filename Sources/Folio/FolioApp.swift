@@ -104,6 +104,10 @@ struct FolioApp: App {
                 Divider()
                 Button(L10n.text("Stichwörter … (K)", en: "Keywords … (K)")) { model.perform(.editKeywords) }
                     .disabled(!model.canRate)
+                Button(L10n.text("Titel und Beschreibung … (T)", en: "Title and Description … (T)")) {
+                    model.perform(.editCaption)
+                }
+                .disabled(!model.canRate)
                 Divider()
                 Menu(L10n.text("Bearbeiten in", en: "Edit In")) {
                     ForEach(model.developers) { developer in

@@ -128,13 +128,18 @@ struct ExportSheet: View {
                         isOn: $model.exportOptions.includesLocation
                     )
                     .disabled(!model.exportOptions.includesMetadata)
+                    Toggle(
+                        L10n.text("Personen mitgeben", en: "Include people"),
+                        isOn: $model.exportOptions.includesPeople
+                    )
+                    .disabled(!model.exportOptions.includesMetadata)
                 } header: {
                     Text(L10n.text("Metadaten", en: "Metadata"))
                 } footer: {
                     Text(
                         L10n.text(
-                            "Kamera, Belichtung, Aufnahmezeit, Stichwörter und Bewertung.",
-                            en: "Camera, exposure, capture time, keywords and rating."))
+                            "Kamera, Belichtung, Aufnahmezeit, Stichwörter, Bewertung, Titel und Beschreibung. Personen sind die benannten Gesichter, mit ihrer Lage, wenn das Foto ohne Ausschnitt und Drehung entwickelt ist.",
+                            en: "Camera, exposure, capture time, keywords, rating, title and description. People are the named faces, with where they are if the photo is developed without crop or turn."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
@@ -286,8 +291,8 @@ struct SafetySettings: View {
             } footer: {
                 Text(
                     L10n.text(
-                        "Folio schreibt Bewertung, Markierung, Stichwörter und Entwicklung in eine XMP-Datei neben dem Original (IMG_0001.xmp bei RAWs, sonst IMG_0001.jpg.xmp). Andere Programme lesen Bewertung und Stichwörter daraus, und ein neuer Katalog bekommt beim Import alles zurück. Die Originale selbst werden nie verändert. Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.",
-                        en: "Folio writes rating, flag, keywords and develop settings into an XMP file next to the original (IMG_0001.xmp for RAWs, else IMG_0001.jpg.xmp). Other programs read rating and keywords from it, and a new catalog gets everything back on import. The originals themselves are never changed. Switched off, existing sidecars stay as they are."))
+                        "Folio schreibt Bewertung, Markierung, Stichwörter, Entwicklung, Titel, Beschreibung und die benannten Personen in eine XMP-Datei neben dem Original (IMG_0001.xmp bei RAWs, sonst IMG_0001.jpg.xmp). Andere Programme lesen Bewertung, Stichwörter, Titel, Beschreibung und Personen daraus, und ein neuer Katalog bekommt beim Import alles zurück. Die Originale selbst werden nie verändert. Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.",
+                        en: "Folio writes rating, flag, keywords, develop settings, title, description and the named people into an XMP file next to the original (IMG_0001.xmp for RAWs, else IMG_0001.jpg.xmp). Other programs read rating, keywords, title, description and people from it, and a new catalog gets everything back on import. The originals themselves are never changed. Switched off, existing sidecars stay as they are."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

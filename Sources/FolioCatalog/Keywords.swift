@@ -32,7 +32,7 @@ extension Keyword {
 
     /// What two names are compared by. "Island" and "island" are the same keyword,
     /// "Müller" and "Muller" are not.
-    static func fold(_ cleanName: String) -> String {
+    public static func fold(_ cleanName: String) -> String {
         cleanName.lowercased()
     }
 

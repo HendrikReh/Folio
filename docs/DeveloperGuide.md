@@ -169,6 +169,7 @@ the photo with everything attached to it.
 | `v10-analysis` | `analysis`: feature vector and number of faces per photo |
 | `v11-keyword-tree` | `keyword.parentId`: the keyword a keyword stands below |
 | `v12-people` | `person`, `face` (place and feature print of every face, the person it was named as), `faceRejection` (“not this person”), `analysis.facesKept`; person names in the search index |
+| `v13-captions` | `asset.title`, `asset.caption`; both in the search index; triggers that put photos on `sidecarPending` for new text and for faces named, renamed or removed |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -199,7 +200,13 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 - **Sidecars keep themselves up to date.** Triggers put a photo on `sidecarPending`
   as soon as something changes that a sidecar holds. They insert with
   `WHERE NOT EXISTS`, not with `INSERT OR IGNORE`, because inside an upsert the
-  upsert's own conflict handling would apply.
+  upsert's own conflict handling would apply. A face counts only while it is named:
+  the analysis replaces unnamed faces all the time, and no sidecar needs to know.
+- **Title and description** (`Captions.swift`, since 0.9.3) are columns of `asset`.
+  `Asset.setTitle` makes the title one line, `setCaption` keeps the description's
+  lines; empty means `NULL`. `Asset.adoptCaptions` fills on import only what is
+  still `NULL`. `CaptionSummary` says for a selection whether the photos share
+  their text.
 - **`asset.stackId` and `asset.derivedFromId` are deliberately not part of the
   `Asset` record**, so that importing again does not reset them.
 - **Keywords form a tree** through `keyword.parentId` (since 0.9.0).
@@ -224,7 +231,12 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   build), and the time grows with every face named. `PhotoAnalysis.similar` and
   `People.guess`, which have one reference, compare pair by pair; that is faster
   there. `People.defaultMinimumSimilarity` (0.8) is
-  where the loupe starts guessing.
+  where the loupe starts guessing. `People.adopt` takes over the people a file or
+  a sidecar names: whoever is named on the photo already stays, a region on an
+  unnamed face (IoU above 0.4) gives that face the name, else a face without a
+  feature print is added. When the analysis finds it later, `People.keep` gives it
+  the print of the face found. `NamedFace` is what sidecar and export need of it:
+  name and place.
 - **An edit is pending** as long as `edit.renderedAt` differs from `edit.updatedAt`.
   That is the work list of `EditRenderer`.
 - **Timeline months are local time.** The SQL calculates with `localtime`, the Swift
@@ -255,6 +267,9 @@ single write saves the batch, in file-name order.
 - `captureTime` falls back to the file's modification date when EXIF has no date.
 - Keywords come from IPTC, embedded XMP and a sidecar. The import only adds
   keywords and never removes one.
+- Title, description and people come from the embedded XMP (title and description
+  else from IPTC) and from the sidecar, which wins. They fill only what Folio does
+  not have yet.
 - When a photo is imported again it keeps its UUID, and so the path of its
   thumbnail.
 
@@ -321,7 +336,11 @@ name so that a template cannot leave the folder, writes to a temporary file and
 renames. If the original is missing, it takes the smart preview. For DNG it renders
 in linear Rec. 2020 (`LinearDNG.colorSpace`; the colour profile in the options does
 not apply to it) and hands the picture to `LinearDNG.write`, since ImageIO reads DNG
-but does not write it.
+but does not write it. The metadata goes along twice: as properties (EXIF, TIFF,
+IPTC, GPS) and as XMP (`Exporter.xmp`: title, description, keywords with their
+hierarchy, rating, people), together through
+`CGImageDestinationAddImageAndMetadata`. HEIC knows no IPTC block; there the
+keywords are in the XMP only.
 
 **Writing DNG** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). The file is a TIFF
 with three directories: first a small thumbnail with all metadata and DNG tags,
@@ -344,8 +363,32 @@ in doing so shifts bright, strong colours by up to 20 of 255 steps. With the gap
 Folio reads the file back to within one step.
 
 **Sidecars** (`SidecarWriter.run`). Works off `sidecarPending` only while the switch
-is on. It merges rating, keywords, flag and develop settings into the XMP that is
-already there, and leaves a sidecar it cannot read untouched.
+is on. It merges rating, keywords, flag, develop settings, title, description and
+people into the XMP that is already there, and leaves a sidecar it cannot read
+untouched.
+
+**People in XMP** (`XMPPeople`). The names are in `Iptc4xmpExt:PersonInImage`, the
+faces are regions of the Metadata Working Group (`mwg-rs:Regions`, type `Face`).
+Three things are easy to get wrong:
+
+- After MWG 2.0 the regions refer to the picture as stored, before the EXIF
+  orientation, centre and size in shares. Folio keeps faces on the upright picture
+  from the top left; `ExifOrientation.stored` and `shown` convert. An export is
+  upright already and writes with orientation 1.
+- Regions are written only while developing keeps the frame
+  (`AssetFile.keepsFrame`: no crop, no turn). Otherwise the places from the
+  analysis no longer fit, and only the names go along. Existing regions whose
+  `AppliedToDimensions` has other proportions (more than 5 %) are neither read nor
+  changed.
+- What other programs entered stays. In the sidecar Folio remembers in
+  `folio:people` which names it wrote; only those and the names the photo carries
+  in the catalog are replaced or removed. Without that list a photo imported
+  before 0.9.3 would lose another program's faces.
+
+ImageIO writes nested structures only through `CGImageMetadataTagCreate` with
+`.structure` (a dictionary of tags) and `.arrayUnordered`, reads paths with a dot
+(`mwg-rs:Regions.mwg-rs:RegionList`) and writes language alternatives (`dc:title`)
+only through the path `dc:title[x-default]`.
 
 **External developers.** `ExternalSender.send` calls
 `/usr/bin/open -a <app> <files>` and records the hand-over.
@@ -458,7 +501,7 @@ switched over. If Core Image ever comes in there, the first rule applies.
 - **Commands.** The grid and the loupe turn keys, clicks and menu items into a
   `PhotoCommand`, which `AppModel.perform` carries out: in the grid on the
   selection, in the loupe on the photo shown.
-- **Keys without ⌘** (0 to 5, P, X, U, K, Delete) are handled in the views'
+- **Keys without ⌘** (0 to 5, P, X, U, K, T, Delete) are handled in the views'
   `keyDown` and are deliberately not keyboard shortcuts of menu items. Otherwise the
   menus would swallow digits that someone types into the search field.
 - **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
@@ -633,6 +676,12 @@ How the tests run and what they cover is in the
   Measure in the release build (`swift test -c release -Xswiftc -enable-testing`):
   the debug build is several times slower where Swift loops, and the values in the
   [Test Manual](TestManual.md#scale-test-with-100000-photos) are release values.
+- A test of a migration builds an old catalog with
+  `Catalog.migrator.migrate(_:upTo:)` on a `DatabaseQueue` of its own. From
+  `v4-search` on, its connection needs `SearchIndex.foldFunction`, or the search
+  triggers fail. What the old catalog is to hold, the test writes with SQL or with
+  functions that know the old schema: today's may know columns that do not exist
+  yet (`CaptionTests`).
 - Test names say what is to hold: `aStackNeverHidesAPhotoTheFilterLooksFor`.
 - `DocumentationTests` checks the manuals: the German and the English version have
   the same headings in the same order and the same checks, and every link in the
@@ -721,8 +770,10 @@ So that nobody takes them for done:
   where there is none, which misses small faces.
 - The threshold for “similar” (`defaultMinimumSimilarity`, 0.7) comes from a few
   dozen photos, not from a large library.
-- Sidecars hold no title and no names of people. A sidecar that changes after the
-  import is not read again as long as the photo is unchanged.
+- Face regions go into sidecars and exports only for photos without crop or turn.
+  Whether Lightroom, digiKam and other programs read Folio's regions has not been
+  tried. A sidecar that changes after the import is not read again as long as the
+  photo is unchanged.
 - Collections have no groups. The search finds a photo by its own keywords only,
   not by their parents.
 - Thumbnails that version 0.6.0 wrote squeezed for Sony ARW are not replaced by

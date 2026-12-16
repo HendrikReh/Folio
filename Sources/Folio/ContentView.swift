@@ -190,6 +190,10 @@ struct ContentView: View {
             KeywordEditor()
                 .environment(model)
         }
+        .sheet(isPresented: $model.showsCaptionEditor) {
+            CaptionEditor(summary: model.captionSummary)
+                .environment(model)
+        }
         .sheet(item: $model.suggestionsPerson, onDismiss: { model.suggestions = [] }) { person in
             PersonSuggestionsSheet(person: person)
                 .environment(model)

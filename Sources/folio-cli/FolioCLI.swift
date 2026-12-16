@@ -16,7 +16,7 @@ struct FolioCLI: AsyncParsableCommand {
             ImportCommand.self, PreviewsCommand.self, ThumbnailsCommand.self, ExternalCommand.self, ExportCommand.self,
             SmartCommand.self,
             SidecarsCommand.self, BackupCommand.self, AnalyzeCommand.self, SimilarCommand.self, PeopleCommand.self,
-            StatsCommand.self,
+            CaptionCommand.self, StatsCommand.self,
         ]
     )
 }
@@ -420,6 +420,9 @@ struct ExportCommand: AsyncParsableCommand {
     @Flag(help: ArgumentHelp(L10n.text("Den Aufnahmeort weglassen.", en: "Leave out the location.")))
     var noLocation = false
 
+    @Flag(help: ArgumentHelp(L10n.text("Die Namen der Personen weglassen.", en: "Leave out the names of people.")))
+    var noPeople = false
+
     func run() async throws {
         let catalog = try options.open()
         let ids = try await selection.assetIds(in: catalog)
@@ -433,6 +436,7 @@ struct ExportCommand: AsyncParsableCommand {
         export.watermark = watermark
         export.includesMetadata = !noMetadata
         export.includesLocation = !noLocation
+        export.includesPeople = !noPeople
         let folder = URL(filePath: (to as NSString).expandingTildeInPath)
         let printer = ProgressPrinter()
         let result = try await Exporter(catalog: catalog).run(assetIds: ids, options: export, to: folder) { progress in
@@ -667,6 +671,40 @@ struct PeopleName: AsyncParsableCommand {
             }
             try People.name(db, faceId: faces[number - 1].id, as: person)
         }
+    }
+}
+
+struct CaptionCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "caption",
+        abstract: L10n.text(
+            "Titel und Beschreibung eines Fotos zeigen oder setzen.",
+            en: "Show or set the title and description of a photo."))
+
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Dateiname des Fotos.", en: "The photo's file name.")))
+    var file: String
+
+    @Option(help: ArgumentHelp(L10n.text("Neuer Titel, leer zum Entfernen.", en: "New title, empty to remove it.")))
+    var title: String?
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text("Neue Beschreibung, leer zum Entfernen.", en: "New description, empty to remove it.")))
+    var description: String?
+
+    func run() async throws {
+        let catalog = try options.open()
+        let (file, title, description) = (file, title, description)
+        let summary = try await catalog.dbPool.write { db in
+            guard let assetId = try People.assetId(db, fileName: file) else { throw PeopleCommand.noPhoto(file) }
+            if let title { try Asset.setTitle(db, assetIds: [assetId], title: title) }
+            if let description { try Asset.setCaption(db, assetIds: [assetId], caption: description) }
+            return try CaptionSummary.fetch(db, assetIds: [assetId])
+        }
+        print(L10n.text("Titel: ", en: "Title: ") + (summary.title ?? "–"))
+        print(L10n.text("Beschreibung: ", en: "Description: ") + (summary.caption ?? "–"))
     }
 }
 

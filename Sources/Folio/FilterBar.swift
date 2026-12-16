@@ -39,13 +39,15 @@ struct FilterBar: View {
             .help(
                 L10n.text(
                     """
-                    Sucht in Dateiname, Ordner, Kamera, Objektiv und Stichwörtern (⌘F).
+                    Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern, Personen,
+                    Titel und Beschreibung (⌘F).
                     Mehrere Begriffe müssen alle vorkommen: island sony
                     Anführungszeichen halten Wörter zusammen: "Kap Verde"
                     Ein Minus schließt aus: island -sony
                     """,
                     en: """
-                        Searches file name, folder, camera, lens and keywords (⌘F).
+                        Searches file name, folder, camera, lens, keywords, people,
+                        title and description (⌘F).
                         Several terms must all occur: iceland sony
                         Quotes keep words together: "Cape Verde"
                         A minus excludes: iceland -sony

@@ -3,8 +3,9 @@ import GRDB
 
 /// The full-text index: table `assetSearch` (FTS5, trigram tokenizer) with one row per
 /// asset, whose rowid is the asset id. The row's text is what the search looks at: file
-/// name, folder path, camera make and model, lens, keyword names and the names of the
-/// people on the photo, one per line and folded with `SearchText.fold`.
+/// name, folder path, camera make and model, lens, keyword names, the names of the
+/// people on the photo, its title and its description, one per line and folded with
+/// `SearchText.fold`.
 ///
 /// Triggers keep the index current whenever one of those values changes, so no code
 /// that writes to the catalog has to think of it. The triggers call the SQL function
@@ -124,6 +125,48 @@ enum SearchIndex {
                 END
                 """)
         }
+        try rebuild(db)
+    }
+
+    /// Puts the title and the description of a photo into its text, after the people,
+    /// and keeps them current: migration `v13-captions`. The view is replaced as in
+    /// `addPeople`.
+    static func addCaptions(_ db: Database) throws {
+        try db.execute(sql: "DROP VIEW assetSearchSource")
+        try db.execute(sql: """
+            CREATE VIEW assetSearchSource AS
+            SELECT asset.id AS assetId,
+                   folio_fold(
+                       file.name || char(10) || folder.path
+                       || char(10) || COALESCE(exif.cameraMake, '')
+                       || char(10) || COALESCE(exif.cameraModel, '')
+                       || char(10) || COALESCE(exif.lens, '')
+                       || char(10) || COALESCE((
+                           SELECT GROUP_CONCAT(name, char(10)) FROM (
+                               SELECT keyword.name AS name FROM assetKeyword
+                               JOIN keyword ON keyword.id = assetKeyword.keywordId
+                               WHERE assetKeyword.assetId = asset.id
+                               ORDER BY keyword.foldedName)), '')
+                       || char(10) || COALESCE((
+                           SELECT GROUP_CONCAT(name, char(10)) FROM (
+                               SELECT DISTINCT person.name AS name FROM face
+                               JOIN person ON person.id = face.personId
+                               WHERE face.assetId = asset.id
+                               ORDER BY person.foldedName)), '')
+                       || char(10) || COALESCE(asset.title, '')
+                       || char(10) || COALESCE(asset.caption, '')
+                   ) AS text
+            FROM asset
+            JOIN file ON file.id = asset.fileId
+            JOIN folder ON folder.id = file.folderId
+            LEFT JOIN exif ON exif.assetId = asset.id
+            """)
+        try db.execute(sql: """
+            CREATE TRIGGER assetSearch_assetCaption AFTER UPDATE OF title, caption ON asset BEGIN
+                DELETE FROM assetSearch WHERE rowid = NEW.id;
+                INSERT INTO assetSearch(rowid, text) SELECT assetId, text FROM assetSearchSource WHERE assetId = NEW.id;
+            END
+            """)
         try rebuild(db)
     }
 

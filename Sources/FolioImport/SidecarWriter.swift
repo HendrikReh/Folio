@@ -30,8 +30,8 @@ public struct SidecarWriteResult: Sendable, Equatable {
 }
 
 /// Brings the XMP sidecars up to date: works off `SidecarQueue` and writes each
-/// photo's rating, flag, keywords and develop settings into the XMP file next to its
-/// original. It does nothing unless the user switched sidecars on. Originals are
+/// photo's rating, flag, keywords, develop settings, title, description and people
+/// into the XMP file next to its original. It does nothing unless the user switched sidecars on. Originals are
 /// never touched, what else a sidecar holds stays, and a photo without anything to
 /// say gets no sidecar.
 public struct SidecarWriter: Sendable {
@@ -78,13 +78,9 @@ public struct SidecarWriter: Sendable {
                 // No sidecar for a file that is gone.
                 guard FileManager.default.fileExists(atPath: original.path) else { continue }
                 let url = Sidecar.writeURL(for: original)
-                let isEmpty =
-                    file.rating == 0 && file.flag == .unflagged && content.keywords.isEmpty && file.settingsJSON == nil
-                if isEmpty, !FileManager.default.fileExists(atPath: url.path) { continue }
+                if content.isEmpty, !FileManager.default.fileExists(atPath: url.path) { continue }
                 do {
-                    try Sidecar.write(
-                        rating: file.rating, flag: file.flag.rawValue, keywords: content.keywords,
-                        developJSON: file.settingsJSON, to: url)
+                    try Sidecar.write(content, to: url)
                     result.written += 1
                 } catch {
                     result.failed += 1

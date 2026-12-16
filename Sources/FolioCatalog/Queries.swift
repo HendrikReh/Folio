@@ -163,6 +163,9 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
     public var editPending = false
     /// The keywords in one string, see `keywords`.
     var keywordList: String?
+    public var title: String?
+    /// The description, `dc:description` in a sidecar.
+    public var caption: String?
 
     /// The photo's keywords, sorted by name.
     public var keywords: [String] {
@@ -220,7 +223,8 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                             SELECT keyword.name FROM assetKeyword
                             JOIN keyword ON keyword.id = assetKeyword.keywordId
                             WHERE assetKeyword.assetId = asset.id
-                            ORDER BY keyword.foldedName)) AS keywordList
+                            ORDER BY keyword.foldedName)) AS keywordList,
+                       asset.title, asset.caption
                 \(PhotoFilter.source)
                 JOIN volume ON volume.id = folder.volumeId
                 LEFT JOIN edit ON edit.assetId = asset.id
@@ -244,7 +248,7 @@ extension Asset {
 
     /// Updates in chunks, so a selection of the whole catalog stays below SQLite's
     /// limit on the number of bound values in one statement.
-    private static func update(
+    static func update(
         _ db: Database, assetIds: [Int64], _ assignment: ColumnAssignment
     ) throws {
         var remaining = assetIds[...]

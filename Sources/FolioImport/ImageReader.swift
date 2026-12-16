@@ -34,6 +34,12 @@ public struct ImageMetadata: Sendable, Equatable {
     public var flag: Int?
     /// The develop settings a sidecar written by Folio carries.
     public var developJSON: String?
+    /// `dc:title`, else IPTC's object name.
+    public var title: String?
+    /// `dc:description`, else IPTC's caption.
+    public var caption: String?
+    /// The named faces of `mwg-rs:Regions`, on the picture as shown.
+    public var people: [NamedFace] = []
 }
 
 enum ImageReader {
@@ -93,10 +99,17 @@ enum ImageReader {
             meta.keywords += subjects(in: embedded)
             meta.hierarchicalKeywords = hierarchicalSubjects(in: embedded)
             meta.rating = rating(in: embedded)
+            meta.title = XMPPeople.text(at: "dc:title", in: embedded)
+            meta.caption = XMPPeople.text(at: "dc:description", in: embedded)
+            meta.people =
+                XMPPeople.regions(in: embedded)?
+                .shown(orientation: meta.orientation, width: meta.width, height: meta.height) ?? []
         }
         if meta.rating == nil, let stars = iptc[kCGImagePropertyIPTCStarRating] as? Int, (1...5).contains(stars) {
             meta.rating = stars
         }
+        meta.title = meta.title ?? (iptc[kCGImagePropertyIPTCObjectName] as? String)?.trimmed
+        meta.caption = meta.caption ?? (iptc[kCGImagePropertyIPTCCaptionAbstract] as? String)?.trimmed
         return meta
     }
 
@@ -203,15 +216,21 @@ enum ImageReader {
 
 /// The XMP file next to an original, e.g. Lightroom's `IMG_0001.xmp` beside
 /// `IMG_0001.CR2`. Folio reads it on import and, if the user switched that on, writes
-/// its own rating, flag, keywords and develop settings into it (`SidecarWriter`).
+/// its own rating, flag, keywords, develop settings, title, description and people
+/// into it (`SidecarWriter`).
 enum Sidecar {
     /// What a sidecar says about its photo.
-    struct Content: Equatable {
+    struct Content {
         var keywords: [String] = []
         var hierarchicalKeywords: [String] = []
         var rating: Int?
         var flag: Int?
         var developJSON: String?
+        var title: String?
+        var caption: String?
+        /// As the sidecar holds them, on the picture as stored. `XMPPeople.Regions.shown`
+        /// puts them on the picture as shown, which needs the photo's orientation.
+        var regions: XMPPeople.Regions?
     }
 
     static let folioNamespace = "https://github.com/HendrikReh/Folio/ns/1.0/"
@@ -247,15 +266,23 @@ enum Sidecar {
         }
         content.developJSON =
             CGImageMetadataCopyStringValueWithPath(metadata, nil, "\(folioPrefix):settings" as CFString) as String?
+        content.title = XMPPeople.text(at: "dc:title", in: metadata)
+        content.caption = XMPPeople.text(at: "dc:description", in: metadata)
+        content.regions = XMPPeople.regions(in: metadata)
         return content
     }
 
     /// Writes Folio's part into the sidecar at `url` and leaves what else is in it.
     /// A sidecar that exists but cannot be read is not touched. The keywords go in as a
-    /// plain list with their parents (`dc:subject`) and as Lightroom's paths.
-    static func write(
-        rating: Int, flag: Int, keywords: FileKeywords, developJSON: String?, to url: URL
-    ) throws {
+    /// plain list with their parents (`dc:subject`) and as Lightroom's paths. Where the
+    /// faces are goes in only if developing leaves the frame as it is
+    /// (`AssetFile.keepsFrame`); the names always do.
+    static func write(_ content: SidecarContent, to url: URL) throws {
+        let file = content.file
+        let rating = file.rating
+        let flag = file.flag.rawValue
+        let keywords = content.keywords
+        let developJSON = file.settingsJSON
         let metadata: CGMutableImageMetadata
         if FileManager.default.fileExists(atPath: url.path) {
             guard let data = try? Data(contentsOf: url),
@@ -272,7 +299,8 @@ enum Sidecar {
             CGImageMetadataRegisterNamespaceForPrefix(
                 metadata, folioNamespace as CFString, folioPrefix as CFString, nil),
             CGImageMetadataRegisterNamespaceForPrefix(
-                metadata, lightroomNamespace as CFString, lightroomPrefix as CFString, nil)
+                metadata, lightroomNamespace as CFString, lightroomPrefix as CFString, nil),
+            XMPPeople.register(metadata)
         else {
             throw SidecarError.cannotWrite(url)
         }
@@ -299,6 +327,12 @@ enum Sidecar {
         setList(kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject", keywords.names)
         setList(
             lightroomNamespace as CFString, lightroomPrefix as CFString, "hierarchicalSubject", keywords.hierarchical)
+        XMPPeople.setText(file.title, at: "dc:title", in: metadata)
+        XMPPeople.setText(file.caption, at: "dc:description", in: metadata)
+        let size = file.width.flatMap { width in file.height.map { (width: width, height: $0) } }
+        XMPPeople.write(
+            content.people, orientation: file.orientation, size: file.keepsFrame ? size : nil, into: metadata,
+            remembering: true)
         guard let data = CGImageMetadataCreateXMPData(metadata, nil) as Data? else {
             throw SidecarError.cannotWrite(url)
         }

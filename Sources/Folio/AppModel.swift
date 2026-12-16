@@ -306,6 +306,12 @@ final class AppModel {
     private(set) var targetKeywords: [KeywordSummary] = []
     var keywordDraft = ""
 
+    /// The sheet for title and description, on the command targets when it opened.
+    var showsCaptionEditor = false
+    var captionEditorTargets: [Int64] = []
+    /// What those photos had when the sheet opened.
+    var captionSummary = CaptionSummary()
+
     /// The text field's content. It reaches `filter.text` after a short pause in typing,
     /// so the grid is not fetched again for every keystroke.
     var searchText = "" {
@@ -972,6 +978,7 @@ final class AppModel {
         case .previous: moveFocus(by: -1)
         case .removeFromCollection: removeTargetsFromCollection()
         case .editKeywords: openKeywordEditor()
+        case .editCaption: openCaptionEditor()
         case .toggleStacks: stacksExpanded.toggle()
         case .stack: stackTargets()
         case .unstack: unstackTargets()

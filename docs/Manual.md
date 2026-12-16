@@ -98,8 +98,8 @@ from DxO PureRAW and the DNG files Folio exports itself like any RAW
 
 ## 4. Finding photos
 
-**Search field (⌘F).** Searches file name, folder, camera, lens, keywords and the
-names of people.
+**Search field (⌘F).** Searches file name, folder, camera, lens, keywords, the
+names of people, title and description.
 
 | Input | Effect |
 | --- | --- |
@@ -127,6 +127,16 @@ moves the part shown. G or Esc lead back to the grid.
 **Rating.** The keys 1 to 5 give stars, 0 takes them away.
 
 **Flagging.** P flags a photo as picked, X as rejected, U removes the flag.
+
+**Title and description (T).** T, “Photo › Title and Description …” or the speech
+bubble in the loupe's info bar open two fields: the title, one line, and the
+description, which may have several. Return in the title or ⌘ and Return save. If
+several photos have different texts, the field says “Mixed”; what you leave
+unchanged stays as it is on each photo, and a field you empty removes the text from
+all of them. The loupe shows the title in the info bar and the description when the
+pointer rests on it. Titles and descriptions that a file or its sidecar holds
+already (IPTC or XMP, from Lightroom for instance) are taken over on import where
+Folio has none of its own.
 
 In the grid the keys apply to all selected photos, in the loupe to the one shown.
 The same commands are in the “Photo” menu.
@@ -303,7 +313,14 @@ face looks like someone who has been named, “Name?” stands below it with ✓
   that look most like them, with ✓ and ✗ on each. “Rename …” (a name that exists
   already merges the two) and “Delete …” (the faces lose the name, the photos stay)
   are there too.
-- Names stay in the catalog. Sidecars and exports do not hold them.
+- Sidecars and exports name the people on a photo (IPTC “Person Shown”) and, as
+  long as the photo is developed without crop or turn, where their faces are: as
+  face regions after the standard of the Metadata Working Group, which Lightroom
+  and digiKam write too. Whether those programs read Folio's regions has not been
+  tried yet.
+- If a file or its sidecar names people with face regions on import, Folio takes
+  them over. A region lying on a face the image analysis found gives that face the
+  name; otherwise a face is added.
 
 The “People” menu in the filter bar shows photos with or without faces.
 
@@ -319,8 +336,9 @@ is selected, as they are developed.
 | Color profile | sRGB for the web and print services, Display P3 for Apple devices; not for DNG |
 | Size | Original size or a long edge in pixels |
 | Output sharpening | Makes up for the softness that scaling down brings |
-| Include metadata | Capture data, camera, keywords, rating |
+| Include metadata | Capture data, camera, keywords, rating, title and description |
 | Include the location | Switch it off before a photo goes online |
+| Include people | The names of people and, without crop or turn, where their faces are. Switch it off if strangers should not learn who is on the photo |
 | File name | A template with placeholders, see below |
 | Watermark | Text in the lower right corner of the picture |
 
@@ -335,7 +353,8 @@ DNG: 16 bits per colour, compressed without loss, with a preview in JPEG format.
 White balance, exposure, crop and all other settings are applied in it already;
 the file does not hold the camera's sensor data, so it does not replace the RAW.
 The file names the RAW it was made from and, with “Include metadata”, carries
-camera, capture data, keywords and rating. Good to know:
+camera, capture data, keywords, rating, title, description and people. Good to
+know:
 
 - Folio reads its own DNG files back with true colours, also after a new import.
 - Preview, Quick Look and Photos show strong colours in them somewhat muted.
@@ -407,17 +426,22 @@ What works without a connected volume:
 
 ## 13. XMP sidecars
 
-A sidecar is a small XMP file next to the original that holds rating and keywords
-where other programs can read them. Folio writes sidecars only if you switch this
+A sidecar is a small XMP file next to the original that holds rating, keywords,
+title, description and people where other programs can read them. Folio writes sidecars only if you switch this
 on: Settings › Safekeeping › “Write XMP sidecars”.
 
-Switched on, Folio writes rating, flag, keywords and develop settings after every
-change into `IMG_0001.xmp` (for RAWs) or `IMG_0001.jpg.xmp` (for other files). The
-rules:
+Switched on, Folio writes rating, flag, keywords, develop settings, title,
+description and the named people after every change into `IMG_0001.xmp` (for RAWs)
+or `IMG_0001.jpg.xmp` (for other files). The rules:
 
-- What another program wrote into the sidecar is kept.
+- What another program wrote into the sidecar is kept, people and face regions
+  too: Folio changes and removes only the names it wrote itself or knows in the
+  catalog.
+- Folio writes where the faces are only as long as the photo is developed without
+  crop or turn, and only if existing face regions fit the picture's size. Regions
+  a program wrote for a picture of another shape stay as they are.
 - A sidecar that Folio cannot read is left untouched.
-- Photos without a rating, keyword or develop settings get no sidecar.
+- Photos Folio knows none of this about get no sidecar.
 - Photos on volumes that are not connected are caught up as soon as the volume is
   back.
 - Switched off, existing sidecars stay as they are.
@@ -482,6 +506,7 @@ The settings (⌘,) have three tabs.
 | 0 to 5 | Stars |
 | P, X, U | Picked, rejected, remove flag |
 | K | Keywords |
+| T | Title and description |
 | S | Expand and collapse stacks |
 | ⌘G, ⇧⌘G | Stack, unstack |
 | Delete | Remove from the collection shown |
@@ -520,6 +545,8 @@ folio-cli people faces IMG_0042.CR2             # a photo's faces, numbered
 folio-cli people name IMG_0042.CR2 1 Anna       # name the first of them
 folio-cli people suggest Anna                   # faces that look like Anna
 folio-cli people list                           # everyone named
+folio-cli caption IMG_0042.CR2 --title "At the beach"   # set the title, show it without options
+folio-cli export --to ~/Desktop/Web --picked --no-location --no-people   # without place and people
 folio-cli external list                         # external developers and open hand-overs
 ```
 
@@ -566,7 +593,9 @@ If a problem remains, a report with the details from the
 - No AI noise reduction; an external developer can be brought in for that.
 - You name people yourself. Folio suggests by general picture features, not by a
   face model, and is often wrong.
-- Sidecars hold no title, no caption and no names of people.
+- Sidecars and exports say where the faces are only for photos without crop or
+  turn. Whether Lightroom and other programs read Folio's face regions has not
+  been tried yet.
 - Collections cannot be arranged in groups.
 - A sidecar that changes after the import is only read again by Folio once the
   photo changes too.

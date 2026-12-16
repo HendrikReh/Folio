@@ -101,6 +101,34 @@ public struct FaceInfo: Decodable, Sendable, Hashable, Identifiable, FetchableRe
     }
 }
 
+/// A named face: whom it shows and where, in shares of the picture as grid and loupe
+/// show it, from the top left. What a sidecar or an export says about people, and what
+/// a file brings along on import (`People.adopt`).
+public struct NamedFace: Sendable, Hashable {
+    public var name: String
+    public var rect: CGRect
+
+    public init(name: String, rect: CGRect) {
+        self.name = name
+        self.rect = rect
+    }
+
+    /// The named faces of one photo, from left to right.
+    public static func fetch(_ db: Database, assetId: Int64) throws -> [NamedFace] {
+        try Row.fetchAll(
+            db,
+            sql: """
+                SELECT person.name, face.x, face.y, face.w, face.h FROM face
+                JOIN person ON person.id = face.personId
+                WHERE face.assetId = ? ORDER BY face.x, face.id
+                """,
+            arguments: [assetId]
+        ).map { row in
+            NamedFace(name: row[0], rect: CGRect(x: row[1] as Double, y: row[2], width: row[3] as Double, height: row[4]))
+        }
+    }
+}
+
 /// A face that might show a person, and how alike it is to that person's named faces.
 public struct FaceSuggestion: Sendable, Hashable, Identifiable {
     public var face: FaceInfo
@@ -126,12 +154,21 @@ extension People {
     }
 
     /// Keeps the faces the analysis found on a photo. Named faces stay as they are; a
-    /// found face that lies mostly on one of them is the same face and is left out.
-    /// Unnamed faces from before are replaced.
+    /// found face that lies mostly on one of them is the same face and is left out, but
+    /// gives its feature print to a named face that came from a file without one
+    /// (`adopt`). Unnamed faces from before are replaced.
     public static func keep(_ db: Database, assetId: Int64, faces: [FoundFace]) throws {
         try db.execute(sql: "DELETE FROM face WHERE assetId = ? AND personId IS NULL", arguments: [assetId])
-        let named = try FaceInfo.fetch(db, assetId: assetId).map(\.rect)
-        for face in faces where !named.contains(where: { overlap($0, face.rect) > 0.4 }) {
+        let named = try FaceInfo.fetch(db, assetId: assetId)
+        for face in faces {
+            if let same = named.first(where: { overlap($0.rect, face.rect) > 0.4 }) {
+                if let print = face.featurePrint {
+                    try db.execute(
+                        sql: "UPDATE face SET featurePrint = ? WHERE id = ? AND featurePrint IS NULL",
+                        arguments: [print, same.id])
+                }
+                continue
+            }
             let r = face.rect
             try db.execute(
                 sql: "INSERT INTO face (assetId, x, y, w, h, featurePrint) VALUES (?, ?, ?, ?, ?, ?)",
@@ -193,18 +230,55 @@ extension People {
     /// count). Returns the person's id, nil for an empty name.
     @discardableResult
     public static func name(_ db: Database, faceId: Int64, as typed: String) throws -> Int64? {
+        guard let personId = try person(db, named: typed) else { return nil }
+        try name(db, faceIds: [faceId], personId: personId)
+        return personId
+    }
+
+    /// The id of the person of that name (case does not count), created if there is
+    /// none. Nil for an empty name.
+    static func person(_ db: Database, named typed: String) throws -> Int64? {
         let clean = Keyword.clean(typed)
         guard !clean.isEmpty else { return nil }
         let folded = Keyword.fold(clean)
-        let personId: Int64
         if let existing = try Int64.fetchOne(db, sql: "SELECT id FROM person WHERE foldedName = ?", arguments: [folded]) {
-            personId = existing
-        } else {
-            try db.execute(sql: "INSERT INTO person (name, foldedName) VALUES (?, ?)", arguments: [clean, folded])
-            personId = db.lastInsertedRowID
+            return existing
         }
-        try name(db, faceIds: [faceId], personId: personId)
-        return personId
+        try db.execute(sql: "INSERT INTO person (name, foldedName) VALUES (?, ?)", arguments: [clean, folded])
+        return db.lastInsertedRowID
+    }
+
+    /// Takes over the named faces a file or its sidecar brings along, as the import
+    /// does with ratings: they fill what Folio has not named. A person named on the
+    /// photo already stays as they are; an unnamed face that lies mostly on the region
+    /// gets the name; otherwise the face is added, without a feature print until the
+    /// analysis finds it there (`keep`). Nothing is ever unnamed or removed.
+    public static func adopt(_ db: Database, assetId: Int64, faces: [NamedFace]) throws {
+        guard !faces.isEmpty else { return }
+        var present = Set(
+            try String.fetchAll(
+                db,
+                sql: "SELECT person.foldedName FROM face JOIN person ON person.id = face.personId WHERE face.assetId = ?",
+                arguments: [assetId]))
+        let picture = CGRect(x: 0, y: 0, width: 1, height: 1)
+        for face in faces {
+            let rect = face.rect.intersection(picture)
+            let folded = Keyword.fold(Keyword.clean(face.name))
+            guard !rect.isNull, rect.width > 0, rect.height > 0, !folded.isEmpty, !present.contains(folded),
+                let personId = try person(db, named: face.name)
+            else { continue }
+            present.insert(folded)
+            let unnamed = try FaceInfo.fetch(db, assetId: assetId).filter { $0.personId == nil }
+            if let match = unnamed.max(by: { overlap($0.rect, rect) < overlap($1.rect, rect) }),
+                overlap(match.rect, rect) > 0.4
+            {
+                try name(db, faceIds: [match.id], personId: personId)
+            } else {
+                try db.execute(
+                    sql: "INSERT INTO face (assetId, x, y, w, h, personId) VALUES (?, ?, ?, ?, ?, ?)",
+                    arguments: [assetId, rect.minX, rect.minY, rect.width, rect.height, personId])
+            }
+        }
     }
 
     /// Names faces as a person who exists.

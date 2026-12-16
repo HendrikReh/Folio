@@ -68,16 +68,42 @@ public struct ExportOptions: Codable, Sendable, Equatable {
     public var colorProfile = ColorProfile.sRGB
     /// Sharpening for the output size, 0 to 100.
     public var sharpening = 0.0
-    /// Camera, exposure, capture time, keywords and rating go into the file.
+    /// Camera, exposure, capture time, keywords, rating, title and description go into
+    /// the file.
     public var includesMetadata = true
     /// The place a photo was taken at goes into the file. Only with `includesMetadata`.
     public var includesLocation = true
+    /// The names of the people on the photo go into the file, and where their faces are
+    /// if developing left the frame as it is. Only with `includesMetadata`.
+    public var includesPeople = true
     /// The file name without extension: `{name}`, `{date}`, `{time}`, `{seq}`, `{rating}`.
     public var nameTemplate = "{name}"
     /// A line of text in the lower right corner, none if empty.
     public var watermark = ""
 
     public init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case format, quality, longEdge, colorProfile, sharpening, includesMetadata, includesLocation, includesPeople
+        case nameTemplate, watermark
+    }
+
+    /// Every key may be missing: options stored by an older version lack the newer ones
+    /// and must still load.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let standard = ExportOptions()
+        format = try c.decodeIfPresent(Format.self, forKey: .format) ?? standard.format
+        quality = try c.decodeIfPresent(Double.self, forKey: .quality) ?? standard.quality
+        longEdge = try c.decodeIfPresent(Int.self, forKey: .longEdge)
+        colorProfile = try c.decodeIfPresent(ColorProfile.self, forKey: .colorProfile) ?? standard.colorProfile
+        sharpening = try c.decodeIfPresent(Double.self, forKey: .sharpening) ?? standard.sharpening
+        includesMetadata = try c.decodeIfPresent(Bool.self, forKey: .includesMetadata) ?? standard.includesMetadata
+        includesLocation = try c.decodeIfPresent(Bool.self, forKey: .includesLocation) ?? standard.includesLocation
+        includesPeople = try c.decodeIfPresent(Bool.self, forKey: .includesPeople) ?? standard.includesPeople
+        nameTemplate = try c.decodeIfPresent(String.self, forKey: .nameTemplate) ?? standard.nameTemplate
+        watermark = try c.decodeIfPresent(String.self, forKey: .watermark) ?? standard.watermark
+    }
 }
 
 public struct ExportResult: Sendable, Equatable {
@@ -144,10 +170,10 @@ public struct Exporter: Sendable {
             let items = try await catalog.dbPool.read { db in
                 try AssetFile.fetch(db, assetIds: chunk).map { file in
                     // With their parents, so that other programs find the eagle under "Animals".
-                    (file, try Keyword.forFile(db, assetId: file.assetId).names)
+                    (file, try Keyword.forFile(db, assetId: file.assetId), try NamedFace.fetch(db, assetId: file.assetId))
                 }
             }
-            for (file, keywords) in items {
+            for (file, keywords, people) in items {
                 try Task.checkCancellation()
                 sequence += 1
                 let root: URL?
@@ -174,8 +200,8 @@ public struct Exporter: Sendable {
                 do {
                     try await PictureWork.run {
                         try Self.export(
-                            file, keywords: keywords, from: source.url, isStandIn: source.isStandIn, options: options,
-                            to: destination)
+                            file, keywords: keywords, people: people, from: source.url, isStandIn: source.isStandIn,
+                            options: options, to: destination)
                     }
                     result.exported += 1
                     if source.isStandIn { result.fromSmartPreview += 1 }
@@ -232,8 +258,8 @@ public struct Exporter: Sendable {
     // MARK: One photo
 
     static func export(
-        _ file: AssetFile, keywords: [String], from url: URL, isStandIn: Bool, options: ExportOptions,
-        to destination: URL
+        _ file: AssetFile, keywords: FileKeywords, people: [NamedFace] = [], from url: URL, isStandIn: Bool,
+        options: ExportOptions, to destination: URL
     ) throws {
         guard let source = RenderSource(url: url, isStandIn: isStandIn),
             var image = DevelopPipeline.image(
@@ -259,9 +285,13 @@ public struct Exporter: Sendable {
         }
 
         var properties: [CFString: Any] = [:]
+        var xmp: CGImageMetadata?
         if options.includesMetadata {
             properties = metadata(
-                of: isStandIn ? nil : url, file: file, keywords: keywords, includesLocation: options.includesLocation)
+                of: isStandIn ? nil : url, file: file, keywords: keywords.names, includesLocation: options.includesLocation)
+            xmp = Self.xmp(
+                for: file, keywords: keywords, people: options.includesPeople ? people : [],
+                size: (picture.width, picture.height))
         }
         if options.format.hasQuality {
             properties[kCGImageDestinationLossyCompressionQuality] = min(max(options.quality, 0.05), 1)
@@ -275,7 +305,7 @@ public struct Exporter: Sendable {
             // ImageIO reads DNG but does not write it.
             do {
                 try LinearDNG.write(
-                    picture, properties: properties,
+                    picture, properties: properties, xmp: xmp,
                     originalFileName: !isStandIn && SupportedFormats.isRaw(url) ? file.fileName : nil, to: temporary)
             } catch LinearDNG.Failure.cannotWrite {
                 throw ExportError.cannotWrite(destination)
@@ -294,7 +324,11 @@ public struct Exporter: Sendable {
         else {
             throw ExportError.cannotWrite(destination)
         }
-        CGImageDestinationAddImage(output, picture, properties as CFDictionary)
+        if let xmp {
+            CGImageDestinationAddImageAndMetadata(output, picture, xmp, properties as CFDictionary)
+        } else {
+            CGImageDestinationAddImage(output, picture, properties as CFDictionary)
+        }
         guard CGImageDestinationFinalize(output) else {
             try? FileManager.default.removeItem(at: temporary)
             throw ExportError.cannotWrite(destination)
@@ -332,6 +366,9 @@ public struct Exporter: Sendable {
         iptc[kCGImagePropertyIPTCKeywords] = keywords.isEmpty ? nil : keywords
         iptc[kCGImagePropertyIPTCStarRating] = file.rating > 0 ? file.rating : nil
         iptc[kCGImagePropertyIPTCImageOrientation] = nil
+        // What the catalog says, not what the original said.
+        iptc[kCGImagePropertyIPTCObjectName] = file.title
+        iptc[kCGImagePropertyIPTCCaptionAbstract] = file.caption
         if !includesLocation {
             for key in [
                 kCGImagePropertyIPTCCity, kCGImagePropertyIPTCSubLocation, kCGImagePropertyIPTCProvinceState,
@@ -342,6 +379,38 @@ public struct Exporter: Sendable {
         }
         properties[kCGImagePropertyIPTCDictionary] = iptc.isEmpty ? nil : iptc
         return properties
+    }
+
+    /// The XMP of the exported file: title, description, keywords with Lightroom's
+    /// paths, rating and people. HEIC keeps no IPTC block, so for it this is where the
+    /// keywords are. The exported picture is upright and has `size`, so the faces need
+    /// no turning; they go in only if developing left the frame as it is.
+    static func xmp(
+        for file: AssetFile, keywords: FileKeywords, people: [NamedFace], size: (width: Int, height: Int)
+    ) -> CGImageMetadata? {
+        let metadata = CGImageMetadataCreateMutable()
+        guard
+            CGImageMetadataRegisterNamespaceForPrefix(
+                metadata, Sidecar.lightroomNamespace as CFString, Sidecar.lightroomPrefix as CFString, nil),
+            XMPPeople.register(metadata)
+        else { return nil }
+        XMPPeople.setText(file.title, at: "dc:title", in: metadata)
+        XMPPeople.setText(file.caption, at: "dc:description", in: metadata)
+        for (namespace, prefix, name, values) in [
+            (kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject", keywords.names),
+            (Sidecar.lightroomNamespace as CFString, Sidecar.lightroomPrefix as CFString, "hierarchicalSubject",
+             keywords.hierarchical),
+        ] where !values.isEmpty {
+            if let tag = CGImageMetadataTagCreate(namespace, prefix, name as CFString, .arrayUnordered, values as CFArray) {
+                CGImageMetadataSetTagWithPath(metadata, nil, "\(prefix):\(name)" as CFString, tag)
+            }
+        }
+        if file.rating > 0 {
+            CGImageMetadataSetValueWithPath(metadata, nil, "xmp:Rating" as CFString, String(file.rating) as CFString)
+        }
+        XMPPeople.write(
+            people, orientation: 1, size: file.keepsFrame ? size : nil, into: metadata, remembering: false)
+        return metadata
     }
 }
 

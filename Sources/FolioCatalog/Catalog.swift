@@ -240,6 +240,10 @@ public final class Catalog: Sendable {
             try People.create(db)
         }
 
+        migrator.registerMigration("v13-captions") { db in
+            try Captions.create(db)
+        }
+
         return migrator
     }
 }

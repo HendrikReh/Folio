@@ -3,8 +3,9 @@ import Foundation
 import GRDB
 
 /// The photos whose XMP sidecar is out of date: a work list like `PreviewRequest`.
-/// Triggers put a photo on it whenever its rating, flag, keywords or develop settings
-/// change, so code that writes to the catalog does not have to think of it. The list
+/// Triggers put a photo on it whenever its rating, flag, keywords, develop settings,
+/// title, description or named faces change, so code that writes to the catalog does
+/// not have to think of it. The list
 /// fills whether or not sidecars are switched on; `SidecarWriter` only works it off
 /// when they are.
 public enum SidecarQueue {
@@ -45,6 +46,38 @@ public enum SidecarQueue {
                 """)
     }
 
+    /// Title, description and the names of people go into the sidecar too: migration
+    /// `v13-captions`. A face counts only while it is named.
+    static func addCaptionsAndPeople(_ db: Database) throws {
+        try db.execute(
+            sql: """
+                CREATE TRIGGER sidecar_asset_caption_au AFTER UPDATE OF title, caption ON asset
+                WHEN old.title IS NOT new.title OR old.caption IS NOT new.caption BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.id WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.id);
+                END;
+                CREATE TRIGGER sidecar_face_ai AFTER INSERT ON face WHEN new.personId IS NOT NULL BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.assetId WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.assetId);
+                END;
+                CREATE TRIGGER sidecar_face_au AFTER UPDATE OF personId ON face
+                WHEN old.personId IS NOT new.personId BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT new.assetId WHERE NOT EXISTS (SELECT 1 FROM sidecarPending WHERE assetId = new.assetId);
+                END;
+                CREATE TRIGGER sidecar_face_ad AFTER DELETE ON face WHEN old.personId IS NOT NULL BEGIN
+                    INSERT INTO sidecarPending (assetId) SELECT id FROM asset WHERE id = old.assetId AND NOT EXISTS (SELECT 1 FROM sidecarPending WHERE sidecarPending.assetId = old.assetId);
+                END;
+                CREATE TRIGGER sidecar_person_au AFTER UPDATE OF name ON person BEGIN
+                    INSERT INTO sidecarPending (assetId)
+                    SELECT DISTINCT assetId FROM face WHERE personId = new.id
+                    AND NOT EXISTS (SELECT 1 FROM sidecarPending WHERE sidecarPending.assetId = face.assetId);
+                END;
+                """)
+        // Sidecars written before lack the people named meanwhile; there were no titles.
+        if try isEnabled(db) {
+            try db.execute(
+                sql: "INSERT OR IGNORE INTO sidecarPending (assetId) SELECT DISTINCT assetId FROM face WHERE personId IS NOT NULL")
+        }
+    }
+
     /// Whether Folio writes sidecars. Off unless the user switched it on: a sidecar
     /// is a file next to the original.
     public static func isEnabled(_ db: Database) throws -> Bool {
@@ -59,16 +92,18 @@ public enum SidecarQueue {
         if enabled, !was { try queueAll(db) }
     }
 
-    /// Queues every photo with a rating, a flag, a keyword or develop settings.
+    /// Queues every photo with a rating, a flag, a keyword, develop settings, a title,
+    /// a description or a named face.
     @discardableResult
     public static func queueAll(_ db: Database) throws -> Int {
         try db.execute(
             sql: """
                 INSERT OR IGNORE INTO sidecarPending (assetId)
                 SELECT id FROM asset
-                WHERE rating > 0 OR flag <> 0
+                WHERE rating > 0 OR flag <> 0 OR title IS NOT NULL OR caption IS NOT NULL
                    OR EXISTS (SELECT 1 FROM assetKeyword WHERE assetKeyword.assetId = asset.id)
                    OR EXISTS (SELECT 1 FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral)
+                   OR EXISTS (SELECT 1 FROM face WHERE face.assetId = asset.id AND face.personId IS NOT NULL)
                 """)
         return try pendingCount(db)
     }
@@ -87,7 +122,9 @@ public enum SidecarQueue {
                 """,
             arguments: [assetId, limit])
         return try files.map { file in
-            SidecarContent(file: file, keywords: try Keyword.forFile(db, assetId: file.assetId))
+            SidecarContent(
+                file: file, keywords: try Keyword.forFile(db, assetId: file.assetId),
+                people: try NamedFace.fetch(db, assetId: file.assetId))
         }
     }
 
@@ -102,10 +139,19 @@ public enum SidecarQueue {
 public struct SidecarContent: Sendable, Equatable {
     public var file: AssetFile
     public var keywords: FileKeywords
+    /// The named faces, from left to right.
+    public var people: [NamedFace]
 
-    public init(file: AssetFile, keywords: FileKeywords) {
+    public init(file: AssetFile, keywords: FileKeywords, people: [NamedFace] = []) {
         self.file = file
         self.keywords = keywords
+        self.people = people
+    }
+
+    /// True if the sidecar would say nothing.
+    public var isEmpty: Bool {
+        file.rating == 0 && file.flag == .unflagged && keywords.isEmpty && file.settingsJSON == nil
+            && file.title == nil && file.caption == nil && people.isEmpty
     }
 }
 
@@ -121,6 +167,13 @@ public struct AssetFile: Decodable, Sendable, Hashable, FetchableRecord, Identif
     public var rating: Int
     public var flag: PhotoFlag
     public var settingsJSON: String?
+    public var title: String?
+    /// The description.
+    public var caption: String?
+    /// The pixel size as stored, before the orientation is applied.
+    public var width: Int?
+    public var height: Int?
+    public var orientation = 1
 
     public var id: Int64 { assetId }
 
@@ -132,10 +185,19 @@ public struct AssetFile: Decodable, Sendable, Hashable, FetchableRecord, Identif
         settingsJSON.flatMap { DevelopSettings(json: $0) } ?? DevelopSettings()
     }
 
+    /// True if developing leaves the frame as it is: no crop, no turn, no straightening.
+    /// Only then do the faces Folio keeps lie where a region in a sidecar or an export
+    /// says: the analysis looks at the developed picture, and a crop made after it does
+    /// not move them.
+    public var keepsFrame: Bool {
+        settings.crop.map { $0 == DevelopSettings.Crop() } ?? true
+    }
+
     static let selection = """
         SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID, folder.path AS folderPath,
                file.name AS fileName, asset.captureTime, asset.rating, asset.flag,
-               (SELECT settingsJSON FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS settingsJSON
+               (SELECT settingsJSON FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS settingsJSON,
+               asset.title, asset.caption, asset.width, asset.height, asset.orientation
         FROM asset
         JOIN file ON file.id = asset.fileId
         JOIN folder ON folder.id = file.folderId

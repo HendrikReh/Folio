@@ -31,9 +31,11 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
   the camera's automatic rotation was switched off (CR2 and DNGs made from them).
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
-  search over file name, folder, camera, lens, keywords and names of people.
+  search over file name, folder, camera, lens, keywords, names of people, title and
+  description.
 - **Organising.** Stars and flags, collections and smart collections, keywords in a
-  hierarchy (read from and written to sidecars the way Lightroom does), stacks.
+  hierarchy (read from and written to sidecars the way Lightroom does), a title and
+  a description per photo, stacks.
 - **Cleaning up.** Rejected photos go to the macOS Trash after a confirmation;
   duplicates are found and the surplus copies rejected.
 - **Developing.** Non-destructive with Core Image: white balance, tone, tone curve,
@@ -44,10 +46,13 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar
   Photos”, faces to name in the loupe with suggestions for the rest, and people in
   the sidebar and the search, from an image analysis that runs entirely on the
-  Mac. Folio suggests; it never names anyone by itself.
+  Mac. Folio suggests; it never names anyone by itself. Names and face regions
+  (IPTC Person Shown, MWG regions) go into sidecars and exports and are read on
+  import.
 - **Export.** JPEG, HEIC, TIFF (16 bit), PNG and linear DNG, with size, colour
-  profile, output sharpening, a metadata filter, name templates and a watermark. The
-  DNG holds the developed picture, for further work in a RAW developer.
+  profile, output sharpening, a metadata filter (location and people can stay
+  home), name templates and a watermark. The DNG holds the developed picture, for
+  further work in a RAW developer.
 - **Working without the volume.** Standard and 1:1 previews for the loupe, smart
   previews to develop and export while the original is not connected. Thumbnails
   can be made again from the originals.
@@ -86,8 +91,9 @@ What is missing or differs from the plan:
 - People are named by hand. The suggestions compare Vision's general image feature
   print of each face, not a face model: light and surroundings count, and two
   people on one photo often look more alike to it than one person on two photos.
-- Sidecars hold rating, keywords, flag and develop settings, but no title and no
-  names of people.
+- Face regions go into sidecars and exports only for photos developed without crop
+  or turn, and whether Lightroom and other programs read Folio's regions has not
+  been tried.
 - Collections cannot be nested.
 
 ## Language

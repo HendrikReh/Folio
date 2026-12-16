@@ -165,6 +165,11 @@ public struct Importer: Sendable {
         metadata.rating = sidecar.rating ?? metadata.rating
         metadata.flag = sidecar.flag
         metadata.developJSON = sidecar.developJSON
+        metadata.title = sidecar.title ?? metadata.title
+        metadata.caption = sidecar.caption ?? metadata.caption
+        let people =
+            sidecar.regions?.shown(orientation: metadata.orientation, width: metadata.width, height: metadata.height) ?? []
+        if !people.isEmpty { metadata.people = people }
         let hash = try PartialHash.compute(url, size: item.file.size)
         let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
         try ImageReader.writeThumbnail(
@@ -247,8 +252,9 @@ public struct Importer: Sendable {
                 try Keyword.assign(
                     db, paths: Keyword.paths(names: meta.keywords, hierarchical: meta.hierarchicalKeywords),
                     to: [assetId])
-                // The same goes for the rating, the flag and the develop settings a
-                // file or its sidecar brings along: they fill what Folio has not set.
+                // The same goes for the rating, the flag, the develop settings, the
+                // title, the description and the named faces a file or its sidecar
+                // brings along: they fill what Folio has not set.
                 if let rating = meta.rating {
                     try db.execute(
                         sql: "UPDATE asset SET rating = ? WHERE id = ? AND rating = 0", arguments: [rating, assetId])
@@ -261,6 +267,8 @@ public struct Importer: Sendable {
                 {
                     try Edit.save(db, assetId: assetId, settings: settings)
                 }
+                try Asset.adoptCaptions(db, assetId: assetId, title: meta.title, caption: meta.caption)
+                try People.adopt(db, assetId: assetId, faces: meta.people)
                 assetIds.append(assetId)
             }
             try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)

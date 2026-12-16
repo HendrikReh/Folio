@@ -6,6 +6,36 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Titel und Beschreibung für jedes Foto: T, „Foto › Titel und Beschreibung …“, das
+  Kontextmenü des Rasters oder die Sprechblase in der Infoleiste der Lupe. Bei
+  mehreren Fotos bleibt ein Feld, das man nicht ändert, bei jedem Foto, wie es ist.
+  Die Lupe zeigt den Titel, das Suchfeld findet beides. Migration `v13-captions`.
+- Sidecars tragen Titel und Beschreibung (`dc:title`, `dc:description`), die Namen
+  der Personen (`Iptc4xmpExt:PersonInImage`) und, solange das Foto ohne Ausschnitt
+  und Drehung entwickelt ist, die Gesichtsrahmen nach dem Standard der Metadata
+  Working Group (`mwg-rs:Regions`, auf das gespeicherte Bild bezogen wie
+  vorgeschrieben). Personen und Rahmen anderer Programme bleiben stehen: Folio
+  merkt sich im Sidecar (`folio:people`), welche Namen es geschrieben hat, und
+  ändert nur diese und die, die es kennt. Rahmen für ein anders geformtes Bild
+  bleiben unangetastet. Sind Sidecars schon eingeschaltet, kommen Fotos mit
+  benannten Personen nach dem Update auf die Liste.
+- Der Import liest Titel, Beschreibung und Personen mit Gesichtsrahmen aus der Datei
+  (XMP, sonst IPTC) und aus dem Sidecar, wo Folio noch nichts hat. Ein Rahmen auf
+  einem Gesicht, das die Bildanalyse gefunden hat, gibt diesem den Namen; sonst
+  kommt ein Gesicht dazu, das die Analyse später mit Merkmalen versieht.
+- Exporte tragen Titel und Beschreibung (XMP und IPTC), Stichwörter mit Hierarchie
+  im XMP und, mit dem neuen Schalter „Personen mitgeben“, Namen und Gesichtsrahmen.
+  Auch ein DNG-Export trägt das alles. `folio-cli export --no-people`.
+- `folio-cli caption <Datei> [--title <Text>] [--description <Text>]` zeigt und setzt
+  Titel und Beschreibung.
+
+### Behoben
+
+- Ein HEIC-Export trug keine Stichwörter: ImageIO schreibt dort keinen IPTC-Block.
+  Sie stehen jetzt im XMP.
+
 ## [0.9.2] – 2026-12-16
 
 Folio ist mit einem Katalog von 100.000 Fotos gemessen: Das Raster liest schneller, und

@@ -240,6 +240,10 @@ extension AppModel {
         menu.addItem(ActionMenuItem(L10n.text("Stichwörter …", en: "Keywords …")) { [weak self] in
             self?.perform(.editKeywords)
         })
+        menu.addItem(ActionMenuItem(L10n.text("Titel und Beschreibung …", en: "Title and Description …")) {
+            [weak self] in
+            self?.perform(.editCaption)
+        })
         return menu
     }
 }

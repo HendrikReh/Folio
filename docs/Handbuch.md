@@ -99,8 +99,8 @@ RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 
 ## 4. Fotos finden
 
-**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern und
-den Namen der Personen.
+**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern,
+den Namen der Personen, Titel und Beschreibung.
 
 | Eingabe | Wirkung |
 | --- | --- |
@@ -129,6 +129,16 @@ Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst 
 **Bewerten.** Die Tasten 1 bis 5 vergeben Sterne, 0 nimmt sie weg.
 
 **Markieren.** P markiert als ausgewählt, X als abgelehnt, U entfernt die Markierung.
+
+**Titel und Beschreibung (T).** T, „Foto › Titel und Beschreibung …“ oder die
+Sprechblase in der Infoleiste der Lupe öffnen zwei Felder: den Titel, eine Zeile,
+und die Beschreibung, die mehrere Zeilen haben darf. Die Eingabetaste im Titel oder
+⌘ und Eingabetaste sichern. Haben mehrere Fotos verschiedene Texte, steht
+„Unterschiedlich“ im Feld; was du nicht änderst, bleibt bei jedem Foto, wie es ist,
+und ein Feld, das du leerst, löscht den Text bei allen. Die Lupe zeigt den Titel in
+der Infoleiste und die Beschreibung, wenn der Zeiger darauf ruht. Titel und
+Beschreibung, die schon in einer Datei oder ihrem Sidecar stehen (IPTC oder XMP,
+etwa aus Lightroom), übernimmt Folio beim Import, wo es selbst noch keine hat.
 
 Im Raster gelten die Tasten für alle ausgewählten Fotos, in der Lupe für das
 gezeigte. Dieselben Befehle stehen im Menü „Foto“.
@@ -311,7 +321,14 @@ Folio fragt danach nicht mehr.
   die ihr am ähnlichsten sehen, mit ✓ und ✗ an jedem. Dort stehen auch
   „Umbenennen …“ (ein Name, den es schon gibt, legt beide zusammen) und
   „Löschen …“ (die Gesichter verlieren den Namen, die Fotos bleiben).
-- Namen bleiben im Katalog. Sidecars und Exporte enthalten sie nicht.
+- Sidecars und Exporte nennen die Personen eines Fotos (IPTC „Person im Bild“) und,
+  solange das Foto ohne Ausschnitt und Drehung entwickelt ist, wo ihre Gesichter
+  sind: als Gesichtsrahmen nach dem Standard der Metadata Working Group, den auch
+  Lightroom und digiKam schreiben. Ob diese Programme Folios Rahmen lesen, ist noch
+  nicht ausprobiert.
+- Nennt eine Datei oder ihr Sidecar beim Import schon Personen mit Gesichtsrahmen,
+  übernimmt Folio sie. Liegt ein Rahmen auf einem Gesicht, das die Bildanalyse
+  gefunden hat, bekommt dieses den Namen; sonst kommt ein Gesicht dazu.
 
 Das Menü „Personen“ in der Filterleiste zeigt Fotos mit oder ohne Gesichter.
 
@@ -327,8 +344,9 @@ gezeigten, so wie sie entwickelt sind.
 | Farbprofil | sRGB für Web und Druckdienste, Display P3 für Apple-Geräte; nicht für DNG |
 | Größe | Originalgröße oder eine lange Kante in Pixeln |
 | Nachschärfen | Gleicht die Unschärfe des Verkleinerns aus |
-| Metadaten mitgeben | Aufnahmedaten, Kamera, Stichwörter, Bewertung |
+| Metadaten mitgeben | Aufnahmedaten, Kamera, Stichwörter, Bewertung, Titel und Beschreibung |
 | Aufnahmeort mitgeben | Abschalten, bevor ein Foto ins Netz geht |
+| Personen mitgeben | Die Namen der Personen und, ohne Ausschnitt und Drehung, wo ihre Gesichter sind. Abschalten, wenn Fremde nicht erfahren sollen, wer auf dem Foto ist |
 | Dateiname | Vorlage mit Platzhaltern, siehe unten |
 | Wasserzeichen | Text unten rechts im Bild |
 
@@ -343,8 +361,8 @@ als lineares DNG: 16 Bit je Farbe, verlustfrei komprimiert, mit einer Vorschau i
 JPEG-Format. Weißabgleich, Belichtung, Ausschnitt und alle anderen Einstellungen
 sind darin schon angewandt; die Sensordaten der Kamera enthält die Datei nicht, sie
 ersetzt das RAW also nicht. Die Datei nennt das RAW, aus dem sie entstand, und trägt mit
-„Metadaten mitgeben“ Kamera, Aufnahmedaten, Stichwörter und Bewertung. Gut zu
-wissen:
+„Metadaten mitgeben“ Kamera, Aufnahmedaten, Stichwörter, Bewertung, Titel,
+Beschreibung und Personen. Gut zu wissen:
 
 - Folio liest seine eigenen DNG-Dateien farbgetreu zurück, auch nach einem
   erneuten Import.
@@ -419,17 +437,23 @@ Was ohne angeschlossenes Laufwerk geht:
 
 ## 13. XMP-Sidecars
 
-Ein Sidecar ist eine kleine XMP-Datei neben dem Original, in der Bewertung und
-Stichwörter für andere Programme lesbar stehen. Folio schreibt Sidecars nur, wenn
+Ein Sidecar ist eine kleine XMP-Datei neben dem Original, in der Bewertung,
+Stichwörter, Titel, Beschreibung und Personen für andere Programme lesbar stehen. Folio schreibt Sidecars nur, wenn
 du es einschaltest: Einstellungen › Sichern › „XMP-Sidecars schreiben“.
 
 Eingeschaltet schreibt Folio nach jeder Änderung Bewertung, Markierung,
-Stichwörter und Entwicklung in `IMG_0001.xmp` (bei RAWs) oder `IMG_0001.jpg.xmp`
-(bei anderen Dateien). Dabei gilt:
+Stichwörter, Entwicklung, Titel, Beschreibung und die benannten Personen in
+`IMG_0001.xmp` (bei RAWs) oder `IMG_0001.jpg.xmp` (bei anderen Dateien). Dabei gilt:
 
-- Was ein anderes Programm in das Sidecar geschrieben hat, bleibt erhalten.
+- Was ein anderes Programm in das Sidecar geschrieben hat, bleibt erhalten, auch
+  Personen und Gesichtsrahmen: Folio ändert und entfernt nur die Namen, die es
+  selbst geschrieben hat oder im Katalog kennt.
+- Wo ihre Gesichter sind, schreibt Folio nur, solange das Foto ohne Ausschnitt und
+  Drehung entwickelt ist, und nur, wenn vorhandene Gesichtsrahmen zur Bildgröße
+  passen. Rahmen, die ein Programm für ein anders geformtes Bild geschrieben hat,
+  bleiben, wie sie sind.
 - Ein Sidecar, das Folio nicht lesen kann, bleibt unangetastet.
-- Fotos ohne Bewertung, Stichwort und Entwicklung bekommen kein Sidecar.
+- Fotos, über die Folio nichts davon weiß, bekommen kein Sidecar.
 - Fotos auf nicht angeschlossenen Laufwerken werden nachgeholt, sobald das Laufwerk
   wieder da ist.
 - Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.
@@ -494,6 +518,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | 0 bis 5 | Sterne |
 | P, X, U | Ausgewählt, abgelehnt, Markierung entfernen |
 | K | Stichwörter |
+| T | Titel und Beschreibung |
 | S | Stapel auf- und zuklappen |
 | ⌘G, ⇧⌘G | Stapeln, Stapel auflösen |
 | Entf | Aus der gezeigten Sammlung entfernen |
@@ -532,6 +557,8 @@ folio-cli people faces IMG_0042.CR2             # Gesichter eines Fotos, nummeri
 folio-cli people name IMG_0042.CR2 1 Anna       # das erste davon benennen
 folio-cli people suggest Anna                   # Gesichter, die Anna ähnlich sehen
 folio-cli people list                           # alle Personen
+folio-cli caption IMG_0042.CR2 --title "Am Strand"   # Titel setzen, ohne Option zeigen
+folio-cli export --to ~/Desktop/Netz --picked --no-location --no-people   # ohne Ort und Personen
 folio-cli external list                         # externe Entwickler und offene Übergaben
 ```
 
@@ -579,8 +606,9 @@ Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
 - Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.
 - Personen benennst du selbst. Folio schlägt nach allgemeinen Bildmerkmalen vor,
   nicht nach einem Gesichtsmodell, und liegt dabei oft daneben.
-- Sidecars enthalten keinen Titel, keine Bildbeschreibung und keine Namen von
-  Personen.
+- Wo die Gesichter sind, steht in Sidecars und Exporten nur bei Fotos ohne
+  Ausschnitt und Drehung. Ob Lightroom und andere Programme Folios Gesichtsrahmen
+  lesen, ist noch nicht ausprobiert.
 - Sammlungen lassen sich nicht in Gruppen ordnen.
 - Ein Sidecar, das sich nach dem Import ändert, liest Folio erst wieder, wenn sich
   auch das Foto ändert.

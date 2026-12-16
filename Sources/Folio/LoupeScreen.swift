@@ -64,6 +64,11 @@ private struct LoupeInfoBar: View {
                     .monospacedDigit()
             }
             if let detail, detail.id == photo.id {
+                if let title = detail.title {
+                    Text(title)
+                        .lineLimit(1)
+                        .help(detail.caption ?? title)
+                }
                 Text(ExposureFormat.summary(for: detail))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -101,6 +106,14 @@ private struct LoupeInfoBar: View {
             .buttonStyle(.borderless)
             .help(L10n.text("Stichwörter bearbeiten (K)", en: "Edit keywords (K)"))
             .accessibilityLabel(L10n.text("Stichwörter", en: "Keywords"))
+            Button {
+                model.perform(.editCaption)
+            } label: {
+                Image(systemName: "text.bubble")
+            }
+            .buttonStyle(.borderless)
+            .help(L10n.text("Titel und Beschreibung (T)", en: "Title and description (T)"))
+            .accessibilityLabel(L10n.text("Titel und Beschreibung", en: "Title and description"))
             flagButtons
             starButtons
         }

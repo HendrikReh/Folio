@@ -55,9 +55,11 @@ public enum LinearDNG {
     /// - Parameters:
     ///   - properties: Metadata as ImageIO takes it for a new file: the TIFF, Exif, GPS
     ///     and IPTC dictionaries. Empty for a file that says nothing about itself.
+    ///   - xmp: XMP to write along, e.g. title and people.
     ///   - originalFileName: The RAW file the picture was developed from, if any.
     public static func write(
-        _ picture: CGImage, properties: [CFString: Any] = [:], originalFileName: String? = nil, to url: URL
+        _ picture: CGImage, properties: [CFString: Any] = [:], xmp: CGImageMetadata? = nil,
+        originalFileName: String? = nil, to url: URL
     ) throws {
         let width = picture.width
         let height = picture.height
@@ -69,7 +71,7 @@ public enum LinearDNG {
             let previewImage = previewBitmap.context.makeImage(), let preview = jpeg(previewImage)
         else { throw Failure.cannotRender }
         let thumbnailData = thumbnail.rgb8()
-        let metadata = Metadata(properties, width: width, height: height)
+        let metadata = Metadata(properties, xmp: xmp, width: width, height: height)
 
         // The directories first with stand-ins for every offset: their sizes depend on
         // the number of values only, and the offsets follow from the sizes.
@@ -335,7 +337,7 @@ public enum LinearDNG {
         /// turns the Rec. 2020 colours of a finished picture pink and green.
         private static let kept: [UInt16] = [270, 305, 306, 315, 33432, 33723]
 
-        init(_ properties: [CFString: Any], width: Int, height: Int) {
+        init(_ properties: [CFString: Any], xmp: CGImageMetadata?, width: Int, height: Int) {
             guard !properties.isEmpty,
                 let context = CGContext(
                     data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: LinearDNG.sRGB,
@@ -345,7 +347,11 @@ public enum LinearDNG {
             let data = NSMutableData()
             guard let destination = CGImageDestinationCreateWithData(data, UTType.tiff.identifier as CFString, 1, nil)
             else { return }
-            CGImageDestinationAddImage(destination, pixel, properties as CFDictionary)
+            if let xmp {
+                CGImageDestinationAddImageAndMetadata(destination, pixel, xmp, properties as CFDictionary)
+            } else {
+                CGImageDestinationAddImage(destination, pixel, properties as CFDictionary)
+            }
             guard CGImageDestinationFinalize(destination), let reader = TIFFReader(data as Data),
                 let first = reader.directory(at: reader.firstDirectoryOffset)
             else { return }

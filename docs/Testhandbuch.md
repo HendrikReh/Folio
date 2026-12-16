@@ -147,17 +147,17 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 285
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 307
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
 ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen, ohne
 `FOLIO_SCALE` die 5 Lasttests ([Abschnitt 8](#8-tempo-messen)) immer.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 36 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
-| `FolioCatalogTests` | 120 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto), Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
+| `FolioCoreTests` | 39 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
+| `FolioCatalogTests` | 131 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 57 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
-| `FolioImportTests` | 72 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioImportTests` | 80 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -194,6 +194,9 @@ Ein Test, der hängen bleibt statt fehlzuschlagen, ist ein Befund, siehe
 - **Andere Programme mit Folios DNG-Dateien.** Die Tests lesen sie mit Apples
   Decoder; Lightroom, RawTherapee und Vorschau sind von Hand zu prüfen (EXP-6 bis
   EXP-8).
+- **Andere Programme mit Folios Gesichtsrahmen.** Die Tests lesen sie mit ImageIO
+  zurück und rechnen die Lage gegen ImageIO nach. Ob Lightroom oder digiKam die
+  Rahmen an derselben Stelle zeigen, ist von Hand zu prüfen (SID-7).
 
 ## 6. Prüfplan von Hand
 
@@ -223,6 +226,7 @@ Testfotos nach den Abschnitten 2 und 3.
 | FIN-4 | Menüs Kamera, Objektiv, Bewertung, Markierung kombinieren | Alle Filter gelten gemeinsam; „Zurücksetzen“ hebt sie auf, der Ordner bleibt gewählt |
 | FIN-5 | In der Zeitleiste einen Monat anklicken, dann einen Zeitraum ziehen | Das Raster zeigt nur diese Zeit; die Zeitleiste zeigt weiter alle Monate |
 | FIN-6 | Ziffern ins Suchfeld tippen | Die Ziffern landen im Feld und vergeben keine Sterne |
+| FIN-7 | Ein Wort aus dem Titel, dann eines aus der Beschreibung eines Fotos suchen | Das Foto wird beide Male gefunden |
 
 ### Sichten
 
@@ -233,6 +237,8 @@ Testfotos nach den Abschnitten 2 und 3.
 | SIC-3 | Pfeiltasten | Nächstes und voriges Foto |
 | SIC-4 | 1 bis 5, 0, P, X, U im Raster mit mehreren Fotos und in der Lupe | Im Raster für alle ausgewählten, in der Lupe für das gezeigte Foto |
 | SIC-5 | G oder Esc | Zurück im Raster an derselben Stelle |
+| SIC-6 | In der Lupe T, Titel und zwei Zeilen Beschreibung eingeben, ⌘ und Eingabetaste | Der Titel steht in der Infoleiste, die Beschreibung erscheint, wenn der Zeiger darauf ruht; die Sprechblase öffnet das Blatt wieder mit beiden Texten |
+| SIC-7 | Zwei Fotos mit verschiedenen Titeln auswählen, T, nur die Beschreibung ändern, sichern | Das Titelfeld zeigt „Unterschiedlich“; danach hat jedes Foto seinen Titel und beide die neue Beschreibung |
 
 ### Ordnen
 
@@ -304,6 +310,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | KAR-8 | Dieselbe Person auf weiteren Fotos ansehen | Wo sie ähnlich genug aussieht, steht „Name?“ mit ✓ und ✗; ✓ benennt, ✗ fragt bei diesem Gesicht nicht mehr |
 | KAR-9 | Kontextmenü der Person › „Vorschläge prüfen …“ | Gesichter ohne Namen, die ähnlichsten zuerst, keines von einem Foto, auf dem die Person schon benannt ist; ✓ und ✗ nehmen es aus der Liste |
 | KAR-10 | Person umbenennen auf den Namen einer anderen, dann löschen | Beide werden eine Person; nach dem Löschen haben die Gesichter keinen Namen, die Fotos bleiben |
+| KAR-11 | Ein Foto, in dessen Datei oder Sidecar ein anderes Programm Personen mit Gesichtsrahmen eingetragen hat, in einen Testkatalog importieren, Bildanalyse an | Die Lupe zeigt die Personen benannt, an der richtigen Stelle, auch bei einem Hochformat |
 
 ### Export
 
@@ -317,6 +324,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXP-6 | ⇧⌘E, DNG, Originalgröße, ein entwickeltes RAW | Das Farbprofil ist ausgeblendet, darunter steht, was ein DNG enthält; die Datei `….dng` entsteht |
 | EXP-7 | Das DNG aus EXP-6 in einen Testkatalog importieren und in der Lupe neben dem Original ansehen | Gleiche Farben und Helligkeit wie die Entwicklung, aufrecht, Kamera und Aufnahmezeit stimmen |
 | EXP-8 | Das DNG aus EXP-6 in Vorschau öffnen, wenn vorhanden auch in RawTherapee oder Lightroom | Das Bild erscheint; in Vorschau sind kräftige Farben etwas gedämpft, in RawTherapee ist es eine halbe Blende dunkler. Beides ist erwartet |
+| EXP-9 | Ein Foto mit Titel, Beschreibung und einer benannten Person als JPEG exportieren, einmal mit, einmal ohne „Personen mitgeben“; beide Dateien in einen neuen Testkatalog importieren | Titel und Beschreibung kommen beide Male mit; die Person nur aus der ersten Datei, mit ihrem Gesicht an derselben Stelle |
 
 ### Vorschauen und Arbeiten ohne Laufwerk
 
@@ -343,8 +351,10 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | SID-1 | Schalter aus, Foto bewerten | Keine XMP-Datei entsteht |
 | SID-2 | Schalter an, Foto bewerten, verschlagworten, entwickeln | `Name.xmp` neben einem RAW, `Name.jpg.xmp` neben einem JPEG |
 | SID-3 | Eine XMP-Datei eines anderen Programms liegt schon da | Dessen Einträge bleiben erhalten |
-| SID-4 | Neuen Testkatalog anlegen, denselben Ordner importieren | Bewertung, Markierung, Stichwörter und Entwicklung sind wieder da |
+| SID-4 | Neuen Testkatalog anlegen, denselben Ordner importieren | Bewertung, Markierung, Stichwörter, Entwicklung, Titel, Beschreibung und benannte Personen sind wieder da |
 | SID-5 | Bilddatei vor und nach SID-2 vergleichen | Unverändert |
+| SID-6 | Schalter an, einem Foto Titel und Beschreibung geben und ein Gesicht benennen, die XMP-Datei ansehen | `dc:title`, `dc:description`, `Iptc4xmpExt:PersonInImage` mit dem Namen und `mwg-rs:Regions` mit einem Rahmen vom Typ `Face`; bei einem Foto mit Ausschnitt nur der Name |
+| SID-7 | Den Ordner aus SID-6 in Lightroom oder digiKam öffnen, wenn vorhanden | Titel, Beschreibung und Person erscheinen; der Gesichtsrahmen liegt auf dem Gesicht, auch bei einem Hochformat |
 
 ### Backups
 
@@ -378,6 +388,7 @@ Sprache des Systems, nicht der von Folio; das ist kein Fehler.
 | CLI-5 | `analyze`, dann `similar <Dateiname>` | Liste ähnlicher Fotos mit Prozentwert |
 | CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Schalter und Dateien folgen |
 | CLI-7 | `thumbnails --all`; danach ohne Auswahl aufrufen | Zählt mit und nennt, wie viele Miniaturen neu sind; ohne Auswahl bittet der Befehl um `--search`, `--min-rating`, `--picked` oder `--all` |
+| CLI-8 | `caption <Dateiname> --title "Test"`, dann `caption <Dateiname>`, dann `caption <Dateiname> --title ""` | Der Titel wird gesetzt, gezeigt und wieder entfernt („–“) |
 
 ## 7. Neue Kamera, neues Dateiformat
 

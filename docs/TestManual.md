@@ -144,17 +144,17 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 285 tests run in
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 307 tests run in
 about 20 seconds, on a heavily loaded Mac also several minutes; without samples
 the 22 tests with real files are skipped, and without `FOLIO_SCALE` the 5 scale
 tests ([section 8](#8-measuring-speed)) always are.
 
 | Test target | Tests | What is checked |
 | --- | --- | --- |
-| `FolioCoreTests` | 36 | EXIF date, file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 120 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo), full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
+| `FolioCoreTests` | 39 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
+| `FolioCatalogTests` | 131 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 57 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
-| `FolioImportTests` | 72 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioImportTests` | 80 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 
 The tests work in temporary folders only:
 
@@ -191,6 +191,9 @@ A test that hangs instead of failing is a finding, see
 - **Other programs with Folio's DNG files.** The tests read them with Apple's
   decoder; Lightroom, RawTherapee and Preview have to be checked by hand (EXP-6 to
   EXP-8).
+- **Other programs with Folio's face regions.** The tests read them back with
+  ImageIO and check the placement against ImageIO. Whether Lightroom or digiKam
+  show the regions at the same place has to be checked by hand (SID-7).
 
 ## 6. Manual check plan
 
@@ -220,6 +223,7 @@ photos as described in sections 2 and 3.
 | FIN-4 | Combine the menus Camera, Lens, Rating, Flag | All filters apply together; “Reset” clears them, the folder stays selected |
 | FIN-5 | Click a month in the timeline, then drag a range | The grid shows only that time; the timeline goes on showing all months |
 | FIN-6 | Type digits into the search field | The digits land in the field and give no stars |
+| FIN-7 | Search for a word from a photo's title, then one from its description | The photo is found both times |
 
 ### Viewing
 
@@ -230,6 +234,8 @@ photos as described in sections 2 and 3.
 | SIC-3 | Arrow keys | Next and previous photo |
 | SIC-4 | 1 to 5, 0, P, X, U in the grid with several photos and in the loupe | In the grid for all selected photos, in the loupe for the photo shown |
 | SIC-5 | G or Esc | Back in the grid at the same place |
+| SIC-6 | In the loupe press T, enter a title and two lines of description, ⌘ and Return | The title is in the info bar, the description appears when the pointer rests on it; the speech bubble opens the sheet again with both texts |
+| SIC-7 | Select two photos with different titles, T, change only the description, save | The title field shows “Mixed”; afterwards each photo has its own title and both have the new description |
 
 ### Organising
 
@@ -301,6 +307,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | KAR-8 | Look at the same person on further photos | Where they look alike enough, “Name?” stands there with ✓ and ✗; ✓ names, ✗ stops asking about this face |
 | KAR-9 | The person's context menu › “Review Suggestions …” | Faces without a name, the most alike first, none from a photo on which the person is named already; ✓ and ✗ take it off the list |
 | KAR-10 | Rename the person to another one's name, then delete it | Both become one person; after deleting, the faces have no name, the photos stay |
+| KAR-11 | Import a photo into a test catalog whose file or sidecar names people with face regions from another program, image analysis on | The loupe shows the people named, at the right place, for a portrait too |
 
 ### Export
 
@@ -314,6 +321,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-6 | ⇧⌘E, DNG, original size, a developed RAW | The colour profile is hidden; below the format it says what a DNG holds; the file `….dng` is written |
 | EXP-7 | Import the DNG from EXP-6 into a test catalog and look at it in the loupe next to the original | The same colours and brightness as the developed photo, upright, camera and capture time are right |
 | EXP-8 | Open the DNG from EXP-6 in Preview, and if they are installed also in RawTherapee or Lightroom | The picture appears; in Preview strong colours are a little muted, in RawTherapee it is half a stop darker. Both are expected |
+| EXP-9 | Export a photo with a title, a description and a named person as JPEG, once with and once without “Include people”; import both files into a new test catalog | Title and description come along both times; the person only from the first file, with the face at the same place |
 
 ### Previews and working without the volume
 
@@ -340,8 +348,10 @@ For these checks the test photos lie on an external volume or a USB stick.
 | SID-1 | Switch off, rate a photo | No XMP file is written |
 | SID-2 | Switch on, rate a photo, assign keywords, develop it | `Name.xmp` next to a RAW, `Name.jpg.xmp` next to a JPEG |
 | SID-3 | An XMP file from another program is there already | Its entries are kept |
-| SID-4 | Create a new test catalog, import the same folder | Rating, flag, keywords and develop settings are back |
+| SID-4 | Create a new test catalog, import the same folder | Rating, flag, keywords, develop settings, title, description and named people are back |
 | SID-5 | Compare the image file before and after SID-2 | Unchanged |
+| SID-6 | Switch on, give a photo a title and a description and name a face, look at the XMP file | `dc:title`, `dc:description`, `Iptc4xmpExt:PersonInImage` with the name and `mwg-rs:Regions` with a region of type `Face`; for a cropped photo only the name |
+| SID-7 | Open the folder from SID-6 in Lightroom or digiKam, if installed | Title, description and person appear; the face region lies on the face, for a portrait too |
 
 ### Backups
 
@@ -376,6 +386,7 @@ is not a bug.
 | CLI-5 | `analyze`, then `similar <file name>` | A list of similar photos with a percentage |
 | CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Switch and files follow |
 | CLI-7 | `thumbnails --all`; then call it without a selection | Counts along and says how many thumbnails are new; without a selection the command asks for `--search`, `--min-rating`, `--picked` or `--all` |
+| CLI-8 | `caption <file name> --title "Test"`, then `caption <file name>`, then `caption <file name> --title ""` | The title is set, shown and removed again (“–”) |
 
 ## 7. A new camera, a new file format
 
