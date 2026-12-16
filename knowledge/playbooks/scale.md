@@ -1,25 +1,28 @@
 ---
 type: Playbook
 title: "Measuring a 100,000-photo library"
-description: "Run the synthetic release benchmark, interpret its time limit and reuse the catalog for an offscreen grid check."
+description: "Run the synthetic release benchmark and distinguish grid rating latency from import and preview completion."
 tags: [performance, scale, benchmark, grid, swift-testing]
-generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
 sources:
   - id: scale
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/ScaleTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCatalogTests/ScaleTests.swift"
     title: "Tests/FolioCatalogTests/ScaleTests.swift"
   - id: grid
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioTests/WindowTests.swift#L247-L279"
-    title: "Tests/FolioTests/WindowTests.swift lines 247–279"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioTests/WindowTests.swift#L248-L314"
+    title: "Tests/FolioTests/WindowTests.swift lines 248–314"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L478-L512"
-    title: "docs/TestManual.md lines 478–512"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L497-L531"
+    title: "docs/TestManual.md lines 497–531"
   - id: gaps
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L178-L203"
-    title: "docs/TestManual.md lines 178–203"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L188-L213"
+    title: "docs/TestManual.md lines 188–213"
   - id: rules
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/AGENTS.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md"
     title: "AGENTS.md"
+  - id: timing
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L456-L469"
+    title: "docs/TestManual.md lines 456–469"
 ---
 
 Use `ScaleTests` to measure database and query costs independently of RAW decoding. The suite generates synthetic assets, metadata and relationships. Its timings cannot establish how long [importing](../workflows/import.md) or analyzing 100,000 real files will take. Run optimized tests separately from [routine checks](testing.md).[^scale][^gaps][^rules]
@@ -35,7 +38,11 @@ FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG="$fixture" swift test -c release -Xswiftc
 FOLIO_GRID_FIXTURE="$fixture" swift test -c release -Xswiftc -enable-testing --filter WindowTests/rapidRatingsDuringImportReachTheGrid
 ```
 
-The second command takes a verified snapshot into the test’s own package. It exercises rapid rating changes during import in an offscreen [grid](../architecture/library-window.md).[^grid]
+The second command measures rapid rating changes during import in an offscreen [grid](../architecture/library-window.md). With `FOLIO_GRID_FIXTURE`, each case takes its own verified snapshot of the source catalog. The first imports 66 generated JPEGs at 80 × 60 pixels. The second repeats the work on a fresh copy at 3200 × 2400 pixels. Routine checks without the fixture run only the small case.[^grid][^timing]
+
+# Reading the grid timing
+
+The printed duration starts before the burst of ratings and stops when the offscreen cell shows the final stars. After writes finish, the grid has five seconds to reflect the rating. The test then awaits import, edit completion and preview generation, checking for 66 imports and, when requested, 66 previews. These final waits fall outside the printed duration. Each complete case has a one-minute limit.[^grid][^timing]
 
 # Interpreting a run
 
@@ -43,8 +50,9 @@ The read helper reports the median of three runs by default. `FOLIO_SCALE_LIMIT`
 
 For context, the test manual reports a 129 ms full grid and a 64 ms timeline on a lightly loaded Apple Silicon Mac on 16 December 2026. These are historical release-build observations. Record build configuration, catalog size, machine load and fixture reuse when comparing a new result.[^manual]
 
-[^scale]: [Tests/FolioCatalogTests/ScaleTests.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/ScaleTests.swift)
-[^grid]: [Tests/FolioTests/WindowTests.swift lines 247–279](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioTests/WindowTests.swift#L247-L279)
-[^manual]: [docs/TestManual.md lines 478–512](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L478-L512)
-[^gaps]: [docs/TestManual.md lines 178–203](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L178-L203)
-[^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/AGENTS.md)
+[^scale]: [Tests/FolioCatalogTests/ScaleTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCatalogTests/ScaleTests.swift)
+[^grid]: [Tests/FolioTests/WindowTests.swift lines 248–314](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioTests/WindowTests.swift#L248-L314)
+[^manual]: [docs/TestManual.md lines 497–531](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L497-L531)
+[^gaps]: [docs/TestManual.md lines 188–213](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L188-L213)
+[^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md)
+[^timing]: [docs/TestManual.md lines 456–469](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L456-L469)

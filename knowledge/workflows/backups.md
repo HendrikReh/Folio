@@ -6,28 +6,28 @@ tags: [backup, restore, sqlite, wal, recovery]
 generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L472-L498"
-    title: "docs/Manual.md lines 472–498"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L488-L514"
+    title: "docs/Manual.md lines 488–514"
   - id: backup
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Backup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Backup.swift"
     title: "Sources/FolioCatalog/Backup.swift"
   - id: restore
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/CatalogRestore.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/CatalogRestore.swift"
     title: "Sources/FolioCatalog/CatalogRestore.swift"
   - id: open
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Catalog.swift#L22-L55"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L22-L55"
     title: "Sources/FolioCatalog/Catalog.swift lines 22–55"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/folio-cli/BackupCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/folio-cli/BackupCommands.swift"
     title: "Sources/folio-cli/BackupCommands.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L195-L222"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L195-L222"
     title: "docs/DeveloperGuide.md lines 195–222"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L366-L375"
-    title: "docs/TestManual.md lines 366–375"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L379-L388"
+    title: "docs/TestManual.md lines 379–388"
   - id: log
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/CHANGELOG.md?plain=1#L7-L22"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L22"
     title: "CHANGELOG.md lines 7–22"
 ---
 
@@ -46,11 +46,11 @@ A backup captures the [catalog database](../catalog/storage.md), including ratin
 3. Before the atomic rename, SQLite snapshots a healthy previous database with committed write-ahead log entries. For recognized corruption, Folio preserves the database and journals together under `recovery-…` outside normal retention. A busy database can block installation.[^restore][^guide]
 4. Check the restored contents against the chosen point in time. BAK-3, BAK-5 and BAK-6 exercise rollback, shared destinations and preservation of recent changes.[^checks]
 
-[^manual]: [docs/Manual.md lines 472–498](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L472-L498)
-[^backup]: [Sources/FolioCatalog/Backup.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Backup.swift)
-[^restore]: [Sources/FolioCatalog/CatalogRestore.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/CatalogRestore.swift)
-[^open]: [Sources/FolioCatalog/Catalog.swift lines 22–55](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Catalog.swift#L22-L55)
-[^cli]: [Sources/folio-cli/BackupCommands.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/folio-cli/BackupCommands.swift)
-[^guide]: [docs/DeveloperGuide.md lines 195–222](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L195-L222)
-[^checks]: [docs/TestManual.md lines 366–375](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L366-L375)
-[^log]: [CHANGELOG.md lines 7–22](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/CHANGELOG.md?plain=1#L7-L22)
+[^manual]: [docs/Manual.md lines 488–514](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L488-L514)
+[^backup]: [Sources/FolioCatalog/Backup.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Backup.swift)
+[^restore]: [Sources/FolioCatalog/CatalogRestore.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/CatalogRestore.swift)
+[^open]: [Sources/FolioCatalog/Catalog.swift lines 22–55](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L22-L55)
+[^cli]: [Sources/folio-cli/BackupCommands.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/folio-cli/BackupCommands.swift)
+[^guide]: [docs/DeveloperGuide.md lines 195–222](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L195-L222)
+[^checks]: [docs/TestManual.md lines 379–388](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L379-L388)
+[^log]: [CHANGELOG.md lines 7–22](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/CHANGELOG.md?plain=1#L7-L22)

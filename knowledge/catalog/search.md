@@ -6,22 +6,22 @@ tags: [search, sqlite, fts5, keywords]
 generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
 sources:
   - id: index
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Search.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Search.swift"
     title: "Sources/FolioCatalog/Search.swift"
   - id: catalog
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Catalog.swift#L36-L45"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L36-L45"
     title: "Sources/FolioCatalog/Catalog.swift lines 36–45"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L104-L125"
-    title: "docs/Manual.md lines 104–125"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L112-L133"
+    title: "docs/Manual.md lines 112–133"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/SearchTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCatalogTests/SearchTests.swift"
     title: "Tests/FolioCatalogTests/SearchTests.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L183-L209"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L183-L209"
     title: "docs/DeveloperGuide.md lines 183–209"
   - id: tree
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L228-L237"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L228-L237"
     title: "docs/DeveloperGuide.md lines 228–237"
 ---
 
@@ -44,9 +44,9 @@ Selecting a parent [keyword](metadata.md) includes its descendants. Text search 
 
 `assetSearchSource` defines the text. Triggers refresh affected rows. Each pool connection installs `folio_fold`, so direct writes from a plain SQLite shell can fail. When adding a searchable field, update the view and triggers and call `SearchIndex.rebuild` in a new [migration](storage.md). Compare an incremental update with a rebuild in `SearchTests`.[^index][^catalog][^guide][^tests]
 
-[^index]: [Sources/FolioCatalog/Search.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Search.swift)
-[^catalog]: [Sources/FolioCatalog/Catalog.swift lines 36–45](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Catalog.swift#L36-L45)
-[^manual]: [docs/Manual.md lines 104–125](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L104-L125)
-[^tests]: [Tests/FolioCatalogTests/SearchTests.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/SearchTests.swift)
-[^guide]: [docs/DeveloperGuide.md lines 183–209](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L183-L209)
-[^tree]: [docs/DeveloperGuide.md lines 228–237](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L228-L237)
+[^index]: [Sources/FolioCatalog/Search.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Search.swift)
+[^catalog]: [Sources/FolioCatalog/Catalog.swift lines 36–45](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift#L36-L45)
+[^manual]: [docs/Manual.md lines 112–133](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L112-L133)
+[^tests]: [Tests/FolioCatalogTests/SearchTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCatalogTests/SearchTests.swift)
+[^guide]: [docs/DeveloperGuide.md lines 183–209](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L183-L209)
+[^tree]: [docs/DeveloperGuide.md lines 228–237](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L228-L237)

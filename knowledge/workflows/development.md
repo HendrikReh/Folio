@@ -2,33 +2,45 @@
 type: Workflow
 title: "Non-destructive development"
 description: "Follow a control change through settings, image rendering, undo and preview regeneration."
-tags: [core-image, settings, masks, edits, crop]
-generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
+tags: [core-image, settings, masks, edits, crop, raw, scaling]
+generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
 sources:
   - id: model
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/Folio/DevelopModel.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/Folio/DevelopModel.swift"
     title: "Sources/Folio/DevelopModel.swift"
   - id: settings
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCore/DevelopSettings.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/DevelopSettings.swift"
     title: "Sources/FolioCore/DevelopSettings.swift"
   - id: edit
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Develop.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Develop.swift"
     title: "Sources/FolioCatalog/Develop.swift"
   - id: renderer
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioImport/EditRenderer.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/EditRenderer.swift"
     title: "Sources/FolioImport/EditRenderer.swift"
   - id: graph
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioRender/DevelopPipeline.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/DevelopPipeline.swift"
     title: "Sources/FolioRender/DevelopPipeline.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L422-L459"
-    title: "docs/DeveloperGuide.md lines 422–459"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L449-L486"
+    title: "docs/DeveloperGuide.md lines 449–486"
   - id: brush
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioRender/BrushMask.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/BrushMask.swift"
     title: "Sources/FolioRender/BrushMask.swift"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L275-L294"
-    title: "docs/TestManual.md lines 275–294"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L285-L304"
+    title: "docs/TestManual.md lines 285–304"
+  - id: reading
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L361-L386"
+    title: "docs/DeveloperGuide.md lines 361–386"
+  - id: fixture
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/Fixtures/DNG/README.md"
+    title: "Tests/Fixtures/DNG/README.md"
+  - id: tiny
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift#L202-L225"
+    title: "Tests/FolioImportTests/DNGRegressionTests.swift lines 202–225"
+  - id: plan
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L344-L345"
+    title: "docs/TestManual.md lines 344–345"
 ---
 
 Press `D` to open Develop. A drag can call `DevelopModel.change` many times for fast drafts. `commit` saves the change as one undo step. The catalog stores versioned `DevelopSettings` JSON per edited asset. Default values can be absent, so new fields need decoding defaults for old edits and [sidecars](sidecars.md).[^checks][^model][^settings][^edit]
@@ -38,6 +50,12 @@ Press `D` to open Develop. A drag can call `DevelopModel.change` many times for 
 1. Decode the original or [smart preview](previews.md). RAW decoding can apply white balance, exposure and noise reduction inside `CIRAWFilter`. Raster input and some [linear DNG](../reference/dng.md) files use later filters.[^guide][^graph]
 2. Adjust highlights and shadows. A cached color cube combines whites, blacks, contrast, curves, HSL, vibrance and saturation. Apply local masks, then sharpen.[^guide][^graph]
 3. Turn, straighten and crop. Geometry uses the scaled source frame so a rounded-up decoder dimension cannot add a pixel to the requested [export](export.md) size.[^guide][^graph]
+
+# Why a tiny RAW export needs two scaling steps
+
+The RAW decoder stops at 1% of the source size. For a 6144-pixel long edge, a 32-pixel target falls below that limit. `DevelopPipeline` scales the entire decoded frame the rest of the way before masks, rotation and crop. Trimming the larger image to 32 pixels would lose the corners.[^graph][^reading][^fixture]
+
+The [DNG regression suite](../playbooks/testing.md) checks both the output size and corner colors at 32, 61, 62 and 64 pixels, first upright and then with a quarter turn. EXP-11 checks all four corners through the CLI.[^tiny][^plan]
 
 # What moves with the photo?
 
@@ -49,11 +67,15 @@ A difference between `updatedAt` and `renderedAt` marks pending work. `EditRende
 
 An offline volume with no stand-in leaves the job pending. A missing file on a mounted volume without a stand-in or a render error counts as failed and advances the job. Inspect the error before expecting a retry. For hangs, check the [picture work queues](../architecture/picture-work.md).[^renderer]
 
-[^model]: [Sources/Folio/DevelopModel.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/Folio/DevelopModel.swift)
-[^settings]: [Sources/FolioCore/DevelopSettings.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCore/DevelopSettings.swift)
-[^edit]: [Sources/FolioCatalog/Develop.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Develop.swift)
-[^renderer]: [Sources/FolioImport/EditRenderer.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioImport/EditRenderer.swift)
-[^graph]: [Sources/FolioRender/DevelopPipeline.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioRender/DevelopPipeline.swift)
-[^guide]: [docs/DeveloperGuide.md lines 422–459](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L422-L459)
-[^brush]: [Sources/FolioRender/BrushMask.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioRender/BrushMask.swift)
-[^checks]: [docs/TestManual.md lines 275–294](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/TestManual.md?plain=1#L275-L294)
+[^model]: [Sources/Folio/DevelopModel.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/Folio/DevelopModel.swift)
+[^settings]: [Sources/FolioCore/DevelopSettings.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/DevelopSettings.swift)
+[^edit]: [Sources/FolioCatalog/Develop.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Develop.swift)
+[^renderer]: [Sources/FolioImport/EditRenderer.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/EditRenderer.swift)
+[^graph]: [Sources/FolioRender/DevelopPipeline.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/DevelopPipeline.swift)
+[^guide]: [docs/DeveloperGuide.md lines 449–486](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L449-L486)
+[^brush]: [Sources/FolioRender/BrushMask.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioRender/BrushMask.swift)
+[^checks]: [docs/TestManual.md lines 285–304](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L285-L304)
+[^reading]: [docs/DeveloperGuide.md lines 361–386](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L361-L386)
+[^fixture]: [Tests/Fixtures/DNG/README.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/Fixtures/DNG/README.md)
+[^tiny]: [Tests/FolioImportTests/DNGRegressionTests.swift lines 202–225](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioImportTests/DNGRegressionTests.swift#L202-L225)
+[^plan]: [docs/TestManual.md lines 344–345](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/TestManual.md?plain=1#L344-L345)
