@@ -2,8 +2,9 @@ import Darwin
 import FolioCore
 import Foundation
 import GRDB
+import SQLite3
 
-/// Normal app and CLI sessions share this lock for the lifetime of the pool.
+/// Normal app and CLI sessions share this lock while their SQLite connections are open.
 /// Installation needs the only handle, including in the same process.
 final class CatalogLock: Sendable {
     private let descriptor: Int32
@@ -16,16 +17,27 @@ final class CatalogLock: Sendable {
     }
 
     func lock(exclusive: Bool) throws {
-        // The last pool reader can finish closing on its dispatch queue just
-        // after the owner has gone away. Give that connection a short grace
-        // period on immediate reopen, without waiting on a live session.
-        let deadline = ContinuousClock.now + .milliseconds(500)
         while flock(descriptor, (exclusive ? LOCK_EX : LOCK_SH) | LOCK_NB) != 0 {
             let code = errno
             if code == EINTR { continue }
-            guard code == EWOULDBLOCK else { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
-            guard exclusive, ContinuousClock.now < deadline else { throw CatalogError.catalogInUse }
-            usleep(10_000)
+            if code == EWOULDBLOCK { throw CatalogError.catalogInUse }
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+    }
+
+    /// Keep a reference on each SQLite handle, including readers that outlive
+    /// the writer. GRDB's configuration can survive connection close on a queue.
+    func holdUntilClose(of db: Database) throws {
+        // sqlite3_set_clientdata requires macOS 26. On macOS 15 a private
+        // function gives us the same connection-owned destructor. SQLite
+        // calls it even if registration fails.
+        let result = sqlite3_create_function_v2(
+            db.sqliteConnection, "_folio_catalog_lock", 0, SQLITE_UTF8 | SQLITE_DIRECTONLY,
+            Unmanaged.passRetained(self).toOpaque(),
+            { context, _, _ in sqlite3_result_null(context) }, nil, nil,
+            { pointer in Unmanaged<CatalogLock>.fromOpaque(pointer!).release() })
+        guard result == SQLITE_OK else {
+            throw DatabaseError(resultCode: ResultCode(rawValue: result), message: db.lastErrorMessage)
         }
     }
 

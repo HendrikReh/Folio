@@ -221,8 +221,11 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Nach dem Kopieren auf ein anderes Laufwerk sind frühere Backups per Pfad
   erreichbar. `CatalogRestore.swift` prüft Migrationsfolge, Schema, Integrität und
   Fremdschlüssel. Nur eine exklusive Paketsperre erlaubt das Einsetzen.
-  Die SQLite-Sicherung nimmt bestätigte WAL-Einträge mit. Beschädigte Dateisätze
-  bleiben getrennt unter `recovery-…` erhalten.
+  Im Entwicklungsstand nach 0.9.3 hält jede offene SQLite-Verbindung die
+  gemeinsame Sperre. Ein Snapshot kann den Pool überdauern. Beim Schließen
+  der letzten Verbindung wird die Sperre frei, auch wenn GRDB die Konfiguration
+  noch hält. Die SQLite-Sicherung nimmt bestätigte WAL-Einträge mit.
+  Beschädigte Dateisätze bleiben getrennt unter `recovery-…` erhalten.
 - **Titel und Beschreibung** (`Captions.swift`, seit 0.9.3) sind Spalten von
   `asset`. `Asset.setTitle` macht den Titel einzeilig, `setCaption` behält die
   Zeilen der Beschreibung; leer heißt `NULL`. `Asset.adoptCaptions` füllt beim

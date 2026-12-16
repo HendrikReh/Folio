@@ -220,6 +220,38 @@ import Testing
         #expect(try volumeNames(catalog).isEmpty)
     }
 
+    @Test func restoreRequiresTheLastSQLiteConnectionToClose() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let backup: URL
+        let pool: DatabasePool
+        do {
+            let catalog = try Catalog(url: url)
+            backup = try CatalogBackup.create(catalog)
+            pool = catalog.dbPool
+        }
+
+        func expectRestoreBlocked() throws {
+            do {
+                _ = try CatalogBackup.restore(of: backup, catalogURL: url)
+                Issue.record("Restore replaced a catalog with a live connection")
+            } catch CatalogError.catalogInUse {}
+            #expect(try !CatalogBackup.exists(CatalogBackup.stagedURL(of: url)))
+        }
+
+        try expectRestoreBlocked()
+        // A snapshot has its own reader and can outlive the pool's writer.
+        let snapshot = try pool.makeSnapshot()
+        try pool.close()
+        try expectRestoreBlocked()
+        try snapshot.close()
+
+        // GRDB objects may still be waiting for dispatch queue cleanup.
+        let restored = try withExtendedLifetime((pool, snapshot)) {
+            try CatalogBackup.restore(of: backup, catalogURL: url)
+        }
+        #expect(try volumeNames(restored).isEmpty)
+    }
+
     @Test func openSQLiteReaderBlocksReplacementEvenWithoutThePackageLock() throws {
         do {
             let catalog = try Catalog(url: url)

@@ -36,13 +36,16 @@ public final class Catalog: Sendable {
         }
 
         var configuration = Configuration()
-        configuration.prepareDatabase { db in
-            // A caller can keep the pool alive beyond the Catalog instance.
-            withExtendedLifetime(access) {}
+        configuration.prepareDatabase { [weak access] db in
+            // The writer holds the lock while the pool can open new readers.
+            guard let access else { throw CatalogError.catalogInUse }
+            try access.holdUntilClose(of: db)
             // The search index's view and triggers call this function.
             db.add(function: SearchIndex.foldFunction)
         }
-        self.dbPool = try DatabasePool(path: dbPath, configuration: configuration)
+        self.dbPool = try withExtendedLifetime(access) {
+            try DatabasePool(path: dbPath, configuration: configuration)
+        }
         // A catalog that is about to change its schema is saved as it is.
         let pool = dbPool
         let isOutdated = try pool.read { db in
