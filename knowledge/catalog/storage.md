@@ -6,25 +6,25 @@ tags: [sqlite, grdb, schema, migrations, volumes]
 generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
 sources:
   - id: schema
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Catalog.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift"
     title: "Sources/FolioCatalog/Catalog.swift"
   - id: paths
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCore/VolumeLocator.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/VolumeLocator.swift"
     title: "Sources/FolioCore/VolumeLocator.swift"
   - id: reader
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Queries.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Queries.swift"
     title: "Sources/FolioCatalog/Queries.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L144-L224"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L144-L224"
     title: "docs/DeveloperGuide.md lines 144–224"
   - id: lookup
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/AssetLookup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/AssetLookup.swift"
     title: "Sources/FolioCatalog/AssetLookup.swift"
   - id: preview
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCore/PreviewStore.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/PreviewStore.swift"
     title: "Sources/FolioCore/PreviewStore.swift"
   - id: agent
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/AGENTS.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md"
     title: "AGENTS.md"
 ---
 
@@ -48,10 +48,10 @@ Add a migration after the existing steps. The development schema reaches `v15-si
 
 `Records.swift` defines persistence. `Queries.swift` defines read models. Keep `GridPhoto.columns` and positional `init(row:)` aligned when changing a grid field. These rows feed the [window snapshot](../architecture/library-window.md) after writes.[^reader][^guide]
 
-[^schema]: [Sources/FolioCatalog/Catalog.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Catalog.swift)
-[^paths]: [Sources/FolioCore/VolumeLocator.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCore/VolumeLocator.swift)
-[^reader]: [Sources/FolioCatalog/Queries.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Queries.swift)
-[^guide]: [docs/DeveloperGuide.md lines 144–224](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/DeveloperGuide.md?plain=1#L144-L224)
-[^lookup]: [Sources/FolioCatalog/AssetLookup.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/AssetLookup.swift)
-[^preview]: [Sources/FolioCore/PreviewStore.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCore/PreviewStore.swift)
-[^agent]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/AGENTS.md)
+[^schema]: [Sources/FolioCatalog/Catalog.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Catalog.swift)
+[^paths]: [Sources/FolioCore/VolumeLocator.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/VolumeLocator.swift)
+[^reader]: [Sources/FolioCatalog/Queries.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Queries.swift)
+[^guide]: [docs/DeveloperGuide.md lines 144–224](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/DeveloperGuide.md?plain=1#L144-L224)
+[^lookup]: [Sources/FolioCatalog/AssetLookup.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/AssetLookup.swift)
+[^preview]: [Sources/FolioCore/PreviewStore.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCore/PreviewStore.swift)
+[^agent]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/AGENTS.md)

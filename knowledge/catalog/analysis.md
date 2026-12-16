@@ -6,23 +6,23 @@ tags: [map, gps, vision, similarity, analysis]
 generated: { by: "codex/gpt-6", at: "2026-12-16T15:54:53Z" }
 sources:
   - id: catalog
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Analysis.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Analysis.swift"
     title: "Sources/FolioCatalog/Analysis.swift"
   - id: worker
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioImport/PhotoAnalyzer.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/PhotoAnalyzer.swift"
     title: "Sources/FolioImport/PhotoAnalyzer.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/Folio/AppModel+Insight.swift#L94-L153"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/Folio/AppModel+Insight.swift#L94-L153"
     title: "Sources/Folio/AppModel+Insight.swift lines 94–153"
   - id: filter
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/PhotoFilter.swift#L188-L211"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/PhotoFilter.swift#L188-L211"
     title: "Sources/FolioCatalog/PhotoFilter.swift lines 188–211"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/AnalysisTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCatalogTests/AnalysisTests.swift"
     title: "Tests/FolioCatalogTests/AnalysisTests.swift"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L293-L342"
-    title: "docs/Manual.md lines 293–342"
+    resource: "https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L301-L350"
+    title: "docs/Manual.md lines 301–350"
 ---
 
 The map uses catalog coordinates. Similarity uses feature vectors computed on the Mac. A photo can appear on the map before it has ever been analyzed. A photo without GPS can still be compared visually.[^catalog][^worker][^manual]
@@ -41,9 +41,9 @@ Press `M` in the grid or loupe. `GeoPoint.fetch` selects photos with both coordi
 
 An absent `analysis` row matches neither value of the face-presence filter. An unreadable thumbnail can produce a completed row with zero faces and no print. Check [preview availability](../workflows/previews.md) before interpreting that count as evidence about the picture.[^filter][^worker][^catalog]
 
-[^catalog]: [Sources/FolioCatalog/Analysis.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/Analysis.swift)
-[^worker]: [Sources/FolioImport/PhotoAnalyzer.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioImport/PhotoAnalyzer.swift)
-[^app]: [Sources/Folio/AppModel+Insight.swift lines 94–153](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/Folio/AppModel+Insight.swift#L94-L153)
-[^filter]: [Sources/FolioCatalog/PhotoFilter.swift lines 188–211](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Sources/FolioCatalog/PhotoFilter.swift#L188-L211)
-[^tests]: [Tests/FolioCatalogTests/AnalysisTests.swift](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/Tests/FolioCatalogTests/AnalysisTests.swift)
-[^manual]: [docs/Manual.md lines 293–342](https://github.com/HendrikReh/Folio/blob/3045b339ddcb8c018442b8a0ad5e6296d791d61c/docs/Manual.md?plain=1#L293-L342)
+[^catalog]: [Sources/FolioCatalog/Analysis.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/Analysis.swift)
+[^worker]: [Sources/FolioImport/PhotoAnalyzer.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioImport/PhotoAnalyzer.swift)
+[^app]: [Sources/Folio/AppModel+Insight.swift lines 94–153](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/Folio/AppModel+Insight.swift#L94-L153)
+[^filter]: [Sources/FolioCatalog/PhotoFilter.swift lines 188–211](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Sources/FolioCatalog/PhotoFilter.swift#L188-L211)
+[^tests]: [Tests/FolioCatalogTests/AnalysisTests.swift](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/Tests/FolioCatalogTests/AnalysisTests.swift)
+[^manual]: [docs/Manual.md lines 301–350](https://github.com/HendrikReh/Folio/blob/1e4c62d72cc0ffbd0c4c7ffe8a92474b91455f53/docs/Manual.md?plain=1#L301-L350)
