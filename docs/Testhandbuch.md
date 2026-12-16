@@ -138,8 +138,12 @@ Stand der Prüfung mit echten RAW-Dateien:
 
 ## 4. Automatische Tests
 
+Vor dem Push `./scripts/check-local.sh` ausführen. Das Skript baut Folio, startet
+die Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die Release-Tests
+aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.
+
 ```bash
-swift test                                                               # alle
+swift test                                                               # alle Debug-Tests
 swift test --filter FolioImportTests                                     # ein Testziel
 swift build
 python3 Tests/cli-regression.py .build/debug/folio-cli
@@ -441,8 +445,9 @@ Bekannte Eigenheiten:
 
 ## 8. Tempo messen
 
-Die macOS-CI verwendet erzeugte Dateien. Für die lokale Freigabe mit
-`FOLIO_ASSETS` die RAW-Tests und den Lasttest ausführen. Für die Zeit bis zur
+Die lokalen Prüfungen verwenden erzeugte Dateien und verfügbare RAW-Beispiele.
+In einem Worktree verweist `FOLIO_ASSETS` auf den Ordner `assets` des Hauptprojekts.
+Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur
 Anzeige der Bewertung `FOLIO_GRID_FIXTURE` auf den erzeugten Lastkatalog setzen und
 `swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`
 starten. Der Test verwendet eine Kopie und eine Rasterzelle außerhalb des Bildschirms.
@@ -553,7 +558,7 @@ steht, ist bekannt und kein Fehler.
 ## 11. Freigabe vor einem Release
 
 - [ ] `swift build -c release` läuft ohne Fehler.
-- [ ] `swift test` besteht, mit RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in
+- [ ] `./scripts/check-local.sh` besteht, mit RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in
       `assets/PureRAW…`.
 - [ ] Die App startet mit einem neuen Testkatalog und mit der Kopie eines Katalogs
       der vorigen Version. Bringt das Release eine Migration mit, entsteht bei der

@@ -135,8 +135,12 @@ State of the checks with real RAW files:
 
 ## 4. Automated tests
 
+Run `./scripts/check-local.sh` before pushing. It builds Folio, runs the debug
+tests, checks the CLI with Python 3 and runs the release tests. To run individual
+checks during development, use these commands.
+
 ```bash
-swift test                                                               # all
+swift test                                                               # all debug tests
 swift test --filter FolioImportTests                                     # one test target
 swift build
 python3 Tests/cli-regression.py .build/debug/folio-cli
@@ -438,8 +442,9 @@ Known peculiarities:
 
 ## 8. Measuring speed
 
-macOS CI uses generated files. For local release checks, set `FOLIO_ASSETS`
-for the RAW tests and run the scale tests. To measure rating updates, set
+The local checks use generated files and any available RAW samples. In a
+worktree, set `FOLIO_ASSETS` to the main checkout's `assets` directory.
+Run the scale tests separately in release mode. To measure rating updates, set
 `FOLIO_GRID_FIXTURE` to the generated scale catalog and run
 `swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`.
 The test uses a copy of the database and an offscreen grid cell.
@@ -548,7 +553,7 @@ What is in “Limits of this version” in the
 ## 11. Sign-off before a release
 
 - [ ] `swift build -c release` runs without errors.
-- [ ] `swift test` passes, with RAW samples in `assets/RAW` and PureRAW DNGs in
+- [ ] `./scripts/check-local.sh` passes, with RAW samples in `assets/RAW` and PureRAW DNGs in
       `assets/PureRAW…`.
 - [ ] The app starts with a new test catalog and with a copy of a catalog of the
       previous version. If the release brings a migration, a backup

@@ -63,9 +63,13 @@ You need macOS 15 or later, Apple Silicon and Xcode 16 or later.
 ```bash
 git clone https://github.com/HendrikReh/Folio.git
 cd Folio
-swift build
-swift test
+./scripts/check-local.sh
 ```
+
+Run the script locally before pushing. It uses the versions in `Package.resolved`
+and stops on the first failure. It builds Folio, runs the debug tests, checks the
+CLI with Python 3 and a temporary catalog, then runs the release tests. For a
+custom Xcode installation, set `DEVELOPER_DIR` as shown below.
 
 The app starts from the Terminal or from Xcode (open `Package.swift`, scheme
 “Folio”, ⌘R). While developing, always use a catalog of your own, never the real one
@@ -81,8 +85,10 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/TestPh
 | `FOLIO_CATALOG` | Path of the catalog for this start of the app. The command line takes `--catalog` instead |
 | `FOLIO_LANGUAGE` | `de` or `en`, for the app and the command line. Without it, the app goes by the choice in the settings, otherwise by the system language |
 
-If `xcode-select` points to the command line tools instead of Xcode, build and tests
-fail. Then set the path for the session instead of changing the system's setting:
+If `xcode-select` points to the standalone command line tools, the script looks
+for `Xcode.app` in `/Applications` and then in `Applications` on the external
+volume containing the checkout. To choose another installation or run Swift
+commands directly, set the path for your shell session:
 
 ```bash
 export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
@@ -749,7 +755,7 @@ contains the source code, not a finished app.
    in the README (badge and section “Status”) and in the documents under `docs/`,
    in both languages. `AppInfoTests` checks that every place names the newest
    version in the changelog.
-4. `swift build -c release` and `swift test`.
+4. `swift build -c release` and `./scripts/check-local.sh`.
 5. Commit, bring it onto `main`, tag, and push both:
 
    ```bash

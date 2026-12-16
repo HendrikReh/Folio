@@ -64,9 +64,14 @@ Voraussetzung sind macOS 15 oder neuer, Apple Silicon und Xcode 16 oder neuer.
 ```bash
 git clone https://github.com/HendrikReh/Folio.git
 cd Folio
-swift build
-swift test
+./scripts/check-local.sh
 ```
+
+Das Skript vor dem Push lokal ausführen. Es verwendet die in
+`Package.resolved` festgelegten Versionen und beendet sich beim ersten Fehler.
+Es baut Folio, führt die Debug-Tests aus, prüft die Kommandozeile mit Python 3
+und einem temporären Katalog und startet anschließend die Release-Tests.
+Bei einer abweichenden Xcode-Installation setze `DEVELOPER_DIR` wie unten gezeigt.
 
 Die App startet aus dem Terminal oder aus Xcode (`Package.swift` öffnen, Schema
 „Folio“, ⌘R). Beim Entwickeln immer mit einem eigenen Katalog, nie mit dem echten
@@ -82,9 +87,10 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/Testfo
 | `FOLIO_CATALOG` | Pfad des Katalogs für diesen Start der App. Die Kommandozeile nimmt stattdessen `--catalog` |
 | `FOLIO_LANGUAGE` | `de` oder `en`, für App und Kommandozeile. Ohne sie gilt in der App die Wahl aus den Einstellungen, sonst die Systemsprache |
 
-Zeigt `xcode-select` auf die Kommandozeilen-Werkzeuge statt auf Xcode, schlagen
-Build und Tests fehl. Dann den Pfad für die Sitzung setzen, statt die Einstellung
-des Systems zu ändern:
+Zeigt `xcode-select` auf die separaten Kommandozeilen-Werkzeuge, sucht das Skript
+`Xcode.app` zuerst in `/Applications` und dann in `Applications` auf dem externen
+Laufwerk des Projekts. Für eine andere Installation oder den direkten Aufruf von
+Swift-Befehlen den Pfad für die Terminal-Sitzung setzen:
 
 ```bash
 export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
@@ -778,7 +784,7 @@ Notizen. Es enthält den Quelltext, keine fertige App.
    README (Badge und Abschnitt „Status“) und in den Dokumenten unter `docs/` ändern,
    in beiden Sprachen. `AppInfoTests` prüft, dass alle Stellen die neueste Version
    des Changelogs nennen.
-4. `swift build -c release` und `swift test`.
+4. `swift build -c release` und `./scripts/check-local.sh`.
 5. Committen, auf `main` bringen, taggen und beides hochladen:
 
    ```bash

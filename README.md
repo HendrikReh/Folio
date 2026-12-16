@@ -126,9 +126,13 @@ The manuals in `docs/` are in English and German; the changelog is in German.
 
 ## Build, test, run
 
+Run [the local checks](scripts/check-local.sh) on your Mac before pushing.
+The script builds with the pinned dependencies, runs the debug tests, checks
+the CLI with Python 3 and a temporary catalog, then runs the release tests.
+It stops at the first failure. Pushes and pull requests no longer start a CI job.
+
 ```bash
-swift build
-swift test
+./scripts/check-local.sh
 
 # Start the app (or open Package.swift in Xcode, choose the scheme "Folio", ⌘R)
 swift run Folio

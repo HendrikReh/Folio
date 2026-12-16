@@ -18,7 +18,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Markierungen und Entwicklungsschritte lassen sich zurücknehmen.
 - Ein Bibliotheksfenster mit anpassbarer Filterleiste, Tastatursteuerung für
   Kurve, Ausschnitt und Zeitleiste sowie gemeinsamer Aktivitätsanzeige.
-- Regressionstests für App und Kommandozeile und macOS-Prüfung ergänzt.
+- Regressionstests für App und Kommandozeile ergänzt. Die Prüfungen laufen
+  lokal mit `./scripts/check-local.sh`. Den GitHub-Actions-Workflow entfernt.
 
 ## [0.9.3] – 2026-12-16
 

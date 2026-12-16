@@ -12,7 +12,10 @@ Folio is bilingual, German and English. Every user-facing string in the UI, the 
 
 ## Commands
 
+Run `./scripts/check-local.sh` locally before pushing. It builds with the pinned dependencies, runs debug tests, checks the CLI and runs optimized tests. From a worktree set `FOLIO_ASSETS` to the main checkout's `assets` directory for the private sample tests. Keep scale measurements separate in release mode.
+
 ```bash
+./scripts/check-local.sh
 swift build
 swift test
 swift test --filter FolioImportTests                                         # one test target
