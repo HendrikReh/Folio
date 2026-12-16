@@ -1,0 +1,7 @@
+[Exposure]
+Auto=false
+Compensation=0.5
+HistogramMatching=false
+
+[Color Management]
+OutputProfile=RTv4_Rec2020

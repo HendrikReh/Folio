@@ -130,9 +130,10 @@ even with sidecars enabled. Names alone cannot restore face regions after a crop
   use local files under `assets/RAW` and `assets/PureRAW<version>`. These
   files are excluded from Git.
 - Smart previews use HEIC at 2560 px.
-- A DNG export contains the developed picture. Keep the original RAW file for
-  the camera's sensor data. In tests, Apple's apps showed strong colours slightly
-  muted and RawTherapee showed the image half a stop darker.
+- A DNG export contains the developed picture. Keep the original RAW for the
+  sensor data. Apple's RAW decoder can mute saturated colours. In RawTherapee
+  5.13, start from Neutral and load the optional [Folio profile](profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
+  to correct the half-stop difference. See the [export instructions](docs/Manual.md#11-exporting).
 - No AI noise reduction.
 - Suggestions use Vision's general image features for each face. Lighting and
   surroundings can make two people in the same photo look more similar to the

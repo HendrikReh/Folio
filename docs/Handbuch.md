@@ -402,17 +402,35 @@ zeigen den ganzen gewählten Ausschnitt oder das ganze Bild. Bei neu exportierte
 DNGs entfallen die Warnungen von ExifTool zur fehlenden XMP-Pakethülle und
 zum Feldtyp der IPTC-Daten.
 
-- Folio liest seine eigenen DNG-Dateien farbgetreu zurück, auch nach einem
-  erneuten Import.
-- Vorschau, Quick Look und Fotos zeigen kräftige Farben darin etwas gedämpft. Das
-  macht Apples RAW-Decoder mit jedem DNG so; die Datei selbst ist richtig.
-- RawTherapee zeigt die Datei eine halbe Blende dunkler, weil es die
-  Belichtungsangabe der Datei nicht auswertet. Belichtung +0,5 gleicht das genau
-  aus.
+- Beim erneuten Öffnen dieser Exporte schaltet Folio Apples Farbumfangsanpassung
+  und Kontrastverstärkung aus. Andere Programme können mit Apples Voreinstellungen
+  kräftige Farben dämpfen. Eine Miniatur kann das eingebettete JPEG zeigen.
+- Soll das Bild in mehreren Programmen möglichst gleich aussehen, exportiere
+  ein 16-Bit-TIFF mit Farbprofil und öffne es in einem Programm mit Farbmanagement.
 - Was im entwickelten Bild heller als Weiß ist, ist abgeschnitten, wie bei TIFF.
 - Eine DNG-Datei in voller Größe ist etwa dreimal so groß wie das RAW, bei 18 bis
   24 Megapixeln 65 bis 100 MB: so groß wie die DNGs von DxO PureRAW und gut halb
   so groß wie ein TIFF. Ein Foto braucht rund zwei Sekunden.
+
+**RawTherapee 5.13.** Mit dem Bearbeitungsprofil „Neutral“ erscheinen
+Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil aus
+Folios Entwicklungsstand nach 0.9.3 kannst du die Helligkeit vor der
+Bearbeitung an Folio angleichen.
+
+1. Speichere [Folio-Neutral-Plus-0.5.pp3](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
+   als `.pp3`-Datei. Wähle auf GitHub „Download raw file“.
+2. Öffne ein frisch exportiertes Folio-DNG und wähle unter „Bearbeitungsprofile“
+   **Neutral**. Lass die Taste zum Auffüllen fehlender Werte ausgeschaltet.
+   Wähle über „Profil aus Datei laden“ die gespeicherte `.pp3`-Datei. Sie
+   setzt die Belichtungskorrektur auf **+0,5 EV**, schaltet die automatische
+   Belichtung und den Histogrammabgleich aus und wählt für die Ausgabe
+   `RTv4_Rec2020`, damit kräftige Farben erhalten bleiben.
+3. Für das Web wandle das Ergebnis in sRGB um. Für ein TIFF mit großem
+   Farbumfang lass das gewählte Ausgabeprofil eingebettet.
+
+Die Korrektur ist nur für DNG-Exporte aus Folio gedacht.
+„Auto-Matched Curve“ passt jedes Bild einzeln an. Eine zusätzliche halbe
+Blende kann das Bild zu hell machen.
 
 Folio überschreibt nie eine vorhandene Datei, sondern hängt eine Nummer an
 (`…-2.jpg`). Die Statuszeile nennt am Ende, wie viele Fotos exportiert wurden;
@@ -660,9 +678,9 @@ Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
 - Smart-Vorschauen sind HEIC-Dateien mit 2560 px, kein lineares DNG. Für starke
   Korrekturen an Belichtung und Weißabgleich bieten sie weniger Spielraum als das
   RAW.
-- Ein DNG-Export enthält das entwickelte Bild, nicht die Sensordaten der Kamera.
-  Apples Programme zeigen kräftige Farben darin etwas gedämpft, RawTherapee zeigt
-  ihn eine halbe Blende dunkler ([Abschnitt 11](#11-exportieren)).
+- Ein DNG-Export enthält das entwickelte Bild. Hebe für die Sensordaten das
+  Original-RAW auf. Unterschiede zwischen Programmen und das optionale
+  RawTherapee-Profil erklärt [Abschnitt 11](#11-exportieren).
 - Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.
 - Personen benennst du selbst. Folio schlägt nach allgemeinen Bildmerkmalen vor,
   nicht nach einem Gesichtsmodell, und liegt dabei oft daneben.

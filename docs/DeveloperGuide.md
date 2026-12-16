@@ -402,11 +402,35 @@ replaces the file's colour matrix with the camera's, which turned the photos of 
 the camera. The colour tags say that the file is a finished picture: a colour matrix
 for Rec. 2020, neutral 1, 1, 1, a straight tone curve (`ProfileToneCurve`),
 `DefaultBlackRender` 1, `ColorimetricReference` 1 and, as the camera model,
-`Folio Linear Rec.2020`, which no program mistakes for a camera profile. The pixels
-sit half a stop below white (`LinearDNG.headroom`), and `BaselineExposure` 0.5 lifts
-them again: close to the white point, Apple's decoder reconstructs highlights and
-in doing so shifts bright, strong colours by up to 20 of 255 steps. With the gap,
-Folio reads the file back to within one step.
+`Folio Linear Rec.2020`.
+
+**Rendering in other readers (unreleased after 0.9.3).** The encoding stays
+the same. `LinearDNG.headroom` scales the linear samples by `2^(-0.5)`, placing
+white at 46340 of 65535. `BaselineExposure` (50730) requests +0.5 EV.
+Without that margin, Apple's highlight recovery turned cyan (0, 255, 255)
+into (37, 251, 255) on re-import. Lowering `WhiteLevel` to 46340 caused
+the same problem.
+
+- On macOS 27.0.1, Core Image's default RAW settings turned sRGB blue
+  (0, 0, 255) into (86, 86, 191). Disabling boost alone left the blue muted.
+  Across 256 sRGB patches, disabling gamut mapping reduced the largest channel
+  error from 118.6 to 4.4 on a 0–255 scale. Folio already disables both
+  (`isGamutMappingEnabled` and `boostAmount`), bringing it down to 1.1.
+  Changing primaries or omitting the forward matrix did not help. Quick Look's
+  512 px thumbnail used the embedded JPEG in this test. It cannot tell us how
+  Preview or Photos renders the full image.
+- RawTherapee 5.13 [clears the baseline for integer data](https://github.com/RawTherapee/RawTherapee/blob/5.13/rtengine/rawimage.cc#L1024-L1026).
+  With Neutral, changing the tag alone left midtones half a stop dark.
+  The [partial profile](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3) restored
+  midtone brightness on eight exports from four camera RAWs and their DxO
+  PureRAW 4 derivatives. The largest sRGB chart error was 0.7. On the Display P3
+  chart, +0.5 EV with sRGB output clipped colours. Switching the output to
+  `RTv4_Rec2020` reduced the peak error from 116.9 to 4.1 on the same scale.
+
+In the four PureRAW exports resized to a 1024 px long edge, isolated pixels
+on the outermost border differed by up to 44.4 steps. The cause is unclear.
+Excluding that one-pixel border, the largest error across all eight photos was
+under 0.85 in Folio and under 0.22 in RawTherapee with the profile.
 
 **Sidecars** (`SidecarWriter.run`). Works off `sidecarPending` only while the switch
 is on. It merges rating, keywords, flag, develop settings, title, description and
@@ -813,13 +837,10 @@ So that nobody takes them for done:
   PureRAW 4 made of them. Not one file from the EOS-1D X Mark II, no CR3.
 - Smart previews are HEIC and not the linear DNG that the specification names.
   `LinearDNG` could write them by now; nobody has switched them over.
-- A DNG export is the developed picture, not a conversion of the sensor data. Apple's
-  decoder shows strong colours in it muted with its default values (Preview,
-  Quick Look, Photos); no DNG tag that was tried changes that. RawTherapee does not
-  evaluate `BaselineExposure` and shows the file half a stop darker; with exposure
-  +0.5 it matches there to within one step. Lightroom and Adobe Camera Raw have not
-  been checked. Values above white are clipped, because the pipeline renders in
-  16 bits without floating point.
+- DNG exports contain the developed 16-bit picture. Values above white are
+  clipped. Keep the camera RAW for the sensor data. Colour and brightness
+  depend on the reader and processing profile. Lightroom and Adobe Camera Raw
+  are untested.
 - No AI noise reduction.
 - The face suggestions compare Vision's generic image feature print
   (`VNGenerateImageFeaturePrintRequest`) of each face crop, not a face model. On

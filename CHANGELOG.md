@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Optionales [Teilprofil für RawTherapee 5.13](profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3).
+  Es gleicht bei Folio-DNGs ausgehend von „Neutral“ die fehlende halbe Blende
+  aus. Die Handbücher erklären auch die Farbwiedergabe in Apples RAW-Decoder.
+  Folio schreibt DNGs unverändert.
+
 ### Geändert
 
 - Backups pro Katalog getrennt, Wiederherstellung geprüft und bestätigte Änderungen
