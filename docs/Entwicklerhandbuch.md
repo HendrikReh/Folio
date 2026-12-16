@@ -422,6 +422,15 @@ passt, mindestens aber 16 Pixel (TIFF 6.0 §15). Die Höhe bleibt bei 256 Pixeln
 Für Tag 322, Kachelraster, Zeilenlänge im Speicher und verlustfreies JPEG
 dieselbe Breite verwenden.
 
+Die Grenze von 22 Pixeln liegt an den Leseprogrammen. [LibRaw 0.22.2](https://github.com/LibRaw/LibRaw/blob/0.22.2/src/metadata/identify.cpp#L1152-L1168)
+und [dcraw in RawTherapee 5.13](https://github.com/RawTherapee/RawTherapee/blob/5.13/rtengine/dcraw.cc#L11310-L11312)
+lehnen Bilder mit weniger als 22 Pixeln Breite oder Höhe vor dem Dekodieren
+ab. Die gewünschten Maße im IFD des Hauptbilds und in `DefaultCropSize`
+beibehalten. Füllt man das Bild auf 22 Pixel auf, zeigen beide Programme
+die zusätzlichen Pixel. Begrenzt man `ActiveArea` auf die Originalgröße,
+lehnen sie das Bild wieder ab. Für RawTherapee lässt sich der gleiche
+Ausschnitt als 16-Bit-TIFF in sRGB in Originalgröße exportieren (EXP-17).
+
 **DNG schreiben** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). Die Datei ist ein
 TIFF mit drei Verzeichnissen: zuerst eine kleine Miniatur mit allen Metadaten und
 DNG-Angaben, darunter das Bild (16 Bit je Farbe, `PhotometricInterpretation`

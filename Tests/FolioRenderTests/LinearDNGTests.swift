@@ -361,6 +361,62 @@ private struct LosslessJPEGDecoder {
         #expect(isClose(pixels.grey, TestPicture.grey, within: 3))
     }
 
+    @Test(arguments: [
+        (1, 1), (1, 32), (32, 1), (15, 32), (15, 257), (16, 32),
+        (21, 21), (21, 32), (32, 21), (22, 32), (32, 22), (22, 22),
+    ])
+    func tinyDNGsKeepTheRequestedRasterAndPixels(width: Int, height: Int) async throws {
+        defer { picture.remove() }
+        let url = self.url
+        let reference = try await PictureWork.run {
+            // Alternating blue makes a one-pixel shift visible even on a long, narrow strip.
+            let context = try #require(CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: RenderEngine.sRGB, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+            for y in 0..<height {
+                for x in 0..<width {
+                    let i = (y * width + x) * 4
+                    bytes[i] = UInt8(64 + x * 128 / width)
+                    bytes[i + 1] = UInt8(64 + y * 128 / height)
+                    bytes[i + 2] = (x + y).isMultiple(of: 2) ? 96 : 160
+                }
+            }
+            let image = try #require(context.makeImage())
+            try LinearDNG.write(image, to: url)
+            let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+            #expect(CGImageSourceGetType(source) as String? == "com.adobe.raw-image")
+            let primary = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            #expect(primary.width == width && primary.height == height && primary.bitsPerComponent == 16)
+            return Pixels(RenderedImage(image))
+        }
+
+        // A larger backing raster with the right DefaultCropSize would pass a Folio-only read.
+        let data = try Data(contentsOf: url)
+        #expect(data.count >= 102_400)
+        let reader = try #require(TIFFReader(data))
+        let main = try #require(reader.directory(at: reader.firstDirectoryOffset))
+        let offset = try #require(main[330]?.integers.first)
+        let raw = try #require(reader.directory(at: offset))
+        #expect(raw[256]?.integers == [width])
+        #expect(raw[257]?.integers == [height])
+        #expect(raw[50719]?.integers == [0, 0])
+        #expect(raw[50720]?.integers == [width, height])
+        #expect(raw[258]?.integers == [16, 16, 16])
+        #expect(raw[259]?.integers == [7])
+        #expect(raw[262]?.integers == [34892])
+
+        let pixels = try await develop(url)
+        try #require(pixels.width == width && pixels.height == height)
+        for y in 0..<height {
+            for x in 0..<width {
+                let u = (Double(x) + 0.5) / Double(width)
+                let v = (Double(y) + 0.5) / Double(height)
+                try #require(isClose(pixels.at(u, v), reference.at(u, v), within: 3), "Pixel (\(x), \(y))")
+            }
+        }
+    }
+
     @Test(arguments: [false, true])
     func smallDNGsOpenAsSixteenBitRawWithOrWithoutMetadata(metadata: Bool) throws {
         defer { picture.remove() }
