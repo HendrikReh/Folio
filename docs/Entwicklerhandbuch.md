@@ -366,6 +366,31 @@ Beschreibung, Stichwörter mit Hierarchie, Bewertung, Personen), zusammen über
 `CGImageDestinationAddImageAndMetadata`. HEIC kennt keinen IPTC-Block; dort
 stehen die Stichwörter nur im XMP.
 
+**DNG lesen (unveröffentlicht nach 0.9.3).** `ImageReader` und `RenderSource`
+nutzen beide `DNGInput`. Es blendet die klassische TIFF-Datei in den Speicher
+ein, liest ausgewählte Felder mit einer Größenbegrenzung und sucht in IFD0
+nach `DNGVersion`, auch bei `.tif` und `.tiff`. Es findet das CFA- oder
+LinearRaw-Hauptbild in IFD0 oder einem SubIFD und prüft Anzahl und Bytebereiche
+der Streifen oder Kacheln sowie die Mindestgröße unkomprimierter Daten. Dabei
+werden die Bilddaten nicht dekomprimiert. Bei unkomprimiertem LinearRaw mit
+vorzeichenlosen 8-Bit-Werten gibt es eine Fehlermeldung, da Core Image ein
+weißes Bild liefern kann. Die 8-Bit-Miniatur und verlustbehaftetes JPEG haben
+eigene Kodierungen. Bei TIFF-Endungen übergibt `RenderSource.rawFilter` die
+eingeblendeten Daten mit DNG-Typangabe, damit Core Image das Hauptbild wählt.
+Unterhalb der Mindestgröße des RAW-Decoders von 1 % verkleinert
+`DevelopPipeline` das ganze Bild vor Masken und Geometrie ein zweites Mal.
+
+Fehlt bei ImageIO `OffsetTimeOriginal`, liefert das EXIF-IFD den Wert. Beim
+Schreiben kommt er zusammen mit `DateTimeOriginal` in die Datei. Tag 50827
+enthält den bekannten Kamera-Dateinamen nur mit Metadaten und bei verfügbarem
+Original. Beim erneuten Export gilt der im DNG überlieferte Originalname.
+Ein einzeln übergebenes XMP-Paket kommt direkt in Tag 700. Fehler beim
+Serialisieren lassen den Export fehlschlagen. Bei Bewertungen aus der Datei
+und aus Sidecars verwirft `Int(exactly:)` Brüche, nicht endliche und zu große
+Werte vor der Prüfung auf 1 bis 5 Sterne. Die CLI meldet Dateifehler nach dem
+ganzen Stapel mit Status 1, auch bei unerreichbaren Originalen ohne
+Smart-Vorschau beim Export. Unveränderte Dateien beim Import zählen als Erfolg.
+
 **DNG schreiben** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). Die Datei ist ein
 TIFF mit drei Verzeichnissen: zuerst eine kleine Miniatur mit allen Metadaten und
 DNG-Angaben, darunter das Bild (16 Bit je Farbe, `PhotometricInterpretation`

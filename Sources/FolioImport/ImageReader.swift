@@ -42,16 +42,22 @@ public struct ImageMetadata: Sendable, Equatable {
     public var people: [NamedFace] = []
 }
 
-enum ImageReader {
-    static func openSource(_ url: URL) throws -> CGImageSource {
+struct ImageReader {
+    let source: CGImageSource
+    private let url: URL
+    private let dng: DNGInput?
+
+    init(_ url: URL) throws {
+        self.url = url
+        dng = try DNGInput.read(url)
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else {
             throw ImportError.unreadableImage(url)
         }
-        return source
+        self.source = source
     }
 
-    static func metadata(from source: CGImageSource, url: URL) throws -> ImageMetadata {
+    func metadata() throws -> ImageMetadata {
         guard
             let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         else {
@@ -70,7 +76,7 @@ enum ImageReader {
             ?? props[kCGImagePropertyOrientation] as? Int ?? 1
 
         if let original = exif[kCGImagePropertyExifDateTimeOriginal] as? String {
-            let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String
+            let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String ?? dng?.offsetTimeOriginal
             meta.captureTime = ExifDate.parse(original, offset: offset)
         }
         meta.cameraMake = (tiff[kCGImagePropertyTIFFMake] as? String)?.trimmed
@@ -96,9 +102,9 @@ enum ImageReader {
         let iptc = props[kCGImagePropertyIPTCDictionary] as? [CFString: Any] ?? [:]
         meta.keywords = iptc[kCGImagePropertyIPTCKeywords] as? [String] ?? []
         if let embedded = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
-            meta.keywords += subjects(in: embedded)
-            meta.hierarchicalKeywords = hierarchicalSubjects(in: embedded)
-            meta.rating = rating(in: embedded)
+            meta.keywords += Self.subjects(in: embedded)
+            meta.hierarchicalKeywords = Self.hierarchicalSubjects(in: embedded)
+            meta.rating = Self.rating(in: embedded)
             meta.title = XMPPeople.text(at: "dc:title", in: embedded)
             meta.caption = XMPPeople.text(at: "dc:description", in: embedded)
             meta.people =
@@ -117,9 +123,10 @@ enum ImageReader {
     /// and 0 for none; neither says anything Folio would take over.
     static func rating(in metadata: CGImageMetadata) -> Int? {
         guard let text = CGImageMetadataCopyStringValueWithPath(metadata, nil, "xmp:Rating" as CFString) as String?,
-            let value = Double(text.trimmingCharacters(in: .whitespaces)), (1...5).contains(Int(value))
+            let value = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)),
+            let stars = Int(exactly: value), (1...5).contains(stars)
         else { return nil }
-        return Int(value)
+        return stars
     }
 
     /// The entries of `dc:subject`, where XMP keeps keywords.
@@ -224,7 +231,7 @@ enum Sidecar {
     /// `name.xmp` for a RAW and `name.ext.xmp` for everything else.
     static func writeURL(for image: URL) -> URL {
         if let existing = url(for: image) { return existing }
-        return SupportedFormats.isRaw(image)
+        return (SupportedFormats.isRaw(image) || DNGInput.isDNG(image))
             ? image.deletingPathExtension().appendingPathExtension("xmp")
             : image.appendingPathExtension("xmp")
     }
@@ -323,7 +330,7 @@ enum Sidecar {
 
     static func candidates(for image: URL) -> [URL] {
         var candidates = [image.appendingPathExtension("xmp"), image.appendingPathExtension("XMP")]
-        if SupportedFormats.isRaw(image) {
+        if SupportedFormats.isRaw(image) || DNGInput.isDNG(image) {
             let base = image.deletingPathExtension()
             candidates += [base.appendingPathExtension("xmp"), base.appendingPathExtension("XMP")]
         }

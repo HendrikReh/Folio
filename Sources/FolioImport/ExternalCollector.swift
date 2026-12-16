@@ -428,8 +428,7 @@ public struct ExternalCollector: Sendable {
     /// stay apart. An unreadable file is noted as a failure.
     private static func captureTime(of url: URL, failures: inout [String]) -> (value: Date?, Void)? {
         do {
-            let source = try ImageReader.openSource(url)
-            return (try ImageReader.metadata(from: source, url: url).captureTime, ())
+            return (try ImageReader(url).metadata().captureTime, ())
         } catch {
             if failures.count < 50 { failures.append(error.localizedDescription) }
             return nil

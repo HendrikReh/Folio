@@ -106,7 +106,7 @@ Platte und enthält:
 **RAW-Beispiele für die automatischen Tests** liegen in `assets/RAW` im
 Projektordner, DNGs aus DxO PureRAW in `assets/PureRAW4` (je Version ein Ordner,
 dessen Name mit `PureRAW` beginnt). Der Ordner `assets` wird von git ignoriert,
-das Repository enthält keine RAW-Datei. Die Tests lesen die Dateien nur. Ein
+das Repository enthält keine Kameraoriginale. Die Tests lesen die Dateien nur. Ein
 Git-Worktree hat keinen eigenen `assets`-Ordner; dort zeigt die
 Umgebungsvariable `FOLIO_ASSETS` auf den des Projektordners:
 
@@ -149,22 +149,31 @@ swift build
 python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
 swift test --filter RawSample                                            # nur die RAW-Tests
-swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG schreiben und lesen
+swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG schreiben und lesen
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 334
-Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
-ohne Beispiele werden die 23 Tests mit echten Dateien übersprungen, ohne
-`FOLIO_SCALE` die 5 Lasttests ([Abschnitt 8](#8-tempo-messen)) immer.
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
+Normalfall 341 der 346 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 23 Tests
+mit echten Dateien.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
 | `FolioCatalogTests` | 141 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 57 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
-| `FolioImportTests` | 89 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioImportTests` | 101 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 | `FolioTests` | 8 | Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
+
+**DNG-Regressionstests (unveröffentlicht nach 0.9.3).** Für
+`swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
+Die Tests entpacken Testbilder aus `Tests/Fixtures/DNG` und prüfen ungültige
+Bewertungen, abgelehnte 8-Bit-Dateien mit 16-Bit-Kontrollbildern, fehlende
+Streifen oder Kacheln, weit hinten liegende Verzeichnisse, TIFF-Endungen,
+kleine Bildgrößen mit Drehung, UTC-Versatz, Export ohne Metadaten,
+Originalnamen und reines XMP. Sie starten auch `folio-cli` mit einem temporären
+Katalog für teilweise und vollständige Fehlschläge und unerreichbare Dateien.
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -334,6 +343,8 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXP-7 | Das DNG aus EXP-6 in einen Testkatalog importieren und in der Lupe neben dem Original ansehen | Gleiche Farben und Helligkeit wie die Entwicklung, aufrecht, Kamera und Aufnahmezeit stimmen |
 | EXP-8 | Das DNG aus EXP-6 in Vorschau öffnen, wenn vorhanden auch in RawTherapee oder Lightroom | Das Bild erscheint; in Vorschau sind kräftige Farben etwas gedämpft, in RawTherapee ist es eine halbe Blende dunkler. Beides ist erwartet |
 | EXP-9 | Ein Foto mit Titel, Beschreibung und einer benannten Person als JPEG exportieren, einmal mit, einmal ohne „Personen mitgeben“; beide Dateien in einen neuen Testkatalog importieren | Titel und Beschreibung kommen beide Male mit; die Person nur aus der ersten Datei, mit ihrem Gesicht an derselben Stelle |
+| EXP-10 | Ein RAW mit Metadaten als DNG exportieren, erneut importieren und wieder exportieren. Ohne Metadaten mit der Namensvorlage `{seq}` wiederholen. `OriginalRawFileName` in ExifTool prüfen. | Beide Exporte mit Metadaten nennen die Kameradatei. Die nummerierte Datei enthält weder Originalnamen noch EXIF, GPS oder XMP. |
+| EXP-11 | Ein großes RAW mit markanten Ecken über `folio-cli export` mit `--long-edge 32` exportieren. Danach eine Auswahl mit einem unerreichbaren Foto ohne Smart-Vorschau exportieren. | Im kleinen Bild bleiben alle vier Ecken sichtbar. Der gemischte Stapel schreibt die verfügbaren Bilder, zeigt die Zusammenfassung und endet mit Status 1. |
 
 ### Vorschauen und Arbeiten ohne Laufwerk
 

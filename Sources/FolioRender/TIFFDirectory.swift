@@ -60,13 +60,13 @@ struct TIFFField: Equatable, Sendable {
         return data
     }
 
-    /// The values of a short or long field.
     /// The text of an ASCII field, without the closing zero.
     var text: String? {
         guard type == 2 else { return nil }
         return String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
     }
 
+    /// The values of a short, long or IFD offset field.
     var integers: [Int] {
         switch type {
         case 3: stride(from: 0, to: bytes.count - 1, by: 2).map { Int(TIFFField.read(UInt16.self, bytes, $0)) }
@@ -145,8 +145,8 @@ struct TIFFDirectory: Equatable, Sendable {
     }
 }
 
-/// Reads the directories of a TIFF file held in memory. Folio uses it on the small
-/// TIFF it lets ImageIO write to get metadata serialised, see `LinearDNG`.
+/// Reads the directories of a mapped DNG or the in-memory TIFF ImageIO
+/// writes to serialise metadata for `LinearDNG`.
 struct TIFFReader {
     let data: Data
     let bigEndian: Bool
@@ -185,22 +185,32 @@ struct TIFFReader {
         return nil
     }
 
-    /// The directory at `offset`. Fields of an unknown type and fields that point
-    /// outside the file are left out.
-    func directory(at offset: Int) -> TIFFDirectory? {
+    /// Read only the selected fields, failing if any is malformed or the copy
+    /// budget is exceeded. General metadata reads skip unrecognised or broken fields.
+    func directory(at offset: Int, selecting tags: Set<UInt16>? = nil, byteLimit: Int = .max) -> TIFFDirectory? {
         guard offset >= 8, offset + 2 <= data.count else { return nil }
         let count = Int(TIFFField.read(UInt16.self, data, offset, bigEndian: bigEndian))
-        guard offset + 2 + count * 12 <= data.count else { return nil }
+        guard offset + 2 + count * 12 + 4 <= data.count else { return nil }
+        var remaining = byteLimit
         var directory = TIFFDirectory()
         for index in 0..<count {
             let entry = offset + 2 + index * 12
             let tag = TIFFField.read(UInt16.self, data, entry, bigEndian: bigEndian)
+            if let tags, !tags.contains(tag) { continue }
             let type = TIFFField.read(UInt16.self, data, entry + 2, bigEndian: bigEndian)
             let valueCount = Int(TIFFField.read(UInt32.self, data, entry + 4, bigEndian: bigEndian))
-            guard let sizes = TIFFField.sizes(ofType: type), valueCount <= data.count else { continue }
+            guard let sizes = TIFFField.sizes(ofType: type), valueCount <= data.count else {
+                if tags != nil { return nil }
+                continue
+            }
             let length = valueCount * sizes.value
             let start = length <= 4 ? entry + 8 : Int(TIFFField.read(UInt32.self, data, entry + 8, bigEndian: bigEndian))
-            guard start >= 0, start + length <= data.count else { continue }
+            guard start + length <= data.count else {
+                if tags != nil { return nil }
+                continue
+            }
+            guard length <= remaining else { return nil }
+            remaining -= length
             var bytes = Data(data[(data.startIndex + start)..<(data.startIndex + start + length)])
             if bigEndian, sizes.unit > 1 {
                 for unit in stride(from: 0, to: length, by: sizes.unit) {

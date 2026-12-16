@@ -1,0 +1,138 @@
+import FolioCore
+import Foundation
+
+/// Inspect the primary image before letting ImageIO use a thumbnail or Core Image
+/// build a lazy graph. A preview can be intact even when every RAW tile is gone.
+package struct DNGInput: Sendable, Equatable {
+    let linear: Bool
+    let rendered: Bool
+    package let offsetTimeOriginal: String?
+    package let originalRawFileName: String?
+
+    enum Failure: LocalizedError {
+        case damaged(URL)
+        case unsupported(URL)
+
+        var errorDescription: String? {
+            switch self {
+            case .damaged(let url):
+                L10n.text("Ungültige DNG-Bilddaten in \(url.lastPathComponent).",
+                          en: "Invalid DNG image data in \(url.lastPathComponent).")
+            case .unsupported(let url):
+                L10n.text("Unkomprimierte lineare 8-Bit-DNGs werden nicht unterstützt: \(url.lastPathComponent)",
+                          en: "Unsupported uncompressed 8-bit linear DNG: \(url.lastPathComponent)")
+            }
+        }
+    }
+
+    /// The DNGVersion tag distinguishes a DNG with a TIFF suffix from ordinary TIFF.
+    package static func isDNG(_ url: URL) -> Bool {
+        switch url.pathExtension.lowercased() {
+        case "dng": return true
+        case "tif", "tiff":
+            guard let reader = try? TIFFReader(Data(contentsOf: url, options: .alwaysMapped)) else { return false }
+            return reader.valueRange(of: 50706, inDirectoryAt: reader.firstDirectoryOffset) != nil
+        default: return false
+        }
+    }
+
+    /// Map the file so even a late IFD is addressable without reading the pixels.
+    /// Copy only the requested fields, with a byte budget per directory.
+    package static func read(_ url: URL) throws -> DNGInput? {
+        let ext = url.pathExtension.lowercased()
+        guard ext == "dng" || ext == "tif" || ext == "tiff" else { return nil }
+        guard let reader = TIFFReader(try Data(contentsOf: url, options: .alwaysMapped)),
+            reader.valueRange(of: 50706, inDirectoryAt: reader.firstDirectoryOffset)?.count == 4
+        else {
+            if ext == "dng" { throw Failure.damaged(url) }
+            return nil
+        }
+
+        let first = reader.firstDirectoryOffset
+        guard let main = reader.directory(at: first, selecting: [330, 34665, 50879], byteLimit: 4096) else {
+            throw Failure.damaged(url)
+        }
+        let candidates = [first] + (main[330]?.integers ?? [])
+        for offset in candidates {
+            guard let image = reader.directory(
+                at: offset, selecting: [254, 256, 257, 258, 259, 262, 277, 278, 284, 322, 323, 339],
+                byteLimit: 512),
+                (image[254]?.integers.first ?? 0) == 0,
+                let kind = image[262]?.integers.first, kind == 32803 || kind == 34892
+            else { continue }
+            let linear = kind == 34892
+            // macOS may report a successful render with white pixels for this
+            // combination. Compression 34892 (lossy JPEG) is a different case.
+            if linear, (image[259]?.integers.first ?? 1) == 1,
+                (image[339]?.integers.first ?? 1) == 1, image[258]?.integers.first == 8
+            {
+                throw Failure.unsupported(url)
+            }
+            guard validStorage(of: image, in: reader, at: offset) else { throw Failure.damaged(url) }
+            // ImageIO omits OffsetTimeOriginal on some DNGs. Read only the
+            // optional fields needed for import and export, independently of pixels.
+            let exif = main[34665]?.integers.first.flatMap {
+                reader.directory(at: $0, selecting: [36881], byteLimit: 16)
+            }
+            let name = reader.directory(at: first, selecting: [50827], byteLimit: 4096)?[50827]
+            return DNGInput(
+                linear: linear, rendered: linear && main[50879]?.integers.first == 1,
+                offsetTimeOriginal: exif?[36881]?.text.flatMap { ExifDate.zone(fromOffset: $0) == nil ? nil : $0 },
+                originalRawFileName: originalName(name))
+        }
+        throw Failure.damaged(url)
+    }
+
+    /// Tag 50827 names the non-DNG original. Never copy a path or a previous
+    /// export's DNG filename. Adobe permits ASCII and BYTE for UTF-8 filenames.
+    private static func originalName(_ field: TIFFField?) -> String? {
+        guard let field, field.type == 1 || field.type == 2,
+            let name = String(bytes: field.bytes.prefix { $0 != 0 }, encoding: .utf8),
+            !name.contains(where: { "/\\:".contains($0) })
+        else { return nil }
+        let ext = (name as NSString).pathExtension.lowercased()
+        guard !ext.isEmpty, ext != "dng", !SupportedFormats.raster.contains(ext) else { return nil }
+        return name
+    }
+
+    /// Check the table lengths before expanding them. A tile at the right or
+    /// bottom is padded to the full tile size, the final strip may be shorter.
+    private static func validStorage(of image: TIFFDirectory, in reader: TIFFReader, at offset: Int) -> Bool {
+        guard let width = image[256]?.integers.first, width > 0,
+            let height = image[257]?.integers.first, height > 0,
+            let tables = reader.directory(at: offset, selecting: [273, 279, 324, 325], byteLimit: 8 << 20)
+        else { return false }
+
+        let tiled = image[322] != nil || image[323] != nil
+        let columns = tiled ? image[322]?.integers.first : width
+        let rows = tiled ? image[323]?.integers.first : (image[278]?.integers.first ?? height)
+        let samples = image[277]?.integers.first ?? 1
+        let planes = image[284]?.integers.first == 2 ? samples : 1
+        guard let columns, columns > 0, let rows, rows > 0, (1...65535).contains(samples),
+            let offsets = tables[tiled ? 324 : 273], let counts = tables[tiled ? 325 : 279],
+            [3, 4].contains(offsets.type), [3, 4].contains(counts.type), counts.count == offsets.count
+        else { return false }
+        let across = (width - 1) / columns + 1
+        let down = (height - 1) / rows + 1
+        // All dimensions come from the file. Bound each multiplication by the
+        // actual number of entries, even for an impossible 2^32 by 2^32 image.
+        guard across <= offsets.count / down, across * down <= offsets.count / planes,
+            offsets.count == across * down * planes
+        else { return false }
+
+        let uncompressed = (image[259]?.integers.first ?? 1) == 1
+        let bits = image[258]?.integers.first ?? 1
+        guard (1...32).contains(bits) else { return false }
+        let rowBytes = (columns * bits * (samples / planes) + 7) / 8
+        let sizes = counts.integers
+        for (index, start) in offsets.integers.enumerated() {
+            let size = sizes[index]
+            guard start >= 8, size > 0, start <= reader.data.count - size else { return false }
+            if uncompressed {
+                let lines = tiled ? rows : min(rows, height - (index % down) * rows)
+                guard size / rowBytes >= lines else { return false }
+            }
+        }
+        return true
+    }
+}

@@ -83,6 +83,15 @@ TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.J
 DxO PureRAW und die DNG-Dateien, die Folio selbst exportiert, liest Folio wie jedes
 RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 
+**DNG-Import (unveröffentlicht nach 0.9.3).** Folio erkennt DNGs auch an ihrem
+Inhalt, wenn sie auf `.tif` oder `.tiff` enden. Es prüft, ob die Streifen oder
+Kacheln des Hauptbilds vollständig vorliegen, auch wenn die Vorschau intakt
+aussieht. Der RAW-Decoder von macOS kann unkomprimierte lineare 8-Bit-DNGs weiß
+anzeigen. Folio meldet diese Dateien als nicht unterstützt. Wenn möglich, im
+ursprünglichen RAW-Entwickler ein lineares 16-Bit-DNG erzeugen. Ungültige
+XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von 1 bis 5, auch in
+der Schreibweise `4.0`.
+
 ## 3. Das Fenster
 
 - **Seitenleiste** links: „Alle Fotos“, die Aufräum-Einträge „Abgelehnt“ und
@@ -380,9 +389,16 @@ Folios Dateien ausprobiert ist das noch nicht. Folio schreibt das entwickelte Bi
 als lineares DNG: 16 Bit je Farbe, verlustfrei komprimiert, mit einer Vorschau im
 JPEG-Format. Weißabgleich, Belichtung, Ausschnitt und alle anderen Einstellungen
 sind darin schon angewandt; die Sensordaten der Kamera enthält die Datei nicht, sie
-ersetzt das RAW also nicht. Die Datei nennt das RAW, aus dem sie entstand, und trägt mit
-„Metadaten mitgeben“ Kamera, Aufnahmedaten, Stichwörter, Bewertung, Titel,
-Beschreibung und Personen. Gut zu wissen:
+ersetzt das RAW also nicht. Mit „Metadaten mitgeben“ kann die Datei Kamera,
+Aufnahmedaten, Stichwörter, Bewertung, Titel, Beschreibung und Personen enthalten.
+
+**Unveröffentlicht nach 0.9.3.** Beim Import und Export eines DNG bleibt die
+Zeitverschiebung der Aufnahme gegenüber UTC erhalten. Mit Metadaten übernimmt
+Folio den bekannten Namen des Kamera-RAWs, auch beim erneuten Export eines DNG.
+Bei einer Smart-Vorschau entfällt der Name. Ohne Metadaten lässt Folio auch
+dieses Feld weg. Soll der Name des Originals auch im Dateinamen der Ausgabe
+verborgen bleiben, als Vorlage `{seq}` wählen. Auch sehr kleine RAW-Exporte
+zeigen den ganzen gewählten Ausschnitt oder das ganze Bild.
 
 - Folio liest seine eigenen DNG-Dateien farbgetreu zurück, auch nach einem
   erneuten Import.
@@ -572,6 +588,13 @@ sollten den Rückgabewert auch bei Teilerfolgen prüfen.
 
 `folio-cli` erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder
 Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.folio`.
+
+**Unveröffentlicht nach 0.9.3.** Die Befehle `import` und `export` arbeiten den
+Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler
+liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale
+ohne Smart-Vorschau. Übersprungene unveränderte Dateien beim Import und
+erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg. Nummerierte DNGs
+ohne Metadaten des Originals schreibt `--format dng --no-metadata --name '{seq}'`.
 
 ```bash
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung

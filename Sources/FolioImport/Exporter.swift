@@ -261,7 +261,7 @@ public struct Exporter: Sendable {
         _ file: AssetFile, keywords: FileKeywords, people: [NamedFace] = [], from url: URL, isStandIn: Bool,
         options: ExportOptions, to destination: URL
     ) throws {
-        guard let source = RenderSource(url: url, isStandIn: isStandIn),
+        guard let source = try RenderSource(validating: url, isStandIn: isStandIn),
             var image = DevelopPipeline.image(
                 source: source, settings: file.settings, options: RenderOptions(maxPixelSize: options.longEdge))
         else {
@@ -286,9 +286,18 @@ public struct Exporter: Sendable {
 
         var properties: [CFString: Any] = [:]
         var xmp: CGImageMetadata?
+        var originalName: String?
         if options.includesMetadata {
+            if source.isRaw && !isStandIn {
+                if let dng = source.dng {
+                    originalName = dng.originalRawFileName
+                } else {
+                    originalName = file.fileName
+                }
+            }
             properties = metadata(
-                of: isStandIn ? nil : url, file: file, keywords: keywords.names, includesLocation: options.includesLocation)
+                of: isStandIn ? nil : url, file: file, keywords: keywords.names,
+                includesLocation: options.includesLocation, captureOffset: source.dng?.offsetTimeOriginal)
             xmp = Self.xmp(
                 for: file, keywords: keywords, people: options.includesPeople ? people : [],
                 size: (picture.width, picture.height))
@@ -306,7 +315,7 @@ public struct Exporter: Sendable {
             do {
                 try LinearDNG.write(
                     picture, properties: properties, xmp: xmp,
-                    originalFileName: !isStandIn && SupportedFormats.isRaw(url) ? file.fileName : nil, to: temporary)
+                    originalFileName: originalName, to: temporary)
             } catch LinearDNG.Failure.cannotWrite {
                 throw ExportError.cannotWrite(destination)
             }
@@ -339,7 +348,9 @@ public struct Exporter: Sendable {
 
     /// What the exported file says about itself: the original's camera data, and the
     /// keywords and the rating from the catalog.
-    static func metadata(of original: URL?, file: AssetFile, keywords: [String], includesLocation: Bool) -> [CFString: Any] {
+    static func metadata(
+        of original: URL?, file: AssetFile, keywords: [String], includesLocation: Bool, captureOffset: String? = nil
+    ) -> [CFString: Any] {
         var properties: [CFString: Any] = [:]
         if let original, let source = CGImageSourceCreateWithURL(original as CFURL, nil),
             let found = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
@@ -353,6 +364,9 @@ public struct Exporter: Sendable {
         }
         // The size and the orientation describe the original, not this file.
         if var exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            if exif[kCGImagePropertyExifDateTimeOriginal] != nil, exif[kCGImagePropertyExifOffsetTimeOriginal] == nil {
+                exif[kCGImagePropertyExifOffsetTimeOriginal] = captureOffset
+            }
             exif[kCGImagePropertyExifPixelXDimension] = nil
             exif[kCGImagePropertyExifPixelYDimension] = nil
             properties[kCGImagePropertyExifDictionary] = exif

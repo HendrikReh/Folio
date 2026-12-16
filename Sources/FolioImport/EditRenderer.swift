@@ -138,7 +138,7 @@ public struct EditRenderer: Sendable {
         let settings = pending.settings
         guard !settings.isNeutral else {
             // Back to how it came: the same thumbnail an import writes.
-            let file = try ImageReader.openSource(source.url)
+            let file = try ImageReader(source.url).source
             try ImageReader.writeThumbnail(
                 from: file, url: source.url, to: previews.thumbnailURL(for: pending.uuid), maxPixelSize: 320)
             previews.remove([.standard, .full], for: pending.uuid)

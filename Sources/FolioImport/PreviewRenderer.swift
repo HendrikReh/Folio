@@ -174,7 +174,7 @@ public enum PreviewRenderer {
     }
 
     private static func openSource(_ url: URL) -> CGImageSource? {
-        CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
+        try? ImageReader(url).source
     }
 
     private static func longEdge(of source: CGImageSource) -> Int? {

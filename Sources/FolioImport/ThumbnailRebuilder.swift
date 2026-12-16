@@ -206,7 +206,7 @@ public struct ThumbnailRebuilder: Sendable {
         do {
             let settings = file.settings
             if settings.isNeutral {
-                let source = try ImageReader.openSource(original)
+                let source = try ImageReader(original).source
                 try ImageReader.writeThumbnail(
                     from: source, url: original, to: previews.thumbnailURL(for: file.uuid), maxPixelSize: 320)
             } else {

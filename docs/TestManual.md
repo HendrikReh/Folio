@@ -103,7 +103,7 @@ contains:
 **RAW samples for the automated tests** lie in `assets/RAW` in the project folder,
 DNGs from DxO PureRAW in `assets/PureRAW4` (one folder per version, whose name
 begins with `PureRAW`). The `assets` folder is ignored by git; the repository holds
-no RAW file. The tests only read the files. A git worktree has no `assets` folder
+no camera originals. The tests only read the files. A git worktree has no `assets` folder
 of its own; there the environment variable `FOLIO_ASSETS` points to the one in the
 project folder:
 
@@ -146,22 +146,30 @@ swift build
 python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
 swift test --filter RawSample                                            # only the RAW tests
-swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # writing and reading DNG
+swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writing and reading DNG
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 334 tests run in
-about 20 seconds, on a heavily loaded Mac also several minutes; without samples
-the 23 tests with real files are skipped, and without `FOLIO_SCALE` the 5 scale
-tests ([section 8](#8-measuring-speed)) always are.
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 341 of the 346
+tests run by default. The other five are scale tests that need `FOLIO_SCALE`
+([section 8](#8-measuring-speed)). Without samples the suite skips another 23
+tests that read real files.
 
 | Test target | Tests | What is checked |
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
 | `FolioCatalogTests` | 141 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 57 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
-| `FolioImportTests` | 89 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioImportTests` | 101 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 | `FolioTests` | 8 | Filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
+
+**DNG regressions (unreleased after 0.9.3).** Run
+`swift test --filter ImporterTests/dng` without any camera files. The tests
+expand charts from `Tests/Fixtures/DNG` and check malformed ratings, 8-bit
+rejection with 16-bit controls, missing strips or tiles, late directories,
+TIFF suffixes, tiny sizes with rotation, UTC offsets, metadata opt-out,
+original names and XMP-only writes. They also run `folio-cli` against a
+temporary catalog to check partial, total and offline failures.
 
 The tests work in temporary folders only:
 
@@ -331,6 +339,8 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-7 | Import the DNG from EXP-6 into a test catalog and look at it in the loupe next to the original | The same colours and brightness as the developed photo, upright, camera and capture time are right |
 | EXP-8 | Open the DNG from EXP-6 in Preview, and if they are installed also in RawTherapee or Lightroom | The picture appears; in Preview strong colours are a little muted, in RawTherapee it is half a stop darker. Both are expected |
 | EXP-9 | Export a photo with a title, a description and a named person as JPEG, once with and once without “Include people”; import both files into a new test catalog | Title and description come along both times; the person only from the first file, with the face at the same place |
+| EXP-10 | Export a RAW to DNG with metadata, re-import and export again. Repeat with metadata off and the name template `{seq}`. Inspect `OriginalRawFileName` in ExifTool. | Both metadata-enabled exports name the camera file. The numbered file has no source name, EXIF, GPS or XMP. |
+| EXP-11 | Use `folio-cli export` with `--long-edge 32` on a large RAW with distinct corners. Then export a selection that includes an unreachable photo without a smart preview. | The small image keeps all four corners. The mixed batch writes the available images, prints a summary and exits with status 1. |
 
 ### Previews and working without the volume
 

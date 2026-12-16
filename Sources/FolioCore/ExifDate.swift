@@ -26,15 +26,17 @@ public enum ExifDate {
         return calendar.date(from: components)
     }
 
-    static func zone(fromOffset offset: String) -> TimeZone? {
+    package static func zone(fromOffset offset: String) -> TimeZone? {
         let sign: Int
         switch offset.first {
         case "+": sign = 1
         case "-": sign = -1
         default: return nil
         }
-        let digits = offset.dropFirst().split(separator: ":").compactMap { Int($0) }
-        guard digits.count == 2 else { return nil }
-        return TimeZone(secondsFromGMT: sign * (digits[0] * 3600 + digits[1] * 60))
+        let parts = offset.dropFirst().split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 2, parts.allSatisfy({ $0.count == 2 && $0.allSatisfy(\.isNumber) }),
+            let hour = Int(parts[0]), let minute = Int(parts[1]), hour <= 18, minute < 60
+        else { return nil }
+        return TimeZone(secondsFromGMT: sign * (hour * 3600 + minute * 60))
     }
 }
