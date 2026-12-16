@@ -75,13 +75,49 @@ func squircleSteps(_ rect: CGRect, radius r: CGFloat) -> [Step] {
 
 let bodyColour = "#111827"
 let dimTile = "#263041"
-/// The tiles that make the F, by row and column of a grid of three columns and four rows.
-let litTiles: [(row: Int, column: Int, colour: String)] = [
-    (0, 0, "#F6C453"), (0, 1, "#F08A4B"), (0, 2, "#E0557A"),
-    (1, 0, "#9B5DE5"),
-    (2, 0, "#4D8DEB"), (2, 1, "#2EC4B6"),
-    (3, 0, "#7BC67B"),
-]
+
+/// The F uses 15-unit tiles with 4-unit gaps, except for the pixel-aligned favicon.
+struct TileGrid {
+    private static let colours: [[String?]] = [
+        ["#F6C453", "#F08A4B", "#E0557A"],
+        ["#9B5DE5", nil, nil],
+        ["#4D8DEB", "#2EC4B6", nil],
+        ["#7BC67B", nil, nil],
+    ]
+    static let tileUnits: CGFloat = 15
+    let side: CGFloat
+    private let pitch: CGFloat
+
+    init(side: CGFloat, gap: CGFloat? = nil) {
+        self.side = side
+        self.pitch = side + (gap ?? side * 4 / Self.tileUnits)
+    }
+
+    var size: CGSize {
+        CGSize(width: side + CGFloat(Self.colours[0].count - 1) * pitch,
+               height: side + CGFloat(Self.colours.count - 1) * pitch)
+    }
+
+    func forEach(at origin: CGPoint, _ visit: (CGRect, Int, String?) -> Void) {
+        let first = CGRect(origin: origin, size: CGSize(width: side, height: side))
+        for (row, colours) in Self.colours.enumerated() {
+            for (column, colour) in colours.enumerated() {
+                let tile = first.offsetBy(dx: CGFloat(column) * pitch, dy: CGFloat(row) * pitch)
+                visit(tile, row, colour)
+            }
+        }
+    }
+
+    func marks(at origin: CGPoint, litOnly: Bool) -> [Mark] {
+        var marks: [Mark] = []
+        forEach(at: origin) { tile, _, colour in
+            if colour != nil || !litOnly {
+                marks.append(.box(tile, radius: side / 5, fill: colour ?? dimTile))
+            }
+        }
+        return marks
+    }
+}
 
 /// The icon inside `rect`. Small sizes leave the unlit tiles out, so the F stays readable.
 func icon(in rect: CGRect, small: Bool = false, edge: String? = nil) -> [Mark] {
@@ -91,21 +127,10 @@ func icon(in rect: CGRect, small: Bool = false, edge: String? = nil) -> [Mark] {
     ] + tiles(centredAt: CGPoint(x: rect.midX, y: rect.midY), unit: unit, litOnly: small)
 }
 
-/// The grid is 53 × 72 units, with 15-unit tiles separated by 4-unit gaps.
 func tiles(centredAt centre: CGPoint, unit: CGFloat, litOnly: Bool) -> [Mark] {
-    var marks: [Mark] = []
-    for row in 0..<4 {
-        for column in 0..<3 {
-            let colour = litTiles.first { $0.row == row && $0.column == column }?.colour
-            if colour == nil && litOnly { continue }
-            let tile = CGRect(
-                x: centre.x + (19 * CGFloat(column) - 26.5) * unit,
-                y: centre.y + (19 * CGFloat(row) - 36) * unit,
-                width: 15 * unit, height: 15 * unit)
-            marks.append(.box(tile, radius: 3 * unit, fill: colour ?? dimTile))
-        }
-    }
-    return marks
+    let grid = TileGrid(side: TileGrid.tileUnits * unit)
+    let origin = CGPoint(x: centre.x - grid.size.width / 2, y: centre.y - grid.size.height / 2)
+    return grid.marks(at: origin, litOnly: litOnly)
 }
 
 /// "Folio" in round-ended strokes, on a canvas 256 high: cap height 140, x-height 112,
@@ -374,16 +399,12 @@ func socialPreview() throws -> CGImage {
     return try bitmap(canvas: canvas, pixels: Int(canvas.width)) { context in
         context.setFillColor(cgColour(bodyColour))
         context.fill(CGRect(origin: .zero, size: canvas))
-        let grid = CGRect(x: 116, y: 80, width: 100, height: 100)
-        let pitch: CGFloat = grid.width * 19 / 15
-        for row in 0..<4 {
-            for column in 0..<3 {
-                let tile = grid.offsetBy(dx: CGFloat(column) * pitch, dy: CGFloat(row) * pitch)
-                if let lit = litTiles.first(where: { $0.row == row && $0.column == column }) {
-                    landscape(tile, row: row, offset: tile.minX - grid.minX, colour: lit.colour, in: context)
-                } else {
-                    draw([.box(tile, radius: 20, fill: dimTile)], in: context)
-                }
+        let origin = CGPoint(x: 116, y: 80)
+        TileGrid(side: 100).forEach(at: origin) { tile, row, colour in
+            if let colour {
+                landscape(tile, row: row, offset: tile.minX - origin.x, colour: colour, in: context)
+            } else {
+                draw([.box(tile, radius: 20, fill: dimTile)], in: context)
             }
         }
 
@@ -431,10 +452,7 @@ let faviconSize = CGSize(width: 32, height: 32)
 // At 32 px each tile covers five whole pixels and each gap is two pixels wide.
 let favicon: [Mark] = [
     .squircle(CGRect(origin: .zero, size: faviconSize), radius: 7.2, fill: bodyColour)
-] + litTiles.map { tile in
-    let box = CGRect(x: 7 + 7 * tile.column, y: 3 + 7 * tile.row, width: 5, height: 5)
-    return .box(box, radius: 1, fill: tile.colour)
-}
+] + TileGrid(side: 5, gap: 2).marks(at: CGPoint(x: 7, y: 3), litOnly: true)
 try svg(favicon, size: faviconSize, label: "Folio")
     .write(to: here.appending(path: "favicon.svg"), atomically: true, encoding: .utf8)
 let faviconImages = try [16, 32, 48].map { pixels in
