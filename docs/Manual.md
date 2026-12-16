@@ -388,16 +388,34 @@ Very small RAW exports keep the entire chosen crop or frame. New DNG exports
 also resolve ExifTool's warnings about the missing XMP packet wrapper and the
 IPTC field type.
 
-- Folio reads its own DNG files back with true colours, also after a new import.
-- Preview, Quick Look and Photos show strong colours in them somewhat muted.
-  Apple's RAW decoder does that with every DNG; the file itself is right.
-- RawTherapee shows the file half a stop darker because it does not read the
-  file's exposure value. Exposure +0.5 makes up for that exactly.
+- Folio turns off Apple's gamut mapping and contrast boost when it reopens
+  these exports. Other readers using Apple's defaults can mute saturated
+  colours. A thumbnail may show the embedded JPEG instead.
+- For a close visual match across applications, export a 16-bit TIFF with its
+  colour profile and view it in a colour-managed application.
 - Whatever is brighter than white in the developed picture is clipped, as with
   TIFF.
 - A DNG file at full size is about three times as large as the RAW, 65 to 100 MB
   at 18 to 24 megapixels: as large as the DNGs of DxO PureRAW and a good half the
   size of a TIFF. One photo takes about two seconds.
+
+**RawTherapee 5.13.** With the Neutral processing profile, Folio DNGs appear
+half a stop too dark. Folio's development build after 0.9.3 includes an
+optional partial profile to match the brightness before editing.
+
+1. Save [Folio-Neutral-Plus-0.5.pp3](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
+   as a `.pp3` file. On GitHub, use “Download raw file”.
+2. Open a fresh Folio DNG and select **Neutral** in Processing Profiles.
+   Leave the fill mode button off and choose “Load a profile from file”.
+   Select the saved `.pp3`. It sets exposure compensation to **+0.5 EV**,
+   switches off automatic exposure and histogram matching, and selects
+   `RTv4_Rec2020` for output to preserve saturated colours.
+3. For the web, convert the result to sRGB. For a wide-gamut TIFF, keep the
+   selected output profile embedded.
+
+Use this correction only for Folio DNG exports.
+Auto-Matched Curve adjusts each image differently. Adding half a stop
+on top of it can make the picture too bright.
 
 Folio never overwrites an existing file but adds a number (`…-2.jpg`). At the end
 the status line says how many photos were exported; “Show in Finder” opens the
@@ -639,9 +657,9 @@ If a problem remains, a report with the details from the
 - Smart previews are HEIC files of 2560 px, not linear DNGs. For strong
   corrections to exposure and white balance they leave less latitude than the
   RAW.
-- A DNG export holds the developed picture, not the camera's sensor data. Apple's
-  programs show strong colours in it somewhat muted, RawTherapee shows it half a
-  stop darker ([section 11](#11-exporting)).
+- A DNG export contains the developed picture. Keep the original RAW for the
+  sensor data. For differences between readers and the optional RawTherapee
+  profile, see [section 11](#11-exporting).
 - No AI noise reduction; an external developer can be brought in for that.
 - You name people yourself. Folio suggests by general picture features, not by a
   face model, and is often wrong.

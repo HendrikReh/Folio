@@ -150,7 +150,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 343 of the 348
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 344 of the 349
 tests run by default. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 23
 tests that read real files.
@@ -158,7 +158,7 @@ tests that read real files.
 | Test target | Tests | What is checked |
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 141 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
+| `FolioCatalogTests` | 142 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 57 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 103 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 | `FolioTests` | 8 | Filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
@@ -205,9 +205,8 @@ A test that hangs instead of failing is a finding, see
   scale test measures the catalog with 100,000 made-up photos (section 8); import,
   previews and analysis of 100,000 real RAWs are not measured.
 - **Cameras and formats** with no file in `assets/RAW`.
-- **Other programs with Folio's DNG files.** The tests read them with Apple's
-  decoder; Lightroom, RawTherapee and Preview have to be checked by hand (EXP-6 to
-  EXP-8).
+- **Other readers of Folio DNGs.** The Swift tests use Apple's decoder. Check
+  other applications separately (EXP-8 and EXP-13).
 - **Other programs with Folio's face regions.** The tests read them back with
   ImageIO and check the placement against ImageIO. Whether Lightroom or digiKam
   show the regions at the same place has to be checked by hand (SID-7).
@@ -339,11 +338,28 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-5 | Name template `{date}_{name}` and a watermark | Name and text are right |
 | EXP-6 | ⇧⌘E, DNG, original size, a developed RAW | The colour profile is hidden; below the format it says what a DNG holds; the file `….dng` is written |
 | EXP-7 | Import the DNG from EXP-6 into a test catalog and look at it in the loupe next to the original | The same colours and brightness as the developed photo, upright, camera and capture time are right |
-| EXP-8 | Open the DNG from EXP-6 in Preview, and if they are installed also in RawTherapee or Lightroom | The picture appears; in Preview strong colours are a little muted, in RawTherapee it is half a stop darker. Both are expected |
+| EXP-8 | Compare the DNG from EXP-6 with a matching TIFF in Preview and any other available readers. Record the version and processing profile. | The picture opens upright. Compare saturated colours in the full image and the thumbnail separately. Apple's default RAW rendering can mute them even when the embedded JPEG matches the TIFF. |
 | EXP-9 | Export a photo with a title, a description and a named person as JPEG, once with and once without “Include people”; import both files into a new test catalog | Title and description come along both times; the person only from the first file, with the face at the same place |
 | EXP-10 | Export a RAW to DNG with metadata, re-import and export again. Repeat with metadata off and the name template `{seq}`. Inspect `OriginalRawFileName` in ExifTool. | Both metadata-enabled exports name the camera file. The numbered file has no source name, EXIF, GPS or XMP. |
 | EXP-11 | Use `folio-cli export` with `--long-edge 32` on a large RAW with distinct corners. Then export a selection that includes an unreachable photo without a smart preview. | The small image keeps all four corners. The mixed batch writes the available images, prints a summary and exits with status 1. |
 | EXP-12 | Export a photo with a rating and the keyword “Küste & Meer” as a DNG with metadata. Run `exiftool -validate -a -warning -error -XMP:Rating -XMP:Subject -IPTC:Keywords photo.dng` and re-import the file. | ExifTool reports `OK` and shows the rating and the same keyword in XMP and IPTC. Folio reads both the rating and the keyword. |
+| EXP-13 | Export a photo with midtones and saturated colours as DNG and 16-bit TIFF with the same settings. In RawTherapee 5.13 compare Neutral with Neutral plus the [Folio profile](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3). | Neutral is about 0.5 EV darker. The corrected midtones match the reference TIFF in a colour-managed viewer. The output profile is `RTv4_Rec2020`. |
+
+For EXP-13 (unreleased after 0.9.3), run these commands from the repository root.
+Set `dir` to the absolute path of a fresh folder containing the Folio export
+`input.dng`. Omit `-d` and `-s` so RawTherapee starts from neutral settings
+without applying a default profile or a sidecar.
+
+```bash
+rawtherapee-cli -o "$dir/neutral.tif" -t -b16 -c "$dir/input.dng"
+rawtherapee-cli -o "$dir/corrected.tif" \
+  -p "$PWD/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3" \
+  -t -b16 -c "$dir/input.dng"
+```
+
+For a numerical check, use a chart with sRGB grey 136 and white 255. Convert
+both TIFFs to sRGB before sampling the centres of the patches. Neutral gave
+about 116 and 219. With the profile we measured 136 and 255.
 
 ### Previews and working without the volume
 

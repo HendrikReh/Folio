@@ -415,11 +415,39 @@ liest beides aus dem XMP, Folio findet die Kamera also weiter. Die Farbangaben s
 dass die Datei ein fertiges Bild ist: Farbmatrix für Rec. 2020, Neutral 1, 1, 1,
 eine gerade Tonkurve (`ProfileToneCurve`), `DefaultBlackRender` 1,
 `ColorimetricReference` 1 und als Kameramodell `Folio Linear Rec.2020`, das kein
-Programm mit einem Kameraprofil verwechselt. Die Pixel liegen eine halbe Blende
-unter Weiß (`LinearDNG.headroom`), `BaselineExposure` 0,5 hebt sie wieder an: Nahe
-am Weißpunkt baut Apples Decoder Lichter nach und verschiebt dabei helle, kräftige
-Farben um bis zu 20 von 255 Stufen. Mit dem Abstand liest Folio die Datei bis auf
-eine Stufe genau.
+Programm mit einem Kameraprofil verwechselt.
+
+**Wiedergabe in anderen Programmen (unveröffentlicht nach 0.9.3).** Die
+Kodierung bleibt gleich. `LinearDNG.headroom` skaliert die linearen Werte
+mit `2^(-0.5)`. Weiß liegt damit bei 46340 von 65535. `BaselineExposure` (50730)
+gibt +0,5 EV vor. Ohne diesen Abstand machte Apples Lichterrekonstruktion
+beim erneuten Import aus Cyan (0, 255, 255) den Wert (37, 251, 255).
+`WhiteLevel` auf 46340 zu senken hatte denselben Effekt.
+
+- Unter macOS 27.0.1 wurde aus sRGB-Blau (0, 0, 255) mit den RAW-Vorgaben
+  von Core Image (86, 86, 191). Nur die Kontrastverstärkung abzuschalten
+  ließ das Blau gedämpft. Bei 256 sRGB-Farbfeldern sank die größte Abweichung
+  eines Kanals auf einer Skala von 0 bis 255 von 118,6 auf 4,4, sobald die
+  Farbumfangsanpassung aus war. Folio schaltet bereits beides ab
+  (`isGamutMappingEnabled` und `boostAmount`) und kam auf 1,1. Andere
+  Primärfarben oder der Verzicht auf die Vorwärtsmatrix halfen nicht.
+  Quick Look nahm im Test für die 512-Pixel-Miniatur das eingebettete JPEG.
+  Daraus lässt sich nicht auf das Vollbild in Vorschau oder Fotos schließen.
+- RawTherapee 5.13 [setzt die Grundbelichtung bei Ganzzahlwerten auf null](https://github.com/RawTherapee/RawTherapee/blob/5.13/rtengine/rawimage.cc#L1024-L1026).
+  Mit „Neutral“ blieben die Mitteltöne auch bei geändertem Tag eine halbe
+  Blende zu dunkel. Das [Teilprofil](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
+  korrigierte die Helligkeit bei acht Exporten aus vier Kamera-RAWs und den
+  zugehörigen DNGs aus DxO PureRAW 4. Auf der sRGB-Tafel betrug die größte
+  Abweichung 0,7.
+  Bei der Display-P3-Tafel beschnitt die sRGB-Ausgabe mit +0,5 EV kräftige
+  Farben. Mit `RTv4_Rec2020` als Ausgabeprofil sank die größte Abweichung
+  auf derselben Skala von 116,9 auf 4,1.
+
+Bei den vier auf 1024 Pixel Kantenlänge verkleinerten PureRAW-Exporten
+wichen einzelne Pixel am äußersten Rand um bis zu 44,4 Stufen ab. Die Ursache
+ist ungeklärt. Ohne diesen ein Pixel breiten Rand lag die größte Abweichung
+bei allen acht Fotos in Folio unter 0,85 und in RawTherapee mit dem Profil
+unter 0,22.
 
 **Sidecars** (`SidecarWriter.run`). Arbeitet `sidecarPending` nur ab, solange der
 Schalter an ist. Er fügt Bewertung, Stichwörter, Markierung, Entwicklung, Titel,
@@ -846,13 +874,10 @@ Damit niemand sie für erledigt hält:
   PureRAW 4 daraus gemacht hat. Keine Datei der EOS-1D X Mark II, kein CR3.
 - Smart-Vorschauen sind HEIC und nicht das lineare DNG, das die Spezifikation
   nennt. `LinearDNG` könnte sie inzwischen schreiben; umgestellt ist es nicht.
-- Ein DNG-Export ist das entwickelte Bild, keine Umwandlung der Sensordaten. Apples
-  Decoder zeigt kräftige Farben darin mit seinen Standardwerten gedämpft (Vorschau,
-  Quick Look, Fotos); keine DNG-Angabe, die ausprobiert wurde, ändert das.
-  RawTherapee wertet `BaselineExposure` nicht aus und zeigt die Datei eine halbe
-  Blende dunkler; mit Belichtung +0,5 stimmt sie dort auf eine Stufe genau.
-  Lightroom und Adobe Camera Raw sind nicht geprüft. Werte über
-  Weiß sind abgeschnitten, weil die Pipeline in 16 Bit ohne Gleitkomma rendert.
+- DNG-Exporte enthalten das entwickelte 16-Bit-Bild. Werte über Weiß sind
+  abgeschnitten. Für die Sensordaten braucht man das Kamera-RAW. Farbe und
+  Helligkeit hängen von Programm und Bearbeitungsprofil ab. Lightroom und
+  Adobe Camera Raw sind ungeprüft.
 - Keine KI-Rauschminderung.
 - Die Vorschläge für Gesichter vergleichen Visions allgemeinen Bild-Merkmalsvektor
   (`VNGenerateImageFeaturePrintRequest`) des Gesichtsausschnitts, kein
