@@ -147,14 +147,15 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 279
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 285
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
-ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen.
+ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen, ohne
+`FOLIO_SCALE` die 5 Lasttests ([Abschnitt 8](#8-tempo-messen)) immer.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
 | `FolioCoreTests` | 36 | EXIF-Datum, Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
-| `FolioCatalogTests` | 114 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto), Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit |
+| `FolioCatalogTests` | 120 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto), Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 57 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 72 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 
@@ -185,9 +186,10 @@ Ein Test, der hängen bleibt statt fehlzuschlagen, ist ein Befund, siehe
   Menschen auf einem Foto sahen sich dabei bis zu 87 % ähnlich.
 - **Das Malen mit dem Pinsel.** Geprüft ist, dass Striche dort wirken, wo sie liegen,
   auch auf einem gedrehten und beschnittenen Bild, nicht die Maus.
-- **Große Bestände.** Die Tests arbeiten mit einer Handvoll Fotos. Folio ist für
-  etwa 100.000 Fotos gedacht; das Tempo bei dieser Größe misst man mit der
-  Kommandozeile (Abschnitt 8).
+- **Große Bestände mit echten Dateien.** Die Tests arbeiten mit einer Handvoll
+  Fotos. Der Lasttest misst den Katalog mit 100.000 erfundenen Fotos
+  (Abschnitt 8); Import, Vorschauen und Analyse für 100.000 echte RAWs sind nicht
+  gemessen.
 - **Kameras und Formate**, von denen keine Datei in `assets/RAW` liegt.
 - **Andere Programme mit Folios DNG-Dateien.** Die Tests lesen sie mit Apples
   Decoder; Lightroom, RawTherapee und Vorschau sind von Hand zu prüfen (EXP-6 bis
@@ -441,6 +443,44 @@ wenige Dateien, also keine Aussage über 100.000 Fotos):
 Zu einer Messung gehört immer: Zahl und Art der Dateien, wo sie liegen (intern,
 extern, Netz), Release- oder Debug-Build, und ob es der erste Lauf war. Ein zweiter
 Lauf ist schneller, weil macOS die Dateien noch im Speicher hält.
+
+### Lasttest mit 100.000 Fotos
+
+`ScaleTests` legt einen Katalog mit erfundenen Fotos an und misst, was die App von
+ihm verlangt: Raster, Zeitleiste, Filtermenüs und Seitenleiste, die sie nach jeder
+Änderung neu liest, dazu Filter, Suche, Karte, ähnliche Fotos, Vorschläge für
+Personen, Änderungen an vielen Fotos, Backup und Prüfung. Er läuft nur mit
+`FOLIO_SCALE`; `FOLIO_SCALE_CATALOG` hebt den Katalog auf und nimmt ihn beim
+nächsten Lauf wieder, sonst dauert allein das Anlegen gut eine Minute. Er schlägt
+fehl, wenn etwas, das nach jeder Änderung läuft, länger braucht als
+`FOLIO_SCALE_LIMIT` Millisekunden (1000, wenn nicht gesetzt).
+
+```bash
+FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests
+```
+
+Der erfundene Katalog umfasst zehn Jahre in 1525 Ordnern, drei Kameras, 201
+Stichwörter in drei Ebenen, 25 Sammlungen, 1493 Stapel, 10.450 entwickelte Fotos,
+Orte bei drei von zehn Fotos und 60.104 Gesichter, davon 1000 auf 20 Personen
+benannt. Werte vom 16. Dezember 2026 (Apple Silicon, Release-Build, Mac kaum
+ausgelastet):
+
+| Messung | Wert |
+| --- | --- |
+| Raster, ganzer Katalog | 129 ms |
+| Filtermenüs, ganzer Katalog | 100 ms |
+| Zeitleiste, ganzer Katalog | 64 ms |
+| Stichwörter in der Seitenleiste | 67 ms |
+| Suche mit zwei Begriffen (20.532 Treffer) | 75 ms |
+| Ähnliche Fotos | 58 ms |
+| Vorschläge für eine Person mit 50 benannten Gesichtern | 77 ms |
+| Ein Stichwort auf 5000 Fotos | 353 ms |
+| Backup (242 MB), „Katalog prüfen“ | 0,4 s, 0,8 s |
+| Import von 495 RAWs in einen leeren Katalog, in diesen | 149, 142 Dateien je Sekunde |
+
+Vor 0.9.2 brauchte das Raster 225 ms und die Vorschläge für eine Person 0,94 s; im
+Debug-Build sind es 400 ms und 162 s. Die App selbst blieb mit diesem Katalog
+flüssig: Start, Scrollen bis ans Ende, Bewerten und Suche.
 
 ## 9. Wenn Folio hängt
 

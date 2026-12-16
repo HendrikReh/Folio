@@ -181,6 +181,10 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 - **Datensätze und Lesemodelle sind getrennt.** `Records.swift` hält, was
   gespeichert wird. `Queries.swift` hält, was die Oberfläche liest (`GridPhoto`,
   `FolderSummary`, `PhotoDetail`, `CatalogStats`), als handgeschriebenes SQL.
+  `GridPhoto` liest seine Spalten nach ihrer Stelle (`init(row:)`), in der Folge
+  von `columns`: Wer das eine ändert, ändert das andere mit. Das Lesen nach Namen
+  kostete die Hälfte der 225 ms, die das ganze Raster bei 100.000 Fotos brauchte,
+  und die App liest das Raster nach jeder Änderung neu.
 - **`PhotoFilter` baut die eine WHERE-Klausel**, die Raster, Zeitleiste und
   Filtermenüs teilen. Er hat zwei Schichten: den Bereich, den die Seitenleiste
   setzt (`folderId`, `collectionId`, `within`), und das, was die Filterleiste
@@ -222,7 +226,12 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Ausschnitts. `People.suggestions` und `People.guess` ordnen nach dem höchsten
   Kosinus gegen die benannten Gesichter einer Person und lassen abgelehnte Paare
   und Gesichter auf Fotos, auf denen die Person schon benannt ist, weg; nichts
-  vergibt einen Namen ohne den Anwender. Ab `People.defaultMinimumSimilarity` (0,8)
+  vergibt einen Namen ohne den Anwender. Die Vorschläge vergleichen jedes
+  unbenannte Gesicht mit jedem benannten der Person in einem Matrixprodukt
+  (`PrintMatrix`, Accelerate): Paar für Paar brauchten sie 0,94 s für eine Person
+  mit 50 benannten Gesichtern unter 60.000 (Release-Build), und die Zeit wächst mit
+  jedem benannten Gesicht. `PhotoAnalysis.similar` und `People.guess`, die nur eine
+  Referenz haben, vergleichen Paar für Paar; dort ist das schneller. Ab `People.defaultMinimumSimilarity` (0,8)
   rät die Lupe.
 - **Eine Entwicklung ist offen**, solange `edit.renderedAt` von `edit.updatedAt`
   abweicht. Das ist die Arbeitsliste von `EditRenderer`.
@@ -641,6 +650,15 @@ Wie die Tests laufen und was sie abdecken, steht im
   (`RawSamples.files`), mit `FOLIO_ALL_SAMPLES=1` alle (`RawSamples.allFiles`).
   Ein Test importiert genau diese Dateien, nie den ganzen Ordner. Beide Dateien
   haben ihre eigene Kopie von `RawSamples`; wer eine ändert, ändert die andere mit.
+- `ScaleTests` (in `FolioCatalogTests`) legt einen Katalog mit erfundenen Fotos an
+  und misst, was die App nach jeder Änderung liest, dazu Filter, Suche, Personen,
+  Änderungen an vielen Fotos und das Backup. Er läuft nur mit `FOLIO_SCALE` (der
+  Zahl der Fotos); `FOLIO_SCALE_CATALOG` hebt den Katalog für den nächsten Lauf
+  auf, und `FOLIO_SCALE_LIMIT` (1000 ms) ist die Zeit, ab der ein Lesen nach jeder
+  Änderung den Test scheitern lässt. Gemessen wird im Release-Build
+  (`swift test -c release -Xswiftc -enable-testing`): Der Debug-Build ist dort, wo
+  Swift-Schleifen laufen, um ein Mehrfaches langsamer, und die Werte im
+  [Testhandbuch](Testhandbuch.md#lasttest-mit-100000-fotos) sind Release-Werte.
 - Testnamen sagen, was gelten soll: `aStackNeverHidesAPhotoTheFilterLooksFor`.
 - `DocumentationTests` prüft die Handbücher: Die deutsche und die englische Fassung
   haben dieselben Überschriften in derselben Ordnung und dieselben Prüfpunkte, und
@@ -749,5 +767,6 @@ Damit niemand sie für erledigt hält:
   weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.
 - Es gibt keinen schnellen Drehbefehl im Raster; gedreht wird im
   Freistellen-Werkzeug.
-- Die Messwerte im Testhandbuch stammen von wenigen Dateien. Eine Messung mit dem
-  ganzen Bestand von 100.000 Fotos ist in den Unterlagen nicht festgehalten.
+- Der Katalog ist mit 100.000 erfundenen Fotos gemessen (`ScaleTests`). Import,
+  Vorschauen und Analyse des ganzen echten Bestands von 100.000 RAWs sind es
+  nicht.

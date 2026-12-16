@@ -6,6 +6,24 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Ein Lasttest (`ScaleTests`, nur mit `FOLIO_SCALE`) legt einen Katalog mit
+  100.000 erfundenen Fotos an, mit Stichwörtern, Sammlungen, Stapeln,
+  Entwicklungen, Orten und 60.000 Gesichtern, und misst, was die App nach jeder
+  Änderung liest, dazu Filter, Suche, Karte, Personen, Änderungen an vielen Fotos
+  und das Backup. Im Release-Build blieb alles, was nach einer Änderung neu gelesen
+  wird, unter 130 ms; die Werte stehen im Testhandbuch.
+
+### Geändert
+
+- Das Raster liest seine Fotos schneller: der ganze Katalog von 100.000 Fotos in
+  129 statt 225 ms. Die App liest das Raster nach jeder Bewertung, Markierung und
+  jedem Import-Schritt neu.
+- Die Vorschläge für eine Person rechnen alle Vergleiche in einem Matrixprodukt:
+  77 ms statt 0,94 s für eine Person mit 50 benannten Gesichtern unter 60.000. Der
+  Gewinn wächst mit jedem benannten Gesicht.
+
 ## [0.9.1] – 2026-12-16
 
 Ein freigestelltes Foto hat beim Export und in den Vorschauen wieder genau die bestellte

@@ -118,6 +118,30 @@ import Testing
         #expect(try catalog.dbPool.read { db in try PhotoAnalysis.similar(db, to: reference, limit: 1) }.count == 1)
     }
 
+    /// The matrix product gives what comparing two prints one at a time gives, also
+    /// across the chunks it reads, and leaves out prints it cannot compare.
+    @Test func comparingManyPrintsAtOnceAgreesWithOnePair() throws {
+        var random = SplitMix(seed: 42)
+        func makePrint() -> Data { PhotoAnalysis.pack((0..<64).map { _ in Float(random.next(200)) - 100 }) }
+        let references = (0..<5).map { _ in makePrint() }
+        let others = (0..<300).map { _ in makePrint() } + [Data(count: 64), Data(count: 12)]
+        var matrix = PrintMatrix(length: 64)
+        let added = references.map { matrix.append($0) }
+        let refused = [matrix.append(Data(count: 64)), matrix.append(Data(count: 12))]
+        #expect(added == [true, true, true, true, true] && refused == [false, false] && matrix.rows == 5)
+
+        let found = try catalog.dbPool.read { db in
+            let values = others.enumerated().map { "(\($0.offset), x'\($0.element.map { String(format: "%02x", $0) }.joined())')" }
+            let rows = try Row.fetchCursor(db, sql: "VALUES " + values.joined(separator: ", "))
+            return try matrix.bestMatches(rows, minimum: -1, chunk: 64)
+        }
+        #expect(found.map(\.id) == Array(0..<300))
+        for (id, value) in found {
+            let expected = references.map { PhotoAnalysis.similarity($0, others[Int(id)]) }.max()!
+            #expect(abs(value - expected) < 1e-5)
+        }
+    }
+
     @Test func theWorkListIsWhatWasNotLookedAtAndFollowsThePhotos() throws {
         let first = try add("eins.jpg")
         let second = try add("zwei.jpg")

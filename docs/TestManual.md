@@ -144,14 +144,15 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 279 tests run in
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 285 tests run in
 about 20 seconds, on a heavily loaded Mac also several minutes; without samples
-the 22 tests with real files are skipped.
+the 22 tests with real files are skipped, and without `FOLIO_SCALE` the 5 scale
+tests ([section 8](#8-measuring-speed)) always are.
 
 | Test target | Tests | What is checked |
 | --- | --- | --- |
 | `FolioCoreTests` | 36 | EXIF date, file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 114 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo), full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity |
+| `FolioCatalogTests` | 120 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo), full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 57 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 72 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 
@@ -183,9 +184,9 @@ A test that hangs instead of failing is a finding, see
   looked up to 87 % alike to it.
 - **Painting with the brush.** What is checked is that strokes work where they lie,
   also on a turned and cropped picture, not the mouse.
-- **Large libraries.** The tests work with a handful of photos. Folio is meant for
-  about 100,000 photos; the speed at that size is measured with the command line
-  (section 8).
+- **Large libraries of real files.** The tests work with a handful of photos. The
+  scale test measures the catalog with 100,000 made-up photos (section 8); import,
+  previews and analysis of 100,000 real RAWs are not measured.
 - **Cameras and formats** with no file in `assets/RAW`.
 - **Other programs with Folio's DNG files.** The tests read them with Apple's
   decoder; Lightroom, RawTherapee and Preview have to be checked by hand (EXP-6 to
@@ -439,6 +440,42 @@ few files, so they say nothing about 100,000 photos):
 A measurement always comes with: the number and kind of files, where they lie
 (internal, external, network), release or debug build, and whether it was the
 first run. A second run is faster because macOS still holds the files in memory.
+
+### Scale test with 100,000 photos
+
+`ScaleTests` makes a catalog of made-up photos and measures what the app asks of it:
+the grid, timeline, filter menus and sidebar, which it reads again after every
+change, as well as filters, search, the map, similar photos, suggestions for people,
+changes to many photos, backup and check. It runs only with `FOLIO_SCALE`;
+`FOLIO_SCALE_CATALOG` keeps the catalog and uses it again on the next run, otherwise
+making it alone takes over a minute. It fails when something that runs after every
+change takes longer than `FOLIO_SCALE_LIMIT` milliseconds (1000 if not set).
+
+```bash
+FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests
+```
+
+The made-up catalog spans ten years in 1525 folders, three cameras, 201 keywords on
+three levels, 25 collections, 1493 stacks, 10,450 developed photos, places on three
+photos in ten and 60,104 faces, 1000 of them named as 20 people. Values of
+16 December 2026 (Apple Silicon, release build, Mac hardly loaded):
+
+| Measurement | Value |
+| --- | --- |
+| Grid, whole catalog | 129 ms |
+| Filter menus, whole catalog | 100 ms |
+| Timeline, whole catalog | 64 ms |
+| Keywords in the sidebar | 67 ms |
+| Search with two terms (20,532 hits) | 75 ms |
+| Similar photos | 58 ms |
+| Suggestions for a person with 50 named faces | 77 ms |
+| One keyword onto 5000 photos | 353 ms |
+| Backup (242 MB), “Check Catalog” | 0.4 s, 0.8 s |
+| Import of 495 RAWs into an empty catalog, into this one | 149, 142 files per second |
+
+Before 0.9.2 the grid took 225 ms and the suggestions for a person 0.94 s; in the
+debug build they take 400 ms and 162 s. The app itself stayed smooth with this
+catalog: start, scrolling to the end, rating and search.
 
 ## 9. When Folio hangs
 

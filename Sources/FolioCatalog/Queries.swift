@@ -51,6 +51,23 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
     /// thumbnail kept in memory is known to be old.
     public var renderStamp: String?
 
+    /// Reads the columns by position, in the order of `columns`. Decoding by name took
+    /// about half of the 225 ms the whole grid of 100,000 photos took (release build),
+    /// and the app reads the grid again after every change.
+    public init(row: Row) throws {
+        id = row[0]
+        uuid = row[1]
+        captureTime = row[2]
+        rating = row[3]
+        flag = row[4]
+        fileName = row[5]
+        stackId = row[6]
+        stackCount = row[7]
+        isStackCover = row[8]
+        isEdited = row[9]
+        renderStamp = row[10]
+    }
+
     private static let columns = """
         asset.id, asset.uuid, asset.captureTime, asset.rating, asset.flag, file.name AS fileName,
         asset.stackId,

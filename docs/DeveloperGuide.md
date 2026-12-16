@@ -177,7 +177,10 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 
 - **Records and read models are separate.** `Records.swift` holds what is stored.
   `Queries.swift` holds what the interface reads (`GridPhoto`, `FolderSummary`,
-  `PhotoDetail`, `CatalogStats`), as hand-written SQL.
+  `PhotoDetail`, `CatalogStats`), as hand-written SQL. `GridPhoto` reads its
+  columns by position (`init(row:)`), in the order of its `columns`: whoever changes
+  one changes the other. Decoding by name took half of the 225 ms the whole grid of
+  100,000 photos needed, and the app reads the grid again after every change.
 - **`PhotoFilter` builds the one WHERE clause** that the grid, the timeline and the
   filter menus share. It has two layers: the scope, which the sidebar sets
   (`folderId`, `collectionId`, `within`), and what the filter bar sets.
@@ -215,7 +218,12 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   carries the feature print of its crop. `People.suggestions` and `People.guess`
   rank by the highest cosine against the named faces of a person, leave out
   rejected pairs and faces on photos where the person is named already; nothing
-  assigns a name without the user. `People.defaultMinimumSimilarity` (0.8) is
+  assigns a name without the user. The suggestions compare every unnamed face with
+  every named face of the person in one matrix product (`PrintMatrix`, Accelerate):
+  pair by pair they took 0.94 s for a person named on 50 faces among 60,000 (release
+  build), and the time grows with every face named. `PhotoAnalysis.similar` and
+  `People.guess`, which have one reference, compare pair by pair; that is faster
+  there. `People.defaultMinimumSimilarity` (0.8) is
   where the loupe starts guessing.
 - **An edit is pending** as long as `edit.renderedAt` differs from `edit.updatedAt`.
   That is the work list of `EditRenderer`.
@@ -617,6 +625,14 @@ How the tests run and what they cover is in the
   `FOLIO_ALL_SAMPLES=1` (`RawSamples.allFiles`). A test imports exactly these files,
   never the whole folder. Each of the two files has its own copy of `RawSamples`;
   whoever changes one changes the other too.
+- `ScaleTests` (in `FolioCatalogTests`) makes a catalog of made-up photos and times
+  what the app reads after every change, filters, search, people, changes to many
+  photos and the backup. It runs only with `FOLIO_SCALE` (the number of photos);
+  `FOLIO_SCALE_CATALOG` keeps the catalog for the next run, and `FOLIO_SCALE_LIMIT`
+  (1000 ms) is the time above which a read after every change fails the test.
+  Measure in the release build (`swift test -c release -Xswiftc -enable-testing`):
+  the debug build is several times slower where Swift loops, and the values in the
+  [Test Manual](TestManual.md#scale-test-with-100000-photos) are release values.
 - Test names say what is to hold: `aStackNeverHidesAPhotoTheFilterLooksFor`.
 - `DocumentationTests` checks the manuals: the German and the English version have
   the same headings in the same order and the same checks, and every link in the
@@ -720,5 +736,5 @@ So that nobody takes them for done:
 - “Make Thumbnails Again” does not remember which photos it skipped because their
   volume was missing. Run the command again later.
 - There is no quick rotate command in the grid; rotating is done in the crop tool.
-- The measurements in the Test Manual come from a few files. No measurement with the
-  whole library of 100,000 photos is recorded in the documents.
+- The catalog is measured with 100,000 made-up photos (`ScaleTests`). Import,
+  previews and analysis of the whole real library of 100,000 RAWs are not.

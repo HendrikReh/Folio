@@ -274,7 +274,8 @@ extension People {
         guard !references.isEmpty,
             let name = try String.fetchOne(db, sql: "SELECT name FROM person WHERE id = ?", arguments: [personId])
         else { return [] }
-        var ranked: [(faceId: Int64, similarity: Double)] = []
+        var matrix = PrintMatrix(length: references[0].count)
+        for reference in references { matrix.append(reference) }
         let rows = try Row.fetchCursor(
             db,
             sql: """
@@ -285,12 +286,9 @@ extension People {
                 AND assetId NOT IN (SELECT assetId FROM face WHERE personId = ?1)
                 """,
             arguments: [personId])
-        while let row = try rows.next() {
-            let print: Data = row[1]
-            let best = references.map { PhotoAnalysis.similarity($0, print) }.max() ?? -1
-            if best >= minimumSimilarity { ranked.append((row[0], best)) }
-        }
-        ranked.sort { $0.similarity > $1.similarity }
+        let ranked = try matrix.bestMatches(rows, minimum: minimumSimilarity)
+            .map { (faceId: $0.id, similarity: $0.similarity) }
+            .sorted { $0.similarity > $1.similarity }
         let chosen = Array(ranked.prefix(limit))
         var faces: [Int64: FaceInfo] = [:]
         try Keyword.forEachChunk(of: chosen.map(\.faceId)) { chunk in
