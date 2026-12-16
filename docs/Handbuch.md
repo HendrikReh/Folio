@@ -9,6 +9,10 @@ liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.9.3.
 Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
 und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
 
+Die [Lizenz des aktuellen Quellstands](../LICENSE) erlaubt nur die
+nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir.
+Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
+
 ## Inhalt
 
 1. [Das Wichtigste vorab](#1-das-wichtigste-vorab)
