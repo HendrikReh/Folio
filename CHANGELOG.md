@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.9.3] – 2026-12-16
+
+Fotos bekommen Titel und Beschreibung, und die benannten Personen gehen mit ihren
+Gesichtsrahmen in Sidecars und Exporte und kommen beim Import zurück.
+
 ### Hinzugefügt
 
 - Titel und Beschreibung für jedes Foto: T, „Foto › Titel und Beschreibung …“, das
@@ -288,7 +293,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.2...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.3
 [0.9.2]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.2
 [0.9.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.1
 [0.9.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.0
