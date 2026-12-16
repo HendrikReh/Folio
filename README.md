@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.9.0-9B5DE5" alt="Version 0.9.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.9.1-9B5DE5" alt="Version 0.9.1"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -59,7 +59,7 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
 
 ## Status
 
-Version 0.9.0; what changes from version to version is in the
+Version 0.9.1; what changes from version to version is in the
 [changelog](CHANGELOG.md) (in German). All six milestones of the plan are built:
 
 | Milestone | Content |

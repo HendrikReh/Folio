@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.9.1] – 2026-12-16
+
+Ein freigestelltes Foto hat beim Export und in den Vorschauen wieder genau die bestellte
+Größe.
+
 ### Behoben
 
 - Ein freigestelltes Foto kam beim Export und in den Vorschauen oft ein Pixel größer
@@ -230,7 +235,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.1
 [0.9.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.0
 [0.8.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.8.1
 [0.8.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.8.0
