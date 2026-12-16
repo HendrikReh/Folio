@@ -6,6 +6,8 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
 
+    @Environment(\.undoManager) private var undoManager
+
     var body: some View {
         @Bindable var model = model
 
@@ -50,7 +52,7 @@ struct ContentView: View {
                 }
                 // The grid stays in place under the loupe, so it keeps its scroll position.
                 ThumbnailGrid(
-                    items: model.items,
+                    snapshot: model.library.grid,
                     previews: model.catalog?.previews,
                     thumbnailGeneration: model.thumbnailGeneration,
                     selection: model.selectedIDs,
@@ -134,19 +136,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 0) {
-                    CleanupStatusBar()
-                    if let progress = model.importProgress {
-                        ImportStatusBar(progress: progress, isRunning: model.isImporting)
-                    }
-                    PreviewStatusBar()
-                    ExternalStatusBar()
-                    EditStatusBar()
-                    OutputStatusBar()
-                    InsightStatusBar()
-                }
-            }
+            .safeAreaInset(edge: .bottom) { ActivityBar() }
             .cleanupAlerts()
             .previewAlerts()
             .outputSheets()
@@ -160,13 +150,14 @@ struct ContentView: View {
                     ) {
                         Label(L10n.text("Raster", en: "Grid"), systemImage: "square.grid.3x3").tag(ViewMode.grid)
                         Label(L10n.text("Lupe", en: "Loupe"), systemImage: "photo").tag(ViewMode.loupe)
+                        Label(L10n.text("Entwickeln", en: "Develop"), systemImage: "slider.horizontal.3").tag(ViewMode.develop)
                         Label(L10n.text("Karte", en: "Map"), systemImage: "map").tag(ViewMode.map)
                     }
                     .pickerStyle(.segmented)
                     .help(
                         L10n.text(
-                            "Raster (G), Lupe (E, Eingabetaste, Doppelklick) oder Karte (M)",
-                            en: "Grid (G), loupe (E, Return, double-click) or map (M)"
+                            "Raster (G), Lupe (E, Eingabetaste, Doppelklick) Entwickeln (D) oder Karte (M)",
+                            en: "Grid (G), loupe (E, Return, double-click) develop (D) or map (M)"
                         )
                     )
                     .disabled(model.items.isEmpty && model.viewMode != .map)
@@ -186,6 +177,16 @@ struct ContentView: View {
                     : Texts.photoCount(model.items.count)
             )
         }
+        .overlay {
+            if model.isOpeningCatalog {
+                ProgressView(L10n.text("Öffne Katalog …", en: "Opening catalog …")).padding().background(.regularMaterial)
+            }
+        }
+        .task { await model.openCatalog() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
+            model.sidecars.schedule(after: .zero)
+        }
+        .onChange(of: undoManager, initial: true) { _, manager in model.undoManager = manager }
         .sheet(isPresented: $model.showsKeywordEditor, onDismiss: { model.keywordEditorDidClose() }) {
             KeywordEditor()
                 .environment(model)
@@ -209,28 +210,5 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
-    }
-}
-
-struct ImportStatusBar: View {
-    let progress: ImportProgress
-    let isRunning: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if isRunning {
-                ProgressView(value: progress.fraction)
-                    .frame(width: 160)
-            } else {
-                Image(systemName: progress.failed > 0 ? "exclamationmark.triangle" : "checkmark.circle")
-            }
-            Text(progress.summary)
-                .font(.callout)
-                .monospacedDigit()
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.bar)
     }
 }

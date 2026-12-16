@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Exercise the built CLI in separate processes with a disposable catalog."""
+
+from contextlib import closing
+import fcntl
+import os
+from pathlib import Path
+import sqlite3
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
+
+
+def png():
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)
+    pixels = (b"\x00" + b"\x30\x60\x90" * 64) * 64
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+
+
+def check(binary, root):
+    catalog = root / "CLI test.folio"
+    database = catalog / "catalog.sqlite"
+    photos = root / "Photos"
+
+    def run(*args, expected=0, language="en"):
+        result = subprocess.run(
+            [binary, *args, "--catalog", catalog],
+            env={**os.environ, "FOLIO_LANGUAGE": language},
+            capture_output=True, text=True, timeout=60,
+        )
+        output = result.stdout + result.stderr
+        if result.returncode != expected:
+            raise AssertionError(f"{args} returned {result.returncode} instead of {expected}\n{output}")
+        return output
+
+    for folder in ("First folder", "Second"):
+        (photos / folder).mkdir(parents=True)
+        (photos / folder / "same.png").write_bytes(png())
+    (photos / "unique.png").write_bytes(png())
+    (photos / "broken.png").write_bytes(b"not an image")
+    assert "broken.png" in run("import", photos, expected=1)
+    run("caption", "unique.png", "--title", "Unique")
+
+    # Supply an unnamed face on each duplicate without running Vision. The FTS
+    # trigger calls folio_fold, for which lower() suffices on this ASCII fixture.
+    with closing(sqlite3.connect(database)) as db:
+        db.create_function("folio_fold", 1, str.lower)
+        with db:
+            db.execute("""
+                INSERT INTO face (assetId, x, y, w, h)
+                SELECT asset.id, 0.1, 0.2, 0.3, 0.4 FROM asset
+                JOIN file ON file.id = asset.fileId WHERE file.name = 'same.png'
+            """)
+
+        def duplicates():
+            return db.execute("""
+                SELECT asset.uuid, asset.title, person.name FROM asset
+                JOIN file ON file.id = asset.fileId
+                JOIN folder ON folder.id = file.folderId
+                JOIN face ON face.assetId = asset.id
+                LEFT JOIN person ON person.id = face.personId
+                WHERE file.name = 'same.png' ORDER BY folder.path
+            """).fetchall()
+
+        before = duplicates()
+        assert len(before) == 2, before
+        first, second = (row[0] for row in before)
+        for command in [
+            ("caption", "same.png", "--title", "Wrong"),
+            ("people", "name", "same.png", "1", "Wrong"),
+            ("people", "faces", "same.png"),
+            ("similar", "same.png"),
+        ]:
+            output = run(*command, expected=1)
+            for value in (first, second, "First folder/same.png", "Second/same.png"):
+                assert value in output, output
+            assert duplicates() == before
+
+        assert "Foto-UUID" in run("caption", "same.png", expected=1, language="de")
+        run("caption", second.upper(), "--title", "Right")
+        run("people", "name", second, "1", "Ada")
+        assert "Ada" in run("people", "faces", second)
+        run("similar", first)
+        assert duplicates() == [(first, None, None), (second, "Right", "Ada")]
+        assert "Unique" in run("caption", "unique.png")
+
+    broken = photos / "Second" / "same.png.xmp"
+    broken.write_bytes(b"invalid XMP")
+    for action in ("on", "write"):
+        output = run("sidecars", action, expected=1)
+        assert "same.png.xmp" in output and "Still to write: 1" in output, output
+        assert broken.read_bytes() == b"invalid XMP"
+    broken.unlink()
+    with (catalog / ".sidecar-writer.lock").open("r+") as writer:
+        fcntl.flock(writer, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert "already being written" in run("sidecars", "write", expected=1)
+        assert not broken.exists()
+    run("sidecars", "write")
+    assert b"Right" in broken.read_bytes()
+    assert "Still to write: 0" in run("sidecars", "status")
+
+    for command in (("export",), ("external", "send")):
+        help_text = " ".join(run(*command, "--help").split())
+        assert "people, title and description" in help_text, help_text
+
+    destination = root / "Shared"
+    destination.mkdir()
+    foreign = destination / "catalog-other.sqlite"
+    with closing(sqlite3.connect(foreign)) as db:
+        db.execute("CREATE TABLE unrelated(id INTEGER PRIMARY KEY)")
+    other = foreign.read_bytes()
+    for _ in range(2):
+        run("backup", "create", "--folder", destination, "--keep", "1")
+    assert foreign.read_bytes() == other
+    listed = run("backup", "list", "--folder", destination)
+    backup, = destination.glob("Folio-*/catalog-*.sqlite")
+    assert str(backup) in listed and foreign.name not in listed, listed
+    run("backup", "verify", backup)
+    run("caption", "unique.png", "--title", "Later")
+    run("backup", "restore", backup)
+    assert "Unique" in run("caption", "unique.png")
+    assert "Backups: 1" in run("stats")
+
+
+if __name__ == "__main__":
+    executable = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".build/debug/folio-cli")
+    with tempfile.TemporaryDirectory(prefix="folio-cli-") as directory:
+        check(executable.resolve(), Path(directory))
+    print("CLI regression checks passed.")

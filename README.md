@@ -37,7 +37,8 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
   a description per photo, stacks.
 - **Cleaning up.** Rejected photos go to the macOS Trash after a confirmation;
-  duplicates are found and the surplus copies rejected.
+  duplicate candidates are checked against the complete files before rejection.
+  Conflicting edits, captions and people remain available for review.
 - **Developing.** Non-destructive with Core Image: white balance, tone, tone curve,
   HSL, sharpening and noise reduction, crop and straighten, local adjustments as
   linear, radial, subject and brush masks, presets, copy and paste, undo.
@@ -60,9 +61,20 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
   first), catalog backups on quit and before every migration, an integrity check and
   restore.
 - **Command line.** `folio-cli` for import, previews, thumbnails, export, sidecars,
-  backups and analysis.
+  backups, analysis, people and captions.
 
 ## Status
+
+The development build uses a single library window with an adaptive filter bar,
+keyboard controls for the timeline, tone curve and crop, and a shared Activity
+popover. Undo and redo retain the original targets of ratings, flags, paste and
+reset. Trash waits for the current search results.
+
+For CLI commands, use a unique filename or an asset UUID to identify
+a photo. Ambiguous names list matching paths and UUIDs without changing photos.
+Partial CLI failures return a nonzero status. Failed XMP writes remain queued.
+Backups are tracked per catalog. Keep a database backup even with sidecars
+enabled, as names alone cannot restore face regions after a crop.
 
 Version 0.9.3; what changes from version to version is in the
 [changelog](CHANGELOG.md) (in German). All six milestones of the plan are built:
@@ -137,6 +149,9 @@ swift run -c release folio-cli smart --min-rating 4
 swift run -c release folio-cli sidecars on
 swift run -c release folio-cli backup create
 swift run -c release folio-cli analyze
+swift run -c release folio-cli people list
+swift run -c release folio-cli people faces IMG_0123.CR2
+swift run -c release folio-cli caption IMG_0123.CR2 --title "Island"
 
 # Another catalog instead of the default one
 swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Photos/2016
@@ -154,7 +169,7 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 | `FolioCatalog` | Database schema, migrations, queries, backups |
 | `FolioImport` | Import, previews, export, sidecars, external developers, image analysis |
 | `Folio` | SwiftUI app with an AppKit grid |
-| `folio-cli` | Command line: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `stats` |
+| `folio-cli` | Command line: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `people`, `caption`, `stats` |
 
 The app icon and the logo live in `Branding/`. `swift Branding/make-branding.swift`
 draws them again; change the script, not the files.

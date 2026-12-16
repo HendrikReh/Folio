@@ -127,6 +127,30 @@ public enum SidecarQueue {
         try replace("person_au", "UPDATE OF name ON person", "SELECT DISTINCT assetId FROM face WHERE personId = new.id")
     }
 
+    static func trackRegionChanges(_ db: Database) throws {
+        // A re-import can change the stored frame. MWG face regions are
+        // expressed in that frame, even when the person's name stays the same.
+        try db.execute(
+            sql: """
+                CREATE TRIGGER sidecar_asset_frame_au AFTER UPDATE OF orientation, width, height ON asset
+                WHEN old.orientation <> new.orientation OR old.width IS NOT new.width OR old.height IS NOT new.height
+                BEGIN
+                    INSERT INTO sidecarRequest (assetId) SELECT new.id
+                    WHERE EXISTS (SELECT 1 FROM face WHERE assetId = new.id AND personId IS NOT NULL);
+                END;
+                """)
+        try db.execute(
+            sql: """
+                DROP TRIGGER sidecar_face_au;
+                CREATE TRIGGER sidecar_face_au AFTER UPDATE OF personId, x, y, w, h ON face
+                WHEN old.personId IS NOT new.personId OR
+                    (new.personId IS NOT NULL AND (old.x <> new.x OR old.y <> new.y OR old.w <> new.w OR old.h <> new.h))
+                BEGIN
+                    INSERT INTO sidecarRequest (assetId) SELECT new.assetId;
+                END;
+                """)
+    }
+
     public static func revision(_ db: Database) throws -> Int64 {
         try Int64.fetchOne(db, sql: "SELECT revision FROM sidecarClock") ?? 0
     }

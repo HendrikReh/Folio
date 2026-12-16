@@ -159,9 +159,9 @@ enum XMPPeople {
 
         let namesPath = "\(iptcPrefix):PersonInImage"
         let others = strings(at: namesPath, in: metadata).filter { !ours.contains(fold($0)) }
-        setList(others + names, at: namesPath, namespace: iptcNamespace, in: metadata)
+        XMPList.setList(others + names, at: namesPath, namespace: iptcNamespace, in: metadata)
         if remembering {
-            setList(names, at: ownPath, namespace: Sidecar.folioNamespace, in: metadata)
+            XMPList.setList(names, at: ownPath, namespace: Sidecar.folioNamespace, in: metadata)
         }
 
         guard let size, size.width > 0, size.height > 0 else { return }
@@ -204,19 +204,6 @@ enum XMPPeople {
         return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
     }
 
-    /// Replaces an unordered list, or removes it if it is empty.
-    private static func setList(
-        _ values: [String], at path: String, namespace: String, in metadata: CGMutableImageMetadata
-    ) {
-        CGImageMetadataRemoveTagWithPath(metadata, nil, path as CFString)
-        let parts = path.split(separator: ":", maxSplits: 1).map(String.init)
-        guard !values.isEmpty, parts.count == 2,
-            let tag = CGImageMetadataTagCreate(
-                namespace as CFString, parts[0] as CFString, parts[1] as CFString, .arrayUnordered, values as CFArray)
-        else { return }
-        CGImageMetadataSetTagWithPath(metadata, nil, path as CFString, tag)
-    }
-
     /// One face region: centre, width and height in shares of the stored picture.
     private static func region(name: String, rect: CGRect) -> CGImageMetadataTag {
         func number(_ value: Double) -> String { String(format: "%.6f", locale: Locale(identifier: "en_US_POSIX"), value) }
@@ -246,5 +233,27 @@ enum XMPPeople {
     ) -> CGImageMetadataTag {
         CGImageMetadataTagCreate(
             namespace as CFString, prefix as CFString, name as CFString, .structure, fields as CFDictionary)!
+    }
+}
+
+enum XMPList {
+    static func setKeywords(_ keywords: FileKeywords, in metadata: CGMutableImageMetadata) {
+        setList(keywords.names, at: "dc:subject",
+                namespace: kCGImageMetadataNamespaceDublinCore as String, in: metadata)
+        setList(keywords.hierarchical, at: Sidecar.lightroomPrefix + ":hierarchicalSubject",
+                namespace: Sidecar.lightroomNamespace, in: metadata)
+    }
+
+    /// Replaces an unordered list, or removes it if it is empty.
+    static func setList(
+        _ values: [String], at path: String, namespace: String, in metadata: CGMutableImageMetadata
+    ) {
+        CGImageMetadataRemoveTagWithPath(metadata, nil, path as CFString)
+        let parts = path.split(separator: ":", maxSplits: 1).map(String.init)
+        guard !values.isEmpty, parts.count == 2,
+            let tag = CGImageMetadataTagCreate(
+                namespace as CFString, parts[0] as CFString, parts[1] as CFString, .arrayUnordered, values as CFArray)
+        else { return }
+        CGImageMetadataSetTagWithPath(metadata, nil, path as CFString, tag)
     }
 }

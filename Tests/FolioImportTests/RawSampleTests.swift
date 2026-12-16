@@ -173,6 +173,27 @@ struct RawSampleImportTests {
         return sum / Double(w * h * 3)
     }
 
+    @Test func importAlongsideLoupeDecodesAndExport() async throws {
+        let files = RawSamples.files
+        let photo = try #require(files.first)
+        let seed = try await importSamples([photo])
+        let target = root.appending(path: "Concurrent.folio")
+        let other = try Catalog(url: target)
+        async let imported = Importer(catalog: other).addFiles(files)
+        async let exported = Exporter(catalog: catalog).run(assetIds: seed.map(\.id), options: ExportOptions(),
+                                                            to: root.appending(path: "JPEG"))
+        for file in files.prefix(6) {
+            let frame = await PictureWork.run(qos: .userInitiated) {
+                PreviewRenderer.render(file, level: .standard)
+            }
+            #expect(frame != nil)
+        }
+        let results = try await (imported, exported)
+        #expect(results.0.imported == files.count && results.0.failed == 0)
+        #expect(results.1.exported == 1 && results.1.failed == 0)
+        try finish()
+    }
+
     @Test func rawFilesComeInWithMetadataAndThumbnailsInTheirProportions() async throws {
         let photos = try await importSamples()
         #expect(photos.count == RawSamples.files.count)

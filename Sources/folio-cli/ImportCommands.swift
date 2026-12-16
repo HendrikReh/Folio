@@ -1,0 +1,134 @@
+import ArgumentParser
+import FolioCatalog
+import FolioCore
+import FolioImport
+import Foundation
+
+struct ImportCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "import",
+        abstract: L10n.text(
+            "Ordner rekursiv zum Katalog hinzufügen (Originale bleiben am Ort).",
+            en: "Add a folder and its subfolders to the catalog (originals stay where they are)."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+
+    @Argument(help: ArgumentHelp(L10n.text("Ordner mit Fotos.", en: "Folder with photos.")))
+    var folder: String
+
+    func run() async throws {
+        let catalog = try options.open()
+        let root = URL(filePath: (folder as NSString).expandingTildeInPath)
+        let clock = ContinuousClock()
+        let start = clock.now
+        let printer = ProgressPrinter()
+
+        let result = try await Importer(catalog: catalog).addFolder(root) { progress in
+            printer.print(progress)
+        }
+
+        printRate(result.summary, count: result.imported + result.updated, elapsed: clock.now - start)
+        try finishCommand(incomplete: result.failed > 0, failures: result.failures)
+    }
+}
+
+/// The levels `previews --level` takes. The thumbnail is not among them: the import
+/// makes it.
+enum RequestedLevel: String, ExpressibleByArgument, CaseIterable {
+    case standard
+    case full
+
+    var level: PreviewLevel {
+        switch self {
+        case .standard: .standard
+        case .full: .full
+        }
+    }
+}
+
+struct PreviewsCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "previews",
+        abstract: L10n.text(
+            "Fehlende Vorschauen für den ganzen Katalog erstellen.",
+            en: "Make the missing previews for the whole catalog."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "standard: 2560 px. full: zusätzlich die volle Auflösung.",
+                en: "standard: 2560 px. full: the full resolution as well.")))
+    var level: RequestedLevel = .standard
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Wie viele GB Standard-Vorschauen der Lauf höchstens schreibt. 0 hebt die Grenze auf.",
+                en: "The most GB of standard previews the run writes. 0 lifts the limit.")))
+    var limit: Int = 20
+
+    func run() async throws {
+        let catalog = try options.open()
+        let level = level.level
+        try await catalog.dbPool.write { db in try PreviewRequest.addAll(db, level: level) }
+
+        var generator = PreviewGenerator(catalog: catalog)
+        generator.standardByteLimit = limit > 0 ? Int64(limit) * 1_000_000_000 : nil
+        let clock = ContinuousClock()
+        let start = clock.now
+        let printer = ProgressPrinter()
+        let result = try await generator.run { progress in
+            printer.print(progress.summary)
+        }
+
+        printRate(result.summary, count: result.created, elapsed: clock.now - start)
+        try finishCommand(
+            incomplete: result.failed > 0 || result.offline > 0 || result.stop == .diskFull,
+            failures: result.failures)
+    }
+}
+
+struct ThumbnailsCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "thumbnails",
+        abstract: L10n.text(
+            "Miniaturen aus den Originalen neu erstellen, auch wenn sich die Dateien nicht geändert haben.",
+            en: "Make thumbnails again from the originals, even though the files did not change."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var selection: SelectionOptions
+
+    func run() async throws {
+        let catalog = try options.open()
+        let ids = try await selection.assetIds(in: catalog)
+        let clock = ContinuousClock()
+        let start = clock.now
+        let printer = ProgressPrinter()
+        let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: ids) { progress in
+            printer.print(progress.summary)
+        }
+
+        printRate(result.summary, count: result.rebuilt, elapsed: clock.now - start)
+        try finishCommand(incomplete: result.failed > 0 || result.offline > 0, failures: result.failures)
+    }
+}
+
+private func printRate(_ summary: String, count: Int, elapsed: Duration) {
+    let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+    let rate = seconds > 0 ? Double(count) / seconds : 0
+    print("\r\(summary)        ")
+    print(
+        String(
+            format: L10n.text("Dauer: %.1f s, %.1f Bilder/s", en: "Time: %.1f s, %.1f images/s"),
+            locale: L10n.locale, seconds, rate
+        )
+    )
+}

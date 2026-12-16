@@ -93,9 +93,15 @@ RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
   Stichwort, Bewertung und Markierung. Darunter die **Zeitleiste**.
 - **Raster** in der Mitte. Darüber legen sich bei Bedarf die Lupe, die
   Entwickeln-Ansicht oder die Karte.
-- **Symbolleiste** rechts oben: Umschalter Raster, Lupe, Karte und die
+- **Symbolleiste** rechts oben: Umschalter Raster, Lupe, Entwickeln, Karte und die
   Schaltfläche **+**.
-- **Statuszeilen** unten melden laufende Arbeiten und deren Ergebnis.
+- **Aktivität** unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler
+  zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler
+  bleibt der laufende Export bedienbar.
+
+Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet **Filter** die weiteren
+Optionen. Suche und Zurücksetzen bleiben in der Leiste. Über die Kalendertaste
+neben der Zeitleiste wählst du den ersten und letzten Monat mit der Tastatur.
 
 ## 4. Fotos finden
 
@@ -194,11 +200,25 @@ legen die Originale der gezeigten Fotos samt XMP-Dateien in den Papierkorb von m
 und nehmen die Fotos aus dem Katalog. Endgültig gelöscht wird nichts. Fotos auf
 nicht angeschlossenen Laufwerken bleiben unberührt.
 
-**Duplikate.** Zeigt Fotos, deren Datei mehrfach im Katalog liegt. „Überzählige
-ablehnen“ markiert aus jeder Gruppe alle Kopien bis auf eine als abgelehnt. Die
-verbleibende übernimmt Stichwörter, Sammlungen und die beste Bewertung.
+Warte vor der Rückfrage zum Papierkorb, bis Suche und Seitenleiste aktualisiert
+sind. Folio merkt sich die angezeigten Fotos und prüft ihre Ablehnung nochmals.
+Bei Zugriffsfehlern bleibt das Original im Katalog. Fehler beim Verschieben
+der Sidecars stehen unter „Aktivität“.
+
+**Duplikate** zeigt mögliche Treffer. „Überzählige ablehnen“ vergleicht die
+vollständigen Dateien im gesamten Katalog. Fehlende, unlesbare oder verschiedene
+Dateien und Gruppen mit unterschiedlicher Entwicklung, Beschriftung oder
+benannten Gesichtern bleiben zur Prüfung unter „Aktivität“ stehen. In bestätigten
+Gruppen übernimmt die verbleibende Kopie Stichwörter, Sammlungen und beste Bewertung.
 
 ## 8. Entwickeln
+
+Unter **Kurvenpunkte** kannst du Punkte mit der Tastatur hinzufügen und entfernen
+sowie Eingang und Ausgang ändern. An den beiden Enden bleibt der Eingang fest.
+**Ausschnitt in Prozent** ändert den linken und oberen Rand, Breite und Höhe.
+Eine Größenänderung stellt das Seitenverhältnis auf Frei. ⌘Z und ⇧⌘Z gelten auch
+für Bewertung, Markierung, Einfügen und Zurücksetzen. Nach einem Filterwechsel
+wirkt jeder Schritt auf die ursprünglich gewählten Fotos.
 
 D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine
 Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt
@@ -458,8 +478,13 @@ Stichwörter, Entwicklung, Titel, Beschreibung und die benannten Personen in
   wieder da ist.
 - Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.
 
-Ein neuer Katalog bekommt beim Import alles zurück. Sidecars sind damit auch eine
-Sicherung deiner Arbeit, die bei den Fotos liegt.
+Folio übernimmt benannte Personen aus passenden Gesichtsregionen. Namen allein,
+etwa nach Beschnitt oder Drehung, reichen dafür nicht aus. Behalte Katalog-Backups.
+Fehlgeschlagene Schreibvorgänge bleiben vorgemerkt. Folio versucht es nach einem
+Fehler einmal erneut und prüft beim Anschließen eines Laufwerks wieder. Nach der
+Korrektur von Dateien oder Zugriffsrechten wähle unter „Sichern“ **Erneut versuchen**
+oder starte `folio-cli sidecars write`. Bei Teilfehlern ist der Rückgabewert ungleich
+null. Änderungen während des Schreibens bleiben für den nächsten Durchgang vorgemerkt.
 
 ## 14. Backups und Wiederherstellung
 
@@ -470,7 +495,10 @@ Einstellungen › Sichern:
 
 - **Automatisch sichern:** nie, einmal am Tag, einmal in der Woche (Vorgabe) oder
   bei jedem Beenden. Das Backup entsteht beim Beenden von Folio.
-- **Backups behalten:** so viele bleiben, ältere löscht Folio.
+- **Backups behalten** gilt nur für registrierte Backups dieses Katalogs.
+  An einem gemeinsamen Ziel hat jeder Katalog seinen eigenen Ordner. Ältere,
+  nicht registrierte Backups bleiben erhalten. Übergib ihren Dateipfad an
+  `backup verify` oder `backup restore`.
 - **Ordner:** Vorgabe ist der Katalog selbst. Ein Ordner auf einem anderen Laufwerk
   schützt auch vor dem Ausfall dieses Laufwerks.
 - **Jetzt sichern** schreibt sofort ein Backup.
@@ -482,7 +510,9 @@ selbst ein Backup.
 **Wiederherstellen.** In der Liste der Backups „Wiederherstellen …“ wählen. Folio
 prüft das Backup, beendet sich und arbeitet beim nächsten Start mit dem Katalog von
 damals. Was seither bewertet, verschlagwortet, entwickelt oder importiert wurde,
-fehlt dann. Der bisherige Katalog bleibt als Datei bei den Backups liegen.
+fehlt dann. Der bisherige Katalog bleibt mit den zuletzt gespeicherten Änderungen
+bei den Backups liegen. Beende vorher andere Instanzen und CLI-Aufträge. Folio
+prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat.
 
 ## 15. Einstellungen
 
@@ -525,7 +555,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | R | Entwickeln: Freistellen |
 | [ und ] | Entwickeln, Pinsel: kleiner, größer |
 | ⇧⌘C, ⇧⌘V | Entwicklung kopieren und einfügen |
-| ⌘Z, ⇧⌘Z | Entwicklungsschritt zurücknehmen, wiederholen |
+| ⌘Z, ⇧⌘Z | Bewertungen, Markierungen und Entwicklungsschritte zurücknehmen oder wiederholen |
 | ⌘F | Suchfeld |
 | ⇧⌘I | Ordner hinzufügen |
 | ⇧⌘E | Exportieren |
@@ -534,6 +564,11 @@ Die Einstellungen (⌘,) haben drei Reiter.
 Die Tasten ohne ⌘ wirken nur, wenn der Cursor nicht im Suchfeld steht.
 
 ## 17. Kommandozeile
+
+`caption`, `similar`, `people faces` und `people name` nehmen Dateinamen oder
+Foto-UUIDs an. Bei mehreren Treffern nennt Folio die Pfade und UUIDs und beendet
+den Befehl ohne Änderung. Wiederhole ihn mit der gewünschten UUID. Skripte
+sollten den Rückgabewert auch bei Teilerfolgen prüfen.
 
 `folio-cli` erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder
 Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.folio`.

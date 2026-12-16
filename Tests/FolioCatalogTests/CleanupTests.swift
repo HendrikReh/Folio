@@ -44,6 +44,13 @@ import Testing
         }
     }
 
+    /// Synthetic rows use the fixture content itself as their verified identity.
+    @discardableResult
+    private static func rejectFixtureCopies(_ db: Database) throws -> Int {
+        let hashes = try String.fetchAll(db, sql: "SELECT partialHash FROM file")
+        return try Duplicates.rejectSurplus(db, verified: Set(hashes))
+    }
+
     private func names(_ filter: PhotoFilter) throws -> [String] {
         try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName).sorted()
     }
@@ -58,7 +65,7 @@ import Testing
 
     @Test func emptyCatalogHasNothingToCleanUp() throws {
         #expect(try summary() == CleanupSummary())
-        #expect(try catalog.dbPool.write { db in try Duplicates.rejectSurplus(db) } == 0)
+        #expect(try catalog.dbPool.write { db in try Self.rejectFixtureCopies(db) } == 0)
     }
 
     @Test func findsPhotosWithTheSameContent() throws {
@@ -91,7 +98,7 @@ import Testing
         let first = try add("b.CR2", folder: archive, content: "B", rating: 5)
         let single = try add("c.CR2", folder: archive, content: "C")
 
-        let rejected = try catalog.dbPool.write { db in try Duplicates.rejectSurplus(db) }
+        let rejected = try catalog.dbPool.write { db in try Self.rejectFixtureCopies(db) }
         #expect(rejected == 2)
         // The better rated copy stays; a picked copy stays and takes the best rating.
         #expect(try photo(rated).flag == .unflagged)
@@ -105,7 +112,7 @@ import Testing
             try summary()
                 == CleanupSummary(rejectedCount: 2, duplicateCount: 4, duplicateGroupCount: 2, surplusCount: 0))
         // Doing it again changes nothing.
-        #expect(try catalog.dbPool.write { db in try Duplicates.rejectSurplus(db) } == 0)
+        #expect(try catalog.dbPool.write { db in try Self.rejectFixtureCopies(db) } == 0)
         #expect(try photo(rated).flag == .unflagged)
     }
 
@@ -116,7 +123,7 @@ import Testing
         let untagged = try add("b.CR2", folder: archive, content: "B")
         try catalog.dbPool.write { db in
             try Keyword.assign(db, names: ["Island"], to: [tagged])
-            try Duplicates.rejectSurplus(db)
+            try Self.rejectFixtureCopies(db)
         }
         #expect(try photo(first).flag == .unflagged)
         #expect(try photo(second).flag == .rejected)
@@ -133,7 +140,7 @@ import Testing
             try Keyword.assign(db, names: ["Gletscher"], to: [copy])
             let collection = try PhotoCollection.create(db, name: "Beste")
             try PhotoCollection.add(db, assetIds: [copy], to: collection)
-            try Duplicates.rejectSurplus(db)
+            try Self.rejectFixtureCopies(db)
             return collection
         }
 
@@ -149,7 +156,7 @@ import Testing
         let one = try add("a.CR2", folder: archive, content: "A", flag: .rejected)
         let two = try add("a.CR2", folder: copies, content: "A", flag: .rejected)
         #expect(try summary().surplusCount == 0)
-        #expect(try catalog.dbPool.write { db in try Duplicates.rejectSurplus(db) } == 0)
+        #expect(try catalog.dbPool.write { db in try Self.rejectFixtureCopies(db) } == 0)
         #expect(try photo(one).flag == .rejected)
         #expect(try photo(two).flag == .rejected)
     }

@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Backups pro Katalog getrennt, Wiederherstellung geprüft und bestätigte Änderungen
+  aus dem SQLite-Schreibprotokoll in die Sicherung übernommen.
+- Papierkorb nur bei aktuellem Filter freigegeben. Duplikate vor dem Ablehnen
+  vollständig verglichen und abweichende Bearbeitungen zur Prüfung belassen.
+- XMP-Aufträge versioniert, Fehler für einen neuen Versuch behalten und
+  mehrdeutige Dateinamen in der Kommandozeile durch Foto-UUIDs auflösbar gemacht.
+- Raster, Lupe und Miniaturen nach Änderungen aktualisiert. Bewertungen,
+  Markierungen und Entwicklungsschritte lassen sich zurücknehmen.
+- Ein Bibliotheksfenster mit anpassbarer Filterleiste, Tastatursteuerung für
+  Kurve, Ausschnitt und Zeitleiste sowie gemeinsamer Aktivitätsanzeige.
+- Regressionstests für App und Kommandozeile und macOS-Prüfung ergänzt.
+
 ## [0.9.3] – 2026-12-16
 
 Fotos bekommen Titel und Beschreibung, und die benannten Personen gehen mit ihren

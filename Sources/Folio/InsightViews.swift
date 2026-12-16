@@ -130,50 +130,6 @@ struct PhotoMap: View {
     }
 }
 
-/// Says how far the analysis has got, and what the last command of this kind found.
-struct InsightStatusBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if model.isAnalysing, let progress = model.analysisProgress, progress.total > 0 {
-            HStack(spacing: 12) {
-                ProgressView(value: progress.fraction)
-                    .frame(width: 160)
-                Text(
-                    L10n.text(
-                        "Analysiere Fotos: \(progress.analysed + progress.failed) von \(progress.total)",
-                        en: "Analysing photos: \(progress.analysed + progress.failed) of \(progress.total)")
-                )
-                .font(.callout)
-                .monospacedDigit()
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.bar)
-        } else if let note = model.insightNote {
-            HStack(spacing: 12) {
-                Image(systemName: "sparkle.magnifyingglass")
-                Text(note)
-                    .font(.callout)
-                    .lineLimit(1)
-                Spacer()
-                Button {
-                    model.insightNote = nil
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.borderless)
-                .help(L10n.text("Meldung schließen", en: "Dismiss"))
-                .accessibilityLabel(L10n.text("Meldung schließen", en: "Dismiss"))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.bar)
-        }
-    }
-}
-
 extension View {
     /// Offers to switch the analysis on when a command needs it.
     func insightAlerts() -> some View {

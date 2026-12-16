@@ -138,23 +138,26 @@ State of the checks with real RAW files:
 ```bash
 swift test                                                               # all
 swift test --filter FolioImportTests                                     # one test target
+swift build
+python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
 swift test --filter RawSample                                            # only the RAW tests
 swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # writing and reading DNG
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 307 tests run in
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 334 tests run in
 about 20 seconds, on a heavily loaded Mac also several minutes; without samples
-the 22 tests with real files are skipped, and without `FOLIO_SCALE` the 5 scale
+the 23 tests with real files are skipped, and without `FOLIO_SCALE` the 5 scale
 tests ([section 8](#8-measuring-speed)) always are.
 
 | Test target | Tests | What is checked |
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 131 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
+| `FolioCatalogTests` | 141 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 57 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
-| `FolioImportTests` | 80 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioImportTests` | 89 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioTests` | 8 | Filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
 The tests work in temporary folders only:
 
@@ -261,7 +264,9 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | AUF-1 | Reject photos with X, choose “Rejected” | Exactly these photos |
 | AUF-2 | “Move … to the Trash”, confirm the question | Originals and their XMP files are in the macOS Trash; the photos are gone from the catalog; nothing is deleted for good |
 | AUF-3 | As AUF-2, but first hide some of them with the filter bar | Only the photos shown go to the Trash |
-| AUF-4 | Choose “Duplicates”, “Reject Surplus Copies” | One copy of each group stays; it has the keywords, collections and the best rating of the others |
+| AUF-4 | Reject surplus copies with identical content and edits | One stays with keywords, collections and the best rating |
+| AUF-5 | Search, clear and switch folders rapidly in Rejected | Trash waits for current results. Photos unflagged after confirmation stay |
+| AUF-6 | Compare same-sized files with different middle bytes and copies with distinct captions, people or edits | Groups are kept for review in Activity |
 
 ### Developing
 
@@ -348,10 +353,11 @@ For these checks the test photos lie on an external volume or a USB stick.
 | SID-1 | Switch off, rate a photo | No XMP file is written |
 | SID-2 | Switch on, rate a photo, assign keywords, develop it | `Name.xmp` next to a RAW, `Name.jpg.xmp` next to a JPEG |
 | SID-3 | An XMP file from another program is there already | Its entries are kept |
-| SID-4 | Create a new test catalog, import the same folder | Rating, flag, keywords, develop settings, title, description and named people are back |
+| SID-4 | Reimport into a new catalog | Rating, flag, keywords, edits and captions return. People need compatible regions |
 | SID-5 | Compare the image file before and after SID-2 | Unchanged |
 | SID-6 | Switch on, give a photo a title and a description and name a face, look at the XMP file | `dc:title`, `dc:description`, `Iptc4xmpExt:PersonInImage` with the name and `mwg-rs:Regions` with a region of type `Face`; for a cropped photo only the name |
 | SID-7 | Open the folder from SID-6 in Lightroom or digiKam, if installed | Title, description and person appear; the face region lies on the face, for a portrait too |
+| SID-8 | During export repair an unreadable sidecar, retry and remount a volume | Export still offers Cancel. After retry the file contains the latest title |
 
 ### Backups
 
@@ -361,6 +367,8 @@ For these checks the test photos lie on an external volume or a USB stick.
 | BAK-2 | Search for a word, add a folder, then “Check Catalog” | Reports a sound catalog |
 | BAK-3 | Rate photos, then “Restore …” the older backup | Folio quits; after the start the new ratings are missing; the previous catalog lies as a file with the backups |
 | BAK-4 | Schedule “Every time Folio quits”, quit Folio | A new backup has been written; older ones beyond the number set are gone |
+| BAK-5 | Use a shared folder with two catalogs and an unrelated SQLite file, keeping one backup each | Both latest backups and the unrelated file remain |
+| BAK-6 | Repeat BAK-3 and inspect the archived database separately | The archive contains the latest committed rating. A non-Folio database is refused |
 
 ### Language
 
@@ -370,6 +378,9 @@ For these checks the test photos lie on an external volume or a USB stick.
 | SPR-2 | Look through all views in both languages | No text stays in the other language; numbers and dates follow the language |
 | SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | English output |
 | SPR-4 | “Folio › About Folio” (“Folio › Über Folio” in German) in both languages | Name, version, description and copyright; in a bundle with `FolioCommit` the commit stands in brackets after the version |
+| UI-1 | At 900 pt window width set long camera and lens names, dates and all filters in both languages | Search, Filters and Reset remain reachable. D selects Develop |
+| UI-2 | With Full Keyboard Access and VoiceOver change months, curve points and crop | Controls announce names and values. Every step works without the mouse |
+| UI-3 | Select photos, press ⌘N and open Settings. Paste, change filter, undo and redo | One library window remains. Only the original targets change |
 
 The menus “File”, “Edit” and “Window” (“Ablage”, “Bearbeiten”, “Fenster” in
 German) come from macOS. They follow the language of the system, not Folio's; that
@@ -387,6 +398,7 @@ is not a bug.
 | CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Switch and files follow |
 | CLI-7 | `thumbnails --all`; then call it without a selection | Counts along and says how many thumbnails are new; without a selection the command asks for `--search`, `--min-rating`, `--picked` or `--all` |
 | CLI-8 | `caption <file name> --title "Test"`, then `caption <file name>`, then `caption <file name> --title ""` | The title is set, shown and removed again (“–”) |
+| CLI-9 | Try `caption` and `people name` on a filename in two folders | Both paths and UUIDs appear, with nonzero exit. Only an explicit UUID changes one photo |
 
 ## 7. A new camera, a new file format
 
@@ -425,6 +437,12 @@ Known peculiarities:
   turned in the crop tool.
 
 ## 8. Measuring speed
+
+macOS CI uses generated files. For local release checks, set `FOLIO_ASSETS`
+for the RAW tests and run the scale tests. To measure rating updates, set
+`FOLIO_GRID_FIXTURE` to the generated scale catalog and run
+`swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`.
+The test uses a copy of the database and an offscreen grid cell.
 
 `folio-cli import` times itself and at the end names the duration and the images
 per second. Measure with the release build; the debug build is several times

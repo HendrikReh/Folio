@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The thumbnail grid, built on `NSCollectionView` so it stays smooth with 100,000+ items.
 struct ThumbnailGrid: NSViewRepresentable {
-    let items: [GridPhoto]
+    let snapshot: GridSnapshot
     let previews: PreviewStore?
     /// Changes when thumbnails were written anew under their old names.
     var thumbnailGeneration = 0
@@ -63,7 +63,7 @@ struct ThumbnailGrid: NSViewRepresentable {
         coordinator.onSelect = onSelect
         coordinator.collectionView?.onCommand = onCommand
         coordinator.collectionView?.menuProvider = contextMenu
-        coordinator.update(items: items, previews: previews, thumbnailGeneration: thumbnailGeneration)
+        coordinator.update(snapshot: snapshot, previews: previews, thumbnailGeneration: thumbnailGeneration)
         coordinator.apply(selection: selection, focusedID: focusedID)
         coordinator.setActive(isActive)
     }
@@ -73,25 +73,24 @@ struct ThumbnailGrid: NSViewRepresentable {
         weak var collectionView: GridCollectionView?
         var onSelect: ((Set<Int64>, Int64?) -> Void)?
 
-        private var items: [GridPhoto] = []
+        private var snapshot = GridSnapshot()
+        private var items: [GridPhoto] { snapshot.rows }
         private var previews: PreviewStore?
         private var thumbnailGeneration = 0
-        private var indexByID: [Int64: Int] = [:]
+        private var indexByID: [Int64: Int] { snapshot.order.positions }
         /// The selection the collection view shows. Nil after a reload, which clears it.
         private var shownSelection: Set<Int64>?
         private var shownFocus: Int64?
         private var scrollsToFocusOnResize = false
         private var isActive = true
 
-        func update(items: [GridPhoto], previews: PreviewStore?, thumbnailGeneration: Int) {
+        func update(snapshot: GridSnapshot, previews: PreviewStore?, thumbnailGeneration: Int) {
             let hasNewThumbnails = thumbnailGeneration != self.thumbnailGeneration
-            guard items != self.items || previews != self.previews || hasNewThumbnails else { return }
+            guard snapshot !== self.snapshot || previews != self.previews || hasNewThumbnails else { return }
             self.thumbnailGeneration = thumbnailGeneration
-            let samePhotos =
-                previews == self.previews && items.count == self.items.count
-                && zip(items, self.items).allSatisfy { $0.id == $1.id }
-            let old = self.items
-            self.items = items
+            let samePhotos = previews == self.previews && snapshot.order === self.snapshot.order
+            let old = items
+            self.snapshot = snapshot
             self.previews = previews
 
             if samePhotos {
@@ -99,9 +98,6 @@ struct ThumbnailGrid: NSViewRepresentable {
                 // the visible cells keeps the selection and the scroll position.
                 refreshVisibleBadges(old: old, readingThumbnailsAgain: hasNewThumbnails)
             } else {
-                indexByID = Dictionary(
-                    items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }
-                )
                 collectionView?.reloadData()
                 shownSelection = nil
             }
@@ -321,6 +317,7 @@ final class ThumbnailItem: NSCollectionViewItem {
     /// taken from the cache. `keepsImage` leaves the old one in place until then.
     func configure(thumbnailURL: URL, stamp: String? = nil, toolTip: String, keepsImage: Bool = false) {
         view.toolTip = toolTip
+        thumbnailView.setAccessibilityLabel(toolTip)
         loadTask?.cancel()
         if !keepsImage { thumbnailView.image = nil }
         loadTask = Task { [weak self] in
@@ -333,6 +330,9 @@ final class ThumbnailItem: NSCollectionViewItem {
     /// Shows the flag and the stars below the thumbnail and dims rejected photos.
     func showBadges(rating: Int, flag: PhotoFlag, isEdited: Bool = false) {
         badgeLabel.stringValue = RatingText.badge(rating: rating, flag: flag, isEdited: isEdited)
+        let ratingText = L10n.text("Bewertung \(rating) von 5", en: "Rating \(rating) out of 5")
+        let edited = isEdited ? L10n.text(", entwickelt", en: ", edited") : ""
+        badgeLabel.setAccessibilityLabel(ratingText + ", " + Texts.title(for: flag) + edited)
         thumbnailView.alphaValue = flag == .rejected ? 0.35 : 1
     }
 }
@@ -358,6 +358,7 @@ extension ThumbnailItem {
         }
         stackLabel.attributedStringValue = text
         stackPill.toolTip = L10n.text("Stapel mit \(count) Fotos", en: "Stack of \(count) photos")
+        stackLabel.setAccessibilityLabel(stackPill.toolTip)
     }
 }
 

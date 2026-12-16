@@ -84,7 +84,7 @@ extension AppModel {
                         isProblem: !result.ambiguous.isEmpty || !result.failures.isEmpty,
                         details: result.ambiguous + result.failures)
                 }
-                if result.collected > 0 { startPreviewWork() }
+                if result.collected > 0 { finishImport() }
                 // Files that were still being written get a second look.
                 if result.young > 0 { scheduleCollect(after: collector.settleTime + 1) }
             } catch {

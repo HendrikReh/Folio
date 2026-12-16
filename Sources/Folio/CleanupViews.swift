@@ -62,7 +62,7 @@ struct CleanupBar: View {
                 Button(L10n.text("Überzählige ablehnen …", en: "Reject Surplus Copies …")) {
                     model.showsSurplusConfirmation = true
                 }
-                .disabled(model.cleanup.surplusCount == 0)
+                .disabled(model.cleanup.surplusCount == 0 || model.checkingDuplicates)
             }
         default:
             EmptyView()
@@ -72,7 +72,7 @@ struct CleanupBar: View {
     private var duplicatesText: String {
         let summary = model.cleanup
         guard summary.duplicateGroupCount > 0 else {
-            return L10n.text("Dateien mit gleichem Inhalt.", en: "Files with the same content.")
+            return L10n.text("Mögliche Duplikate.", en: "Possible duplicates.")
         }
         let found = Texts.duplicateGroups(files: summary.duplicateCount, groups: summary.duplicateGroupCount)
         return summary.surplusCount == 0
@@ -97,52 +97,6 @@ struct CleanupBar: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(.quaternary.opacity(0.5))
-    }
-}
-
-/// The line at the bottom that follows the way to the Trash and keeps its outcome.
-struct CleanupStatusBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let status = model.trashStatus {
-            row(
-                text: status.summary,
-                icon: status.failed + status.offline > 0 ? "exclamationmark.triangle" : "checkmark.circle",
-                fraction: model.isTrashing ? status.fraction : nil
-            )
-        } else if let note = model.cleanupNote {
-            row(text: note, icon: "checkmark.circle", fraction: nil)
-        }
-    }
-
-    private func row(text: String, icon: String, fraction: Double?) -> some View {
-        HStack(spacing: 12) {
-            if let fraction {
-                ProgressView(value: fraction)
-                    .frame(width: 160)
-            } else {
-                Image(systemName: icon)
-            }
-            Text(text)
-                .font(.callout)
-                .monospacedDigit()
-                .lineLimit(1)
-            Spacer()
-            if fraction == nil {
-                Button {
-                    model.dismissCleanupStatus()
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.borderless)
-                .help(L10n.text("Meldung schließen", en: "Dismiss"))
-                .accessibilityLabel(L10n.text("Meldung schließen", en: "Dismiss"))
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.bar)
     }
 }
 
@@ -201,8 +155,8 @@ private struct CleanupAlerts: ViewModifier {
                         let copies = Texts.photoCount(summary.surplusCount)
                         Text(
                             L10n.text(
-                                "\(found). Aus jeder Gruppe bleibt eine Kopie, \(copies) werden als abgelehnt markiert. Es bleibt die Kopie mit Markierung, bester Bewertung oder den meisten Stichwörtern, sonst die zuerst importierte. Sie übernimmt Stichwörter, Sammlungen und Bewertung der anderen. Gelöscht wird dabei nichts.",
-                                en: "\(found). One copy of each group stays, \(copies) will be flagged as rejected. The copy that stays is the one that is picked, rated best or has the most keywords, else the one imported first. It takes over the keywords, collections and rating of the others. Nothing is deleted."
+                                "\(found). Höchstens \(copies) werden abgelehnt. Gruppen mit fehlenden oder verschiedenen Dateien, Texten, Entwicklungen oder Personen bleiben zur Prüfung erhalten. Es bleibt die Kopie mit Markierung, bester Bewertung oder den meisten Stichwörtern, sonst die zuerst importierte. Sie übernimmt Stichwörter, Sammlungen und Bewertung der anderen. Gelöscht wird dabei nichts.",
+                                en: "\(found). Up to \(copies) will be rejected. Groups with missing or different files, captions, edits or people stay for review. The copy that stays is the one that is picked, rated best or has the most keywords, else the one imported first. It takes over the keywords, collections and rating of the others. Nothing is deleted."
                             )
                         )
                     }

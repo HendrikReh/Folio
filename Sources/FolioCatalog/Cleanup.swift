@@ -36,9 +36,8 @@ public struct CleanupSummary: Decodable, Sendable, Equatable, FetchableRecord {
     }
 }
 
-/// Exact duplicates: files with the same partial hash, which covers the size and the
-/// first and last megabyte. That is as exact as the catalog knows; the files are not
-/// compared byte by byte.
+/// Partial hashes identify candidates. Bulk rejection checks every byte and
+/// verifies the group's membership and metadata again in the write transaction.
 public enum Duplicates {
     /// The condition `PhotoFilter.duplicatesOnly` adds.
     static let condition = """
@@ -68,7 +67,7 @@ public enum Duplicates {
     /// in manual collections and the best rating of the group. Returns how many
     /// photos were newly rejected.
     @discardableResult
-    public static func rejectSurplus(_ db: Database) throws -> Int {
+    static func rejectSurplus(_ db: Database, verified: Set<String>) throws -> Int {
         let rows = try Row.fetchAll(
             db, sql: "\(ranked) SELECT assetId, hash, flag, rating, position FROM ranked ORDER BY hash, position")
         var keeper: Int64 = 0
@@ -76,6 +75,7 @@ public enum Duplicates {
         var rejected = 0
 
         for row in rows {
+            guard verified.contains(row["hash"]) else { continue }
             let assetId: Int64 = row["assetId"]
             let rating: Int = row["rating"]
             if row["position"] == 1 {

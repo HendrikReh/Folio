@@ -192,25 +192,7 @@ enum ImageReader {
             throw ImportError.thumbnailFailed(url)
         }
 
-        let directory = destination.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let temporary = directory.appending(path: ".\(UUID().uuidString).tmp", directoryHint: .notDirectory)
-        guard
-            let output = CGImageDestinationCreateWithURL(
-                temporary as CFURL,
-                UTType.heic.identifier as CFString,
-                1,
-                nil
-            )
-        else {
-            throw ImportError.thumbnailFailed(url)
-        }
-        let properties = [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary
-        CGImageDestinationAddImage(output, thumbnail, properties)
-        guard CGImageDestinationFinalize(output), rename(temporary.path, destination.path) == 0 else {
-            try? FileManager.default.removeItem(at: temporary)
-            throw ImportError.thumbnailFailed(url)
-        }
+        try PreviewRenderer.writeHEIC(thumbnail, to: destination, quality: 0.7, failure: .thumbnailFailed(url))
     }
 }
 
@@ -315,18 +297,7 @@ enum Sidecar {
         set("xmp:Rating", rating > 0 ? String(rating) : nil)
         set("\(folioPrefix):flag", flag > 0 ? "picked" : flag < 0 ? "rejected" : nil)
         set("\(folioPrefix):settings", developJSON)
-        func setList(_ namespace: CFString, _ prefix: CFString, _ name: String, _ values: [String]) {
-            let path = "\(prefix):\(name)" as CFString
-            CGImageMetadataRemoveTagWithPath(metadata, nil, path)
-            if !values.isEmpty,
-                let tag = CGImageMetadataTagCreate(namespace, prefix, name as CFString, .arrayUnordered, values as CFArray)
-            {
-                CGImageMetadataSetTagWithPath(metadata, nil, path, tag)
-            }
-        }
-        setList(kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject", keywords.names)
-        setList(
-            lightroomNamespace as CFString, lightroomPrefix as CFString, "hierarchicalSubject", keywords.hierarchical)
+        XMPList.setKeywords(keywords, in: metadata)
         XMPPeople.setText(file.title, at: "dc:title", in: metadata)
         XMPPeople.setText(file.caption, at: "dc:description", in: metadata)
         let size = file.width.flatMap { width in file.height.map { (width: width, height: $0) } }
@@ -347,12 +318,16 @@ enum Sidecar {
 
     /// Every sidecar of `image` that exists, the one read for keywords first.
     static func urls(for image: URL) -> [URL] {
+        candidates(for: image).filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    static func candidates(for image: URL) -> [URL] {
         var candidates = [image.appendingPathExtension("xmp"), image.appendingPathExtension("XMP")]
         if SupportedFormats.isRaw(image) {
             let base = image.deletingPathExtension()
             candidates += [base.appendingPathExtension("xmp"), base.appendingPathExtension("XMP")]
         }
-        return candidates.filter { FileManager.default.fileExists(atPath: $0.path) }
+        return candidates
     }
 
     /// The keywords in the sidecar of `image`.

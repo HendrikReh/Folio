@@ -42,6 +42,10 @@ let package = Package(
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ]
         ),
+        .testTarget(
+            name: "FolioTests",
+            dependencies: ["Folio", "FolioCore", "FolioImport", "FolioCatalog", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
         .testTarget(name: "FolioCoreTests", dependencies: ["FolioCore"]),
         .testTarget(name: "FolioRenderTests", dependencies: ["FolioRender", "FolioCore"]),
         .testTarget(

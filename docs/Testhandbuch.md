@@ -141,23 +141,26 @@ Stand der Prüfung mit echten RAW-Dateien:
 ```bash
 swift test                                                               # alle
 swift test --filter FolioImportTests                                     # ein Testziel
+swift build
+python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
 swift test --filter RawSample                                            # nur die RAW-Tests
 swift test --filter "LinearDNG|LosslessJPEG|PureRaw"                     # DNG schreiben und lesen
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 307
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen 334
 Tests in rund 20 Sekunden, auf einem stark ausgelasteten Mac auch mehrere Minuten;
-ohne Beispiele werden die 22 Tests mit echten Dateien übersprungen, ohne
+ohne Beispiele werden die 23 Tests mit echten Dateien übersprungen, ohne
 `FOLIO_SCALE` die 5 Lasttests ([Abschnitt 8](#8-tempo-messen)) immer.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
-| `FolioCatalogTests` | 131 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
+| `FolioCatalogTests` | 141 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 57 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
-| `FolioImportTests` | 80 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioImportTests` | 89 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioTests` | 8 | Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -264,7 +267,9 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | AUF-1 | Fotos mit X ablehnen, „Abgelehnt“ wählen | Genau diese Fotos |
 | AUF-2 | „… in den Papierkorb legen“, Rückfrage bestätigen | Originale und ihre XMP-Dateien liegen im Papierkorb von macOS; die Fotos sind aus dem Katalog; endgültig gelöscht ist nichts |
 | AUF-3 | Wie AUF-2, aber vorher mit der Filterleiste einen Teil ausblenden | Nur die gezeigten Fotos gehen in den Papierkorb |
-| AUF-4 | „Duplikate“ wählen, „Überzählige ablehnen“ | Von jeder Gruppe bleibt eine Kopie; sie hat Stichwörter, Sammlungen und die beste Bewertung der anderen |
+| AUF-4 | Identische Kopien mit gleichen Bearbeitungen prüfen | Eine bleibt mit Stichwörtern, Sammlungen und bester Bewertung |
+| AUF-5 | In „Abgelehnt“ schnell suchen, löschen und Ordner wechseln | Bis zur aktuellen Trefferliste ist der Papierkorb gesperrt. Später zurückgenommene Ablehnungen bleiben verschont |
+| AUF-6 | Gleich große Dateien mit anderer Mitte, abweichenden Texten, Personen oder Bearbeitungen prüfen | Die Gruppen bleiben erhalten und stehen unter „Aktivität“ |
 
 ### Entwickeln
 
@@ -351,10 +356,11 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | SID-1 | Schalter aus, Foto bewerten | Keine XMP-Datei entsteht |
 | SID-2 | Schalter an, Foto bewerten, verschlagworten, entwickeln | `Name.xmp` neben einem RAW, `Name.jpg.xmp` neben einem JPEG |
 | SID-3 | Eine XMP-Datei eines anderen Programms liegt schon da | Dessen Einträge bleiben erhalten |
-| SID-4 | Neuen Testkatalog anlegen, denselben Ordner importieren | Bewertung, Markierung, Stichwörter, Entwicklung, Titel, Beschreibung und benannte Personen sind wieder da |
+| SID-4 | Ordner in neuen Katalog importieren | Bewertung, Markierung, Stichwörter, Entwicklung und Texte kommen zurück, Personen nur mit passenden Regionen |
 | SID-5 | Bilddatei vor und nach SID-2 vergleichen | Unverändert |
 | SID-6 | Schalter an, einem Foto Titel und Beschreibung geben und ein Gesicht benennen, die XMP-Datei ansehen | `dc:title`, `dc:description`, `Iptc4xmpExt:PersonInImage` mit dem Namen und `mwg-rs:Regions` mit einem Rahmen vom Typ `Face`; bei einem Foto mit Ausschnitt nur der Name |
 | SID-7 | Den Ordner aus SID-6 in Lightroom oder digiKam öffnen, wenn vorhanden | Titel, Beschreibung und Person erscheinen; der Gesichtsrahmen liegt auf dem Gesicht, auch bei einem Hochformat |
+| SID-8 | Während eines Exports ein unlesbares Sidecar korrigieren, erneut versuchen und Laufwerk wieder anschließen | Abbrechen bleibt beim Export erreichbar. Nach erneutem Schreiben steht der neueste Titel in der Datei |
 
 ### Backups
 
@@ -364,6 +370,8 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | BAK-2 | Ein Wort suchen, einen Ordner hinzufügen, dann „Katalog prüfen“ | Meldet einen heilen Katalog |
 | BAK-3 | Fotos bewerten, dann das ältere Backup „Wiederherstellen …“ | Folio beendet sich; nach dem Start fehlen die neuen Bewertungen; der bisherige Katalog liegt als Datei bei den Backups |
 | BAK-4 | Zeitplan „bei jedem Beenden“, Folio beenden | Ein neues Backup ist entstanden; ältere über der eingestellten Zahl sind weg |
+| BAK-5 | Zwei Kataloge und eine fremde SQLite-Datei in einem Sicherungsordner, jeweils ein Backup behalten | Beide neuesten Sicherungen und die fremde Datei bleiben erhalten |
+| BAK-6 | BAK-3 wiederholen und die archivierte Datei getrennt prüfen | Die neueste bestätigte Bewertung steht im Archiv. Fremde Datenbanken werden abgelehnt |
 
 ### Sprache
 
@@ -373,6 +381,9 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | SPR-2 | Alle Ansichten in beiden Sprachen durchsehen | Kein Text bleibt in der anderen Sprache stehen; Zahlen und Daten folgen der Sprache |
 | SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | Englische Ausgabe |
 | SPR-4 | „Folio › Über Folio“ in beiden Sprachen | Name, Version, Beschreibung und Copyright; in einem Paket mit `FolioCommit` steht der Commit in Klammern hinter der Version |
+| UI-1 | Fenster 900 Punkte breit, lange Kamera und Objektiv, Zeitraum und alle Filter, beide Sprachen | Suche, Filter und Zurücksetzen sind erreichbar. D wählt „Entwickeln“ |
+| UI-2 | Mit Tastatursteuerung und VoiceOver Zeitraum, Kurvenpunkte und Ausschnitt ändern | Namen und Werte werden vorgelesen, alle Schritte gelingen ohne Maus |
+| UI-3 | Auswahl treffen, ⌘N drücken und Einstellungen öffnen. Nach Einfügen den Filter ändern, ⌘Z und ⇧⌘Z drücken | Es bleibt ein Bibliotheksfenster. Nur die ursprüngliche Auswahl ändert sich |
 
 Die Menüs „Ablage“, „Bearbeiten“ und „Fenster“ liefert macOS. Sie folgen der
 Sprache des Systems, nicht der von Folio; das ist kein Fehler.
@@ -389,6 +400,7 @@ Sprache des Systems, nicht der von Folio; das ist kein Fehler.
 | CLI-6 | `sidecars status`, `on`, `write --all`, `off` | Schalter und Dateien folgen |
 | CLI-7 | `thumbnails --all`; danach ohne Auswahl aufrufen | Zählt mit und nennt, wie viele Miniaturen neu sind; ohne Auswahl bittet der Befehl um `--search`, `--min-rating`, `--picked` oder `--all` |
 | CLI-8 | `caption <Dateiname> --title "Test"`, dann `caption <Dateiname>`, dann `caption <Dateiname> --title ""` | Der Titel wird gesetzt, gezeigt und wieder entfernt („–“) |
+| CLI-9 | Gleichnamige Fotos in zwei Ordnern mit `caption` und `people name` ansprechen | Beide Pfade und UUIDs erscheinen, Rückgabewert ungleich null. Nur die angegebene UUID ändert sich |
 
 ## 7. Neue Kamera, neues Dateiformat
 
@@ -428,6 +440,12 @@ Bekannte Eigenheiten:
   Freistellen-Werkzeug.
 
 ## 8. Tempo messen
+
+Die macOS-CI verwendet erzeugte Dateien. Für die lokale Freigabe mit
+`FOLIO_ASSETS` die RAW-Tests und den Lasttest ausführen. Für die Zeit bis zur
+Anzeige der Bewertung `FOLIO_GRID_FIXTURE` auf den erzeugten Lastkatalog setzen und
+`swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`
+starten. Der Test verwendet eine Kopie und eine Rasterzelle außerhalb des Bildschirms.
 
 `folio-cli import` misst seine Zeit selbst und nennt am Ende Dauer und Bilder je
 Sekunde. Gemessen wird mit dem Release-Build; der Debug-Build ist um ein

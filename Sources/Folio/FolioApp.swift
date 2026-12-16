@@ -13,7 +13,7 @@ struct FolioApp: App {
         // menus when it changes, and the id below does the same for the window's views.
         let language = model.language
 
-        WindowGroup("Folio") {
+        Window("Folio", id: "library") {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 900, minHeight: 600)
@@ -67,7 +67,7 @@ struct FolioApp: App {
                 Button(L10n.text("Überzählige Duplikate ablehnen …", en: "Reject Surplus Duplicates …")) {
                     model.showsSurplusConfirmation = true
                 }
-                .disabled(model.cleanup.surplusCount == 0)
+                .disabled(model.cleanup.surplusCount == 0 || model.checkingDuplicates)
             }
             CommandGroup(after: .pasteboard) {
                 Divider()
@@ -204,9 +204,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Quitting waits for the backup that is due, if the settings ask for one.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model = AppModel.current, model.isBackupDue else { return .terminateNow }
+        guard let model = AppModel.current else { return .terminateNow }
+        guard !model.isPreparingRestore else { return .terminateCancel }
+        model.develop.commit()
+        guard model.pendingWrite != nil || model.isBackupDue else { return .terminateNow }
         Task { @MainActor in
-            await model.backUpBeforeQuitting()
+            await model.pendingWrite?.value
+            if model.isBackupDue { await model.backUpBeforeQuitting() }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

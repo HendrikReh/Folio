@@ -6,12 +6,47 @@ import SwiftUI
 /// flag, and the selected time range.
 struct FilterBar: View {
     @Environment(AppModel.self) private var model
+    @State private var showsChoices = false
     @FocusState private var searchIsFocused: Bool
 
     var body: some View {
-        @Bindable var model = model
+        ViewThatFits(in: .horizontal) {
+            row(compact: false)
+            VStack(alignment: .leading, spacing: 4) {
+                row(compact: true)
+                if !summary.isEmpty {
+                    Text(summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+    }
 
-        HStack(spacing: 8) {
+    private var summary: String {
+        var filter = model.filter
+        filter.within = []
+        filter.folderId = nil
+        filter.collectionId = nil
+        filter.text = ""
+        var parts = [model.ruleSummary(filter)]
+        if let faces = filter.hasFaces {
+            parts.append(faces ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces"))
+        }
+        if filter.assetIds != nil { parts.append(L10n.text("Ähnliche Fotos", en: "Similar Photos")) }
+        if filter.area != nil { parts.append(L10n.text("Ort", en: "Place")) }
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func row(compact: Bool) -> some View {
+        @Bindable var model = model
+        return HStack(spacing: 8) {
             HStack(spacing: 4) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
@@ -61,99 +96,23 @@ struct FilterBar: View {
                 searchIsFocused = true
             }
 
-            FacetMenu(
-                title: L10n.text("Kamera", en: "Camera"),
-                allTitle: L10n.text("Alle Kameras", en: "All Cameras"),
-                values: model.facets.cameras,
-                selection: $model.filter.cameraModel
-            )
-            FacetMenu(
-                title: L10n.text("Objektiv", en: "Lens"),
-                allTitle: L10n.text("Alle Objektive", en: "All Lenses"),
-                values: model.facets.lenses,
-                selection: $model.filter.lens
-            )
-
-            ChoiceMenu(
-                title: L10n.text("Stichwort", en: "Keyword"),
-                options: [(nil, L10n.text("Alle Stichwörter", en: "All Keywords"))]
-                    + model.facets.keywords.map {
-                        (Optional($0.id), "\(model.keywordTree.pathText(of: $0.id)) (\($0.photoCount))")
-                    },
-                selection: $model.filter.keywordId,
-                selectedTitle: { id in
-                    id.map { id in model.keywords.first { $0.id == id }?.name ?? "?" }
-                }
-            )
-            .disabled(model.facets.keywords.isEmpty && model.filter.keywordId == nil)
-
-            ChoiceMenu(
-                title: L10n.text("Bewertung", en: "Rating"),
-                options: [(0, L10n.text("Alle Bewertungen", en: "All Ratings"))]
-                    + (1...5).map { ($0, RatingText.stars($0) + ($0 < 5 ? L10n.text(" und mehr", en: " and up") : "")) },
-                selection: $model.filter.minimumRating,
-                selectedTitle: { $0 == 0 ? nil : "≥ " + RatingText.stars($0) }
-            )
-            ChoiceMenu(
-                title: L10n.text("Markierung", en: "Flag"),
-                options: [
-                    (nil, L10n.text("Alle Markierungen", en: "All Flags")),
-                    (.picked, Texts.title(for: .picked)),
-                    (.rejected, Texts.title(for: .rejected)),
-                    (.unflagged, Texts.title(for: .unflagged)),
-                ],
-                selection: $model.filter.flag,
-                selectedTitle: { $0.map(Texts.title(for:)) }
-            )
-
-            if model.analysisEnabled || model.filter.hasFaces != nil {
-                ChoiceMenu(
-                    title: L10n.text("Personen", en: "People"),
-                    options: [
-                        (nil, L10n.text("Mit und ohne Gesichter", en: "With and without Faces")),
-                        (true, L10n.text("Mit Gesichtern", en: "With Faces")),
-                        (false, L10n.text("Ohne Gesichter", en: "Without Faces")),
-                    ],
-                    selection: $model.filter.hasFaces,
-                    selectedTitle: {
-                        $0.map { $0 ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces") }
-                    }
-                )
-                .help(
-                    L10n.text(
-                        "Gesichter zählt Folio auf der Miniatur. Fotos, die noch nicht analysiert sind, zeigt keiner der beiden Filter.",
-                        en: "Folio counts faces on the thumbnail. Photos that are not analysed yet match neither filter.")
-                )
-            }
-
-            if model.filter.assetIds != nil {
+            if compact {
                 Button {
-                    model.filter.assetIds = nil
+                    showsChoices = true
                 } label: {
-                    Label(L10n.text("Ähnliche Fotos", en: "Similar Photos"), systemImage: "xmark")
+                    Label(L10n.text("Filter", en: "Filters"), systemImage: "line.3.horizontal.decrease.circle")
                 }
-                .help(L10n.text("Wieder alle Fotos zeigen", en: "Show all photos again"))
-            }
-            if model.filter.area != nil {
-                Button {
-                    model.filter.area = nil
-                } label: {
-                    Label(L10n.text("Ort", en: "Place"), systemImage: "xmark")
+                .popover(isPresented: $showsChoices) {
+                    VStack(alignment: .leading, spacing: 10) { choices }
+                        .frame(width: 290, alignment: .leading)
+                        .padding()
                 }
-                .help(L10n.text("Ort aufheben", en: "Clear the place"))
+            } else {
+                HStack(spacing: 8) { choices }.fixedSize()
             }
-            if let range = model.filter.captureRange {
-                Button {
-                    model.filter.captureRange = nil
-                } label: {
-                    Label(CaptureRangeFormat.string(for: range), systemImage: "xmark")
-                }
-                .help(L10n.text("Zeitraum aufheben", en: "Clear date range"))
-            }
-
             Spacer()
 
-            if model.filter.narrowsWithinScope {
+            if model.filter.narrowsWithinScope || !model.searchText.isEmpty {
                 Button(L10n.text("Zurücksetzen", en: "Reset")) { model.resetFilter() }
                     .help(L10n.text("Alle Filter aufheben", en: "Clear all filters"))
             }
@@ -164,9 +123,99 @@ struct FilterBar: View {
             .labelStyle(.iconOnly)
             .help(L10n.text("Zeitleiste ein- oder ausblenden", en: "Show or hide the timeline"))
         }
-        .controlSize(.small)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+    }
+
+    @ViewBuilder private var choices: some View {
+        @Bindable var model = model
+        FacetMenu(
+            title: L10n.text("Kamera", en: "Camera"),
+            allTitle: L10n.text("Alle Kameras", en: "All Cameras"),
+            values: model.facets.cameras,
+            selection: $model.filter.cameraModel
+        )
+        FacetMenu(
+            title: L10n.text("Objektiv", en: "Lens"),
+            allTitle: L10n.text("Alle Objektive", en: "All Lenses"),
+            values: model.facets.lenses,
+            selection: $model.filter.lens
+        )
+
+        ChoiceMenu(
+            title: L10n.text("Stichwort", en: "Keyword"),
+            options: [(nil, L10n.text("Alle Stichwörter", en: "All Keywords"))]
+                + model.facets.keywords.map {
+                    (Optional($0.id), "\(model.keywordTree.pathText(of: $0.id)) (\($0.photoCount))")
+                },
+            selection: $model.filter.keywordId,
+            selectedTitle: { id in
+                id.map { id in model.keywords.first { $0.id == id }?.name ?? "?" }
+            }
+        )
+        .disabled(model.facets.keywords.isEmpty && model.filter.keywordId == nil)
+
+        ChoiceMenu(
+            title: L10n.text("Bewertung", en: "Rating"),
+            options: [(0, L10n.text("Alle Bewertungen", en: "All Ratings"))]
+                + (1...5).map { ($0, RatingText.stars($0) + ($0 < 5 ? L10n.text(" und mehr", en: " and up") : "")) },
+            selection: $model.filter.minimumRating,
+            selectedTitle: { $0 == 0 ? nil : "≥ " + RatingText.stars($0) }
+        )
+        ChoiceMenu(
+            title: L10n.text("Markierung", en: "Flag"),
+            options: [
+                (nil, L10n.text("Alle Markierungen", en: "All Flags")),
+                (.picked, Texts.title(for: .picked)),
+                (.rejected, Texts.title(for: .rejected)),
+                (.unflagged, Texts.title(for: .unflagged)),
+            ],
+            selection: $model.filter.flag,
+            selectedTitle: { $0.map(Texts.title(for:)) }
+        )
+
+        if model.analysisEnabled || model.filter.hasFaces != nil {
+            ChoiceMenu(
+                title: L10n.text("Personen", en: "People"),
+                options: [
+                    (nil, L10n.text("Mit und ohne Gesichter", en: "With and without Faces")),
+                    (true, L10n.text("Mit Gesichtern", en: "With Faces")),
+                    (false, L10n.text("Ohne Gesichter", en: "Without Faces")),
+                ],
+                selection: $model.filter.hasFaces,
+                selectedTitle: {
+                    $0.map { $0 ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces") }
+                }
+            )
+            .help(
+                L10n.text(
+                    "Gesichter zählt Folio auf der Miniatur. Fotos, die noch nicht analysiert sind, zeigt keiner der beiden Filter.",
+                    en: "Folio counts faces on the thumbnail. Photos that are not analysed yet match neither filter.")
+            )
+        }
+
+        if model.filter.assetIds != nil {
+            Button {
+                model.filter.assetIds = nil
+            } label: {
+                Label(L10n.text("Ähnliche Fotos", en: "Similar Photos"), systemImage: "xmark")
+            }
+            .help(L10n.text("Wieder alle Fotos zeigen", en: "Show all photos again"))
+        }
+        if model.filter.area != nil {
+            Button {
+                model.filter.area = nil
+            } label: {
+                Label(L10n.text("Ort", en: "Place"), systemImage: "xmark")
+            }
+            .help(L10n.text("Ort aufheben", en: "Clear the place"))
+        }
+        if let range = model.filter.captureRange {
+            Button {
+                model.filter.captureRange = nil
+            } label: {
+                Label(CaptureRangeFormat.string(for: range), systemImage: "xmark")
+            }
+            .help(L10n.text("Zeitraum aufheben", en: "Clear date range"))
+        }
     }
 }
 
@@ -188,7 +237,6 @@ private struct FacetMenu: View {
             Text(selection ?? title)
                 .lineLimit(1)
         }
-        .fixedSize()
         .disabled(values.isEmpty && selection == nil)
     }
 
@@ -225,7 +273,6 @@ private struct ChoiceMenu<Value: Hashable>: View {
             Text(selectedTitle(selection) ?? title)
                 .lineLimit(1)
         }
-        .fixedSize()
     }
 }
 

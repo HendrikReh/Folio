@@ -100,7 +100,7 @@ Sources/FolioRender     Entwicklungs-Pipeline
 Sources/FolioImport     alles, was Dateien liest und schreibt
 Sources/Folio           die App
 Sources/folio-cli       die Kommandozeile
-Tests/…Tests            je ein Testziel für die vier Bibliotheken
+Tests/…Tests            je ein Testziel für die Bibliotheken und die App
 docs/                   Handbuch, Testhandbuch, dieses Handbuch, je Deutsch und Englisch
 assets/                 eigene Testdateien, von git ignoriert
 Branding/               App-Icon und Logo, mit dem Skript, das sie zeichnet
@@ -173,6 +173,8 @@ löscht das Foto mit allem, was daran hängt.
 | `v11-keyword-tree` | `keyword.parentId`: das Stichwort, unter dem ein Stichwort steht |
 | `v12-people` | `person`, `face` (Lage und Merkmalsvektor jedes Gesichts, die Person, als die es benannt ist), `faceRejection` („nicht diese Person“), `analysis.facesKept`; Namen der Personen im Suchindex |
 | `v13-captions` | `asset.title`, `asset.caption`; beide im Suchindex; Trigger, die Fotos bei neuem Text und bei benannten, umbenannten oder entfernten Gesichtern auf `sidecarPending` setzen |
+| `v14-sidecar-revisions` | `sidecarClock`, `sidecarRequest` und Revision pro Auftrag, vorhandene Einträge starten bei 0 |
+| `v15-sidecar-regions` | Geänderte Gesichtsregionen, Ausrichtung oder Bildmaße lösen einen neuen Auftrag für benannte Gesichter aus |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -202,12 +204,19 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Pools bedienen die Suche und sein Schreiber importiert, deshalb öffnet
   `CatalogBackup.problems(of:)` eine frische Verbindung nur zum Lesen. Die Prüfung
   nie über `dbPool.read` laufen lassen (behoben in 0.8.0).
-- **Sidecars führen sich selbst nach.** Trigger setzen ein Foto auf
-  `sidecarPending`, sobald sich etwas ändert, das ein Sidecar enthält. Sie fügen
-  mit `WHERE NOT EXISTS` ein, nicht mit `INSERT OR IGNORE`, weil innerhalb eines
-  Upserts dessen Konfliktbehandlung gelten würde. Ein Gesicht zählt nur, solange es
-  benannt ist: Die Analyse ersetzt unbenannte Gesichter laufend, ohne dass ein
-  Sidecar davon wissen muss.
+- **Sidecars.** Trigger schreiben in `sidecarRequest`. Jeder Auftrag erhöht
+  die Revision, auch bei erneutem Einreihen. `SidecarWriter` sperrt pro Katalog
+  jeweils einen Durchgang und quittiert nur erfolgreich bearbeitete Paare aus
+  Foto-ID und Revision. Fehler bleiben vorgemerkt. `SidecarJob` reagiert auf die
+  Uhr und angeschlossene Laufwerke. Normale Quittungen lösen keinen Lauf aus.
+- **Sicherungen.** `CatalogBackup` veröffentlicht fertige SQLite-Dateien atomar.
+  Nur reguläre Dateien mit passendem Nachweis im eigenen Unterordner werden
+  gelöscht. Die Kennung nutzt `.backup-id`, Laufwerk und Dateinummer des Pakets.
+  Nach dem Kopieren auf ein anderes Laufwerk sind frühere Backups per Pfad
+  erreichbar. `CatalogRestore.swift` prüft Migrationsfolge, Schema, Integrität und
+  Fremdschlüssel. Nur eine exklusive Paketsperre erlaubt das Einsetzen.
+  Die SQLite-Sicherung nimmt bestätigte WAL-Einträge mit. Beschädigte Dateisätze
+  bleiben getrennt unter `recovery-…` erhalten.
 - **Titel und Beschreibung** (`Captions.swift`, seit 0.9.3) sind Spalten von
   `asset`. `Asset.setTitle` macht den Titel einzeilig, `setCaption` behält die
   Zeilen der Beschreibung; leer heißt `NULL`. `Asset.adoptCaptions` füllt beim
@@ -489,15 +498,27 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   bleibt die App unter der Grenze von `PictureWork`, und die Lupe wartet nicht
   hinter einem Lauf im Hintergrund.
 
-Der Import liest in seiner `TaskGroup` nur mit ImageIO und ist deshalb nicht
-umgestellt. Kommt dort je Core Image dazu, gilt die erste Regel.
+Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
+`PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen und
+Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
 
 ## 8. Die App
 
-- **`AppModel`** öffnet den Katalog und hält den ganzen Zustand der Oberfläche.
-  Seine gespeicherten Eigenschaften stehen alle in `AppModel.swift`; das Verhalten
-  ist nach Themen auf Erweiterungen verteilt (`+Develop`, `+External`, `+Output`,
-  `+Insight`).
+- **`AppModel`** öffnet den Katalog im Hintergrund. `LibraryWindow` hält
+  Filter, Generation, Auswahl und Details des einzigen Bibliotheksfensters.
+  `GridSnapshot` erstellt den Index abseits des Hauptthreads. Raster und Modell
+  teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die
+  aktuelle Foto-ID. Der Papierkorb wartet auf eine passende Generation und
+  den aktuellen Suchtext.
+- **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an.
+  `LibraryChange` erfasst den vorherigen Zustand in derselben Transaktion.
+  Rückgängig und Wiederholen arbeiten auf den ursprünglichen IDs. Rendern und
+  Beenden warten auf offene Schreibvorgänge. `finishImport` erneuert Miniaturen
+  nach Import und externer Abholung und wartet vor der Analyse auf Entwicklungen.
+- **Duplikate.** `Duplicates.rejectVerified` vergleicht SHA-256 der vollständigen
+  Dateien außerhalb der Transaktion. Bei Abweichungen in Texten, Einstellungen
+  oder Personen bleibt die Gruppe erhalten. Vor dem Schreiben prüft Folio erneut
+  die Gruppen und ihre Metadaten.
 - **`AppModel.filter` ist die eine Quelle** dafür, was das Raster zeigt. Die
   Seitenleiste setzt den Bereich (`applyScope`), `FilterBar` und `CaptureTimeline`
   den Rest. Die Zeitleiste wird ohne den Zeitraum abgefragt, damit sie alle Monate
@@ -580,13 +601,13 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v13-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v16-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
    einen Trigger für seine Tabelle anlegen und den Index in derselben Migration
    neu aufbauen (`SearchIndex.rebuild`).
-5. Soll es im Sidecar stehen: Trigger für `sidecarPending` ergänzen und
+5. Soll es im Sidecar stehen: Trigger für `sidecarRequest` ergänzen und
    `SidecarWriter` und `Sidecar.content` erweitern.
 6. Einen Test schreiben, der einen Katalog im alten Schema öffnet und die
    Migration durchläuft (Muster: `existingCatalogsGetTheKeywordTables`).
@@ -621,8 +642,9 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Befehl der Kommandozeile
 
-Ein neuer `AsyncParsableCommand` in `FolioCLI.swift`, eingetragen in die
-Unterbefehle. Die Auswahl von Fotos nimmt `SelectionOptions` (`--search`,
+Einen `AsyncParsableCommand` in der passenden Themendatei ergänzen und in
+`FolioCLI.swift` eintragen. Dateinamen oder UUIDs in derselben Transaktion über
+`Asset.resolve` auflösen. Nach `swift build` mit `python3 Tests/cli-regression.py` prüfen. Die Auswahl von Fotos nimmt `SelectionOptions` (`--search`,
 `--min-rating`, `--picked`, `--all`). Ausgaben gehen durch `L10n.text`. Der Befehl
 gehört in die Befehlsliste in `AGENTS.md`, im README und im Handbuch.
 

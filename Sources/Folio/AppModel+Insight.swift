@@ -36,7 +36,7 @@ extension AppModel {
 
     /// Looks at the photos that were not looked at yet, in the background.
     func startAnalysis() {
-        guard let catalog, analysisEnabled, !isAnalysing else { return }
+        guard let catalog, analysisEnabled, !isAnalysing, !isImporting, importCompletion == nil else { return }
         isAnalysing = true
         analysisTask = Task { [weak self] in
             let result = try? await PhotoAnalyzer(catalog: catalog).run { progress in

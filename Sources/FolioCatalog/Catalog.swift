@@ -15,7 +15,11 @@ public final class Catalog: Sendable {
             .appending(path: "Folio.folio", directoryHint: .isDirectory)
     }
 
-    public init(url: URL) throws {
+    public convenience init(url: URL) throws {
+        try self.init(url: url, restoring: nil)
+    }
+
+    init(url: URL, restoring backup: URL?) throws {
         let fileManager = FileManager.default
         let previewsURL = url.appending(path: "previews", directoryHint: .isDirectory)
         try fileManager.createDirectory(at: previewsURL, withIntermediateDirectories: true)
@@ -23,13 +27,21 @@ public final class Catalog: Sendable {
         self.url = url
         self.previews = PreviewStore(root: previewsURL)
         let dbPath = url.appending(path: "catalog.sqlite", directoryHint: .notDirectory).path
+        let access = try CatalogLock(url, exclusive: backup != nil)
+        if let backup { try CatalogBackup.stageRestore(of: backup, catalogURL: url) }
+        if try CatalogBackup.exists(CatalogBackup.stagedURL(of: url)) {
+            try access.lock(exclusive: true)
+            try CatalogBackup.applyStagedRestore(catalogURL: url)
+            try access.lock(exclusive: false)
+        }
+
         var configuration = Configuration()
         configuration.prepareDatabase { db in
+            // A caller can keep the pool alive beyond the Catalog instance.
+            withExtendedLifetime(access) {}
             // The search index's view and triggers call this function.
             db.add(function: SearchIndex.foldFunction)
         }
-        // A backup the user chose to go back to takes the catalog's place first.
-        try CatalogBackup.applyStagedRestore(catalogURL: url)
         self.dbPool = try DatabasePool(path: dbPath, configuration: configuration)
         // A catalog that is about to change its schema is saved as it is.
         let pool = dbPool
@@ -248,6 +260,10 @@ public final class Catalog: Sendable {
             try SidecarQueue.addRevisions(db)
         }
 
+        migrator.registerMigration("v15-sidecar-regions") { db in
+            try SidecarQueue.trackRegionChanges(db)
+        }
+
         return migrator
     }
 }
@@ -288,6 +304,7 @@ public enum CatalogError: Error, LocalizedError {
     case missingRowID(String)
     case notAManualCollection(Int64)
     case damagedBackup(String)
+    case catalogInUse
 
     public var errorDescription: String? {
         switch self {
@@ -295,6 +312,11 @@ public enum CatalogError: Error, LocalizedError {
             L10n.text(
                 "Sammlung \(id) nimmt keine einzelnen Fotos auf.",
                 en: "Collection \(id) does not take single photos."
+            )
+        case .catalogInUse:
+            L10n.text(
+                "Der Katalog ist geöffnet. Schließe Folio und folio-cli vor der Wiederherstellung.",
+                en: "The catalog is in use. Close Folio and folio-cli before restoring."
             )
         case .damagedBackup(let problem):
             L10n.text("Das Backup ist beschädigt: \(problem)", en: "The backup is damaged: \(problem)")

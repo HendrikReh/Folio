@@ -63,6 +63,7 @@ struct PreviewOrder: Equatable {
 @MainActor
 @Observable
 final class AppModel {
+    private(set) var isOpeningCatalog = false
     private(set) var catalog: Catalog?
     private(set) var folders: [FolderSummary] = []
     private(set) var collections: [CollectionSummary] = []
@@ -70,7 +71,12 @@ final class AppModel {
     private(set) var keywords: [KeywordSummary] = []
     /// The same keywords as a tree.
     private(set) var keywordTree = KeywordTree([])
-    private(set) var items: [GridPhoto] = []
+    let library = LibraryWindow()
+    @ObservationIgnored weak var undoManager: UndoManager?
+    @ObservationIgnored var pendingWrite: Task<Void, Never>?
+    @ObservationIgnored var importCompletion: Task<Void, Never>?
+    var items: [GridPhoto] { library.grid.rows }
+    private var indexByID: [Int64: Int] { library.grid.order.positions }
     /// How many photos are rejected and how many are duplicates.
     private(set) var cleanup = CleanupSummary()
     private(set) var importProgress: ImportProgress?
@@ -151,17 +157,30 @@ final class AppModel {
     @ObservationIgnored var collectWasAsked = false
 
     /// The photos selected in the grid. Ratings and flags set in the grid go to these.
-    private(set) var selectedIDs: Set<Int64> = []
+    private(set) var selectedIDs: Set<Int64> {
+        get { library.selectedIDs }
+        set {
+            library.selectedIDs = newValue
+        }
+    }
     /// The photo the loupe shows, and the one clicked last in the grid.
     private(set) var focusedID: Int64? {
-        didSet {
+        get { library.focusedID }
+        set {
+            let oldValue = library.focusedID
+            library.focusedID = newValue
             guard oldValue != focusedID else { return }
             if let focusedID, let index = indexByID[focusedID] { lastFocusedIndex = index }
             loadFocusedDetail()
             prepareNeighbourPreviews()
         }
     }
-    private(set) var focusedDetail: PhotoDetail?
+    private(set) var focusedDetail: PhotoDetail? {
+        get { library.focusedDetail }
+        set {
+            library.focusedDetail = newValue
+        }
+    }
     private(set) var viewMode = ViewMode.grid {
         didSet {
             guard oldValue != viewMode else { return }
@@ -221,13 +240,20 @@ final class AppModel {
     /// The photos the export sheet is about: the command targets when it opened.
     var exportTargets: [Int64] = []
     /// What export, smart previews, sidecars and backups have to say.
-    var outputNote: OutputNote?
-    var isWorkingOnOutput = false
+    let output = OutputJob()
+    var outputNote: OutputNote? {
+        get { output.note }
+        set { output.note = newValue }
+    }
+    var isWorkingOnOutput: Bool {
+        get { output.running }
+        set { output.running = newValue }
+    }
     /// The photos a smart preview command for the whole view asks about.
     var smartPreviewsPendingConfirmation: [Int64]?
     var smartPreviewUsage: PreviewStore.Usage?
     /// Whether Folio writes XMP sidecars. The catalog keeps this, so folio-cli follows it.
-    var writesSidecars = false
+    let sidecars = SidecarJob()
     var backupSchedule = AppModel.storedBackupSchedule {
         didSet { UserDefaults.standard.set(backupSchedule.rawValue, forKey: AppModel.backupScheduleKey) }
     }
@@ -238,16 +264,16 @@ final class AppModel {
     var backupFolderPath = UserDefaults.standard.string(forKey: AppModel.backupFolderKey) {
         didSet {
             UserDefaults.standard.set(backupFolderPath, forKey: AppModel.backupFolderKey)
+            backups = []
             refreshBackups()
         }
     }
     var backups: [CatalogBackup.Entry] = []
+    var isPreparingRestore = false
     var backupPendingRestore: CatalogBackup.Entry?
     /// What the last check of the catalog found.
     var integrityNote: OutputNote?
     @ObservationIgnored var skipsBackupOnQuit = false
-    @ObservationIgnored var outputTask: Task<Void, Never>?
-    @ObservationIgnored var sidecarTask: Task<Void, Never>?
     @ObservationIgnored var sidecarObservation: Task<Void, Never>?
     /// The app's model, for the app delegate.
     @ObservationIgnored nonisolated(unsafe) static weak var current: AppModel?
@@ -256,8 +282,11 @@ final class AppModel {
     private(set) var facets = FilterFacets()
     var showsTimeline = true
 
-    var selection: SidebarSelection? = .all {
-        didSet {
+    var selection: SidebarSelection? {
+        get { library.selection }
+        set {
+            let oldValue = library.selection
+            library.selection = newValue
             guard oldValue != selection else { return }
             // A selection made elsewhere must not carry over: the delete key would take
             // those photos out of the collection the user has just opened. The loupe
@@ -272,8 +301,11 @@ final class AppModel {
 
     /// What the grid shows. The sidebar sets the scope (folder, collection or the rule of
     /// a smart collection), the filter bar and the timeline set the rest.
-    var filter = PhotoFilter() {
-        didSet {
+    var filter: PhotoFilter {
+        get { library.filter }
+        set {
+            let oldValue = library.filter
+            library.filter = newValue
             guard oldValue != filter else { return }
             observeItems()
             if oldValue.withoutCaptureRange != filter.withoutCaptureRange { observeTimeline() }
@@ -292,6 +324,8 @@ final class AppModel {
     /// The rejected photos the Trash confirmation asks about: those shown when it opened.
     var photosPendingTrash: [Int64]?
     var showsSurplusConfirmation = false
+    private(set) var checkingDuplicates = false
+    private(set) var duplicateReview: [String] = []
     /// How far the way to the Trash has got, and afterwards what came of it.
     private(set) var trashStatus: TrashResult?
     private(set) var isTrashing = false
@@ -314,8 +348,11 @@ final class AppModel {
 
     /// The text field's content. It reaches `filter.text` after a short pause in typing,
     /// so the grid is not fetched again for every keystroke.
-    var searchText = "" {
-        didSet {
+    var searchText: String {
+        get { library.searchText }
+        set {
+            let oldValue = library.searchText
+            library.searchText = newValue
             guard oldValue != searchText else { return }
             searchTask?.cancel()
             let text = searchText
@@ -369,14 +406,29 @@ final class AppModel {
     @ObservationIgnored private var neighbourTask: Task<Void, Never>?
     /// True if previews were asked for while a run was under way, so another follows.
     @ObservationIgnored private var previewWorkWasAdded = false
-    @ObservationIgnored private var indexByID: [Int64: Int] = [:]
-    /// Where the focused photo was in the grid, to pick a neighbour when it disappears.
-    @ObservationIgnored private var lastFocusedIndex = 0
+    private var lastFocusedIndex: Int {
+        get { library.lastFocusedIndex }
+        set { library.lastFocusedIndex = newValue }
+    }
 
-    init() {
+    init(catalog supplied: Catalog? = nil) {
         L10n.language = language
+        catalog = supplied
+        if supplied != nil { observeItems() }
+        else { AppModel.current = self }
+        develop.save = { [weak self] assetId, settings in
+            self?.writeCatalog { db in try Edit.save(db, assetId: assetId, settings: settings) }
+        }
+    }
+
+    func openCatalog() async {
+        guard catalog == nil, !isOpeningCatalog else { return }
+        isOpeningCatalog = true
+        defer { isOpeningCatalog = false }
+        let url = Self.catalogURL
         do {
-            catalog = try Catalog(url: Self.catalogURL)
+            catalog = try await Task.detached(priority: .userInitiated) { try Catalog(url: url) }.value
+            observeItems()
             observeFolders()
             observeCollections()
             observeKeywords()
@@ -385,19 +437,13 @@ final class AppModel {
             observeDevelopers()
             observeHandoffs()
             registerPureRAW()
-            observeItems()
             observeTimeline()
             observeFacets()
             observePresets()
-            develop.save = { [weak self] assetId, settings in
-                self?.writeCatalog { db in try Edit.save(db, assetId: assetId, settings: settings) }
-            }
-            // Developed photos whose previews an earlier session did not get to.
-            startEditRendering()
+            // Resume edits before analysis can read stale previews.
+            finishImport()
             startOutputWork()
             startInsightWork()
-            // Previews an earlier session did not get to, and a cache within its bounds.
-            startPreviewWork()
             tidyPreviews()
         } catch {
             errorMessage = L10n.text(
@@ -405,7 +451,15 @@ final class AppModel {
                 en: "Could not open the catalog: \(error.localizedDescription)"
             )
         }
-        AppModel.current = self
+    }
+
+    deinit {
+        // Observations retain database readers even when their callbacks use weak self.
+        for task in [foldersTask, collectionsTask, keywordsTask, cleanupTask, developersTask,
+                     handoffsTask, targetKeywordsTask, itemsTask, timelineTask, facetsTask,
+                     detailTask, presetsTask, peopleTask, facesTask, sidecarObservation] {
+            task?.cancel()
+        }
     }
 
     private static let languageKey = "language"
@@ -594,7 +648,7 @@ final class AppModel {
     /// The Trash takes what the view of rejected photos shows, no more: what the filter
     /// bar hides stays.
     var canTrashRejected: Bool {
-        selection == .rejected && !items.isEmpty && !isTrashing && !isImporting
+        selection == .rejected && library.isCurrent && !items.isEmpty && !isTrashing && !isImporting
     }
 
     func askToTrashRejected() {
@@ -639,25 +693,30 @@ final class AppModel {
         }
     }
 
-    /// Flags every copy but one of each group of duplicates as rejected.
     func rejectSurplusDuplicates() {
-        guard let catalog else { return }
-        Task { [weak self] in
+        guard let catalog, !checkingDuplicates else { return }
+        checkingDuplicates = true
+        duplicateReview = []
+        cleanupNote = L10n.text("Vergleiche Originale …", en: "Comparing originals …")
+        Task {
+            defer { checkingDuplicates = false }
             do {
-                let count = try await catalog.dbPool.write { db in try Duplicates.rejectSurplus(db) }
-                self?.trashStatus = nil
-                self?.cleanupNote = L10n.text(
-                    count == 1 ? "1 Kopie als abgelehnt markiert" : "\(count) Kopien als abgelehnt markiert",
-                    en: count == 1 ? "1 copy flagged as rejected" : "\(count) copies flagged as rejected"
-                )
+                let result = try await Duplicates.rejectVerified(in: catalog)
+                trashStatus = nil
+                duplicateReview = result.review
+                cleanupNote = L10n.text(
+                    "\(result.rejected) abgelehnt, \(result.review.count) Gruppen zu prüfen",
+                    en: "\(result.rejected) rejected, \(result.review.count) groups to review")
             } catch {
-                self?.reportFailedWrite(error)
+                cleanupNote = nil
+                reportFailedWrite(error)
             }
         }
     }
 
     func dismissCleanupStatus() {
-        guard !isTrashing else { return }
+        guard !isTrashing, !checkingDuplicates else { return }
+        duplicateReview = []
         trashStatus = nil
         cleanupNote = nil
     }
@@ -1060,11 +1119,15 @@ final class AppModel {
     var canRate: Bool { !commandTargets.isEmpty }
 
     private func setRating(_ rating: Int) {
-        write { db, ids in try Asset.setRating(db, assetIds: ids, rating: rating) }
+        guard canRate else { return }
+        performChange(.rating(Dictionary(uniqueKeysWithValues: commandTargets.map { ($0, rating) })),
+                      name: L10n.text("Bewertung", en: "Rating"))
     }
 
     private func setFlag(_ flag: PhotoFlag) {
-        write { db, ids in try Asset.setFlag(db, assetIds: ids, flag: flag) }
+        guard canRate else { return }
+        performChange(.flag(Dictionary(uniqueKeysWithValues: commandTargets.map { ($0, flag) })),
+                      name: L10n.text("Markierung", en: "Flag"))
     }
 
     /// Runs a change on the command targets. The grid picks it up through its observation.
@@ -1076,7 +1139,9 @@ final class AppModel {
 
     func writeCatalog(_ change: @escaping @Sendable (Database) throws -> Void) {
         guard let catalog else { return }
-        Task { [weak self] in
+        let previous = pendingWrite
+        pendingWrite = Task { [weak self] in
+            await previous?.value
             do {
                 try await catalog.dbPool.write { db in try change(db) }
             } catch {
@@ -1102,24 +1167,27 @@ final class AppModel {
         if focusedDetail?.id != id { focusedDetail = nil }
         loadFocusedFaces()
         detailTask = Task { [weak self] in
-            let detail = try? await catalog.dbPool.read { db in
+            let observation = ValueObservation.tracking { db in
                 try PhotoDetail.fetch(db, assetId: id)
+            }.removeDuplicates()
+            do {
+                for try await detail in observation.values(in: catalog.dbPool) {
+                    guard !Task.isCancelled, let self, self.focusedID == id else { return }
+                    self.focusedDetail = detail
+                    if self.develop.assetId != id { self.developFocusChanged() }
+                }
+            } catch {
+                if !Task.isCancelled { self?.errorMessage = error.localizedDescription }
             }
-            guard !Task.isCancelled else { return }
-            self?.focusedDetail = detail
-            self?.developFocusChanged()
         }
     }
 
     /// Takes a new grid from the observation and keeps selection and focus valid. A photo
     /// can leave the grid while the loupe shows it, e.g. when it is rated below the
     /// rating filter. The loupe then moves on to the photo that took its place.
-    private func itemsDidChange(_ newItems: [GridPhoto]) {
-        items = newItems
-        indexByID = Dictionary(
-            newItems.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }
-        )
-
+    private func itemsDidChange(_ result: GridSnapshot, generation: Int) {
+        guard library.accept(result, generation: generation) else { return }
+        let newItems = result.rows
         let remaining = selectedIDs.filter { indexByID[$0] != nil }
         if remaining.count != selectedIDs.count { selectedIDs = remaining }
 
@@ -1151,13 +1219,19 @@ final class AppModel {
         startImport(url)
     }
 
+    func dismissImport() {
+        if !isImporting { importProgress = nil }
+    }
+
     func startImport(_ folder: URL) {
         guard let catalog, !isImporting else { return }
         isImporting = true
+        analysisTask?.cancel()
         importProgress = ImportProgress()
 
         let previewLevel = importPreviewLevel
         Task { [self] in
+            await analysisTask?.value
             var importer = Importer(catalog: catalog)
             importer.previewLevel = previewLevel
             do {
@@ -1168,9 +1242,6 @@ final class AppModel {
                     }
                 }
                 importProgress = result
-                // The second pass: the previews the import put on the list.
-                startPreviewWork()
-                startAnalysis()
             } catch {
                 errorMessage = L10n.text(
                     "Import fehlgeschlagen: \(error.localizedDescription)",
@@ -1178,6 +1249,25 @@ final class AppModel {
                 )
             }
             isImporting = false
+            // A later failure can still leave earlier batches committed.
+            finishImport()
+        }
+    }
+
+    /// Reimport replaces previews at the same URLs. Finish pending edits before
+    /// readers of those files start, including for files collected from another app.
+    func finishImport() {
+        thumbnailsChanged()
+        importCompletion?.cancel()
+        analysisTask?.cancel()
+        startEditRendering()
+        importCompletion = Task { [weak self] in
+            await self?.analysisTask?.value
+            await self?.editRenderTask?.value
+            guard !Task.isCancelled, let self else { return }
+            self.startPreviewWork()
+            self.importCompletion = nil
+            self.startAnalysis()
         }
     }
 
@@ -1313,8 +1403,6 @@ final class AppModel {
         let known = Set(newKeywords.map(\.id))
         if case .keyword(let id) = selection, !known.contains(id) { selection = .all }
         if let id = filter.keywordId, !known.contains(id) { filter.keywordId = nil }
-        // The loupe's info bar lists the keywords of the photo it shows.
-        if focusedID != nil { loadFocusedDetail() }
     }
 
     private func observeItems() {
@@ -1323,13 +1411,21 @@ final class AppModel {
         let collapsing = collapsesStacks
 
         itemsTask?.cancel()
+        let generation = library.beginQuery()
         itemsTask = Task { [weak self] in
             let observation = ValueObservation
                 .tracking { db in try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing) }
                 .removeDuplicates()
             do {
+                var previous = self?.library.grid
                 for try await items in observation.values(in: catalog.dbPool) {
-                    self?.itemsDidChange(items)
+                    guard !Task.isCancelled, self != nil else { return }
+                    let snapshot = await Task.detached { [previous] in
+                        GridSnapshot(items, previous: previous)
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    self?.itemsDidChange(snapshot, generation: generation)
+                    previous = snapshot
                 }
             } catch {
                 self?.errorMessage = error.localizedDescription

@@ -4,52 +4,6 @@ import FolioCore
 import FolioImport
 import SwiftUI
 
-/// The line at the bottom of the window for an export, smart previews, sidecars
-/// and backups.
-struct OutputStatusBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let note = model.outputNote {
-            HStack(spacing: 12) {
-                if note.isRunning {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: note.isProblem ? "exclamationmark.triangle" : "checkmark.circle")
-                }
-                Text(note.text)
-                    .font(.callout)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .help(note.details.isEmpty ? note.text : note.details.joined(separator: "\n"))
-                Spacer()
-                if let folder = note.folder {
-                    Button(L10n.text("Im Finder zeigen", en: "Show in Finder")) {
-                        NSWorkspace.shared.activateFileViewerSelecting([folder])
-                    }
-                    .controlSize(.small)
-                }
-                if note.isRunning {
-                    Button(L10n.text("Abbrechen", en: "Cancel")) { model.cancelOutputWork() }
-                        .controlSize(.small)
-                } else {
-                    Button {
-                        model.outputNote = nil
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(.borderless)
-                    .help(L10n.text("Meldung schließen", en: "Dismiss"))
-                    .accessibilityLabel(L10n.text("Meldung schließen", en: "Dismiss"))
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.bar)
-        }
-    }
-}
-
 /// The export sheet: how the files are written. The folder is asked for afterwards.
 struct ExportSheet: View {
     @Environment(AppModel.self) private var model
@@ -243,7 +197,9 @@ struct SafetySettings: View {
                 }
                 HStack {
                     Button(L10n.text("Jetzt sichern", en: "Back Up Now")) { model.backUpNow() }
+                        .disabled(model.integrityNote?.isRunning == true)
                     Button(L10n.text("Katalog prüfen", en: "Check Catalog")) { model.checkCatalog() }
+                        .disabled(model.integrityNote?.isRunning == true)
                     if let note = model.integrityNote {
                         if note.isRunning { ProgressView().controlSize(.small) }
                         Text(note.text)
@@ -276,6 +232,7 @@ struct SafetySettings: View {
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                             Button(L10n.text("Wiederherstellen …", en: "Restore …")) { model.backupPendingRestore = backup }
+                                .disabled(model.integrityNote?.isRunning == true)
                         }
                     }
                     .help(backup.url.lastPathComponent)
@@ -285,14 +242,21 @@ struct SafetySettings: View {
             Section {
                 Toggle(
                     L10n.text("XMP-Sidecars schreiben", en: "Write XMP sidecars"),
-                    isOn: Binding(get: { model.writesSidecars }, set: { model.setWritesSidecars($0) }))
+                    isOn: Binding(get: { model.sidecars.enabled }, set: { model.setWritesSidecars($0) }))
+                if model.sidecars.enabled && model.sidecars.pending > 0 {
+                    Button(L10n.text("\(model.sidecars.pending) erneut versuchen",
+                                     en: "Retry \(model.sidecars.pending) pending")) {
+                        model.sidecars.schedule(after: .zero)
+                    }
+                    .disabled(model.sidecars.note?.isRunning == true)
+                }
             } header: {
                 Text(L10n.text("Sidecars", en: "Sidecars"))
             } footer: {
                 Text(
                     L10n.text(
-                        "Folio schreibt Bewertung, Markierung, Stichwörter, Entwicklung, Titel, Beschreibung und die benannten Personen in eine XMP-Datei neben dem Original (IMG_0001.xmp bei RAWs, sonst IMG_0001.jpg.xmp). Andere Programme lesen Bewertung, Stichwörter, Titel, Beschreibung und Personen daraus, und ein neuer Katalog bekommt beim Import alles zurück. Die Originale selbst werden nie verändert. Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.",
-                        en: "Folio writes rating, flag, keywords, develop settings, title, description and the named people into an XMP file next to the original (IMG_0001.xmp for RAWs, else IMG_0001.jpg.xmp). Other programs read rating, keywords, title, description and people from it, and a new catalog gets everything back on import. The originals themselves are never changed. Switched off, existing sidecars stay as they are."))
+                        "Folio schreibt Bewertung, Markierung, Stichwörter, Entwicklung, Titel, Beschreibung und die benannten Personen in eine XMP-Datei neben dem Original (IMG_0001.xmp bei RAWs, sonst IMG_0001.jpg.xmp). Andere Programme können diese Angaben lesen. Folio übernimmt Personen beim Import nur aus passenden Gesichtsregionen. Namen allein reichen etwa nach einem Beschnitt nicht aus. Die Originale selbst werden nie verändert. Ausgeschaltet bleiben vorhandene Sidecars, wie sie sind.",
+                        en: "Folio writes rating, flag, keywords, develop settings, title, description and the named people into an XMP file next to the original (IMG_0001.xmp for RAWs, else IMG_0001.jpg.xmp). Other programs read rating, keywords, title, description and people from it, and Folio reimports people only from compatible face regions. Names alone, for example after cropping, are insufficient. The originals themselves are never changed. Switched off, existing sidecars stay as they are."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -137,14 +137,22 @@ public struct Importer: Sendable {
         let previews = catalog.previews
         let size = thumbnailSize
         return await withTaskGroup(of: Result<ProcessedFile, any Error>.self) { group in
-            for item in batch {
+            // Leave room in PictureWork for interactive rendering and export.
+            var pending = batch.makeIterator()
+            func submit(_ item: WorkItem) {
                 group.addTask {
-                    Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
+                    await PictureWork.run {
+                        Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
+                    }
                 }
+            }
+            for _ in 0..<4 {
+                if let item = pending.next() { submit(item) }
             }
             var results: [Result<ProcessedFile, any Error>] = []
             for await result in group {
                 results.append(result)
+                if let item = pending.next() { submit(item) }
             }
             return results
         }

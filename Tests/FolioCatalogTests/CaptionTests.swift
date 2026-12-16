@@ -135,7 +135,7 @@ import Testing
         // An unnamed face says nothing a sidecar holds; naming it does.
         let face = try addFace("b.jpg", rect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.2))
         #expect(try pending().isEmpty)
-        try catalog.dbPool.write { db in try People.name(db, faceId: face, as: "Anna") }
+        _ = try catalog.dbPool.write { db in try People.name(db, faceId: face, as: "Anna") }
         #expect(try pending() == [b])
         try clearPending()
 
@@ -144,7 +144,7 @@ import Testing
         #expect(try pending() == [c])
         try clearPending()
         let anna = try #require(try catalog.dbPool.read { db in try PersonSummary.fetchAll(db) }.first).id
-        try catalog.dbPool.write { db in try People.rename(db, personId: anna, to: "Anna Maria") }
+        _ = try catalog.dbPool.write { db in try People.rename(db, personId: anna, to: "Anna Maria") }
         #expect(try pending() == [b, c])
         try clearPending()
         try catalog.dbPool.write { db in try People.unname(db, faceId: face) }

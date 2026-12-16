@@ -149,23 +149,28 @@ public enum PreviewRenderer {
         _ image: DecodedImage, as level: PreviewLevel, for assetUUID: String, in store: PreviewStore
     ) throws -> URL {
         let destination = store.url(for: assetUUID, level: level)
+        try writeHEIC(image.image, to: destination, quality: level == .thumbnail ? 0.7 : quality,
+                      failure: .previewFailed(destination))
+        return destination
+    }
+
+    static func writeHEIC(_ image: CGImage, to destination: URL, quality: Double, failure: ImportError) throws {
         let directory = destination.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let temporary = directory.appending(path: ".\(UUID().uuidString).tmp", directoryHint: .notDirectory)
+        defer { try? FileManager.default.removeItem(at: temporary) }
         guard
             let output = CGImageDestinationCreateWithURL(
                 temporary as CFURL, UTType.heic.identifier as CFString, 1, nil)
         else {
-            throw ImportError.previewFailed(destination)
+            throw failure
         }
         let properties =
-            [kCGImageDestinationLossyCompressionQuality: level == .thumbnail ? 0.7 : quality] as CFDictionary
-        CGImageDestinationAddImage(output, image.image, properties)
+            [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+        CGImageDestinationAddImage(output, image, properties)
         guard CGImageDestinationFinalize(output), rename(temporary.path, destination.path) == 0 else {
-            try? FileManager.default.removeItem(at: temporary)
-            throw ImportError.previewFailed(destination)
+            throw failure
         }
-        return destination
     }
 
     private static func openSource(_ url: URL) -> CGImageSource? {

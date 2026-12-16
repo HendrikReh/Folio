@@ -11,6 +11,7 @@ struct CaptureTimeline: View {
     let onSelect: (Range<Date>?) -> Void
 
     /// The range under the pointer while a drag is in progress.
+    @State private var choosingMonths = false
     @State private var dragRange: Range<Date>?
 
     private var highlighted: Range<Date>? { dragRange ?? selection }
@@ -23,10 +24,23 @@ struct CaptureTimeline: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
         } else {
-            chart
-                .frame(height: 84)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 4)
+            HStack {
+                chart.frame(height: 84)
+                Button {
+                    choosingMonths = true
+                } label: {
+                    Label(L10n.text("Zeitraum wählen", en: "Choose Months"), systemImage: "calendar")
+                }
+                .labelStyle(.iconOnly)
+                .popover(isPresented: $choosingMonths) {
+                    MonthPicker(buckets: buckets, selection: selection) { range in
+                        onSelect(range)
+                        choosingMonths = false
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.bottom, 4)
         }
     }
 
@@ -127,5 +141,43 @@ struct CaptureTimeline: View {
             return nil
         }
         return interval.start..<interval.end
+    }
+}
+
+/// The picker lists months with photos, using the chart's exact local-time bounds.
+private struct MonthPicker: View {
+    private let months: [Range<Date>]
+    @State private var start: Date
+    @State private var end: Date
+    let choose: (Range<Date>?) -> Void
+
+    init(buckets: [TimelineBucket], selection: Range<Date>?, choose: @escaping (Range<Date>?) -> Void) {
+        let intervals = buckets.compactMap(\.interval).sorted { $0.lowerBound < $1.lowerBound }
+        months = intervals
+        let selected = intervals.filter { selection?.overlaps($0) ?? true }
+        _start = State(initialValue: (selected.first ?? intervals.first)?.lowerBound ?? .now)
+        _end = State(initialValue: (selected.last ?? intervals.last)?.upperBound ?? .now)
+        self.choose = choose
+    }
+
+    var body: some View {
+        VStack {
+            Picker(L10n.text("Von", en: "From"), selection: $start) {
+                ForEach(months, id: \.lowerBound) { month in
+                    Text(CaptureRangeFormat.string(for: month)).tag(month.lowerBound)
+                }
+            }
+            Picker(L10n.text("Bis", en: "Through"), selection: $end) {
+                ForEach(months, id: \.upperBound) { month in
+                    Text(CaptureRangeFormat.string(for: month)).tag(month.upperBound)
+                }
+            }
+            HStack {
+                Button(L10n.text("Aufheben", en: "Clear")) { choose(nil) }
+                Button(L10n.text("Anwenden", en: "Apply")) {
+                    if start < end { choose(start..<end) }
+                }.disabled(start >= end).keyboardShortcut(.defaultAction)
+            }
+        }.padding().frame(width: 260)
     }
 }

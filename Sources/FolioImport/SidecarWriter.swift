@@ -111,7 +111,9 @@ public struct SidecarWriter: Sendable {
     /// The only no-op is a photo with nothing to write and no existing sidecar.
     /// Missing originals and access errors leave the request pending for a retry.
     private func writeIfNeeded(_ content: SidecarContent, for original: URL) throws -> Bool {
-        guard try original.checkResourceIsReachable() else { throw SidecarError.unreadable(original) }
+        guard try original.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw SidecarError.unreadable(original)
+        }
         let url = Sidecar.writeURL(for: original)
         do {
             let attributes = try FileManager.default.attributesOfItem(atPath: url.path)

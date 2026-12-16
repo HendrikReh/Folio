@@ -49,7 +49,6 @@ extension AppModel {
     static let backupScheduleKey = "backupSchedule"
     static let backupKeepCountKey = "backupKeepCount"
     static let backupFolderKey = "backupFolder"
-    static let lastBackupKey = "lastBackupAt"
     static let backupKeepChoices = [3, 5, 10, 20, 50]
     /// A smart preview command for more photos than this asks first.
     static let unconfirmedSmartPreviewCount = 200
@@ -78,17 +77,17 @@ extension AppModel {
         measureSmartPreviews()
         // Sidecars follow the catalog: whenever something lands on the list of
         // sidecars to write, and they are switched on, they are written shortly after.
+        sidecars.run = { try await SidecarWriter(catalog: catalog).run() }
         sidecarObservation = Task { [weak self] in
             let observation = ValueObservation.tracking { db in
-                (try SidecarQueue.isEnabled(db), try SidecarQueue.pendingCount(db))
+                (try SidecarQueue.isEnabled(db), try SidecarQueue.pendingCount(db), try SidecarQueue.revision(db))
             }
             do {
-                for try await (enabled, pending) in observation.values(in: catalog.dbPool) {
+                for try await (enabled, pending, revision) in observation.values(in: catalog.dbPool) {
                     guard let self else { return }
-                    self.writesSidecars = enabled
-                    if enabled, pending > 0 { self.scheduleSidecarWork() }
+                    self.sidecars.update(enabled: enabled, pending: pending, revision: revision)
                 }
-            } catch {}
+            } catch { self?.sidecars.report(error) }
         }
     }
 
@@ -130,7 +129,7 @@ extension AppModel {
         outputNote = OutputNote(
             text: L10n.text("Exportiere \(Texts.photoCount(total)) …", en: "Exporting \(Texts.photoCount(total)) …"),
             isRunning: true)
-        outputTask = Task { [weak self] in
+        output.task = Task { [weak self] in
             do {
                 let result = try await Exporter(catalog: catalog).run(assetIds: assetIds, options: options, to: folder) {
                     progress in
@@ -157,7 +156,7 @@ extension AppModel {
     }
 
     func cancelOutputWork() {
-        outputTask?.cancel()
+        output.task?.cancel()
     }
 
     // MARK: Smart previews
@@ -180,7 +179,7 @@ extension AppModel {
         isWorkingOnOutput = true
         outputNote = OutputNote(
             text: L10n.text("Erstelle Smart-Vorschauen …", en: "Making smart previews …"), isRunning: true)
-        outputTask = Task { [weak self] in
+        output.task = Task { [weak self] in
             do {
                 let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: assetIds) { progress in
                     Task { @MainActor in
@@ -245,7 +244,7 @@ extension AppModel {
         isWorkingOnOutput = true
         outputNote = OutputNote(
             text: L10n.text("Erstelle Miniaturen neu …", en: "Making thumbnails again …"), isRunning: true)
-        outputTask = Task { [weak self] in
+        output.task = Task { [weak self] in
             do {
                 let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: assetIds) { progress in
                     Task { @MainActor in
@@ -285,23 +284,7 @@ extension AppModel {
     // MARK: Sidecars
 
     func setWritesSidecars(_ enabled: Bool) {
-        writesSidecars = enabled
         writeCatalog { db in try SidecarQueue.setEnabled(db, enabled) }
-    }
-
-    /// Writes the sidecars that are out of date, a moment after the last change, so a
-    /// row of key presses becomes one write per photo.
-    func scheduleSidecarWork() {
-        guard let catalog else { return }
-        sidecarTask?.cancel()
-        sidecarTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled else { return }
-            guard let result = try? await SidecarWriter(catalog: catalog).run() else { return }
-            if result.failed > 0 {
-                self?.outputNote = OutputNote(text: result.summary, isProblem: true, details: result.failures)
-            }
-        }
     }
 
     // MARK: Backups
@@ -314,20 +297,23 @@ extension AppModel {
     }
 
     var lastBackupDate: Date? {
-        backups.first?.date ?? (UserDefaults.standard.object(forKey: Self.lastBackupKey) as? Date)
+        backups.first?.date
     }
 
     /// True if quitting now should write a backup first.
     var isBackupDue: Bool {
         guard catalog != nil, !skipsBackupOnQuit, let interval = backupSchedule.interval else { return false }
-        guard let last = UserDefaults.standard.object(forKey: Self.lastBackupKey) as? Date else { return true }
+        guard let last = lastBackupDate else { return true }
         return Date.now.timeIntervalSince(last) >= interval
     }
 
     func refreshBackups() {
-        guard let directory = backupDirectory else { return }
+        guard let catalog, let directory = backupDirectory else { return }
         Task { [weak self] in
-            let found = await Task.detached(priority: .utility) { CatalogBackup.list(in: directory) }.value
+            let found = await Task.detached(priority: .utility) {
+                CatalogBackup.list(in: directory, for: catalog.url)
+            }.value
+            guard self?.backupDirectory == directory else { return }
             self?.backups = found
         }
     }
@@ -351,12 +337,11 @@ extension AppModel {
         do {
             try await Task.detached(priority: .userInitiated) {
                 _ = try CatalogBackup.create(catalog, in: directory)
-                CatalogBackup.prune(in: directory, keep: keep)
+                CatalogBackup.prune(in: directory, for: catalog.url, keep: keep)
             }.value
-            UserDefaults.standard.set(Date.now, forKey: Self.lastBackupKey)
             return true
         } catch {
-            outputNote = OutputNote(
+            integrityNote = OutputNote(
                 text: L10n.text(
                     "Backup fehlgeschlagen: \(error.localizedDescription)",
                     en: "Backup failed: \(error.localizedDescription)"),
@@ -366,6 +351,8 @@ extension AppModel {
     }
 
     func backUpNow() {
+        guard integrityNote?.isRunning != true else { return }
+        integrityNote = OutputNote(text: L10n.text("Schreibe Backup …", en: "Writing backup …"), isRunning: true)
         Task { [weak self] in
             guard let self else { return }
             if await self.writeBackup() {
@@ -381,7 +368,7 @@ extension AppModel {
 
     /// Runs SQLite's own check on the catalog.
     func checkCatalog() {
-        guard let catalog else { return }
+        guard let catalog, integrityNote?.isRunning != true else { return }
         integrityNote = OutputNote(text: L10n.text("Prüfe den Katalog …", en: "Checking the catalog …"), isRunning: true)
         Task { [weak self] in
             do {
@@ -409,15 +396,25 @@ extension AppModel {
     /// Notes the backup to go back to and quits: it takes the catalog's place when
     /// Folio starts the next time. The catalog as it is now is kept with the backups.
     func restore(_ backup: CatalogBackup.Entry) {
-        guard let catalog else { return }
-        do {
-            try CatalogBackup.stageRestore(of: backup.url, catalogURL: catalog.url)
-            // No automatic backup of the state that is about to be replaced on the
-            // way out: it is kept as a file anyway.
-            skipsBackupOnQuit = true
-            NSApp.terminate(nil)
-        } catch {
-            integrityNote = OutputNote(text: error.localizedDescription, isProblem: true)
+        guard let catalog, !isPreparingRestore, integrityNote?.isRunning != true else { return }
+        isPreparingRestore = true
+        integrityNote = OutputNote(
+            text: L10n.text("Prüfe und kopiere das Backup …", en: "Checking and copying the backup …"),
+            isRunning: true)
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try CatalogBackup.stageRestore(of: backup.url, catalogURL: catalog.url)
+                }.value
+                // The old database will be archived during installation.
+                skipsBackupOnQuit = true
+                isPreparingRestore = false
+                integrityNote = nil
+                NSApp.terminate(nil)
+            } catch {
+                isPreparingRestore = false
+                integrityNote = OutputNote(text: error.localizedDescription, isProblem: true)
+            }
         }
     }
 }

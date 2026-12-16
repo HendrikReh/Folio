@@ -2,57 +2,6 @@ import FolioCore
 import FolioImport
 import SwiftUI
 
-/// The line at the bottom of the window while previews are made in the background, and
-/// the result once the run is over.
-struct PreviewStatusBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let progress = model.previewProgress {
-            HStack(spacing: 12) {
-                if model.isMakingPreviews {
-                    ProgressView(value: progress.fraction)
-                        .frame(width: 160)
-                } else {
-                    Image(systemName: hasProblem(progress) ? "exclamationmark.triangle" : "checkmark.circle")
-                }
-                Text(progress.summary)
-                    .font(.callout)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .help(progress.failures.isEmpty ? progress.summary : progress.failures.joined(separator: "\n"))
-                Spacer()
-                if model.isMakingPreviews {
-                    Button(L10n.text("Abbrechen", en: "Cancel")) { model.stopPreviewWork() }
-                        .controlSize(.small)
-                        .help(
-                            L10n.text(
-                                "Keine weiteren Vorschauen erstellen. Was fertig ist, bleibt.",
-                                en: "Make no more previews. What is done stays."
-                            )
-                        )
-                } else {
-                    Button {
-                        model.dismissPreviewStatus()
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(.borderless)
-                    .help(L10n.text("Meldung schließen", en: "Dismiss"))
-                    .accessibilityLabel(L10n.text("Meldung schließen", en: "Dismiss"))
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.bar)
-        }
-    }
-
-    private func hasProblem(_ progress: PreviewProgress) -> Bool {
-        progress.failed + progress.offline > 0 || progress.stop != nil
-    }
-}
-
 extension View {
     /// The question asked before previews are made for a great many photos.
     func previewAlerts() -> some View {

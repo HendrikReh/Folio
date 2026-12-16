@@ -358,6 +358,49 @@ private struct CurveControls: View {
         }
         .aspectRatio(1, contentMode: .fit)
 
+        DisclosureGroup(L10n.text("Kurvenpunkte", en: "Curve Points")) {
+            ForEach(points.indices, id: \.self) { i in
+                let label = L10n.text("Punkt \(i + 1)", en: "Point \(i + 1)")
+                let interior = i > 0 && i < points.count - 1
+                HStack {
+                    Text(label)
+                    Spacer()
+                    if interior {
+                        Button(L10n.text("Entfernen", en: "Remove")) {
+                            var updated = points
+                            updated.remove(at: i)
+                            develop.apply(label) { $0.curve[channel] = updated }
+                        }.accessibilityLabel(L10n.text("\(label) entfernen", en: "Remove \(label)"))
+                    }
+                }
+                if interior {
+                    let lo = points[i - 1].x + 0.02
+                    let hi = max(lo, points[i + 1].x - 0.02)
+                    PercentControl(name: L10n.text("\(label) Eingang", en: "\(label) input"),
+                                   value: points[i].x, bounds: lo...hi) { value in
+                        var updated = points
+                        updated[i].x = value
+                        develop.apply(label) { $0.curve[channel] = updated }
+                    }
+                }
+                PercentControl(name: L10n.text("\(label) Ausgang", en: "\(label) output"),
+                               value: points[i].y) { value in
+                    var updated = points
+                    updated[i].y = value
+                    develop.apply(label) { $0.curve[channel] = updated }
+                }
+            }
+            if let i = points.indices.dropLast().max(by: {
+                points[$0 + 1].x - points[$0].x < points[$1 + 1].x - points[$1].x
+            }), points[i + 1].x - points[i].x >= 0.04 {
+                Button(L10n.text("Punkt hinzufügen", en: "Add Point")) {
+                    var updated = points
+                    updated.insert(.init(x: (points[i].x + points[i + 1].x) / 2,
+                                         y: (points[i].y + points[i + 1].y) / 2), at: i + 1)
+                    develop.apply(L10n.text("Punkt hinzufügen", en: "Add Point")) { $0.curve[channel] = updated }
+                }
+            }
+        }
         Button(L10n.text("Kurve zurücksetzen", en: "Reset Curve")) {
             develop.apply(L10n.text("Kurve zurücksetzen", en: "Reset Curve")) { $0.curve[channel] = [] }
         }
@@ -449,6 +492,12 @@ private struct CropControls: View {
             }
             .controlSize(.small)
             .onChange(of: develop.aspect) { _, aspect in fit(aspect) }
+            DisclosureGroup(L10n.text("Ausschnitt in Prozent", en: "Crop Percentages")) {
+                cropControl(L10n.text("Links", en: "Left"), crop, \.x, 0...max(0, 1 - crop.w))
+                cropControl(L10n.text("Oben", en: "Top"), crop, \.y, 0...max(0, 1 - crop.h))
+                cropControl(L10n.text("Breite", en: "Width"), crop, \.w, 0.01...max(0.01, 1 - crop.x))
+                cropControl(L10n.text("Höhe", en: "Height"), crop, \.h, 0.01...max(0.01, 1 - crop.y))
+            }
             DevelopSlider(
                 title: L10n.text("Ausrichten", en: "Straighten"), value: crop.angle, range: -45...45, step: 0.1,
                 fractionDigits: 1
@@ -483,6 +532,17 @@ private struct CropControls: View {
                     .keyboardShortcut(.defaultAction)
             }
             .controlSize(.small)
+        }
+    }
+
+    private func cropControl(_ label: String, _ crop: DevelopSettings.Crop,
+                             _ key: WritableKeyPath<DevelopSettings.Crop, Double>,
+                             _ bounds: ClosedRange<Double>) -> some View {
+        PercentControl(name: label, value: crop[keyPath: key], bounds: bounds) { value in
+            var next = crop
+            next[keyPath: key] = value
+            if key == \.w || key == \.h { model.develop.aspect = .free }
+            model.develop.apply(label) { $0.crop = next.normalized }
         }
     }
 
@@ -819,5 +879,23 @@ private struct BrushControls: View {
         .font(.caption)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Native increment and decrement actions work with the keyboard and VoiceOver.
+private struct PercentControl: View {
+    let name: String
+    let value: Double
+    var bounds: ClosedRange<Double> = 0...1
+    let change: (Double) -> Void
+
+    var body: some View {
+        let formatted = value.formatted(.percent.precision(.fractionLength(0...1)).locale(L10n.locale))
+        Stepper(value: Binding(get: { value }, set: { change($0) }), in: bounds, step: 0.01) {
+            LabeledContent(name, value: formatted)
+        }
+        .accessibilityLabel(name)
+        .accessibilityValue(formatted)
+        .controlSize(.small)
     }
 }

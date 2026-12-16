@@ -179,13 +179,6 @@ extension People {
             arguments: [max(faces.count, named.count), assetId])
     }
 
-    /// The photo of that file name, the first one if there are several: for folio-cli.
-    public static func assetId(_ db: Database, fileName: String) throws -> Int64? {
-        try Int64.fetchOne(
-            db, sql: "SELECT asset.id FROM asset JOIN file ON file.id = asset.fileId WHERE file.name = ? ORDER BY asset.id",
-            arguments: [fileName])
-    }
-
     public static func fileName(_ db: Database, assetId: Int64) throws -> String? {
         try String.fetchOne(
             db, sql: "SELECT file.name FROM asset JOIN file ON file.id = asset.fileId WHERE asset.id = ?",

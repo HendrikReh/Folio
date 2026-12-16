@@ -42,8 +42,7 @@ extension ImporterTests {
 
     private func photoId(_ name: String, in catalog: Catalog? = nil) async throws -> Int64 {
         let catalog = catalog ?? self.catalog
-        return try #require(
-            try await catalog.dbPool.read { db in try People.assetId(db, fileName: name) })
+        return try await catalog.dbPool.read { db in try Asset.resolve(db, nameOrUUID: name) }
     }
 
     private func xmp(at url: URL) throws -> CGImageMetadata {
@@ -155,6 +154,22 @@ extension ImporterTests {
         let result = try await SidecarWriter(catalog: catalog).run()
 
         #expect(result.written == 1)
+        try checkPortraitSidecar(anna)
+        // Another catalog takes it all back, on the picture as shown.
+        let other = try Catalog(url: root.appending(path: "Zweiter.folio", directoryHint: .isDirectory))
+        _ = try await Importer(catalog: other).addFolder(photos)
+        let otherId = try await photoId("hoch.jpg", in: other)
+        let (detail, faces) = try await other.dbPool.read { db in
+            (try PhotoDetail.fetch(db, assetId: otherId), try NamedFace.fetch(db, assetId: otherId))
+        }
+        #expect(detail?.title == "Am Strand")
+        #expect(detail?.caption == "Zwei Kinder\nund ein Hund")
+        #expect(faces.map(\.name) == ["Anna"])
+        #expect(close(try #require(faces.first).rect, anna))
+        #expect(try await other.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: PhotoFilter(text: "anna")) }.count == 1)
+    }
+
+    private func checkPortraitSidecar(_ anna: CGRect) throws {
         let sidecar = try xmp(at: photos.appending(path: "hoch.jpg.xmp"))
         let title = try #require(CGImageMetadataCopyTagWithPath(sidecar, nil, "dc:title" as CFString))
         #expect(CGImageMetadataTagGetType(title) == .alternateText)
@@ -172,19 +187,6 @@ extension ImporterTests {
         // On the stored picture: the shown picture's top left is the stored bottom left.
         #expect(close(region.rect, ExifOrientation.stored(anna, orientation: 6)))
         #expect(close(region.rect, CGRect(x: 0.2, y: 0.6, width: 0.15, height: 0.3)))
-
-        // Another catalog takes it all back, on the picture as shown.
-        let other = try Catalog(url: root.appending(path: "Zweiter.folio", directoryHint: .isDirectory))
-        _ = try await Importer(catalog: other).addFolder(photos)
-        let otherId = try await photoId("hoch.jpg", in: other)
-        let (detail, faces) = try await other.dbPool.read { db in
-            (try PhotoDetail.fetch(db, assetId: otherId), try NamedFace.fetch(db, assetId: otherId))
-        }
-        #expect(detail?.title == "Am Strand")
-        #expect(detail?.caption == "Zwei Kinder\nund ein Hund")
-        #expect(faces.map(\.name) == ["Anna"])
-        #expect(close(try #require(faces.first).rect, anna))
-        #expect(try await other.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: PhotoFilter(text: "anna")) }.count == 1)
     }
 
     @Test func peopleAnotherProgramWroteStayInTheSidecar() async throws {
@@ -294,6 +296,10 @@ extension ImporterTests {
 
         _ = try await SidecarWriter(catalog: catalog).run()
 
+        try checkCroppedSidecar()
+    }
+
+    private func checkCroppedSidecar() throws {
         let sidecar = try xmp(at: photos.appending(path: "ausschnitt.jpg.xmp"))
         #expect(strings("Iptc4xmpExt:PersonInImage", in: sidecar) == ["Anna"])
         #expect(XMPPeople.regions(in: sidecar) == nil)

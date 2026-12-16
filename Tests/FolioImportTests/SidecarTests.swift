@@ -116,6 +116,20 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: root.appending(path: "1.jpg.xmp").path))
     }
 
+    @Test func aReimportThatChangesOrientationInvalidatesNamedRegions() async throws {
+        let ids = try await queue(2)
+        try await catalog.dbPool.write { db in
+            let person = NamedFace(name: "Ada", rect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4))
+            try People.adopt(db, assetId: ids[0], faces: [person])
+            let before = try SidecarQueue.next(db, limit: 2)
+            try db.execute(sql: "UPDATE asset SET orientation = 6")
+            try SidecarQueue.done(db, written: before)
+        }
+        let remaining = try await pending()
+        #expect(remaining.map(\.file.assetId) == [ids[0]])
+        #expect(remaining.first?.file.orientation == 6)
+    }
+
     @Test func requeueingAndRenamingAParentInvalidateOldAcknowledgements() async throws {
         let ids = try await queue(1)
         try await catalog.dbPool.write { db in

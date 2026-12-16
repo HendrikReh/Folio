@@ -14,6 +14,7 @@ public struct TrashResult: Sendable, Equatable {
     public var offline = 0
     /// The original could not be moved. Left in the catalog, still rejected.
     public var failed = 0
+    public var failedSidecars = 0
     /// Why originals could not be moved, at most `maxFailures` messages.
     public var failures: [String] = []
 
@@ -48,6 +49,10 @@ public struct TrashResult: Sendable, Equatable {
                     "\(offline) übersprungen, Laufwerk nicht angeschlossen",
                     en: "\(offline) skipped, volume not connected"))
         }
+        if failedSidecars > 0 {
+            parts.append(L10n.text("\(failedSidecars) Sidecars nicht verschoben",
+                                   en: "\(failedSidecars) sidecars not moved"))
+        }
         if failed > 0 {
             parts.append(
                 L10n.text(
@@ -64,6 +69,13 @@ public struct TrashResult: Sendable, Equatable {
 public struct PhotoTrasher: Sendable {
     private let catalog: Catalog
     private let moveToTrash: @Sendable (URL) throws -> Void
+    var checkFile: @Sendable (URL) throws -> UInt64? = { url in
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        guard attributes[.type] as? FileAttributeType == .typeRegular else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        return (attributes[.systemFileNumber] as? NSNumber)?.uint64Value
+    }
     private let volumeRoot: @Sendable (String) -> URL?
 
     /// `moveToTrash` and `volumeRoot` are there for the tests, which must not fill the
@@ -113,13 +125,20 @@ public struct PhotoTrasher: Sendable {
                     continue
                 }
                 let url = root.appending(path: location.relativePath, directoryHint: .notDirectory)
-                guard FileManager.default.fileExists(atPath: url.path) else {
-                    result.missing += 1
-                    gone.append(location)
-                    continue
-                }
-                let sidecars = Sidecar.urls(for: url)
+                let sidecars = Sidecar.candidates(for: url)
                 do {
+                    do {
+                        _ = try checkFile(url)
+                    } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+                        // A cached mount point may have disappeared in the meantime.
+                        guard volumeRoot(location.volumeUUID) == root else {
+                            result.offline += 1
+                            continue
+                        }
+                        result.missing += 1
+                        gone.append(location)
+                        continue
+                    }
                     try moveToTrash(url)
                     result.trashed += 1
                     gone.append(location)
@@ -131,8 +150,19 @@ public struct PhotoTrasher: Sendable {
                     continue
                 }
                 // On a file system that ignores case, both spellings name one file.
-                for sidecar in sidecars where FileManager.default.fileExists(atPath: sidecar.path) {
-                    try? moveToTrash(sidecar)
+                var attempted = Set<UInt64>()
+                for sidecar in sidecars {
+                    do {
+                        if let number = try checkFile(sidecar), !attempted.insert(number).inserted { continue }
+                        try moveToTrash(sidecar)
+                    } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+                        continue
+                    } catch {
+                        result.failedSidecars += 1
+                        if result.failures.count < TrashResult.maxFailures {
+                            result.failures.append("\(sidecar.lastPathComponent): \(error.localizedDescription)")
+                        }
+                    }
                 }
             }
 

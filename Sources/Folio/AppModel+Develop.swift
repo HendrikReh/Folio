@@ -64,17 +64,8 @@ extension AppModel {
             develop.apply(name) { $0 = settings.keepingGeometry(of: own) }
             return
         }
-        let ids = commandTargets
-        guard let catalog, !ids.isEmpty else { return }
-        Task { [weak self] in
-            do {
-                try await catalog.dbPool.write { db in _ = try Edit.paste(db, assetIds: ids, settings: settings) }
-                self?.loadFocusedDetail()
-                self?.startEditRendering()
-            } catch {
-                self?.reportFailedWrite(error)
-            }
-        }
+        guard canRate else { return }
+        performChange(.paste(commandTargets, settings), name: name)
     }
 
     /// Sets the command targets back to how they came, crop included.
@@ -83,17 +74,9 @@ extension AppModel {
             develop.apply(L10n.text("Entwicklung zurücksetzen", en: "Reset Develop Settings")) { $0 = DevelopSettings() }
             return
         }
-        let ids = commandTargets
-        guard let catalog, !ids.isEmpty else { return }
-        Task { [weak self] in
-            do {
-                try await catalog.dbPool.write { db in _ = try Edit.reset(db, assetIds: ids) }
-                self?.loadFocusedDetail()
-                self?.startEditRendering()
-            } catch {
-                self?.reportFailedWrite(error)
-            }
-        }
+        guard canRate else { return }
+        performChange(.settings(commandTargets, [:]),
+                      name: L10n.text("Entwicklung zurücksetzen", en: "Reset Develop Settings"))
     }
 
     // MARK: Presets
@@ -137,9 +120,13 @@ extension AppModel {
             var result = EditRenderResult()
             repeat {
                 self?.editRenderWasAsked = false
-                // A save that was just sent off must have reached the catalog.
-                try? await Task.sleep(for: .milliseconds(150))
-                guard let run = try? await EditRenderer(catalog: catalog).run() else { break }
+                await self?.pendingWrite?.value
+                let run: EditRenderResult
+                do { run = try await EditRenderer(catalog: catalog).run() }
+                catch {
+                    self?.editNote = ExternalNote(text: error.localizedDescription, isProblem: true)
+                    break
+                }
                 result.rendered += run.rendered
                 result.offline = run.offline
                 result.failed += run.failed
@@ -147,7 +134,7 @@ extension AppModel {
             } while self?.editRenderWasAsked == true
             guard let self else { return }
             self.editRenderTask = nil
-            if result.rendered > 0 { self.loadFocusedDetail() }
+            if result.rendered > 0 { self.thumbnailsChanged() }
             if result.offline > 0 || result.failed > 0 {
                 self.editNote = ExternalNote(text: result.summary, isProblem: result.failed > 0, details: result.failures)
             }

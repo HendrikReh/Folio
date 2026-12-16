@@ -1,4 +1,5 @@
 import Foundation
+import FolioCore
 import GRDB
 import Testing
 
@@ -169,5 +170,65 @@ extension ImporterTests {
         #expect(summary.duplicateGroupCount == 1)
         #expect(summary.surplusCount == 1)
         #expect(duplicates.map(\.fileName).sorted() == ["a Kopie.jpg", "a.jpg"])
+    }
+
+    @Test func inaccessibleOriginalStaysAndSidecarErrorsAreReported() async throws {
+        for name in ["blocked.jpg", "ok.jpg", "unflagged.jpg"] {
+            try makeJPEG(named: name, date: "2016:08:14 10:00:00")
+        }
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        try await reject("blocked.jpg", "ok.jpg", "unflagged.jpg")
+        let rows = try await grid()
+        let unflagged = try #require(rows.first { $0.fileName == "unflagged.jpg" })
+        try await catalog.dbPool.write { db in
+            try Asset.setFlag(db, assetIds: [unflagged.id], flag: .unflagged)
+        }
+        try sidecar(["Test"]).write(to: photos.appending(path: "ok.jpg.xmp"))
+        let destination = root.appending(path: "moved.jpg")
+        var mover = PhotoTrasher(catalog: catalog) { url in
+            if url.pathExtension.lowercased() == "xmp" { throw CocoaError(.fileWriteNoPermission) }
+            try FileManager.default.moveItem(at: url, to: destination)
+        }
+        let check = mover.checkFile
+        mover.checkFile = { url in
+            if url.lastPathComponent == "blocked.jpg" { throw CocoaError(.fileReadNoPermission) }
+            return try check(url)
+        }
+        let result = try await mover.trashRejected(assetIds: rows.map(\.id))
+        #expect(result.failed == 1 && result.failedSidecars == 1)
+        #expect(result.trashed == 1 && result.missing == 0)
+        #expect(result.failures.count == 2)
+        #expect(try await grid().map(\.fileName).sorted() == ["blocked.jpg", "unflagged.jpg"])
+    }
+
+    @Test func duplicateRejectionNeedsWholeFileAndMatchingMetadata() async throws {
+        for name in ["clean", "middle", "edit", "title", "people", "missing"] {
+            let file = photos.appending(path: name + ".jpg")
+            try makeJPEG(named: name + ".jpg", date: "2016:08:14 10:00:00")
+            var bytes = try Data(contentsOf: file)
+            bytes.append(Data(repeating: UInt8(name.utf8.first ?? 0), count: 3 << 20))
+            // Disambiguate files starting with the same letter.
+            bytes.append(Data(name.utf8))
+            try bytes.write(to: file)
+            if name == "middle" { bytes[2 << 20] ^= 1 }
+            try bytes.write(to: photos.appending(path: name + "-copy.jpg"))
+        }
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let rows = try await grid()
+        #expect(rows.count == 12)
+        let ids = Dictionary(uniqueKeysWithValues: rows.map { ($0.fileName, $0.id) })
+        try FileManager.default.removeItem(at: photos.appending(path: "missing.jpg"))
+        try await catalog.dbPool.write { db in
+            var edits = DevelopSettings()
+            edits.tone.exposure = 1
+            try Edit.save(db, assetId: #require(ids["edit.jpg"]), settings: edits)
+            try Asset.setTitle(db, assetIds: [#require(ids["title.jpg"])], title: "Keep")
+            try People.adopt(db, assetId: #require(ids["people.jpg"]),
+                             faces: [NamedFace(name: "Anna", rect: CGRect(x: 0.1, y: 0.2, width: 0.1, height: 0.2))])
+        }
+        let result = try await Duplicates.rejectVerified(in: catalog)
+        #expect(result.rejected == 1 && result.review.count == 5)
+        let rejected = try await grid().filter { $0.flag == .rejected }
+        #expect(rejected.count == 1 && rejected.first?.fileName.hasPrefix("clean") == true)
     }
 }

@@ -90,7 +90,7 @@ public struct ThumbnailRebuilder: Sendable {
 
         let previews = catalog.previews
         var roots: [String: URL?] = [:]
-        let batchSize = concurrency * 4
+        let batchSize = max(1, concurrency) * 4
 
         for start in stride(from: 0, to: assetIds.count, by: batchSize) {
             try Task.checkCancellation()
@@ -115,6 +115,12 @@ public struct ThumbnailRebuilder: Sendable {
                 }
             }
 
+            // A whole batch can be offline or have left the catalog. Report its
+            // counts without creating an empty decoder task group.
+            guard !work.isEmpty else {
+                report(result)
+                continue
+            }
             let outcomes = await rebuild(work, previews: previews)
             var rebuilt: [Int64] = []
             var orientations: [(file: AssetFile, orientation: Int)] = []
@@ -182,7 +188,7 @@ public struct ThumbnailRebuilder: Sendable {
                     }
                 }
             }
-            for _ in 0..<concurrency { addNext() }
+            for _ in 0..<min(work.count, max(1, concurrency)) { addNext() }
             for await (index, outcome) in group {
                 outcomes[index] = outcome
                 addNext()

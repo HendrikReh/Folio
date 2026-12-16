@@ -449,33 +449,3 @@ private struct DevelopBar: View {
         .disabled(develop.status != .ready)
     }
 }
-
-/// What the run that renders developed photos again has to say.
-struct EditStatusBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let note = model.editNote {
-            HStack(spacing: 12) {
-                Image(systemName: note.isProblem ? "exclamationmark.triangle" : "clock")
-                Text(note.text)
-                    .font(.callout)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .help(note.details.isEmpty ? note.text : note.details.joined(separator: "\n"))
-                Spacer()
-                Button {
-                    model.editNote = nil
-                } label: {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(.borderless)
-                .help(L10n.text("Meldung schließen", en: "Dismiss"))
-                .accessibilityLabel(L10n.text("Meldung schließen", en: "Dismiss"))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(.bar)
-        }
-    }
-}

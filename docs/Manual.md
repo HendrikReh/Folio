@@ -92,9 +92,14 @@ from DxO PureRAW and the DNG files Folio exports itself like any RAW
   rating and flag. Below it the **timeline**.
 - **Grid** in the middle. The loupe, the develop view or the map lie over it when
   needed.
-- **Toolbar** at the top right: the switch for grid, loupe and map, and the **+**
+- **Toolbar** at the top right: the switch for Grid, Loupe, Develop and Map, and the **+**
   button.
-- **Status lines** at the bottom report work in progress and its result.
+- **Activity** at the bottom shows progress. Open it for all jobs, error details,
+  retries and cancellation. An XMP failure leaves export controls available.
+
+Folio has one library window. In a narrow window, **Filters** opens the secondary
+choices. Search and Reset remain on the bar. The calendar button beside the
+timeline lets you choose the first and last month with the keyboard.
 
 ## 4. Finding photos
 
@@ -191,11 +196,22 @@ originals of the photos shown, with their XMP files, to the macOS Trash and take
 the photos out of the catalog. Nothing is deleted for good. Photos on volumes that
 are not connected stay untouched.
 
-**Duplicates.** Shows photos whose file is in the catalog more than once. “Reject
-Surplus Copies” flags every copy but one in each group as rejected. The one that
-stays takes over keywords, collections and the best rating.
+Wait until search and the sidebar finish updating before opening the Trash
+confirmation. Folio freezes the displayed IDs and rechecks their rejection.
+An inaccessible original remains in the catalog. Check Activity for sidecar errors.
+
+**Duplicates** shows candidates. “Reject Surplus Copies” compares the whole
+files across the catalog. Offline, unreadable or different files and groups
+with different edits, captions or named faces stay for inspection in Activity.
+For verified groups the keeper gets the keywords, collections and best rating.
 
 ## 8. Developing
+
+Open **Curve Points** to add and remove points and adjust input and output with
+the keyboard. The two endpoints have fixed inputs. **Crop Percentages** adjusts
+left, top, width and height. Changing a dimension switches to the free aspect ratio.
+Use ⌘Z and ⇧⌘Z for ratings, flags, pasting and resetting settings. Each command
+applies to its original photos even after a filter change.
 
 D opens the develop view for the selected photo. Every change is only a setting in
 the catalog: the original stays as it is, and every step can be undone (⌘Z) or
@@ -446,8 +462,12 @@ or `IMG_0001.jpg.xmp` (for other files). The rules:
   back.
 - Switched off, existing sidecars stay as they are.
 
-A new catalog gets everything back on import. Sidecars are thus also a backup of
-your work that lies with the photos.
+Folio reimports named people from compatible face regions. Names alone, for
+example after a crop or rotation, cannot reconstruct them. Keep catalog backups.
+Failed writes stay pending. Folio retries once after an error and checks again
+when a volume mounts. After correcting a file or permissions, use **Retry** in
+Safekeeping or run `folio-cli sidecars write`. A partial failure returns a nonzero
+exit status. An edit made during a write stays queued for the next pass.
 
 ## 14. Backups and restoring
 
@@ -458,7 +478,9 @@ Settings › Safekeeping:
 
 - **Back up automatically:** never, once a day, once a week (the default) or every
   time Folio quits. The backup is written when Folio quits.
-- **Keep backups:** this many stay; Folio deletes older ones.
+- **Keep backups** applies only to recorded backups of this catalog. Each
+  catalog has its own folder at a shared destination. Older, unregistered
+  backups stay untouched. Pass their file path to `backup verify` or `backup restore`.
 - **Folder:** the default is the catalog itself. A folder on another volume also
   protects against the failure of the catalog's own volume.
 - **Back Up Now** writes a backup at once.
@@ -470,7 +492,9 @@ itself.
 **Restoring.** Choose “Restore …” in the list of backups. Folio checks the backup,
 quits, and at the next start works with the catalog of that time. What has been
 rated, tagged, developed or imported since then is missing. The previous catalog
-stays as a file with the backups.
+stays as a file with the backups, including its latest committed changes.
+Close other instances and CLI jobs first. Folio checks that the database has
+a supported Folio schema before installing it.
 
 ## 15. Settings
 
@@ -513,7 +537,7 @@ The settings (⌘,) have three tabs.
 | R | Developing: crop |
 | [ and ] | Developing, brush: smaller, larger |
 | ⇧⌘C, ⇧⌘V | Copy and paste develop settings |
-| ⌘Z, ⇧⌘Z | Undo, redo a develop step |
+| ⌘Z, ⇧⌘Z | Undo or redo ratings, flags and develop changes |
 | ⌘F | Search field |
 | ⇧⌘I | Add folder |
 | ⇧⌘E | Export |
@@ -522,6 +546,11 @@ The settings (⌘,) have three tabs.
 The keys without ⌘ only work when the cursor is not in the search field.
 
 ## 17. Command line
+
+`caption`, `similar`, `people faces` and `people name` accept a filename or an
+asset UUID. If several photos share a filename, Folio lists the paths and UUIDs
+and exits without changes. Repeat the command with the desired UUID. Scripts
+should check the exit code even if some files succeeded.
 
 `folio-cli` does the same jobs without a window, for instance for large imports or
 scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`.

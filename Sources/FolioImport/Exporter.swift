@@ -396,15 +396,7 @@ public struct Exporter: Sendable {
         else { return nil }
         XMPPeople.setText(file.title, at: "dc:title", in: metadata)
         XMPPeople.setText(file.caption, at: "dc:description", in: metadata)
-        for (namespace, prefix, name, values) in [
-            (kCGImageMetadataNamespaceDublinCore, kCGImageMetadataPrefixDublinCore, "subject", keywords.names),
-            (Sidecar.lightroomNamespace as CFString, Sidecar.lightroomPrefix as CFString, "hierarchicalSubject",
-             keywords.hierarchical),
-        ] where !values.isEmpty {
-            if let tag = CGImageMetadataTagCreate(namespace, prefix, name as CFString, .arrayUnordered, values as CFArray) {
-                CGImageMetadataSetTagWithPath(metadata, nil, "\(prefix):\(name)" as CFString, tag)
-            }
-        }
+        XMPList.setKeywords(keywords, in: metadata)
         if file.rating > 0 {
             CGImageMetadataSetValueWithPath(metadata, nil, "xmp:Rating" as CFString, String(file.rating) as CFString)
         }
