@@ -398,7 +398,9 @@ Folio den bekannten Namen des Kamera-RAWs, auch beim erneuten Export eines DNG.
 Bei einer Smart-Vorschau entfällt der Name. Ohne Metadaten lässt Folio auch
 dieses Feld weg. Soll der Name des Originals auch im Dateinamen der Ausgabe
 verborgen bleiben, als Vorlage `{seq}` wählen. Auch sehr kleine RAW-Exporte
-zeigen den ganzen gewählten Ausschnitt oder das ganze Bild.
+zeigen den ganzen gewählten Ausschnitt oder das ganze Bild. Bei neu exportierten
+DNGs entfallen die Warnungen von ExifTool zur fehlenden XMP-Pakethülle und
+zum Feldtyp der IPTC-Daten.
 
 - Folio liest seine eigenen DNG-Dateien farbgetreu zurück, auch nach einem
   erneuten Import.

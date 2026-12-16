@@ -384,7 +384,9 @@ import and export. With metadata enabled, it records the original camera RAW
 name when known, including on re-export from a DNG. A smart preview supplies no
 original name. Turning metadata off also omits that tag. Choose `{seq}` as the
 filename template if the output filename should also hide the source name.
-Very small RAW exports keep the entire chosen crop or frame.
+Very small RAW exports keep the entire chosen crop or frame. New DNG exports
+also resolve ExifTool's warnings about the missing XMP packet wrapper and the
+IPTC field type.
 
 - Folio reads its own DNG files back with true colours, also after a new import.
 - Preview, Quick Look and Photos show strong colours in them somewhat muted.

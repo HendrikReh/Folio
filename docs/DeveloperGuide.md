@@ -373,8 +373,13 @@ Core Image selects the primary image. Below the RAW decoder's 1% minimum
 If ImageIO omits `OffsetTimeOriginal`, the EXIF IFD supplies it. The writer
 restores it alongside `DateTimeOriginal`. Tag 50827 carries a known camera
 filename only with metadata and an available original. Re-export uses the
-DNG's original name if present. A standalone XMP packet goes directly into
-tag 700. Serialization errors fail the export. For embedded and sidecar
+DNG's original name if present. For both standalone and merged XMP, tag 700
+holds one UTF-8 packet with `xpacket` begin and end markers. Its `BYTE` count
+includes both markers. IPTC tag 33723 uses TIFF `LONG` for compatibility with
+ExifTool. Preserve the IIM byte order, append up to three zero bytes to the
+entire block and divide the padded length by four for the count.
+
+Serialization errors fail the export. For embedded and sidecar
 ratings, `Int(exactly:)` rejects fractional, non-finite and out-of-range values
 before checking the star range. The CLI reports per-file failures after
 finishing the batch and returns status 1, including offline exports without a

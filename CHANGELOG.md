@@ -33,7 +33,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - DNG-Import und -Export erhalten die Zeitverschiebung der Aufnahme gegenüber UTC.
   Beim erneuten Export bleibt der bekannte Name des Kamera-RAWs erhalten. Ohne
   Metadaten entfällt er. Der DNG-Schreiber übernimmt auch einzeln übergebenes XMP.
-- Zwölf DNG-Regressionstests mit synthetischen Dateien prüfen auch den
+- Beim DNG-Export erhält XMP eine Pakethülle. Folio schreibt den IPTC-Block
+  als TIFF-Feld vom Typ `LONG`. Damit entfallen beide Warnungen in ExifTool.
+- Vierzehn DNG-Regressionstests mit synthetischen Dateien prüfen auch den
   Rückgabewert der Kommandozeile bei Teilfehlern und unerreichbaren Originalen.
 
 ## [0.9.3] – 2026-12-16

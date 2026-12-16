@@ -384,8 +384,14 @@ Fehlt bei ImageIO `OffsetTimeOriginal`, liefert das EXIF-IFD den Wert. Beim
 Schreiben kommt er zusammen mit `DateTimeOriginal` in die Datei. Tag 50827
 enthält den bekannten Kamera-Dateinamen nur mit Metadaten und bei verfügbarem
 Original. Beim erneuten Export gilt der im DNG überlieferte Originalname.
-Ein einzeln übergebenes XMP-Paket kommt direkt in Tag 700. Fehler beim
-Serialisieren lassen den Export fehlschlagen. Bei Bewertungen aus der Datei
+Bei einzeln übergebenem und zusammengeführtem XMP enthält Tag 700 genau ein
+UTF-8-Paket. Die Länge in `BYTE` schließt beide `xpacket`-Marken ein. Für
+ExifTool schreibt Folio IPTC in Tag 33723 als TIFF-Feld vom Typ `LONG`.
+Die Reihenfolge der IIM-Bytes bleibt erhalten. Folio füllt den Block am Ende
+mit bis zu drei Nullbytes auf und teilt die Länge für die Anzahl der Werte
+durch vier.
+
+Fehler beim Serialisieren lassen den Export fehlschlagen. Bei Bewertungen aus der Datei
 und aus Sidecars verwirft `Int(exactly:)` Brüche, nicht endliche und zu große
 Werte vor der Prüfung auf 1 bis 5 Sterne. Die CLI meldet Dateifehler nach dem
 ganzen Stapel mit Status 1, auch bei unerreichbaren Originalen ohne

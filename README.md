@@ -105,8 +105,10 @@ depends on the camera and macOS support.
 `.tiff`, checks the main image's strips or tiles and reports unsupported
 uncompressed 8-bit LinearRaw files. Very small RAW exports keep the whole chosen
 frame. DNG exports preserve the capture offset and known original RAW name when
-metadata is enabled. For privacy, use `--no-metadata --name '{seq}'` to omit both
-embedded source names and identifying output names.
+metadata is enabled. Folio wraps embedded XMP in an `xpacket` and stores IPTC in
+the TIFF `LONG` format ExifTool expects. For privacy, use
+`--no-metadata --name '{seq}'` to omit embedded source names and identifying
+output names.
 
 ## Status
 
