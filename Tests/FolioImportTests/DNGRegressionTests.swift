@@ -288,6 +288,57 @@ extension ImporterTests {
         #expect(try DNGInput.read(file)?.linear == true)
     }
 
+    @Test(arguments: [(1, 1), (1, 32), (32, 1), (21, 32), (32, 21), (22, 32), (32, 22)])
+    func dngTinyCropsKeepTheirSizeOnReimportAndTIFFExport(width: Int, height: Int) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try fixture("small-chart.dng")
+        let imported = try await Importer(catalog: catalog).addFolder(photos)
+        try #require(imported.imported == 1)
+        try await catalog.dbPool.write { db in
+            let id = try #require(GridPhoto.fetchGrid(db).first).id
+            // The chart is 32 × 22. Crop coordinates refer to the frame after the turn.
+            let portrait = height > width
+            var settings = DevelopSettings()
+            settings.crop = .init(
+                x: 0, y: 0, w: Double(width) / (portrait ? 22 : 32),
+                h: Double(height) / (portrait ? 32 : 22), turns: portrait ? 1 : 0)
+            try Edit.save(db, assetId: id, settings: settings)
+        }
+
+        let dng = try await exportDNG(metadata: false)
+        let file = try #require(dng.files.first, "\(dng.failures)")
+        let frame = try #require(await PictureWork.run { PreviewRenderer.fullSize(file) })
+        try #require(frame.image.width == width && frame.image.height == height)
+
+        // Start with just the exported DNG, as someone receiving the tiny file would.
+        let reimport = try await Importer(catalog: catalog).addFiles([file])
+        try #require(reimport.imported == 1)
+        let id = try await catalog.dbPool.read { db in
+            let photo = try #require(GridPhoto.fetchGrid(db).first { $0.fileName == file.lastPathComponent })
+            let detail = try PhotoDetail.fetch(db, assetId: photo.id)
+            #expect(detail?.width == width && detail?.height == height)
+            return photo.id
+        }
+        var options = ExportOptions()
+        options.format = .tiff
+        options.includesMetadata = false
+        let tiff = try await Exporter(catalog: catalog).run(
+            assetIds: [id], options: options, to: root.appending(path: "tiff"))
+        let output = try #require(tiff.files.first, "\(tiff.failures)")
+        let source = try #require(CGImageSourceCreateWithURL(output as CFURL, nil))
+        #expect(CGImageSourceGetType(source) as String? == "public.tiff")
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        try #require(image.width == width && image.height == height)
+        #expect(image.bitsPerComponent == 16)
+        for x in [0, width - 1] {
+            for y in [0, height - 1] {
+                let expected = try pixel(frame.image, x: x, y: y)
+                let actual = try pixel(image, x: x, y: y)
+                #expect(zip(expected, actual).allSatisfy { abs(Int($0) - Int($1)) <= 3 })
+            }
+        }
+    }
+
     @Test func dngTinyOutputsKeepTheFullFrameBeforeAndAfterATurn() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let url = try fixture("grid.dng")

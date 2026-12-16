@@ -53,6 +53,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   die Zeilen richtig zuordnen. Folio schreibt mindestens 100 KiB je DNG und
   öffnet auch ältere kleine Exporte in voller Auflösung. „Miniaturen neu
   erstellen“ korrigiert im Katalog gespeicherte Miniaturmaße.
+  Ist eine Seite kürzer als 22 Pixel, lehnen LibRaw 0.22.2 und RawTherapee
+  5.13 das DNG weiterhin ab. Für RawTherapee bleibt beim Export als
+  16-Bit-TIFF die gewünschte Größe erhalten.
 - DNG-Regressionstests mit synthetischen Dateien prüfen auch den
   Rückgabewert der Kommandozeile bei Teilfehlern und unerreichbaren Originalen.
 

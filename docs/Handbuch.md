@@ -410,8 +410,19 @@ Original mit denselben Einstellungen erneut.
 **Kleine DNGs (unveröffentlicht nach 0.9.3).** LibRaw und RawTherapee 5.13
 zeigen neue schmale Exporte wie ein Hochformat mit 213 × 320 Pixeln ohne
 Zeilenversatz. Zeigt ein älterer Export dort Streifen, exportiere das Bild
-erneut aus Folio. Ist eine Seite kürzer als 22 Pixel, wähle für diese
-Programme TIFF oder PNG.
+erneut aus Folio.
+
+LibRaw 0.22.2 und RawTherapee 5.13 benötigen für DNGs **mindestens 22 Pixel
+an jeder Seite**. Ein DNG mit 32 × 22 Pixeln öffnen beide. Schon 32 × 21
+oder 21 × 32 Pixel sind zu klein. Folio behält die gewünschten Maße bei
+und öffnet das DNG bis hinunter zu 1 × 1 Pixel.
+
+Wähle für RawTherapee in Folio **TIFF** und **sRGB** und behalte Ausschnitt
+und Exportgröße bei. Folio schreibt 16 Bit je Farbkanal. Hast du bereits
+ein so kleines DNG, öffne es in Folio und exportiere es in Originalgröße
+als TIFF. Wähle in RawTherapee **Neutral** und lass das DNG-Profil mit
++0,5 EV weg. RawTherapee behielt im Test alle 102 Bildgrößen bei.
+LibRaw selbst kann diese TIFFs nicht lesen.
 
 Folio schreibt DNGs mit mindestens 100 KiB, damit macOS das Hauptbild erkennt.
 Auch ältere, kleinere Exporte öffnet Folio in voller Auflösung, ohne die Datei

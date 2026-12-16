@@ -406,6 +406,14 @@ the largest power of two up to 256 that fits the image width, with a minimum
 of 16 px (TIFF 6.0 §15). The height stays at 256 px. Use the same width for
 tag 322, the tile grid, the sample stride and the lossless JPEG frame.
 
+The 22 px limit comes from the readers. [LibRaw 0.22.2](https://github.com/LibRaw/LibRaw/blob/0.22.2/src/metadata/identify.cpp#L1152-L1168)
+and [RawTherapee 5.13's dcraw fallback](https://github.com/RawTherapee/RawTherapee/blob/5.13/rtengine/dcraw.cc#L11310-L11312)
+reject a width or height below 22 before decoding. Keep the requested
+dimensions in the primary IFD and `DefaultCropSize`. Padding the raster
+to 22 px exposes the added pixels in both readers. Setting `ActiveArea`
+to the original size triggers the same rejection. For RawTherapee, an
+explicit 16-bit sRGB TIFF export preserves the frame (EXP-17).
+
 **Writing DNG** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). The file is a TIFF
 with three directories: first a small thumbnail with all metadata and DNG tags,
 beneath it the picture (16 bits per colour, `PhotometricInterpretation` 34892

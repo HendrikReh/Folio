@@ -395,7 +395,17 @@ an existing export, export again from the original with the same edits.
 **Small DNGs (unreleased after 0.9.3).** New narrow exports such as a
 213 × 320 portrait open without shifted rows in LibRaw and RawTherapee 5.13.
 For an older portrait that shows stripes there, export it again from Folio.
-If either side is shorter than 22 px, choose TIFF or PNG for those readers.
+
+LibRaw 0.22.2 and RawTherapee 5.13 require **at least 22 px on each side**
+of a DNG. Both open a 32 × 22 px image and reject 32 × 21 or 21 × 32 px.
+Folio keeps the requested dimensions and can reopen the DNG down to 1 × 1 px.
+
+For RawTherapee, choose **TIFF** and **sRGB** in Folio and keep the same
+crop and export size. Folio writes 16 bits per channel. If you already have
+a tiny DNG, open it in Folio and export it as a TIFF at original size.
+In RawTherapee choose **Neutral** and leave off the +0.5 EV DNG profile.
+RawTherapee preserved all 102 sizes we tested. LibRaw itself cannot read
+these TIFFs.
 
 Folio writes DNGs of at least 100 KiB so macOS can identify the full image.
 It also opens older, smaller exports at their original resolution without

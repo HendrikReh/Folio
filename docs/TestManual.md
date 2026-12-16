@@ -150,7 +150,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 349 of the 354
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 357 of the 362
 tests run by default. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 23
 tests that read real files.
@@ -159,8 +159,8 @@ tests that read real files.
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
 | `FolioCatalogTests` | 142 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
-| `FolioRenderTests` | 62 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
-| `FolioImportTests` | 103 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioRenderTests` | 65 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
+| `FolioImportTests` | 108 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 | `FolioTests` | 8 | Filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
 **DNG regressions (unreleased after 0.9.3).** Run
@@ -178,6 +178,13 @@ and edges of narrow pictures, plus a small panorama with and without EXIF.
 The import tests use red thumbnails to distinguish the two images at 102,399
 and 102,400 bytes even when their dimensions agree. They also cover missing
 tile data, catalog repair with and without a crop, and re-export.
+
+For tiny DNGs, the render tests check the primary dimensions, default crop
+and every pixel of a generated chart. Cases include 1 × 1, a 15 × 257 strip
+across a tile boundary and both orientations at 21 and 22 px. The import
+tests crop and turn the 32 × 22 fixture, reimport each exported DNG and
+check the catalog dimensions and the size and corner colours of the 16-bit
+TIFF exported from it.
 
 `swift test --filter LinearDNGResizeTests` generates grey and coloured DNGs.
 It checks all four edges at exact and fractional scales, tiny and panoramic
@@ -219,7 +226,7 @@ A test that hangs instead of failing is a finding, see
   previews and analysis of 100,000 real RAWs are not measured.
 - **Cameras and formats** with no file in `assets/RAW`.
 - **Other readers of Folio DNGs.** The Swift tests use Apple's decoder. Check
-  other applications separately (EXP-8 and EXP-13).
+  other applications separately (EXP-8, EXP-13 to EXP-15 and EXP-17).
 - **Other programs with Folio's face regions.** The tests read them back with
   ImageIO and check the placement against ImageIO. Whether Lightroom or digiKam
   show the regions at the same place has to be checked by hand (SID-7).
@@ -360,6 +367,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-14 | Reduce a 3:2 PureRAW DNG to 1023, 1024 and 1025 px. Repeat at 1024 px with a crop against the edge, a quarter turn and a local adjustment. Compare the reopened DNG with a 16-bit TIFF using the same settings. Check the corners at high zoom in Folio and in RawTherapee with the profile from EXP-13. | The long edge matches the requested size. The uncropped short edges are 682, 683 and 683 px respectively. There is no dark strip or uncovered corner. The local adjustment stays on its subject. |
 | EXP-15 | Export a detailed portrait at 213 × 320 px and a uniform panorama at 320 × 58 px as DNG. Check both with `exiftool -validate -a -warning -error`, LibRaw and RawTherapee using EXP-13. Reopen and re-export in Folio. | ExifTool reports `OK`. The portrait has 128 × 256 tiles and no shifted rows. The panorama occupies at least 100 KiB and stays 320 × 58 throughout. |
 | EXP-16 | Open an older catalog showing a 320 × 58 DNG as 256 × 46. Connect the original, select the photo and choose “Photo › Make Thumbnails Again”. | The catalog now shows 320 × 58. Existing edits remain, the original is unchanged and the loupe shows the full image. |
+| EXP-17 | Export a chart as DNG at 32 × 21 and 32 × 22 px. Repeat with width and height swapped. Reimport each DNG into Folio and export it as a 16-bit sRGB TIFF at original size. Check the DNGs with LibRaw 0.22.2 and both formats with RawTherapee 5.13. Use Neutral without the EXP-13 profile for TIFF. | Folio keeps all four sizes. Both external readers reject the two DNGs with a 21 px side and open the two with a 22 px side. RawTherapee opens all four TIFFs at the requested size with matching corners. |
 
 For EXP-13 (unreleased after 0.9.3), run these commands from the repository root.
 Set `dir` to the absolute path of a fresh folder containing the Folio export
