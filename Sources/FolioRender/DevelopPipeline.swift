@@ -107,9 +107,10 @@ public enum DevelopPipeline {
     }
 
     private static func decodeRaw(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
-        guard let raw = CIRAWFilter(imageURL: source.url) else { return nil }
+        guard scale > 0, let raw = RenderSource.rawFilter(for: source.url) else { return nil }
         if let orientation = source.cameraOrientation { raw.orientation = orientation }
-        raw.scaleFactor = Float(min(max(scale, 0.01), 1))
+        let decoderScale = max(scale, 0.01)
+        raw.scaleFactor = Float(decoderScale)
         raw.isDraftModeEnabled = draft && scale < 1
         raw.exposure = Float(settings.tone.exposure)
         if source.isRendered {
@@ -137,7 +138,12 @@ public enum DevelopPipeline {
                 raw.colorNoiseReductionAmount = 0
             }
         }
-        return raw.outputImage
+        guard let image = raw.outputImage else { return nil }
+        guard scale < decoderScale else { return image }
+        // Below the decoder's minimum, shrink the entire frame before applying
+        // masks and crop. The final rounding correction only trims excess pixels.
+        let factor = scale / decoderScale
+        return image.transformed(by: CGAffineTransform(scaleX: factor, y: factor), highQualityDownsample: true)
     }
 
     // MARK: Stages 4 to 8

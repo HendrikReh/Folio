@@ -21,6 +21,21 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Regressionstests für App und Kommandozeile ergänzt. Die Prüfungen laufen
   lokal mit `./scripts/check-local.sh`. Den GitHub-Actions-Workflow entfernt.
 
+### Behoben
+
+- Ungültige XMP-Bewertungen in Dateien und Sidecars bringen den Import nicht mehr
+  zum Absturz. Folio übernimmt nur ganze Sterne von 1 bis 5.
+- Bei DNG prüft Folio die Streifen oder Kacheln des Hauptbilds vor dem Einlesen.
+  Unkomprimierte lineare 8-Bit-DNGs meldet es als nicht unterstützt, weil der
+  Systemdecoder weiße Bilder liefern kann. DNGs mit TIFF-Endung öffnet Folio in
+  voller Auflösung mit den passenden RAW-Einstellungen.
+- Sehr kleine RAW-Exporte behalten den gewählten Bildausschnitt.
+- DNG-Import und -Export erhalten die Zeitverschiebung der Aufnahme gegenüber UTC.
+  Beim erneuten Export bleibt der bekannte Name des Kamera-RAWs erhalten. Ohne
+  Metadaten entfällt er. Der DNG-Schreiber übernimmt auch einzeln übergebenes XMP.
+- Zwölf DNG-Regressionstests mit synthetischen Dateien prüfen auch den
+  Rückgabewert der Kommandozeile bei Teilfehlern und unerreichbaren Originalen.
+
 ## [0.9.3] – 2026-12-16
 
 Fotos bekommen Titel und Beschreibung, und die benannten Personen gehen mit ihren

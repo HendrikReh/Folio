@@ -164,8 +164,8 @@ public struct Importer: Sendable {
         thumbnailSize: Int
     ) throws -> ProcessedFile {
         let url = item.file.url
-        let source = try ImageReader.openSource(url)
-        var metadata = try ImageReader.metadata(from: source, url: url)
+        let reader = try ImageReader(url)
+        var metadata = try reader.metadata()
         let sidecar = Sidecar.content(for: url)
         metadata.keywords += sidecar.keywords
         metadata.hierarchicalKeywords += sidecar.hierarchicalKeywords
@@ -181,7 +181,7 @@ public struct Importer: Sendable {
         let hash = try PartialHash.compute(url, size: item.file.size)
         let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
         try ImageReader.writeThumbnail(
-            from: source,
+            from: reader.source,
             url: url,
             to: previews.thumbnailURL(for: uuid),
             maxPixelSize: thumbnailSize

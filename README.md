@@ -63,6 +63,13 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
 - **Command line.** `folio-cli` for import, previews, thumbnails, export, sidecars,
   backups, analysis, people and captions.
 
+**DNG changes pending after 0.9.3.** Folio recognises DNGs named `.tif` or
+`.tiff`, checks the main image's strips or tiles and reports unsupported
+uncompressed 8-bit LinearRaw files. Very small RAW exports keep the whole chosen
+frame. DNG exports preserve the capture offset and known original RAW name when
+metadata is enabled. For privacy, use `--no-metadata --name '{seq}'` to omit both
+embedded source names and identifying output names.
+
 ## Status
 
 The development build uses a single library window with an adaptive filter bar,

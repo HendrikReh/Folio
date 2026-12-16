@@ -22,7 +22,9 @@ public enum CameraOrientation {
         let isDNG: Bool
         switch url.pathExtension.lowercased() {
         case "cr2": isDNG = false
-        case "dng": isDNG = true
+        case "dng", "tif", "tiff":
+            guard DNGInput.isDNG(url) else { return nil }
+            isDNG = true
         default: return nil
         }
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }

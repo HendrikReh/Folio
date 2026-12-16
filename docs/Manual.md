@@ -82,6 +82,14 @@ TIFF and PNG, whether the extension is written in upper or lower case (`.jpg`,
 from DxO PureRAW and the DNG files Folio exports itself like any RAW
 ([section 8](#8-developing) and [section 11](#11-exporting)).
 
+**DNG import (unreleased after 0.9.3).** Folio also recognises DNGs named
+`.tif` or `.tiff`. It checks that the main image's strips or tiles are present
+even when the preview looks intact. Uncompressed 8-bit linear DNGs can appear
+white in the macOS decoder. Folio reports these files as unsupported. Use a
+16-bit linear DNG from the original developer if available. A malformed XMP
+rating is ignored. Folio accepts whole stars from 1 to 5, including values
+written as `4.0`.
+
 ## 3. The window
 
 - **Sidebar** on the left: “All Photos”, the clean-up entries “Rejected” and
@@ -368,9 +376,15 @@ tried them with Folio's files yet. Folio writes the developed picture as a linea
 DNG: 16 bits per colour, compressed without loss, with a preview in JPEG format.
 White balance, exposure, crop and all other settings are applied in it already;
 the file does not hold the camera's sensor data, so it does not replace the RAW.
-The file names the RAW it was made from and, with “Include metadata”, carries
-camera, capture data, keywords, rating, title, description and people. Good to
-know:
+With “Include metadata”, the file can carry camera and capture data, keywords,
+rating, title, description and people.
+
+**Unreleased after 0.9.3.** Folio keeps the capture time's UTC offset on DNG
+import and export. With metadata enabled, it records the original camera RAW
+name when known, including on re-export from a DNG. A smart preview supplies no
+original name. Turning metadata off also omits that tag. Choose `{seq}` as the
+filename template if the output filename should also hide the source name.
+Very small RAW exports keep the entire chosen crop or frame.
 
 - Folio reads its own DNG files back with true colours, also after a new import.
 - Preview, Quick Look and Photos show strong colours in them somewhat muted.
@@ -554,6 +568,13 @@ should check the exit code even if some files succeeded.
 
 `folio-cli` does the same jobs without a window, for instance for large imports or
 scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`.
+
+**Unreleased after 0.9.3.** The `import` and `export` commands finish the batch
+and print a summary. They return status 1 if any file failed. An unreachable
+original without a smart preview also counts as a failed export for this status.
+Skipped unchanged imports and successful exports from smart previews count as
+success. For a numbered DNG export without source metadata, use
+`--format dng --no-metadata --name '{seq}'`.
 
 ```bash
 folio-cli import /Volumes/Photos/2016           # import a folder, timed

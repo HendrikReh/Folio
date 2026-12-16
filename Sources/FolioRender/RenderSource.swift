@@ -28,31 +28,40 @@ public struct RenderSource: Sendable, Equatable {
     /// True if the file stands in for a RAW and has the camera's white balance and
     /// tone baked in: a smart preview.
     public let isStandIn: Bool
+    /// DNG fields that ImageIO may leave out of its metadata dictionaries.
+    package let dng: DNGInput?
     /// Which way up the RAW decoder has to show the file if its tag does not say, see
     /// `CameraOrientation`.
     let cameraOrientation: CGImagePropertyOrientation?
 
     /// Nil if the file cannot be read as an image.
     public init?(url: URL, isStandIn: Bool = false) {
+        do {
+            try self.init(validating: url, isStandIn: isStandIn)
+        } catch { return nil }
+    }
+
+    package init?(validating url: URL, isStandIn: Bool) throws {
+        let dng = try DNGInput.read(url)
+        self.dng = dng
         self.url = url
         self.isStandIn = isStandIn
         let cameraOrientation = CameraOrientation.read(from: url)
         self.cameraOrientation = cameraOrientation
-        let raw = SupportedFormats.isRaw(url) ? CIRAWFilter(imageURL: url) : nil
+        let raw = (dng != nil || SupportedFormats.isRaw(url)) ? Self.rawFilter(for: url) : nil
         if let cameraOrientation { raw?.orientation = cameraOrientation }
         if let raw, let image = raw.outputImage {
             isRaw = true
             size = image.extent.size
             asShot = DevelopSettings.WhiteBalance(
                 temperature: Double(raw.neutralTemperature), tint: Double(raw.neutralTint))
-            let kind = RenderSource.dngKind(url)
-            isLinearRaw = kind.linear
-            isRendered = kind.rendered
+            isLinearRaw = dng?.linear ?? false
+            isRendered = dng?.rendered ?? false
             decoderReducesNoise = raw.isLuminanceNoiseReductionSupported
             decoderReducesColorNoise = raw.isColorNoiseReductionSupported
             return
         }
-        guard
+        guard dng == nil,
             let source = CGImageSourceCreateWithURL(url as CFURL, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = properties[kCGImagePropertyPixelWidth] as? Int,
@@ -68,6 +77,18 @@ public struct RenderSource: Sendable, Equatable {
         size = (5...8).contains(orientation) ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 
+    /// Core Image dispatches by filename. For a DNG called .tif it can return
+    /// IFD0's thumbnail, even though ImageIO identifies the file as a DNG.
+    static func rawFilter(for url: URL) -> CIRAWFilter? {
+        switch url.pathExtension.lowercased() {
+        case "tif", "tiff":
+            guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return nil }
+            return CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image")
+        default:
+            return CIRAWFilter(imageURL: url)
+        }
+    }
+
     /// The white balance the controls show before the user changes it.
     public var startingWhiteBalance: DevelopSettings.WhiteBalance {
         asShot ?? DevelopSettings.WhiteBalance(temperature: DevelopSettings.WhiteBalance.daylight, tint: 0)
@@ -75,22 +96,6 @@ public struct RenderSource: Sendable, Equatable {
 
     /// True if `url` is a DNG that holds a finished picture, see `isRendered`.
     public static func holdsRenderedPicture(_ url: URL) -> Bool {
-        dngKind(url).rendered
-    }
-
-    /// A DNG says in its tags what its pixels are. TIFF tag 34892 as the photometric
-    /// interpretation is "linear raw", a picture that needs no demosaicing any more.
-    /// The DNG tag ColorimetricReference is 1 when the colours are those of a
-    /// finished picture ("output-referred") and not of the scene the camera saw.
-    private static func dngKind(_ url: URL) -> (linear: Bool, rendered: Bool) {
-        guard url.pathExtension.lowercased() == "dng",
-            let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        else { return (false, false) }
-        let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
-        let dng = properties[kCGImagePropertyDNGDictionary] as? [CFString: Any]
-        let linear = (tiff?[kCGImagePropertyTIFFPhotometricInterpretation] as? Int) == 34892
-        let reference = (dng?[kCGImagePropertyDNGColorimetricReference] as? NSNumber)?.intValue
-        return (linear, linear && reference == 1)
+        (try? DNGInput.read(url))?.rendered == true
     }
 }

@@ -358,6 +358,28 @@ hierarchy, rating, people), together through
 `CGImageDestinationAddImageAndMetadata`. HEIC knows no IPTC block; there the
 keywords are in the XMP only.
 
+**Reading DNG (unreleased after 0.9.3).** `ImageReader` and `RenderSource` share
+`DNGInput`. It maps classic TIFF, reads selected fields with a byte limit and
+looks for `DNGVersion` in IFD0, including in files named `.tif` and `.tiff`.
+It finds the full-resolution CFA or LinearRaw image in IFD0 or a SubIFD, checks
+strip or tile counts and byte ranges, and checks minimum uncompressed sizes.
+These checks do not decompress the payload. Unsigned 8-bit uncompressed
+LinearRaw fails explicitly because Core Image can produce a white image. The
+8-bit thumbnail and lossy JPEG have separate encodings. For TIFF suffixes
+`RenderSource.rawFilter` supplies mapped data with a DNG type hint so that
+Core Image selects the primary image. Below the RAW decoder's 1% minimum
+`DevelopPipeline` scales the full frame again before masks and geometry.
+
+If ImageIO omits `OffsetTimeOriginal`, the EXIF IFD supplies it. The writer
+restores it alongside `DateTimeOriginal`. Tag 50827 carries a known camera
+filename only with metadata and an available original. Re-export uses the
+DNG's original name if present. A standalone XMP packet goes directly into
+tag 700. Serialization errors fail the export. For embedded and sidecar
+ratings, `Int(exactly:)` rejects fractional, non-finite and out-of-range values
+before checking the star range. The CLI reports per-file failures after
+finishing the batch and returns status 1, including offline exports without a
+smart preview. Unchanged imports succeed.
+
 **Writing DNG** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). The file is a TIFF
 with three directories: first a small thumbnail with all metadata and DNG tags,
 beneath it the picture (16 bits per colour, `PhotometricInterpretation` 34892

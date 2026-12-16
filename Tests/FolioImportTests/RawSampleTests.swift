@@ -319,6 +319,12 @@ struct RawSampleImportTests {
             // And no camera's note that would turn it a second time.
             #expect(CameraOrientation.read(from: file) == nil, "\(photo.fileName)")
         }
+        options.includesMetadata = false
+        options.nameTemplate = "{seq}"
+        let anonymous = try await Exporter(catalog: catalog)
+            .run(assetIds: [photos[0].id], options: options, to: root.appending(path: "Anonymous"))
+        let data = try Data(contentsOf: #require(anonymous.files.first))
+        #expect(data.range(of: Data(photos[0].fileName.utf8)) == nil)
         try finish()
     }
 
@@ -470,8 +476,7 @@ struct RawSampleImportTests {
         }
         #expect(originals.count == photos.count)
         for url in RawSamples.pureRawFiles {
-            let source = try ImageReader.openSource(url)
-            let captureTime = try ImageReader.metadata(from: source, url: url).captureTime
+            let captureTime = try ImageReader(url).metadata().captureTime
             #expect(captureTime != nil, "\(url.lastPathComponent)")
             let match = ResultMatcher.match(
                 resultName: ResultMatcher.fold(url.lastPathComponent), captureTime: captureTime, among: originals)

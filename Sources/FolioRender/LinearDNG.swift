@@ -33,6 +33,7 @@ public enum LinearDNG {
 
     public enum Failure: Error, LocalizedError {
         case cannotRender
+        case cannotEncodeMetadata
         case tooLarge
         case cannotWrite(URL)
 
@@ -40,6 +41,8 @@ public enum LinearDNG {
             switch self {
             case .cannotRender:
                 L10n.text("Das Bild konnte nicht als DNG aufbereitet werden.", en: "The picture could not be prepared as a DNG.")
+            case .cannotEncodeMetadata:
+                L10n.text("Die DNG-Metadaten konnten nicht geschrieben werden.", en: "Could not encode the DNG metadata.")
             case .tooLarge:
                 L10n.text("Das Bild ist für eine DNG-Datei zu groß.", en: "The picture is too large for a DNG file.")
             case .cannotWrite(let url):
@@ -71,7 +74,7 @@ public enum LinearDNG {
             let previewImage = previewBitmap.context.makeImage(), let preview = jpeg(previewImage)
         else { throw Failure.cannotRender }
         let thumbnailData = thumbnail.rgb8()
-        let metadata = Metadata(properties, xmp: xmp, width: width, height: height)
+        let metadata = try Metadata(properties, xmp: xmp, width: width, height: height)
 
         // The directories first with stand-ins for every offset: their sizes depend on
         // the number of values only, and the offsets follow from the sizes.
@@ -337,16 +340,22 @@ public enum LinearDNG {
         /// turns the Rec. 2020 colours of a finished picture pink and green.
         private static let kept: [UInt16] = [270, 305, 306, 315, 33432, 33723]
 
-        init(_ properties: [CFString: Any], xmp: CGImageMetadata?, width: Int, height: Int) {
-            guard !properties.isEmpty,
-                let context = CGContext(
+        init(_ properties: [CFString: Any], xmp: CGImageMetadata?, width: Int, height: Int) throws {
+            if properties.isEmpty {
+                if let xmp {
+                    guard let packet = CGImageMetadataCreateXMPData(xmp, nil) else { throw Failure.cannotEncodeMetadata }
+                    main.append(.bytes(700, [UInt8](packet as Data)))
+                }
+                return
+            }
+            guard let context = CGContext(
                     data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: LinearDNG.sRGB,
                     bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
                 let pixel = context.makeImage()
-            else { return }
+            else { throw Failure.cannotEncodeMetadata }
             let data = NSMutableData()
             guard let destination = CGImageDestinationCreateWithData(data, UTType.tiff.identifier as CFString, 1, nil)
-            else { return }
+            else { throw Failure.cannotEncodeMetadata }
             if let xmp {
                 CGImageDestinationAddImageAndMetadata(destination, pixel, xmp, properties as CFDictionary)
             } else {
@@ -354,14 +363,20 @@ public enum LinearDNG {
             }
             guard CGImageDestinationFinalize(destination), let reader = TIFFReader(data as Data),
                 let first = reader.directory(at: reader.firstDirectoryOffset)
-            else { return }
+            else { throw Failure.cannotEncodeMetadata }
             main = Metadata.kept.compactMap { first[$0] }
-            if let xmp = Metadata.xmp(first[700], make: first[271]?.text, model: first[272]?.text) {
+            if let xmp = try Metadata.xmp(first[700], fallback: xmp, make: first[271]?.text, model: first[272]?.text) {
                 main.append(.bytes(700, xmp))
             }
             if let offset = first[34665]?.integers.first, var directory = reader.directory(at: offset) {
                 // The size is the picture's, not the one pixel's; the colours are those
                 // of no standard space; and what points elsewhere in that file stays there.
+                if let values = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
+                    let offset = values[kCGImagePropertyExifOffsetTimeOriginal] as? String,
+                    ExifDate.zone(fromOffset: offset) != nil, directory[36867] != nil
+                {
+                    directory.set(.ascii(36881, offset))
+                }
                 directory.set(.long(40962, [width]))
                 directory.set(.long(40963, [height]))
                 directory.set(.short(40961, [65535]))
@@ -375,17 +390,31 @@ public enum LinearDNG {
         }
 
         /// The XMP ImageIO wrote, with `tiff:Make` and `tiff:Model` added.
-        private static func xmp(_ field: TIFFField?, make: String?, model: String?) -> [UInt8]? {
-            let metadata =
-                field.flatMap { CGImageMetadataCreateFromXMPData($0.bytes as CFData) }
-                .flatMap { CGImageMetadataCreateMutableCopy($0) } ?? CGImageMetadataCreateMutable()
+        private static func xmp(
+            _ field: TIFFField?, fallback: CGImageMetadata?, make: String?, model: String?
+        ) throws -> [UInt8]? {
+            let metadata: CGMutableImageMetadata
+            if let field {
+                guard let packet = CGImageMetadataCreateFromXMPData(field.bytes as CFData),
+                    let copy = CGImageMetadataCreateMutableCopy(packet)
+                else { throw Failure.cannotEncodeMetadata }
+                metadata = copy
+            } else if let fallback {
+                guard let copy = CGImageMetadataCreateMutableCopy(fallback) else { throw Failure.cannotEncodeMetadata }
+                metadata = copy
+            } else {
+                metadata = CGImageMetadataCreateMutable()
+            }
             for (path, value) in [("tiff:Make", make), ("tiff:Model", model)] {
                 guard let value = value?.trimmingCharacters(in: .whitespaces), !value.isEmpty else { continue }
-                CGImageMetadataSetValueWithPath(metadata, nil, path as CFString, value as CFString)
+                guard CGImageMetadataSetValueWithPath(metadata, nil, path as CFString, value as CFString) else {
+                    throw Failure.cannotEncodeMetadata
+                }
             }
-            guard field != nil || make != nil || model != nil,
-                let data = CGImageMetadataCreateXMPData(metadata, nil) as Data?
-            else { return nil }
+            guard let tags = CGImageMetadataCopyTags(metadata), CFArrayGetCount(tags) > 0 else { return nil }
+            guard let data = CGImageMetadataCreateXMPData(metadata, nil) as Data? else {
+                throw Failure.cannotEncodeMetadata
+            }
             return [UInt8](data)
         }
     }
