@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.9.2] – 2026-12-16
+
+Folio ist mit einem Katalog von 100.000 Fotos gemessen: Das Raster liest schneller, und
+die Vorschläge für eine Person kommen in einem Bruchteil der Zeit.
+
 ### Hinzugefügt
 
 - Ein Lasttest (`ScaleTests`, nur mit `FOLIO_SCALE`) legt einen Katalog mit
@@ -253,7 +258,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.1...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.2
 [0.9.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.1
 [0.9.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.0
 [0.8.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.8.1
