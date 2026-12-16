@@ -443,11 +443,31 @@ beim erneuten Import aus Cyan (0, 255, 255) den Wert (37, 251, 255).
   Farben. Mit `RTv4_Rec2020` als Ausgabeprofil sank die größte Abweichung
   auf derselben Skala von 116,9 auf 4,1.
 
-Bei den vier auf 1024 Pixel Kantenlänge verkleinerten PureRAW-Exporten
-wichen einzelne Pixel am äußersten Rand um bis zu 44,4 Stufen ab. Die Ursache
-ist ungeklärt. Ohne diesen ein Pixel breiten Rand lag die größte Abweichung
-bei allen acht Fotos in Folio unter 0,85 und in RawTherapee mit dem Profil
-unter 0,22.
+**Lineare DNGs verkleinern (unveröffentlicht nach 0.9.3).** Bei 1024 Pixeln
+an der langen Kante misst die kurze Kante eines 3:2-Bildes 682⅔ Pixel.
+Bei vier Dateien aus DxO PureRAW 4 ließ `CIRAWFilter` eine Spalte teilweise
+durchsichtig. Je nachdem, ob die Spalte vor oder nach der Umrechnung von
+linearem Rec. 2020 nach sRGB deckend wurde, wichen die Messwerte schon vor
+der Kompression um bis zu 44,4 Stufen ab. Selbst eine gleichmäßig graue
+Fläche konnte einen dunklen Rand bekommen.
+
+`DevelopPipeline.decodeRaw` wählt den nächsten Maßstab mit zwei ganzzahligen
+Seitenlängen (Vielfache des Kehrwerts des größten gemeinsamen Teilers von
+Breite und Höhe). Für 1024 × 683 Pixel dekodiert Folio 1026 × 684 Pixel,
+setzt die Randpixel nach außen fort und verkleinert das gesamte Bild vor
+Masken, Schärfen und Ausschnitt. Auch beim Ausrichten bleiben gerundete
+Ecken durch fortgesetzte Randpixel gedeckt. Bei denselben vier Exporten wich
+das Ergebnis einschließlich der Ränder in Folio um höchstens 0,77 Stufen vom
+direkt gerenderten Bild ab, in RawTherapee mit dem Profil um höchstens 0,22.
+
+Bei 6001 × 4001 Pixeln wäre erst die Originalgröße exakt. Um Speicher zu
+sparen, dekodiert Folio höchstens mit dem doppelten angeforderten Maßstab
+nach Anwendung der Untergrenze von 1 %. Die kurze Seite erhält dabei
+mindestens drei Pixel, soweit die Originalgröße das zulässt. Bei gebrochenen
+Seitenlängen bleiben die teilweise bedeckten Pixel und je ein weiteres Pixel
+auf jeder Seite beim Fortsetzen des Randes außen vor. Die Transformation
+bezieht sich weiter auf das ganze aufgerichtete Bild. Feine Details können
+sich mit dem Abtastraster ändern.
 
 **Sidecars** (`SidecarWriter.run`). Arbeitet `sidecarPending` nur ab, solange der
 Schalter an ist. Er fügt Bewertung, Stichwörter, Markierung, Entwicklung, Titel,
@@ -515,9 +535,10 @@ einen Core-Image-Graphen, immer in derselben Reihenfolge:
 `RenderOptions` legt die lange Kante fest, `draft` für einen Regler, der gerade
 bewegt wird, und `wholeFrame` für das Freistellen-Werkzeug. Das Ergebnis hat genau
 die Größe, die `DevelopPipeline.outputSize` nennt. Der Decoder rundet die Größe
-eines verkleinerten Bildes auf, darum misst die Geometrie den Ausschnitt am Rahmen,
-den Bildgröße und Maßstab ergeben, nicht am dekodierten Bild; ohne Ausschnitt
-schneidet `finish` das überzählige Pixel ab. Am dekodierten Bild gemessen kam ein
+eines verkleinerten Bildes auf. Die Geometrie misst den Ausschnitt anhand von
+Bildgröße und Maßstab. Lineare DNGs haben nach dem Verkleinern schon die
+gewünschte Größe. Bei anderen Bildern ohne Ausschnitt schneidet `finish`
+überzählige Pixel ab. Am dekodierten Bild gemessen kam ein
 Export von 2048 mit 2049 Pixeln heraus (behoben in 0.9.1). `RenderEngine.shared`
 rendert (`develop`, `render`; 16 Bit mit `deep`). `DevelopSession` behält das
 dekodierte Bild, damit ein bewegter Regler nicht neu dekodiert. Eine

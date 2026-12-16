@@ -15,6 +15,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Beim Verkleinern linearer DNGs, etwa aus DxO PureRAW, entfällt der dunkle
+  Rand bei Kantenlängen wie 1024 Pixeln. Folio verkleinert das
+  ganze Bild vor Masken und Ausschnitt. Die DNG-Kodierung bleibt unverändert.
 - Backups pro Katalog getrennt, Wiederherstellung geprüft und bestätigte Änderungen
   aus dem SQLite-Schreibprotokoll in die Sicherung übernommen.
 - Papierkorb nur bei aktuellem Filter freigegeben. Duplikate vor dem Ablehnen

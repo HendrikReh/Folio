@@ -388,6 +388,14 @@ Very small RAW exports keep the entire chosen crop or frame. New DNG exports
 also resolve ExifTool's warnings about the missing XMP packet wrapper and the
 IPTC field type.
 
+When you reduce a linear DNG, for example from DxO PureRAW, Folio now avoids
+the dark one-pixel edge that could appear at sizes such as 1024 × 683. To fix
+an existing export, export again from the original with the same edits.
+
+For very small pictures, prefer TIFF or JPEG. In our tests RawTherapee 5.13
+misread a 213 × 320 DNG, and Folio reopened a 320 × 58 panorama at thumbnail
+size. The same portrait worked at 683 × 1024 and the panorama at 768 × 140.
+
 - Folio turns off Apple's gamut mapping and contrast boost when it reopens
   these exports. Other readers using Apple's defaults can mute saturated
   colours. A thumbnail may show the embedded JPEG instead.

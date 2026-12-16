@@ -154,7 +154,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Normalfall 344 der 349 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+Normalfall 349 der 354 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 23 Tests
 mit echten Dateien.
 
@@ -162,7 +162,7 @@ mit echten Dateien.
 | --- | --- | --- |
 | `FolioCoreTests` | 39 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
 | `FolioCatalogTests` | 142 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
-| `FolioRenderTests` | 57 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
+| `FolioRenderTests` | 62 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 103 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
 | `FolioTests` | 8 | Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
 
@@ -176,6 +176,14 @@ Originalnamen und die XMP-Pakethülle mit und ohne weitere Metadaten.
 Ein UTF-8-Stichwort prüft den IPTC-Feldtyp, die Byte-Reihenfolge und alle vier
 möglichen Fülllängen. Die Tests starten auch `folio-cli` mit einem temporären
 Katalog für teilweise und vollständige Fehlschläge und unerreichbare Dateien.
+
+`swift test --filter LinearDNGResizeTests` erzeugt graue und farbige DNGs.
+Geprüft werden alle vier Ränder bei ganzzahligen und gebrochenen Seitenlängen,
+Miniaturen und Panoramen, Ausschnitte, Vierteldrehungen, Ausrichten, Schärfen
+und lokale Korrekturen sowie die Größenbegrenzung des Zwischenbilds. Mit
+PureRAW-Beispielen vergleicht `swift test --filter PureRawSampleTests` auch
+Ecken und Ränder der bearbeiteten Bilder mit 1200 und 1024 Pixeln mit den
+erneut geöffneten DNGs.
 
 Die Tests arbeiten nur in temporären Ordnern:
 
@@ -348,6 +356,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXP-11 | Ein großes RAW mit markanten Ecken über `folio-cli export` mit `--long-edge 32` exportieren. Danach eine Auswahl mit einem unerreichbaren Foto ohne Smart-Vorschau exportieren. | Im kleinen Bild bleiben alle vier Ecken sichtbar. Der gemischte Stapel schreibt die verfügbaren Bilder, zeigt die Zusammenfassung und endet mit Status 1. |
 | EXP-12 | Ein Foto mit Bewertung und dem Stichwort „Küste & Meer“ als DNG mit Metadaten exportieren. `exiftool -validate -a -warning -error -XMP:Rating -XMP:Subject -IPTC:Keywords photo.dng` ausführen und die Datei erneut importieren. | ExifTool meldet `OK` und zeigt die Bewertung sowie dasselbe Stichwort in XMP und IPTC. Folio übernimmt Bewertung und Stichwort. |
 | EXP-13 | Ein Foto mit Mitteltönen und kräftigen Farben mit denselben Einstellungen als DNG und 16-Bit-TIFF exportieren. In RawTherapee 5.13 „Neutral“ mit „Neutral“ plus [Folio-Profil](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3) vergleichen. | „Neutral“ ist etwa 0,5 EV dunkler. Die korrigierten Mitteltöne entsprechen in einem Programm mit Farbmanagement dem Referenz-TIFF. Das Ausgabeprofil ist `RTv4_Rec2020`. |
+| EXP-14 | Ein PureRAW-DNG im Format 3:2 auf 1023, 1024 und 1025 Pixel verkleinern. Bei 1024 Pixeln mit einem Ausschnitt am Rand, einer Vierteldrehung und einer lokalen Korrektur wiederholen. Das erneut geöffnete DNG mit einem 16-Bit-TIFF mit denselben Einstellungen vergleichen. Ecken bei starker Vergrößerung in Folio und in RawTherapee mit dem Profil aus EXP-13 prüfen. | Die lange Kante stimmt mit der Vorgabe überein. Ohne Ausschnitt misst die kurze Kante 682, 683 bzw. 683 Pixel. Kein dunkler Streifen und keine leere Ecke. Die lokale Korrektur bleibt auf dem Motiv. |
 
 Für EXP-13 (unveröffentlicht nach 0.9.3) im Hauptordner des Repositorys diese
 Befehle ausführen. `dir` auf den absoluten Pfad eines neuen Ordners mit dem

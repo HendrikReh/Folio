@@ -427,10 +427,27 @@ the same problem.
   chart, +0.5 EV with sRGB output clipped colours. Switching the output to
   `RTv4_Rec2020` reduced the peak error from 116.9 to 4.1 on the same scale.
 
-In the four PureRAW exports resized to a 1024 px long edge, isolated pixels
-on the outermost border differed by up to 44.4 steps. The cause is unclear.
-Excluding that one-pixel border, the largest error across all eight photos was
-under 0.85 in Folio and under 0.22 in RawTherapee with the profile.
+**Resizing linear DNGs (unreleased after 0.9.3).** At a long edge of 1024 px,
+a 3:2 picture has a short edge of 682⅔ px. In four DxO PureRAW 4 files,
+`CIRAWFilter` left one partly transparent column. Depending on whether the column was
+made opaque before or after conversion from linear Rec. 2020 to sRGB, readings
+differed by up to 44.4 steps before compression. Even a uniform grey image could
+have a dark edge.
+
+`DevelopPipeline.decodeRaw` requests the next scale with two integral sides
+(multiples of 1 divided by the greatest common divisor of width and height).
+For 1024 × 683 it decodes 1026 × 684, extends the edge pixels and resamples
+the whole frame before masks, sharpening and crop. Straightening also extends
+the edges so a rounded corner stays covered. With the same four exports,
+including the edges, the largest difference from the direct render was
+0.77 steps or less in Folio and 0.22 or less in RawTherapee with the profile.
+
+For 6001 × 4001 the first exact size would be the original. To limit memory
+use, the decoder scale is capped at twice the requested scale after applying
+the 1% minimum, allowing at least three pixels on the short side up to native
+size. On a fractional frame, exclude partial samples and one more pixel on
+each side from the area used for edge extension. The transform still uses
+the full oriented frame. Fine detail can change with the sampling grid.
 
 **Sidecars** (`SidecarWriter.run`). Works off `sidecarPending` only while the switch
 is on. It merges rating, keywords, flag, develop settings, title, description and
@@ -496,10 +513,11 @@ when it is at least 24 px. A second pass takes the photos analysed before 0.9.0
 `RenderOptions` sets the long edge, `draft` for a control that is being moved and
 `wholeFrame` for the crop tool. The result has exactly the size
 `DevelopPipeline.outputSize` names. The decoder rounds the size of a scaled-down
-picture up, so the geometry measures the crop on the frame that the source's size
-and the scale give, not on the decoded picture; without a crop, `finish` cuts the
-extra pixel off. Measured on the decoded picture, an export of 2048 came out 2049
-wide (fixed in 0.9.1). `RenderEngine.shared` renders (`develop`, `render`;
+picture up. Geometry measures the crop from the source size and scale.
+Linear DNGs already have the requested frame size after resampling. For
+other uncropped images, `finish` trims any extra pixel. Measuring the crop on
+the decoded picture once made a 2048 px export 2049 px wide (fixed in 0.9.1).
+`RenderEngine.shared` renders (`develop`, `render`;
 16 bits with `deep`). `DevelopSession` keeps the decoded picture, so that moving a
 control does not decode again. A `RenderSource` is the original or a smart preview
 that stands in for it (`isStandIn`). It also knows whether a RAW is a linear DNG

@@ -402,6 +402,16 @@ zeigen den ganzen gewählten Ausschnitt oder das ganze Bild. Bei neu exportierte
 DNGs entfallen die Warnungen von ExifTool zur fehlenden XMP-Pakethülle und
 zum Feldtyp der IPTC-Daten.
 
+Beim Verkleinern eines linearen DNGs, etwa aus DxO PureRAW, vermeidet Folio
+jetzt den dunklen, ein Pixel breiten Rand, der bei Größen wie 1024 × 683
+auftreten konnte. Wenn ein älterer Export diesen Rand hat, exportiere das
+Original mit denselben Einstellungen erneut.
+
+Für sehr kleine Bilder eignen sich TIFF oder JPEG besser. Im Test gab
+RawTherapee 5.13 ein DNG mit 213 × 320 Pixeln fehlerhaft wieder. Folio öffnete
+ein Panorama mit 320 × 58 Pixeln nur in Miniaturgröße. Dasselbe Hochformat
+funktionierte mit 683 × 1024 Pixeln, das Panorama mit 768 × 140 Pixeln.
+
 - Beim erneuten Öffnen dieser Exporte schaltet Folio Apples Farbumfangsanpassung
   und Kontrastverstärkung aus. Andere Programme können mit Apples Voreinstellungen
   kräftige Farben dämpfen. Eine Miniatur kann das eingebettete JPEG zeigen.
