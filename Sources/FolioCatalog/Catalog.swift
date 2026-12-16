@@ -244,6 +244,10 @@ public final class Catalog: Sendable {
             try Captions.create(db)
         }
 
+        migrator.registerMigration("v14-sidecar-revisions") { db in
+            try SidecarQueue.addRevisions(db)
+        }
+
         return migrator
     }
 }

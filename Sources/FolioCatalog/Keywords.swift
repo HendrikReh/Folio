@@ -153,10 +153,9 @@ extension Keyword {
     static func queueSidecars(_ db: Database, below id: Int64) throws {
         try db.execute(
             sql: """
-                INSERT INTO sidecarPending (assetId)
+                INSERT INTO sidecarRequest (assetId)
                 SELECT DISTINCT assetId FROM assetKeyword
                 WHERE keywordId IN (\(subtreeSQL))
-                AND NOT EXISTS (SELECT 1 FROM sidecarPending WHERE sidecarPending.assetId = assetKeyword.assetId)
                 """,
             arguments: [id])
     }

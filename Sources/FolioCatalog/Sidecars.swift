@@ -78,6 +78,59 @@ public enum SidecarQueue {
         }
     }
 
+    /// One clock for the catalog. A new request for an already pending photo must
+    /// advance it too. Completing work does not advance it, so the app can observe
+    /// new requests without scheduling another pass in response to its own writes.
+    static func addRevisions(_ db: Database) throws {
+        try db.execute(
+            sql: """
+                ALTER TABLE sidecarPending ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+                CREATE TABLE sidecarClock (revision INTEGER NOT NULL);
+                INSERT INTO sidecarClock VALUES (0);
+
+                CREATE VIEW sidecarRequest AS SELECT assetId FROM sidecarPending;
+                CREATE TRIGGER sidecar_request INSTEAD OF INSERT ON sidecarRequest BEGIN
+                    UPDATE sidecarClock SET revision = revision + 1;
+                    INSERT INTO sidecarPending (assetId, revision)
+                    VALUES (new.assetId, (SELECT revision FROM sidecarClock))
+                    ON CONFLICT(assetId) DO UPDATE SET revision = excluded.revision;
+                END;
+                """)
+
+        // Replace the v9 and v13 triggers, retaining all pending requests at revision 0.
+        func replace(_ name: String, _ event: String, _ select: String) throws {
+            try db.execute(
+                sql: """
+                    DROP TRIGGER sidecar_\(name);
+                    CREATE TRIGGER sidecar_\(name) AFTER \(event) BEGIN
+                        INSERT INTO sidecarRequest (assetId) \(select);
+                    END;
+                    """)
+        }
+        let existing = "SELECT id FROM asset WHERE id = old.assetId"
+        try replace(
+            "asset_au", "UPDATE OF rating, flag ON asset WHEN old.rating <> new.rating OR old.flag <> new.flag",
+            "SELECT new.id")
+        try replace(
+            "asset_caption_au", "UPDATE OF title, caption ON asset WHEN old.title IS NOT new.title OR old.caption IS NOT new.caption",
+            "SELECT new.id")
+        try replace("assetKeyword_ai", "INSERT ON assetKeyword", "SELECT new.assetId")
+        try replace("assetKeyword_ad", "DELETE ON assetKeyword", existing)
+        try replace("keyword_au", "UPDATE OF name ON keyword", "SELECT assetId FROM assetKeyword WHERE keywordId = new.id")
+        try replace("edit_ai", "INSERT ON edit", "SELECT new.assetId")
+        try replace("edit_au", "UPDATE OF settingsJSON, isNeutral ON edit", "SELECT new.assetId")
+        try replace("edit_ad", "DELETE ON edit", existing)
+        try replace("face_ai", "INSERT ON face WHEN new.personId IS NOT NULL", "SELECT new.assetId")
+        try replace(
+            "face_au", "UPDATE OF personId ON face WHEN old.personId IS NOT new.personId", "SELECT new.assetId")
+        try replace("face_ad", "DELETE ON face WHEN old.personId IS NOT NULL", existing)
+        try replace("person_au", "UPDATE OF name ON person", "SELECT DISTINCT assetId FROM face WHERE personId = new.id")
+    }
+
+    public static func revision(_ db: Database) throws -> Int64 {
+        try Int64.fetchOne(db, sql: "SELECT revision FROM sidecarClock") ?? 0
+    }
+
     /// Whether Folio writes sidecars. Off unless the user switched it on: a sidecar
     /// is a file next to the original.
     public static func isEnabled(_ db: Database) throws -> Bool {
@@ -98,7 +151,7 @@ public enum SidecarQueue {
     public static func queueAll(_ db: Database) throws -> Int {
         try db.execute(
             sql: """
-                INSERT OR IGNORE INTO sidecarPending (assetId)
+                INSERT INTO sidecarRequest (assetId)
                 SELECT id FROM asset
                 WHERE rating > 0 OR flag <> 0 OR title IS NOT NULL OR caption IS NOT NULL
                    OR EXISTS (SELECT 1 FROM assetKeyword WHERE assetKeyword.assetId = asset.id)
@@ -114,24 +167,28 @@ public enum SidecarQueue {
 
     /// What goes into the sidecars of the next photos on the list.
     public static func next(_ db: Database, after assetId: Int64 = 0, limit: Int) throws -> [SidecarContent] {
-        let files = try AssetFile.fetchAll(
+        let rows = try Row.fetchAll(
             db,
-            sql: AssetFile.selection + """
-                 WHERE asset.id IN (SELECT assetId FROM sidecarPending WHERE assetId > ? ORDER BY assetId LIMIT ?)
-                 ORDER BY asset.id
+            sql: """
+                SELECT files.*, pending.revision FROM sidecarPending pending
+                JOIN (\(AssetFile.selection)) files ON files.assetId = pending.assetId
+                WHERE pending.assetId > ? ORDER BY pending.assetId LIMIT ?
                 """,
             arguments: [assetId, limit])
-        return try files.map { file in
-            SidecarContent(
+        return try rows.map { row in
+            let file = try AssetFile(row: row)
+            return SidecarContent(
                 file: file, keywords: try Keyword.forFile(db, assetId: file.assetId),
-                people: try NamedFace.fetch(db, assetId: file.assetId))
+                people: try NamedFace.fetch(db, assetId: file.assetId), revision: row["revision"])
         }
     }
 
-    public static func done(_ db: Database, assetIds: [Int64]) throws {
-        guard !assetIds.isEmpty else { return }
-        try db.execute(
-            sql: "DELETE FROM sidecarPending WHERE assetId IN (\(assetIds.map(String.init).joined(separator: ",")))")
+    /// An edit made after the batch read belongs to a later pass.
+    public static func done(_ db: Database, written: [SidecarContent]) throws {
+        let delete = try db.cachedStatement(sql: "DELETE FROM sidecarPending WHERE assetId = ? AND revision = ?")
+        for content in written {
+            try delete.execute(arguments: [content.file.assetId, content.revision])
+        }
     }
 }
 
@@ -141,11 +198,13 @@ public struct SidecarContent: Sendable, Equatable {
     public var keywords: FileKeywords
     /// The named faces, from left to right.
     public var people: [NamedFace]
+    public let revision: Int64
 
-    public init(file: AssetFile, keywords: FileKeywords, people: [NamedFace] = []) {
+    public init(file: AssetFile, keywords: FileKeywords, people: [NamedFace] = [], revision: Int64 = 0) {
         self.file = file
         self.keywords = keywords
         self.people = people
+        self.revision = revision
     }
 
     /// True if the sidecar would say nothing.
