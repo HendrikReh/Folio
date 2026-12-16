@@ -464,7 +464,14 @@ In einem Worktree verweist `FOLIO_ASSETS` auf den Ordner `assets` des Hauptproje
 Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur
 Anzeige der Bewertung `FOLIO_GRID_FIXTURE` auf den erzeugten Lastkatalog setzen und
 `swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`
-starten. Der Test verwendet eine Kopie und eine Rasterzelle außerhalb des Bildschirms.
+starten. In der Entwicklungsversion nach 0.9.3 importiert der Lasttest 66 erzeugte
+JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf einer
+frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder.
+Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte
+Bewertung zeigt. Anschließend wartet der Test auf Import, Entwicklung und angeforderte
+Vorschauen und prüft die Anzahlen. Pro Testfall gilt eine Minute als Obergrenze.
+Für die Aktualisierung des Rasters bleiben nach dem Speichern der Bewertungen
+weiterhin fünf Sekunden.
 
 `folio-cli import` misst seine Zeit selbst und nennt am Ende Dauer und Bilder je
 Sekunde. Gemessen wird mit dem Release-Build; der Debug-Build ist um ein
