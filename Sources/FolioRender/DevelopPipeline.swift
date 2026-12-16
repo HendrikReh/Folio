@@ -31,7 +31,12 @@ public enum DevelopPipeline {
     public static func outputSize(source: RenderSource, settings: DevelopSettings, options: RenderOptions) -> CGSize {
         let full = fullSize(source: source, settings: settings, options: options)
         let scale = scale(source: source, settings: settings, options: options)
-        return CGSize(width: (full.width * scale).rounded(), height: (full.height * scale).rounded())
+        return pixelSize(full, scale: scale)
+    }
+
+    private static func pixelSize(_ size: CGSize, scale: Double) -> CGSize {
+        guard scale > 0 else { return .zero }
+        return CGSize(width: max(1, (size.width * scale).rounded()), height: max(1, (size.height * scale).rounded()))
     }
 
     static func fullSize(source: RenderSource, settings: DevelopSettings, options: RenderOptions) -> CGSize {
@@ -106,10 +111,54 @@ public enum DevelopPipeline {
         return CGImageSourceCreateThumbnailAtIndex(file, 0, options as CFDictionary).map { CIImage(cgImage: $0) }
     }
 
+    /// A fractional side from CIRAWFilter can leave a partly transparent or dark
+    /// last row even on a uniform linear DNG. The scales that give two integral
+    /// sides are multiples of 1 / gcd(width, height). For 3:2, decode 1026 × 684
+    /// for a 1024 × 683 result. Respect the decoder's 1% minimum.
+    static func linearDecodeScale(_ size: CGSize, minimum: Double) -> Double {
+        guard var a = Int(exactly: size.width), var b = Int(exactly: size.height), a > 0, b > 0 else { return 1 }
+        while b != 0 { (a, b) = (b, a % b) }
+        // Coprime dimensions can force a full decode even for a thumbnail.
+        // Bound each side to twice the request, allowing enough room for an
+        // interior sample and two edge samples even on a narrow panorama.
+        let exact = (minimum * Double(a)).rounded(.up) / Double(a)
+        let limit = max(2 * minimum, 3 / min(size.width, size.height))
+        return min(1, exact, limit)
+    }
+
+    /// Keep the grid anchored to the entire uncropped frame, including the
+    /// fractional coverage on the stored image's top and right after orientation.
+    private static func resizeLinearDNG(
+        _ image: CIImage, source: CGSize, orientation: CGImagePropertyOrientation, decoderScale: Double, scale: Double
+    ) -> CIImage {
+        let target = pixelSize(source, scale: scale)
+        let extent = image.extent
+        // Use the decoder's precision so a side like 683.0000000000001 is integral.
+        let width = CGFloat(Float(source.width * decoderScale))
+        let height = CGFloat(Float(source.height * decoderScale))
+        if extent.size == target && width == target.width && height == target.height { return image }
+
+        let corner = ExifOrientation.shown(CGPoint(x: 1, y: 0), orientation: Int(orientation.rawValue))
+        let x = corner.x == 1 ? extent.minX : extent.maxX - width
+        let y = corner.y == 0 ? extent.minY : extent.maxY - height
+        let frame = CGRect(x: x, y: y, width: width, height: height)
+        // A fractional decode can darken even the first and last complete
+        // samples. Extend the next ones, keeping the transform on the full frame.
+        let complete = CGRect(x: ceil(x), y: ceil(y), width: floor(width), height: floor(height))
+        let valid = frame == complete ? frame : complete.insetBy(dx: 1, dy: 1)
+        let transform = CGAffineTransform(translationX: -x, y: -y)
+            .concatenating(CGAffineTransform(scaleX: target.width / width, y: target.height / height))
+        return image.clamped(to: valid.intersection(extent))
+            .transformed(by: transform, highQualityDownsample: true)
+            .cropped(to: CGRect(origin: .zero, size: target))
+    }
+
     private static func decodeRaw(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
         guard scale > 0, let raw = RenderSource.rawFilter(for: source.url) else { return nil }
         if let orientation = source.cameraOrientation { raw.orientation = orientation }
-        let decoderScale = max(scale, 0.01)
+        let resizeLinear = source.isLinearRaw && scale < 1
+        let minimum = max(scale, 0.01)
+        let decoderScale = resizeLinear ? linearDecodeScale(source.size, minimum: minimum) : minimum
         raw.scaleFactor = Float(decoderScale)
         raw.isDraftModeEnabled = draft && scale < 1
         raw.exposure = Float(settings.tone.exposure)
@@ -139,6 +188,10 @@ public enum DevelopPipeline {
             }
         }
         guard let image = raw.outputImage else { return nil }
+        if resizeLinear {
+            return resizeLinearDNG(
+                image, source: source.size, orientation: raw.orientation, decoderScale: decoderScale, scale: scale)
+        }
         guard scale < decoderScale else { return image }
         // Below the decoder's minimum, shrink the entire frame before applying
         // masks and crop. The final rounding correction only trims excess pixels.
@@ -172,7 +225,8 @@ public enum DevelopPipeline {
             let frame = crop.normalized.frameSize(for: source.size)
             image = geometry(
                 image, crop: crop, wholeFrame: options.wholeFrame,
-                frame: CGSize(width: frame.width * scale, height: frame.height * scale))
+                frame: CGSize(width: frame.width * scale, height: frame.height * scale),
+                clampEdges: source.isLinearRaw && scale < 1)
         }
         // Without a crop the decoder's rounding shows directly; cut it off.
         let size = outputSize(source: source, settings: settings, options: options)
@@ -350,9 +404,9 @@ public enum DevelopPipeline {
     /// Turns, straightens and crops. The result has its origin at zero.
     /// `frame` is the size of the whole frame after turning and straightening, as the
     /// render's scale gives it; nil measures it on `input`.
-    static func geometry(_ input: CIImage, crop: DevelopSettings.Crop, wholeFrame: Bool, frame: CGSize? = nil)
-        -> CIImage
-    {
+    static func geometry(
+        _ input: CIImage, crop: DevelopSettings.Crop, wholeFrame: Bool, frame: CGSize? = nil, clampEdges: Bool = false
+    ) -> CIImage {
         let crop = crop.normalized
         var image = input
         // Core Image counts angles counter-clockwise.
@@ -365,6 +419,8 @@ public enum DevelopPipeline {
             let rotation = CGAffineTransform(translationX: centre.x, y: centre.y)
                 .rotated(by: -crop.angle * .pi / 180)
                 .translatedBy(x: -centre.x, y: -centre.y)
+            // Rounding the straightened crop can put a corner just outside the image.
+            if clampEdges { image = image.clampedToExtent() }
             image = image.transformed(by: rotation)
         }
         // The frame keeps the picture's proportions and sits in its middle.

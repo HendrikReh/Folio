@@ -104,9 +104,12 @@ depends on the camera and macOS support.
 **DNG changes pending after 0.9.3.** Folio recognises DNGs named `.tif` or
 `.tiff`, checks the main image's strips or tiles and reports unsupported
 uncompressed 8-bit LinearRaw files. Very small RAW exports keep the whole chosen
-frame. DNG exports preserve the capture offset and known original RAW name when
-metadata is enabled. Folio wraps embedded XMP in an `xpacket` and stores IPTC in
-the TIFF `LONG` format ExifTool expects. For privacy, use
+frame. When reducing a linear DNG such as a DxO PureRAW file, Folio now
+resizes the whole frame before applying masks and crops. This prevents a dark
+one-pixel edge at sizes such as 1024 × 683. With metadata enabled, DNG
+exports preserve the capture offset and known original RAW name. Folio wraps
+embedded XMP in an `xpacket` and stores IPTC in the TIFF `LONG` format
+ExifTool expects. For privacy, use
 `--no-metadata --name '{seq}'` to omit embedded source names and identifying
 output names.
 

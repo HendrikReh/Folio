@@ -327,27 +327,31 @@ struct PureRawSampleTests {
 
     /// The way from a PureRAW DNG to a DNG of Folio's own and back changes nothing
     /// visible, also in the bright, strong colours of a sunlit yellow.
-    @Test(arguments: RawSamples.pureRawFiles)
-    func aDevelopedPureRawDngComesBackFromALinearDng(_ url: URL) async throws {
+    @Test(arguments: RawSamples.pureRawFiles, [1200, 1024])
+    func aDevelopedPureRawDngComesBackFromALinearDng(_ url: URL, longEdge: Int) async throws {
         let source = try await open(url)
         var settings = DevelopSettings()
         settings.tone.exposure = 0.3
         settings.tone.contrast = 20
         settings.tone.vibrance = 30
-        let linear = try await develop(source, settings, longEdge: 1200, colorSpace: LinearDNG.colorSpace, deep: true)
+        // A 3:2 frame has an integral short side at 1200 and a fractional one at 1024.
+        let linear = try await develop(source, settings, longEdge: longEdge, colorSpace: LinearDNG.colorSpace, deep: true)
         let written = FileManager.default.temporaryDirectory.appending(path: "folio-\(UUID().uuidString).dng")
         defer { try? FileManager.default.removeItem(at: written) }
-        try LinearDNG.write(linear.image, originalFileName: url.lastPathComponent, to: written)
+        try await PictureWork.run {
+            try LinearDNG.write(linear.image, originalFileName: url.lastPathComponent, to: written)
+        }
 
         let again = try await open(written)
         #expect(again.isRendered)
-        let back = Pixels(try await develop(again, longEdge: 1200, colorSpace: RenderEngine.sRGB))
+        let back = Pixels(try await develop(again, longEdge: longEdge, colorSpace: RenderEngine.sRGB))
         // The picture as it went into the file, shown in sRGB.
         let before = Pixels(linear)
         #expect(back.width == before.width && back.height == before.height)
         var worst = 0
-        for y in stride(from: 0.025, to: 1, by: 0.05) {
-            for x in stride(from: 0.025, to: 1, by: 0.05) {
+        let samples = [0.0] + Array(stride(from: 0.025, to: 1, by: 0.05)) + [1.0]
+        for y in samples {
+            for x in samples {
                 let (a, b) = (back.at(x, y), before.at(x, y))
                 worst = max(worst, abs(a.r - b.r), abs(a.g - b.g), abs(a.b - b.b))
             }
