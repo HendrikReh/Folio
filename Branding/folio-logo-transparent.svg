@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="704" height="256" viewBox="0 0 704 256" role="img" aria-label="Folio" class="folio-logo" color="#111827">
+  <title>Folio</title>
+  <style>@media (prefers-color-scheme: dark) { .folio-logo { color: #F3F4F6 } }</style>
+  <rect x="28.16" y="35.84" width="38.4" height="38.4" rx="7.68" fill="#F6C453"/>
+  <rect x="76.8" y="35.84" width="38.4" height="38.4" rx="7.68" fill="#F08A4B"/>
+  <rect x="125.44" y="35.84" width="38.4" height="38.4" rx="7.68" fill="#E0557A"/>
+  <rect x="28.16" y="84.48" width="38.4" height="38.4" rx="7.68" fill="#9B5DE5"/>
+  <rect x="28.16" y="133.12" width="38.4" height="38.4" rx="7.68" fill="#4D8DEB"/>
+  <rect x="76.8" y="133.12" width="38.4" height="38.4" rx="7.68" fill="#2EC4B6"/>
+  <rect x="28.16" y="181.76" width="38.4" height="38.4" rx="7.68" fill="#7BC67B"/>
+  <line x1="222" y1="70" x2="222" y2="182" stroke="currentColor" stroke-width="28" stroke-linecap="round"/>
+  <line x1="222" y1="70" x2="302" y2="70" stroke="currentColor" stroke-width="28" stroke-linecap="round"/>
+  <line x1="222" y1="128" x2="280" y2="128" stroke="currentColor" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="386" cy="140" r="42" fill="none" stroke="currentColor" stroke-width="28"/>
+  <line x1="478" y1="70" x2="478" y2="182" stroke="currentColor" stroke-width="28" stroke-linecap="round"/>
+  <line x1="528" y1="98" x2="528" y2="182" stroke="currentColor" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="528" cy="58" r="15" fill="currentColor"/>
+  <circle cx="620" cy="140" r="42" fill="none" stroke="currentColor" stroke-width="28"/>
+</svg>
