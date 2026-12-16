@@ -47,7 +47,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Metadaten entfällt er. Der DNG-Schreiber übernimmt auch einzeln übergebenes XMP.
 - Beim DNG-Export erhält XMP eine Pakethülle. Folio schreibt den IPTC-Block
   als TIFF-Feld vom Typ `LONG`. Damit entfallen beide Warnungen in ExifTool.
-- Vierzehn DNG-Regressionstests mit synthetischen Dateien prüfen auch den
+- Schmale DNG-Exporte erhalten kleinere Kacheln, damit LibRaw und RawTherapee
+  die Zeilen richtig zuordnen. Folio schreibt mindestens 100 KiB je DNG und
+  öffnet auch ältere kleine Exporte in voller Auflösung. „Miniaturen neu
+  erstellen“ korrigiert im Katalog gespeicherte Miniaturmaße.
+- DNG-Regressionstests mit synthetischen Dateien prüfen auch den
   Rückgabewert der Kommandozeile bei Teilfehlern und unerreichbaren Originalen.
 
 ## [0.9.3] – 2026-12-16

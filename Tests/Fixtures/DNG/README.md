@@ -13,6 +13,10 @@ raw DEFLATE. In Python the equivalent is `zlib.decompress(data, -15)`.
 - The four `ramp` files encode the same levels in uncompressed 8- and 16-bit
   RGB, as strips and as tiles. `u8` and `u8lossy` compare uncompressed and
   lossy JPEG LinearRaw on odd dimensions.
+- `small-panorama` and `small-chart` are synthetic Folio exports from
+  `7ac0792` with solid red IFD0 thumbnails. Their 16-bit primaries are
+  a 320 × 58 grey panorama and a 32 × 22 RGB chart. The latter has trailing
+  zeroes up to 102,399 bytes so the test can cross 100 KiB with one byte.
 - `grid` is a 6144 × 4800 chart for testing the 1% RAW scale boundary.
 - `far` and `location` carry invented GPS, EXIF and XMP data. Both show
   09:00 on 7 March 2026 with respective offsets of −07:00 and +01:00.

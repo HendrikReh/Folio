@@ -336,8 +336,11 @@ that 0.6.0 wrote of Sony ARW, or for a damaged one.
 - A photo as it was taken gets the thumbnail that an import writes
   (`ImageReader.writeThumbnail`).
 - A developed photo gets its thumbnail and standard preview from one render
-  (`EditRenderer.writeDeveloped`). Its row in `edit` stays as it is, and so does its
-  1:1 preview.
+  (`EditRenderer.writeDeveloped`). Its row in `edit` stays as it is.
+- For older small DNGs, the rebuild corrects thumbnail dimensions stored in
+  `asset.width` and `asset.height` using the uncropped primary image. A change
+  in geometry invalidates the full and smart previews and any old standard
+  preview. Keep the standard preview just rendered for an edited photo.
 - A photo on a volume that is not connected is skipped and counted (`offline`). If
   the original is missing or cannot be read, the photo counts as failed. In both
   cases the old thumbnail stays.
@@ -373,6 +376,13 @@ LinearRaw fails explicitly because Core Image can produce a white image. The
 Core Image selects the primary image. Below the RAW decoder's 1% minimum
 `DevelopPipeline` scales the full frame again before masks and geometry.
 
+**Small rendered DNGs (unreleased after 0.9.3).** On macOS 27.0.1, ImageIO
+and Core Image may choose the 8-bit TIFF thumbnail below 100 KiB even with a
+RAW type hint. Validate strip and tile ranges against the original length.
+Only then does `DNGInput` extend a copy of a short rendered LinearRaw file
+to 102,400 bytes in memory. Use the same bytes for ImageIO properties,
+RAW sizing and decoding. The original stays untouched.
+
 If ImageIO omits `OffsetTimeOriginal`, the EXIF IFD supplies it. The writer
 restores it alongside `DateTimeOriginal`. Tag 50827 carries a known camera
 filename only with metadata and an available original. Re-export uses the
@@ -388,10 +398,18 @@ before checking the star range. The CLI reports per-file failures after
 finishing the batch and returns status 1, including offline exports without a
 smart preview. Unchanged imports succeed.
 
+For new files, `LinearDNG.write` counts the directories and even-aligned
+payloads after compression. It inserts any missing bytes before the thumbnail
+and adjusts the data offsets. Keep the image byte counts unchanged. LibRaw
+and dcraw wrap rows early if the tile is wider than the whole image. Choose
+the largest power of two up to 256 that fits the image width, with a minimum
+of 16 px (TIFF 6.0 §15). The height stays at 256 px. Use the same width for
+tag 322, the tile grid, the sample stride and the lossless JPEG frame.
+
 **Writing DNG** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). The file is a TIFF
 with three directories: first a small thumbnail with all metadata and DNG tags,
 beneath it the picture (16 bits per colour, `PhotometricInterpretation` 34892
-“linear raw”, tiles of 256 px, lossless JPEG after ITU-T T.81 with predictor 1 and
+“linear raw”, tiles up to 256 × 256 px, lossless JPEG after ITU-T T.81 with predictor 1 and
 one Huffman table per tile) and a JPEG preview of up to 2560 px; DxO PureRAW builds
 its DNGs the same way. ImageIO serialises the metadata: it writes a TIFF of one
 pixel into memory, `TIFFReader` reads its fields, and the Exif and GPS directories

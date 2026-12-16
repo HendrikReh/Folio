@@ -173,6 +173,12 @@ check the IPTC field type, byte order and all four padding lengths using a
 UTF-8 keyword. They also run `folio-cli` against a temporary catalog to
 check partial, total and offline failures.
 
+`swift test --filter LinearDNGTests` checks the tile grid, JPEG dimensions
+and edges of narrow pictures, plus a small panorama with and without EXIF.
+The import tests use red thumbnails to distinguish the two images at 102,399
+and 102,400 bytes even when their dimensions agree. They also cover missing
+tile data, catalog repair with and without a crop, and re-export.
+
 `swift test --filter LinearDNGResizeTests` generates grey and coloured DNGs.
 It checks all four edges at exact and fractional scales, tiny and panoramic
 sizes, crops, quarter turns, straightening, sharpening and local adjustments.
@@ -352,6 +358,8 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-12 | Export a photo with a rating and the keyword “Küste & Meer” as a DNG with metadata. Run `exiftool -validate -a -warning -error -XMP:Rating -XMP:Subject -IPTC:Keywords photo.dng` and re-import the file. | ExifTool reports `OK` and shows the rating and the same keyword in XMP and IPTC. Folio reads both the rating and the keyword. |
 | EXP-13 | Export a photo with midtones and saturated colours as DNG and 16-bit TIFF with the same settings. In RawTherapee 5.13 compare Neutral with Neutral plus the [Folio profile](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3). | Neutral is about 0.5 EV darker. The corrected midtones match the reference TIFF in a colour-managed viewer. The output profile is `RTv4_Rec2020`. |
 | EXP-14 | Reduce a 3:2 PureRAW DNG to 1023, 1024 and 1025 px. Repeat at 1024 px with a crop against the edge, a quarter turn and a local adjustment. Compare the reopened DNG with a 16-bit TIFF using the same settings. Check the corners at high zoom in Folio and in RawTherapee with the profile from EXP-13. | The long edge matches the requested size. The uncropped short edges are 682, 683 and 683 px respectively. There is no dark strip or uncovered corner. The local adjustment stays on its subject. |
+| EXP-15 | Export a detailed portrait at 213 × 320 px and a uniform panorama at 320 × 58 px as DNG. Check both with `exiftool -validate -a -warning -error`, LibRaw and RawTherapee using EXP-13. Reopen and re-export in Folio. | ExifTool reports `OK`. The portrait has 128 × 256 tiles and no shifted rows. The panorama occupies at least 100 KiB and stays 320 × 58 throughout. |
+| EXP-16 | Open an older catalog showing a 320 × 58 DNG as 256 × 46. Connect the original, select the photo and choose “Photo › Make Thumbnails Again”. | The catalog now shows 320 × 58. Existing edits remain, the original is unchanged and the loupe shows the full image. |
 
 For EXP-13 (unreleased after 0.9.3), run these commands from the repository root.
 Set `dir` to the absolute path of a fresh folder containing the Folio export

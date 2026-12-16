@@ -107,6 +107,95 @@ extension ImporterTests {
         #expect(await PictureWork.run { RenderSource(url: output)?.isRendered == true })
     }
 
+    @Test(arguments: ["dng", "tif", "TIFF"])
+    func dngOlderPanoramaKeepsItsPrimaryOnImportAndReexport(suffix: String) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try fixture("small-panorama.dng", as: "legacy.\(suffix)")
+        let original = try Data(contentsOf: url)
+        try #require(original.count < 102_400)
+        let result = try await Importer(catalog: catalog).addFolder(photos)
+        try #require(result.imported == 1)
+        let size = try await catalog.dbPool.read { db in
+            try String.fetchOne(db, sql: "SELECT width || 'x' || height FROM asset")
+        }
+        #expect(size == "320x58")
+        let exported = try await exportDNG()
+        let output = try #require(exported.files.first)
+        for file in [url, output] {
+            let frame = try #require(await PictureWork.run { PreviewRenderer.fullSize(file) })
+            #expect(frame.image.width == 320 && frame.image.height == 58)
+            let rgb = try pixel(frame.image, x: 0, y: 0)
+            #expect(rgb.allSatisfy { abs(Int($0) - 188) <= 3 })
+        }
+        #expect(try Data(contentsOf: url) == original)
+    }
+
+    @Test(arguments: [102_399, 102_400])
+    func dngSameSizeThumbnailCannotReplaceThePrimary(length: Int) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try fixture("small-chart.dng")
+        var data = try Data(contentsOf: url)
+        try #require(data.count == 102_399)
+        if length == 102_400 { data.append(0) }
+        try data.write(to: url)
+        // Both pictures are 32 × 22. Only IFD0 is solid red.
+        try await PictureWork.run {
+            let file = try ImageReader(url)
+            let image = try #require(CGImageSourceCreateImageAtIndex(file.source, 0, nil))
+            #expect(image.bitsPerComponent == 16)
+        }
+        let frame = try #require(await PictureWork.run { PreviewRenderer.fullSize(url) })
+        let rgb = try pixel(frame.image, x: 0, y: 0)
+        #expect(abs(Int(rgb[0]) - 122) <= 3 && abs(Int(rgb[1]) - 118) <= 3 && abs(Int(rgb[2]) - 131) <= 3)
+        #expect(try Data(contentsOf: url) == data)
+    }
+
+    @Test(arguments: [false, true])
+    func dngRebuildingThumbnailsRepairsAnOlderCatalog(edited: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try fixture("small-panorama.dng")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let photo = try await catalog.dbPool.write { db in
+            let photo = try #require(GridPhoto.fetchGrid(db).first)
+            try db.execute(sql: "UPDATE asset SET width = 256, height = 46 WHERE id = ?", arguments: [photo.id])
+            if edited {
+                var settings = DevelopSettings()
+                settings.crop = .init(x: 0, y: 0, w: 0.5, h: 1)
+                try Edit.save(db, assetId: photo.id, settings: settings)
+            }
+            return photo
+        }
+        let previews = catalog.previews
+        let old = try #require(await PictureWork.run { PreviewRenderer.fullSize(url) })
+        for level in [PreviewLevel.standard, .full] {
+            try PreviewRenderer.store(old, as: level, for: photo.uuid, in: previews)
+        }
+        let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: [photo.id])
+        #expect(result.rebuilt == 1)
+        let detail = try await catalog.dbPool.read { db in try PhotoDetail.fetch(db, assetId: photo.id) }
+        #expect(detail?.width == 320 && detail?.height == 58)
+        #expect(!previews.has(.full, for: photo.uuid))
+        #expect(previews.has(.standard, for: photo.uuid) == edited)
+        let thumbnail = try #require(PreviewRenderer.cached(.thumbnail, for: photo.uuid, in: previews))
+        #expect(thumbnail.image.width == (edited ? 160 : 320))
+        let rgb = try pixel(thumbnail.image, x: 0, y: 0)
+        #expect(rgb.allSatisfy { abs(Int($0) - 188) <= 6 })
+        let fitted = try #require(await PictureWork.run { PreviewRenderer.fitted(url, maxPixelSize: 320) })
+        #expect(fitted.image.width == 320 && fitted.image.height == 58)
+    }
+
+    @Test func dngSmallTruncatedTileIsRejectedBeforePadding() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try fixture("small-panorama.dng")
+        let (reader, main) = try firstIFD(url)
+        let rawOffset = try #require(main[330]?.integers.first)
+        let raw = try #require(reader.directory(at: rawOffset))
+        let end = try #require(raw[324]?.integers.last) + (try #require(raw[325]?.integers.last))
+        try reader.data.prefix(end - 1).write(to: url)
+        #expect(throws: DNGInput.Failure.self) { try ImageReader(url) }
+        #expect(RenderSource(url: url) == nil)
+    }
+
     @Test func dngUsesThePrimaryIFDRegardlessOfSuffixOrThumbnail() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let dng = try fixture("patchesdng.dng")

@@ -392,9 +392,15 @@ When you reduce a linear DNG, for example from DxO PureRAW, Folio now avoids
 the dark one-pixel edge that could appear at sizes such as 1024 × 683. To fix
 an existing export, export again from the original with the same edits.
 
-For very small pictures, prefer TIFF or JPEG. In our tests RawTherapee 5.13
-misread a 213 × 320 DNG, and Folio reopened a 320 × 58 panorama at thumbnail
-size. The same portrait worked at 683 × 1024 and the panorama at 768 × 140.
+**Small DNGs (unreleased after 0.9.3).** New narrow exports such as a
+213 × 320 portrait open without shifted rows in LibRaw and RawTherapee 5.13.
+For an older portrait that shows stripes there, export it again from Folio.
+If either side is shorter than 22 px, choose TIFF or PNG for those readers.
+
+Folio writes DNGs of at least 100 KiB so macOS can identify the full image.
+It also opens older, smaller exports at their original resolution without
+changing the file. If an earlier export already saved only the thumbnail,
+export again from the intact original.
 
 - Folio turns off Apple's gamut mapping and contrast boost when it reopens
   these exports. Other readers using Apple's defaults can mute saturated
@@ -458,6 +464,10 @@ confirmation for every photo shown. The grid shows the new thumbnails at once.
 
 - The originals are read for this and not changed.
 - A developed photo gets the thumbnail of its develop settings again.
+- If the catalog shows an older DNG at thumbnail size, for example 256 × 46
+  instead of 320 × 58, select it and use “Photo › Make Thumbnails Again”
+  with the original connected. Folio corrects the dimensions and removes
+  outdated previews. Make a new smart preview if you need one.
 - A Canon portrait photo that version 0.7.0 or earlier read in lying on its side
   stands upright afterwards. Folio removes its larger previews and its smart
   preview in the process, because they show the picture lying down. Standard and

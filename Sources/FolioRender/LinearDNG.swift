@@ -21,8 +21,8 @@ public enum LinearDNG {
     public static let cameraModel = "Folio Linear Rec.2020"
 
     static let previewLongEdge = 2560
-    static let thumbnailLongEdge = 256
-    static let tileSize = 256
+    package static let thumbnailLongEdge = 256
+    private static let tileHeight = 256
     /// The pixels are stored this many stops darker than white, and the tag
     /// BaselineExposure brightens them by as much again, as DxO PureRAW does with its
     /// DNGs. Apple's decoder treats values near the white level as highlights to
@@ -68,7 +68,10 @@ public enum LinearDNG {
         let height = picture.height
         guard width > 0, height > 0, width < 65536, height < 65536, let bitmap = Bitmap(picture, bits: 16, space: colorSpace)
         else { throw Failure.cannotRender }
-        let tiles = encodeTiles(bitmap)
+        // LibRaw and dcraw wrap to the next row at the image width even inside
+        // a wider tile. TIFF 6.0 §15 requires tile dimensions in multiples of 16.
+        let tileWidth = [16, 32, 64, 128, 256].last { $0 <= width } ?? 16
+        let tiles = encodeTiles(bitmap, tileWidth: tileWidth)
         guard let thumbnail = Bitmap(picture, bits: 8, space: sRGB, longEdge: thumbnailLongEdge),
             let previewBitmap = Bitmap(picture, bits: 8, space: sRGB, longEdge: previewLongEdge),
             let previewImage = previewBitmap.context.makeImage(), let preview = jpeg(previewImage)
@@ -112,7 +115,7 @@ public enum LinearDNG {
         main.set(.signedRational(50964, Colorimetry.rec2020ToXYZD50.flatMap { $0 }))  // ForwardMatrix1
         main.set(.long(51110, [1]))  // DefaultBlackRender: none
 
-        let across = (width + tileSize - 1) / tileSize
+        let across = (width + tileWidth - 1) / tileWidth
         var raw = TIFFDirectory()
         raw.set(.long(254, [0]))  // the picture itself
         raw.set(.long(256, [width]))
@@ -122,15 +125,15 @@ public enum LinearDNG {
         raw.set(.short(262, [34892]))  // linear raw
         raw.set(.short(277, [3]))
         raw.set(.short(284, [1]))
-        raw.set(.long(322, [tileSize]))
-        raw.set(.long(323, [tileSize]))
+        raw.set(.long(322, [tileWidth]))
+        raw.set(.long(323, [tileHeight]))
         raw.set(.long(324, tiles.map { _ in 0 }))
         raw.set(.long(325, tiles.map(\.count)))
         raw.set(.long(50717, [65535, 65535, 65535]))  // WhiteLevel
         raw.set(.rational(50718, [1, 1]))  // DefaultScale
         raw.set(.long(50719, [0, 0]))  // DefaultCropOrigin
         raw.set(.long(50720, [width, height]))  // DefaultCropSize
-        precondition(tiles.count == across * ((height + tileSize - 1) / tileSize))
+        precondition(tiles.count == across * ((height + tileHeight - 1) / tileHeight))
 
         var previewDirectory = TIFFDirectory()
         previewDirectory.set(.long(254, [1]))
@@ -161,6 +164,12 @@ public enum LinearDNG {
         offset += raw.byteCount
         let previewOffset = offset
         offset += previewDirectory.byteCount
+        // Keep short files recognisable as RAW by ImageIO. Leave an even gap
+        // after the directories, outside the byte counts of all three images.
+        let payload = even(thumbnailData.count) + even(preview.data.count)
+            + tiles.reduce(0) { $0 + even($1.count) }
+        let gap = max(0, DNGInput.minimumRenderedBytes - offset - payload)
+        offset += gap
         let thumbnailOffset = offset
         offset += even(thumbnailData.count)
         let previewDataOffset = offset
@@ -187,6 +196,7 @@ public enum LinearDNG {
         if let gps = metadata.gps { head.append(gps.data(at: gpsOffset)) }
         head.append(raw.data(at: rawOffset))
         head.append(previewDirectory.data(at: previewOffset))
+        if gap > 0 { head.append(Data(count: gap)) }
         head.append(thumbnailData)
         if thumbnailData.count % 2 == 1 { head.append(0) }
         head.append(preview.data)
@@ -257,15 +267,16 @@ public enum LinearDNG {
     /// The picture cut into tiles from the top left, row by row, each compressed by
     /// itself. A tile that reaches over the edge repeats the last pixel, which costs
     /// next to nothing.
-    private static func encodeTiles(_ bitmap: Bitmap) -> [Data] {
+    private static func encodeTiles(_ bitmap: Bitmap, tileWidth: Int) -> [Data] {
         guard let memory = bitmap.context.data else { return [] }
         // Sendable for the closure below: every tile only reads the picture.
         nonisolated(unsafe) let source = memory.assumingMemoryBound(to: UInt16.self)
         // Fixed point: the samples times 2^-headroom, rounded.
         let factor = UInt32((65536 * pow(2, -headroom)).rounded())
         let (width, height) = (bitmap.width, bitmap.height)
-        let across = (width + tileSize - 1) / tileSize
-        let down = (height + tileSize - 1) / tileSize
+        let across = (width + tileWidth - 1) / tileWidth
+        let down = (height + tileHeight - 1) / tileHeight
+        let sampleCount = tileWidth * tileHeight * 3
         let results = UnsafeMutablePointer<Data>.allocate(capacity: across * down)
         results.initialize(repeating: Data(), count: across * down)
         defer {
@@ -274,14 +285,14 @@ public enum LinearDNG {
         }
         nonisolated(unsafe) let slots = results
         DispatchQueue.concurrentPerform(iterations: across * down) { index in
-            let left = index % across * tileSize
-            let top = index / across * tileSize
-            let samples = UnsafeMutablePointer<UInt16>.allocate(capacity: tileSize * tileSize * 3)
+            let left = index % across * tileWidth
+            let top = index / across * tileHeight
+            let samples = UnsafeMutablePointer<UInt16>.allocate(capacity: sampleCount)
             defer { samples.deallocate() }
-            for row in 0..<tileSize {
+            for row in 0..<tileHeight {
                 let line = source + min(top + row, height - 1) * width * 4
-                let target = samples + row * tileSize * 3
-                for column in 0..<tileSize {
+                let target = samples + row * tileWidth * 3
+                for column in 0..<tileWidth {
                     let pixel = line + min(left + column, width - 1) * 4
                     target[column * 3] = UInt16(min((UInt32(pixel[0]) * factor + 32768) >> 16, 65535))
                     target[column * 3 + 1] = UInt16(min((UInt32(pixel[1]) * factor + 32768) >> 16, 65535))
@@ -290,7 +301,7 @@ public enum LinearDNG {
             }
             // Every index is written by one iteration only.
             slots[index] = LosslessJPEG.encode(
-                UnsafeBufferPointer(start: samples, count: tileSize * tileSize * 3), width: tileSize, height: tileSize,
+                UnsafeBufferPointer(start: samples, count: sampleCount), width: tileWidth, height: tileHeight,
                 components: 3)
         }
         return (0..<(across * down)).map { results[$0] }

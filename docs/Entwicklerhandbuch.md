@@ -344,8 +344,12 @@ hat, oder für eine beschädigte.
 - Ein Foto, wie es aufgenommen wurde, bekommt die Miniatur, die ein Import
   schreibt (`ImageReader.writeThumbnail`).
 - Ein entwickeltes Foto bekommt Miniatur und Standard-Vorschau aus einem Rendern
-  (`EditRenderer.writeDeveloped`). Seine Zeile in `edit` bleibt, wie sie ist, und
-  die 1:1-Vorschau auch.
+  (`EditRenderer.writeDeveloped`). Seine Zeile in `edit` bleibt unverändert.
+- Stehen bei einem älteren kleinen DNG die Maße der Miniatur in `asset.width`
+  und `asset.height`, übernimmt der Lauf die Maße des ganzen Hauptbilds.
+  Ändert sich die Geometrie, entfallen die 1:1- und die Smart-Vorschau sowie
+  eine alte Standard-Vorschau. Die gerade neu erstellte Standard-Vorschau
+  eines bearbeiteten Fotos bleibt erhalten.
 - Ein Foto auf einem nicht angeschlossenen Laufwerk wird übersprungen und gezählt
   (`offline`). Fehlt das Original oder ist es nicht lesbar, zählt das Foto als
   Fehler. In beiden Fällen bleibt die alte Miniatur.
@@ -383,6 +387,14 @@ eingeblendeten Daten mit DNG-Typangabe, damit Core Image das Hauptbild wählt.
 Unterhalb der Mindestgröße des RAW-Decoders von 1 % verkleinert
 `DevelopPipeline` das ganze Bild vor Masken und Geometrie ein zweites Mal.
 
+**Kleine entwickelte DNGs (unveröffentlicht nach 0.9.3).** Unter macOS
+27.0.1 wählen ImageIO und Core Image bei Dateien unter 100 KiB selbst mit
+RAW-Typangabe mitunter die 8-Bit-TIFF-Miniatur. Streifen und Kacheln gegen
+die ursprüngliche Dateilänge prüfen. Erst danach ergänzt `DNGInput` bei
+einem kleinen entwickelten LinearRaw-Bild eine Kopie im Speicher auf
+102.400 Byte. Für die ImageIO-Eigenschaften, die Größenbestimmung und die
+RAW-Dekodierung dieselben Daten verwenden. Das Original bleibt unverändert.
+
 Fehlt bei ImageIO `OffsetTimeOriginal`, liefert das EXIF-IFD den Wert. Beim
 Schreiben kommt er zusammen mit `DateTimeOriginal` in die Datei. Tag 50827
 enthält den bekannten Kamera-Dateinamen nur mit Metadaten und bei verfügbarem
@@ -400,10 +412,20 @@ Werte vor der Prüfung auf 1 bis 5 Sterne. Die CLI meldet Dateifehler nach dem
 ganzen Stapel mit Status 1, auch bei unerreichbaren Originalen ohne
 Smart-Vorschau beim Export. Unveränderte Dateien beim Import zählen als Erfolg.
 
+Bei neuen Dateien zählt `LinearDNG.write` nach dem Komprimieren die Bytes
+der Verzeichnisse und der auf gerade Längen ergänzten Bilddaten. Fehlende
+Bytes fügt Folio vor der Miniatur ein und passt die Datenpositionen an.
+Die Größenangaben der einzelnen Bilder bleiben gleich. LibRaw und dcraw
+springen vorzeitig in die nächste Zeile, wenn eine Kachel breiter als das
+ganze Bild ist. Die größte Zweierpotenz bis 256 wählen, die in die Bildbreite
+passt, mindestens aber 16 Pixel (TIFF 6.0 §15). Die Höhe bleibt bei 256 Pixeln.
+Für Tag 322, Kachelraster, Zeilenlänge im Speicher und verlustfreies JPEG
+dieselbe Breite verwenden.
+
 **DNG schreiben** (`LinearDNG`, `LosslessJPEG`, `TIFFDirectory`). Die Datei ist ein
 TIFF mit drei Verzeichnissen: zuerst eine kleine Miniatur mit allen Metadaten und
 DNG-Angaben, darunter das Bild (16 Bit je Farbe, `PhotometricInterpretation`
-34892 „linear raw“, Kacheln von 256 px, verlustfreies JPEG nach ITU-T T.81 mit
+34892 „linear raw“, Kacheln bis 256 × 256 px, verlustfreies JPEG nach ITU-T T.81 mit
 Prädiktor 1 und einer Huffman-Tabelle je Kachel) und eine JPEG-Vorschau bis
 2560 px; so baut auch DxO PureRAW seine DNGs. Die Metadaten serialisiert ImageIO:
 Es schreibt ein TIFF von einem Pixel in den Speicher, `TIFFReader` liest dessen

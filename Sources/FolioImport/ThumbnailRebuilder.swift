@@ -61,9 +61,8 @@ public struct ThumbnailRebuildResult: Sendable, Equatable {
 /// what it has, and so does one whose thumbnail cannot be made. Originals are only
 /// read.
 ///
-/// The run also puts right which way up a Canon RAW is, if an earlier version believed
-/// the file's orientation tag (see `CameraOrientation`): such a photo loses its larger
-/// previews and its smart preview, which still show it lying on its side.
+/// Repair a wrong Canon orientation or dimensions taken from a small DNG's
+/// thumbnail. Previews made with the old geometry are no longer usable.
 public struct ThumbnailRebuilder: Sendable {
     public let catalog: Catalog
     /// How many originals are decoded at once. A developed RAW takes a full render.
@@ -123,7 +122,7 @@ public struct ThumbnailRebuilder: Sendable {
             }
             let outcomes = await rebuild(work, previews: previews)
             var rebuilt: [Int64] = []
-            var orientations: [(file: AssetFile, orientation: Int)] = []
+            var corrections: [(file: AssetFile, outcome: Outcome)] = []
             for (item, outcome) in zip(work, outcomes) {
                 if let failure = outcome.failure {
                     result.failed += 1
@@ -131,23 +130,36 @@ public struct ThumbnailRebuilder: Sendable {
                 } else {
                     result.rebuilt += 1
                     rebuilt.append(item.file.assetId)
-                    if let orientation = outcome.orientation { orientations.append((item.file, orientation)) }
+                    if outcome.orientation != nil || outcome.size != nil {
+                        corrections.append((item.file, outcome))
+                    }
                 }
             }
             if !rebuilt.isEmpty {
                 // The analysis looked at the thumbnail as it was.
                 let ids = rebuilt
-                let noted = orientations
-                let turned = try await catalog.dbPool.write { db in
+                let noted = corrections
+                let corrected = try await catalog.dbPool.write { db in
                     try PhotoAnalysis.forget(db, assetIds: ids)
-                    return try noted.filter { file, orientation in
+                    return try noted.filter { file, outcome in
+                        let orientation = outcome.orientation ?? file.orientation
+                        let width = outcome.size?.width ?? file.width
+                        let height = outcome.size?.height ?? file.height
+                        guard orientation != file.orientation || width != file.width || height != file.height else {
+                            return false
+                        }
+                        // A concurrent import may already have changed the geometry.
                         try db.execute(
-                            sql: "UPDATE asset SET orientation = ? WHERE id = ? AND orientation <> ?",
-                            arguments: [orientation, file.assetId, orientation])
+                            sql: """
+                                UPDATE asset SET orientation = ?, width = ?, height = ?
+                                WHERE id = ? AND uuid = ? AND orientation = ? AND width IS ? AND height IS ?
+                                """,
+                            arguments: [orientation, width, height, file.assetId, file.uuid,
+                                        file.orientation, file.width, file.height])
                         return db.changesCount > 0
                     }
                 }
-                for (file, _) in turned {
+                for (file, _) in corrected {
                     // The standard preview of a developed photo was just made with the thumbnail.
                     previews.remove(file.settings.isNeutral ? [.standard, .full] : [.full], for: file.uuid)
                     previews.removeSmart(for: file.uuid)
@@ -166,6 +178,7 @@ public struct ThumbnailRebuilder: Sendable {
         var failure: String?
         /// The orientation the camera noted, if the file's tag does not give it.
         var orientation: Int?
+        var size: (width: Int, height: Int)?
     }
 
     /// Makes the thumbnails of one batch, a few at a time. The answer has one entry per
@@ -183,8 +196,11 @@ public struct ThumbnailRebuilder: Sendable {
                     await PictureWork.run {
                         let original = item.root.appending(path: item.file.relativePath, directoryHint: .notDirectory)
                         let failure = Self.rebuild(item.file, root: item.root, previews: previews)
-                        let orientation = failure == nil ? CameraOrientation.read(from: original) : nil
-                        return (index, Outcome(failure: failure, orientation: orientation.map { Int($0.rawValue) }))
+                        if let failure { return (index, Outcome(failure: failure)) }
+                        let orientation = CameraOrientation.read(from: original).map { Int($0.rawValue) }
+                        let small = max(item.file.width ?? 0, item.file.height ?? 0) <= LinearDNG.thumbnailLongEdge
+                        let size = small ? ImageReader.recoveredDNGSize(original) : nil
+                        return (index, Outcome(orientation: orientation, size: size))
                     }
                 }
             }

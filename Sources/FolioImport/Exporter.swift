@@ -297,7 +297,7 @@ public struct Exporter: Sendable {
             }
             properties = metadata(
                 of: isStandIn ? nil : url, file: file, keywords: keywords.names,
-                includesLocation: options.includesLocation, captureOffset: source.dng?.offsetTimeOriginal)
+                includesLocation: options.includesLocation, dng: source.dng)
             xmp = Self.xmp(
                 for: file, keywords: keywords, people: options.includesPeople ? people : [],
                 size: (picture.width, picture.height))
@@ -349,10 +349,10 @@ public struct Exporter: Sendable {
     /// What the exported file says about itself: the original's camera data, and the
     /// keywords and the rating from the catalog.
     static func metadata(
-        of original: URL?, file: AssetFile, keywords: [String], includesLocation: Bool, captureOffset: String? = nil
+        of original: URL?, file: AssetFile, keywords: [String], includesLocation: Bool, dng: DNGInput?
     ) -> [CFString: Any] {
         var properties: [CFString: Any] = [:]
-        if let original, let source = CGImageSourceCreateWithURL(original as CFURL, nil),
+        if let original, let source = ImageReader.imageSource(for: original, dng: dng),
             let found = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         {
             var copied = [kCGImagePropertyExifDictionary, kCGImagePropertyTIFFDictionary, kCGImagePropertyExifAuxDictionary,
@@ -365,7 +365,7 @@ public struct Exporter: Sendable {
         // The size and the orientation describe the original, not this file.
         if var exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
             if exif[kCGImagePropertyExifDateTimeOriginal] != nil, exif[kCGImagePropertyExifOffsetTimeOriginal] == nil {
-                exif[kCGImagePropertyExifOffsetTimeOriginal] = captureOffset
+                exif[kCGImagePropertyExifOffsetTimeOriginal] = dng?.offsetTimeOriginal
             }
             exif[kCGImagePropertyExifPixelXDimension] = nil
             exif[kCGImagePropertyExifPixelYDimension] = nil
