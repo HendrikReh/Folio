@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Folio">
+  <title>Folio</title>
+  <rect x="86.4" y="25.6" width="96" height="96" rx="19.2" fill="#F6C453"/>
+  <rect x="208" y="25.6" width="96" height="96" rx="19.2" fill="#F08A4B"/>
+  <rect x="329.6" y="25.6" width="96" height="96" rx="19.2" fill="#E0557A"/>
+  <rect x="86.4" y="147.2" width="96" height="96" rx="19.2" fill="#9B5DE5"/>
+  <rect x="86.4" y="268.8" width="96" height="96" rx="19.2" fill="#4D8DEB"/>
+  <rect x="208" y="268.8" width="96" height="96" rx="19.2" fill="#2EC4B6"/>
+  <rect x="86.4" y="390.4" width="96" height="96" rx="19.2" fill="#7BC67B"/>
+</svg>

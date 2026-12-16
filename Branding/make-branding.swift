@@ -1,10 +1,13 @@
-// Draws Folio's app icon and the logo for the README from one set of shapes and
-// writes them next to this script:
+// Draws Folio's branding from one set of shapes and writes it next to this script:
 //
-//   AppIcon.svg            the icon on Apple's 1024 px canvas
-//   Folio.icns             the icon in every size macOS asks for
-//   folio-logo-light.svg   icon and name, for a light page
-//   folio-logo-dark.svg    icon and name, for a dark page
+//   AppIcon.svg                 the icon on Apple's 1024 px canvas
+//   Folio.icns                  the icon in every size macOS asks for
+//   folio-logo-light.svg        icon and name, for a light page
+//   folio-logo-dark.svg         icon and name, for a dark page
+//   folio-logo-transparent.svg  the seven tiles and the name, without a backplate
+//   folio-mark.svg              just the seven tiles, on a transparent background
+//   favicon.svg, favicon.ico    small browser icons
+//   github-social-preview.png   1280 × 640 repository card
 //
 // Run from the repository root:
 //
@@ -83,16 +86,21 @@ let litTiles: [(row: Int, column: Int, colour: String)] = [
 /// The icon inside `rect`. Small sizes leave the unlit tiles out, so the F stays readable.
 func icon(in rect: CGRect, small: Bool = false, edge: String? = nil) -> [Mark] {
     let unit = rect.width / 100
-    var marks: [Mark] = [
+    return [
         .squircle(rect, radius: 22.5 * unit, fill: bodyColour, stroke: edge, strokeWidth: edge == nil ? 0 : 0.8 * unit)
-    ]
+    ] + tiles(centredAt: CGPoint(x: rect.midX, y: rect.midY), unit: unit, litOnly: small)
+}
+
+/// The grid is 53 × 72 units, with 15-unit tiles separated by 4-unit gaps.
+func tiles(centredAt centre: CGPoint, unit: CGFloat, litOnly: Bool) -> [Mark] {
+    var marks: [Mark] = []
     for row in 0..<4 {
         for column in 0..<3 {
             let colour = litTiles.first { $0.row == row && $0.column == column }?.colour
-            if colour == nil && small { continue }
+            if colour == nil && litOnly { continue }
             let tile = CGRect(
-                x: rect.minX + (23.5 + 19 * CGFloat(column)) * unit,
-                y: rect.minY + (14 + 19 * CGFloat(row)) * unit,
+                x: centre.x + (19 * CGFloat(column) - 26.5) * unit,
+                y: centre.y + (19 * CGFloat(row) - 36) * unit,
                 width: 15 * unit, height: 15 * unit)
             marks.append(.box(tile, radius: 3 * unit, fill: colour ?? dimTile))
         }
@@ -166,11 +174,15 @@ func svgPath(_ steps: [Step]) -> String {
     }.joined()
 }
 
-func svg(_ marks: [Mark], size: CGSize, label: String) -> String {
+func svg(_ marks: [Mark], size: CGSize, label: String, adaptiveText: Bool = false) -> String {
+    let style = adaptiveText ? " class=\"folio-logo\" color=\"\(bodyColour)\"" : ""
     var lines = [
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"\(number(size.width))\" height=\"\(number(size.height))\" viewBox=\"0 0 \(number(size.width)) \(number(size.height))\" role=\"img\" aria-label=\"\(label)\">",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"\(number(size.width))\" height=\"\(number(size.height))\" viewBox=\"0 0 \(number(size.width)) \(number(size.height))\" role=\"img\" aria-label=\"\(label)\"\(style)>",
         "  <title>\(label)</title>",
     ]
+    if adaptiveText {
+        lines.append("  <style>@media (prefers-color-scheme: dark) { .folio-logo { color: #F3F4F6 } }</style>")
+    }
     for mark in marks {
         switch mark {
         case .squircle(let rect, let radius, let fill, let stroke, let width):
@@ -196,7 +208,7 @@ func svg(_ marks: [Mark], size: CGSize, label: String) -> String {
     return lines.joined(separator: "\n") + "\n"
 }
 
-// MARK: PNG
+// MARK: Bitmap rendering
 
 func cgColour(_ hex: String) -> CGColor {
     let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
@@ -218,9 +230,8 @@ func cgPath(_ steps: [Step]) -> CGPath {
     return path
 }
 
-/// Renders `marks` drawn on `canvas` into a square or oblong PNG `pixels` wide. With
-/// `shadow`, the first mark casts the soft shadow of Apple's icon template.
-func png(_ marks: [Mark], canvas: CGSize, pixels: Int, shadow: Bool, to url: URL) throws {
+/// Use the same top-left origin and units as the SVG.
+func bitmap(canvas: CGSize, pixels: Int, draw: (CGContext) -> Void) throws -> CGImage {
     let scale = CGFloat(pixels) / canvas.width
     let height = Int((canvas.height * scale).rounded())
     guard
@@ -232,6 +243,13 @@ func png(_ marks: [Mark], canvas: CGSize, pixels: Int, shadow: Bool, to url: URL
     context.translateBy(x: 0, y: CGFloat(height))
     context.scaleBy(x: scale, y: -scale)
     context.setLineCap(.round)
+    draw(context)
+    guard let image = context.makeImage() else { throw CocoaError(.fileWriteUnknown) }
+    return image
+}
+
+func draw(_ marks: [Mark], in context: CGContext, shadow: Bool = false) {
+    let scale = context.ctm.a
     for (index, mark) in marks.enumerated() {
         context.saveGState()
         if shadow && index == 0 {
@@ -272,11 +290,117 @@ func png(_ marks: [Mark], canvas: CGSize, pixels: Int, shadow: Bool, to url: URL
         }
         context.restoreGState()
     }
-    guard let image = context.makeImage(),
-        let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
+}
+
+func write(_ images: [CGImage], as type: UTType, to url: URL) throws {
+    guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, images.count, nil)
     else { throw CocoaError(.fileWriteUnknown) }
-    CGImageDestinationAddImage(destination, image, nil)
+    for image in images { CGImageDestinationAddImage(destination, image, nil) }
     guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+}
+
+func png(_ marks: [Mark], canvas: CGSize, pixels: Int, shadow: Bool, to url: URL) throws {
+    let image = try bitmap(canvas: canvas, pixels: pixels) { draw(marks, in: $0, shadow: shadow) }
+    try write([image], as: .png, to: url)
+}
+
+// MARK: GitHub social preview
+
+/// Clip a panorama to the lit tiles in each row. Coordinates are in 100 px thumbnails.
+func landscape(_ tile: CGRect, row: Int, offset: CGFloat, colour: String, in context: CGContext) {
+    context.saveGState()
+    defer { context.restoreGState() }
+    context.translateBy(x: tile.minX, y: tile.minY)
+    let frame = CGRect(x: 0, y: 0, width: tile.width, height: tile.height)
+    context.addPath(CGPath(roundedRect: frame, cornerWidth: 20, cornerHeight: 20, transform: nil))
+    context.clip()
+    let sky = ["#FFF1AC", "#F7AADD", "#CDF9FF", "#EBF6A2"][row]
+    let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+        colors: [cgColour(colour), cgColour(sky)] as CFArray, locations: nil)!
+    context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 80), options: [.drawsAfterEndLocation])
+
+    context.translateBy(x: -offset, y: 0)
+    func polygon(_ fill: String, _ points: [(Int, Int)]) {
+        context.setFillColor(cgColour(fill))
+        context.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+        context.fillPath()
+    }
+    switch row {
+    case 0: // Sunset
+        context.setFillColor(cgColour("#FFFADE"))
+        context.fillEllipse(in: CGRect(x: 162, y: 20, width: 36, height: 36))
+        polygon("#F29353", [(0, 40), (29, 54), (54, 38), (67, 45), (75, 43), (108, 61),
+            (146, 41), (180, 59), (215, 46), (253, 57), (288, 39), (298, 42), (334, 23),
+            (354, 36), (354, 100), (0, 100)])
+        polygon("#E45D45", [(0, 27), (35, 41), (51, 56), (80, 63), (103, 78), (155, 57),
+            (164, 60), (192, 69), (239, 51), (286, 67), (324, 44), (354, 40), (354, 100), (0, 100)])
+        polygon("#A9314C", [(0, 56), (26, 65), (45, 80), (88, 88), (127, 74), (166, 83),
+            (206, 75), (269, 82), (302, 65), (326, 64), (354, 51), (354, 100), (0, 100)])
+    case 1: // Twilight
+        context.setFillColor(cgColour("#FFF1EA"))
+        for (x, y, d) in [(16, 29, 2), (36, 17, 3), (49, 39, 2), (62, 16, 19), (88, 47, 2)] {
+            context.fillEllipse(in: CGRect(x: x, y: y, width: d, height: d))
+        }
+        polygon("#9552C9", [(0, 56), (25, 68), (51, 49), (83, 66), (100, 61), (100, 100), (0, 100)])
+        polygon("#552D97", [(0, 71), (15, 64), (58, 84), (100, 53), (100, 100), (0, 100)])
+    case 2: // Snow and water
+        let rock = offset == 0 ? "#3671C2" : "#128387"
+        polygon(rock, [(0, 48), (22, 32), (33, 39), (54, 18), (100, 63), (131, 43),
+            (155, 54), (181, 30), (211, 50), (227, 41), (227, 67), (0, 67)])
+        polygon("#E7FAFF", [(29, 43), (54, 18), (77, 41), (57, 31), (53, 38), (50, 33)])
+        polygon("#E7FAFF", [(163, 47), (181, 30), (196, 40), (183, 38), (179, 43), (177, 40)])
+        polygon(colour, [(0, 66), (227, 66), (227, 100), (0, 100)])
+        polygon(rock, [(0, 70), (32, 75), (49, 80), (0, 82)])
+        polygon(rock, [(227, 68), (153, 85), (227, 89)])
+        context.setFillColor(cgColour("#BAF1FB"))
+        for (x, y, width) in [(56, 73, 25), (49, 79, 14), (145, 71, 27), (139, 77, 13)] {
+            context.fill(CGRect(x: x, y: y, width: width, height: 2))
+        }
+    default: // Hills
+        context.setFillColor(cgColour("#64B569"))
+        context.fillEllipse(in: CGRect(x: -128, y: 50, width: 234, height: 125))
+        context.setFillColor(cgColour("#258567"))
+        context.fillEllipse(in: CGRect(x: 10, y: 66, width: 208, height: 116))
+        for (x, y) in [(57, 48), (74, 32), (88, 49)] {
+            polygon("#10534F", [(x - 9, 85), (x, y), (x + 9, 85)])
+        }
+        context.setFillColor(cgColour("#10534F"))
+        context.fillEllipse(in: CGRect(x: 24, y: 70, width: 146, height: 98))
+    }
+}
+
+func socialPreview() throws -> CGImage {
+    let canvas = CGSize(width: 1280, height: 640)
+    return try bitmap(canvas: canvas, pixels: Int(canvas.width)) { context in
+        context.setFillColor(cgColour(bodyColour))
+        context.fill(CGRect(origin: .zero, size: canvas))
+        let grid = CGRect(x: 116, y: 80, width: 100, height: 100)
+        let pitch: CGFloat = grid.width * 19 / 15
+        for row in 0..<4 {
+            for column in 0..<3 {
+                let tile = grid.offsetBy(dx: CGFloat(column) * pitch, dy: CGFloat(row) * pitch)
+                if let lit = litTiles.first(where: { $0.row == row && $0.column == column }) {
+                    landscape(tile, row: row, offset: tile.minX - grid.minX, colour: lit.colour, in: context)
+                } else {
+                    draw([.box(tile, radius: 20, fill: dimTile)], in: context)
+                }
+            }
+        }
+
+        context.saveGState()
+        context.translateBy(x: 574, y: 129)
+        context.scaleBy(x: 1.25, y: 1.25)
+        draw(name(colour: "#F3F4F6", from: 0).marks, in: context)
+        context.restoreGState()
+
+        let caption = NSAttributedString(string: "RAW photo manager for macOS", attributes: [
+            .font: NSFont.systemFont(ofSize: 42, weight: .medium),
+            .foregroundColor: NSColor(cgColor: cgColour("#C8D1E0"))!,
+        ])
+        context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        context.textPosition = CGPoint(x: 574, y: 455)
+        CTLineDraw(CTLineCreateWithAttributedString(caption), context)
+    }
 }
 
 // MARK: Writing
@@ -291,6 +415,33 @@ try svg(logo(text: "#111827", edge: nil), size: logoSize, label: "Folio")
     .write(to: here.appending(path: "folio-logo-light.svg"), atomically: true, encoding: .utf8)
 try svg(logo(text: "#F3F4F6", edge: "#30363D"), size: logoSize, label: "Folio")
     .write(to: here.appending(path: "folio-logo-dark.svg"), atomically: true, encoding: .utf8)
+
+// Leave four units of clear space above and below the standalone F.
+let markSize = CGSize(width: 512, height: 512)
+let mark = tiles(centredAt: CGPoint(x: 256, y: 256), unit: markSize.width / 80, litOnly: true)
+try svg(mark, size: markSize, label: "Folio")
+    .write(to: here.appending(path: "folio-mark.svg"), atomically: true, encoding: .utf8)
+
+let lettering = name(colour: "currentColor", from: 208)
+let transparentLogo = tiles(centredAt: CGPoint(x: 96, y: 128), unit: 2.56, litOnly: true) + lettering.marks
+try svg(transparentLogo, size: CGSize(width: lettering.end + 28, height: 256), label: "Folio", adaptiveText: true)
+    .write(to: here.appending(path: "folio-logo-transparent.svg"), atomically: true, encoding: .utf8)
+
+let faviconSize = CGSize(width: 32, height: 32)
+// At 32 px each tile covers five whole pixels and each gap is two pixels wide.
+let favicon: [Mark] = [
+    .squircle(CGRect(origin: .zero, size: faviconSize), radius: 7.2, fill: bodyColour)
+] + litTiles.map { tile in
+    let box = CGRect(x: 7 + 7 * tile.column, y: 3 + 7 * tile.row, width: 5, height: 5)
+    return .box(box, radius: 1, fill: tile.colour)
+}
+try svg(favicon, size: faviconSize, label: "Folio")
+    .write(to: here.appending(path: "favicon.svg"), atomically: true, encoding: .utf8)
+let faviconImages = try [16, 32, 48].map { pixels in
+    try bitmap(canvas: faviconSize, pixels: pixels) { draw(favicon, in: $0) }
+}
+try write(faviconImages, as: .ico, to: here.appending(path: "favicon.ico"))
+try write([socialPreview()], as: .png, to: here.appending(path: "github-social-preview.png"))
 
 let iconset = (previews ?? fileManager.temporaryDirectory.appending(path: UUID().uuidString))
     .appending(path: "Folio.iconset", directoryHint: .isDirectory)
@@ -321,4 +472,4 @@ if let previews {
 } else {
     try fileManager.removeItem(at: iconset.deletingLastPathComponent())
 }
-print("Wrote AppIcon.svg, Folio.icns, folio-logo-light.svg and folio-logo-dark.svg to \(here.path)")
+print("Wrote Folio branding to \(here.path)")

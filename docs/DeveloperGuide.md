@@ -735,13 +735,12 @@ commands in `AGENTS.md`, in the README and in the manual.
 
 ### Changing the icon and logo
 
-Everything in `Branding/` is drawn by `make-branding.swift` from the same shapes:
-the app icon as `AppIcon.svg` and `Folio.icns`, and the README's logo as
-`folio-logo-light.svg` and `folio-logo-dark.svg`. Change the script, never one of
-the files:
+`Branding/make-branding.swift` draws the app icon (`AppIcon.svg`, `Folio.icns`)
+and both README logos (`folio-logo-light.svg`, `folio-logo-dark.svg`).
+Edit the script and regenerate the artwork together.
 
 ```bash
-swift Branding/make-branding.swift                 # writes the four files again
+swift Branding/make-branding.swift                 # redraw all branding
 swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the iconset
 ```
 
@@ -752,6 +751,13 @@ swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the i
   the same everywhere.
 - The README shows the logo with `<picture>`: the dark version appears when GitHub
   is shown in dark mode.
+
+After 0.9.3 the generator also draws the [transparent logo](../Branding/folio-logo-transparent.svg)
+with lettering that follows the page’s colour scheme, the [seven tiles alone](../Branding/folio-mark.svg)
+and the favicon as [SVG](../Branding/favicon.svg) and [ICO](../Branding/favicon.ico)
+(16, 32 and 48 px). The [1280 × 640 PNG](../Branding/github-social-preview.png)
+is ready to upload under **Settings → Social preview** on GitHub when the repository
+is eligible. GitHub stores this setting separately from the files in Git.
 
 SwiftPM builds no app bundle, so `swift run Folio` shows the generic icon. A bundle
 gets the icon through `Contents/Resources/Folio.icns` and the entry

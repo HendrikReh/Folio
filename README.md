@@ -213,8 +213,13 @@ for imports, captions, face analysis and other commands.
 | `Folio` | SwiftUI app with an AppKit grid and loupe |
 | `folio-cli` | Command line: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `people`, `caption`, `stats` |
 
-To update the app icon and logo in `Branding/`, edit the generator and run
-`swift Branding/make-branding.swift` to regenerate the SVGs and the macOS icon.
+## Branding
+
+The development branch includes the [transparent logo](Branding/folio-logo-transparent.svg),
+[tiled F](Branding/folio-mark.svg), [GitHub social preview](Branding/github-social-preview.png)
+and favicon ([SVG](Branding/favicon.svg) · [ICO](Branding/favicon.ico)).
+Edit [the generator](Branding/make-branding.swift) and run
+`swift Branding/make-branding.swift` to redraw the artwork, including the macOS icon.
 
 ## Documentation
 
