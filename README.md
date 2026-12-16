@@ -14,21 +14,57 @@
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-English%20%7C%20Deutsch-F6C453" alt="Documentation in English and German"></a>
 </p>
 
-A native photo manager for macOS, built as a personal project for one library of
-about 100,000 RAW files from a Canon EOS-1D X Mark II and Sony Alpha cameras.
-Specification and plan: see the Claude document “Folio – Technische Spezifikation
-und Implementierungsplan”.
+Folio is a native macOS photo manager for large RAW libraries. It keeps the
+originals in their existing folders, records edits in a local catalog and can use
+smart previews while an external drive is disconnected. It was designed around
+a personal library of about 100,000 Canon and Sony RAW files.
+
+[First steps](docs/Manual.md#2-first-steps) · [Handbuch](docs/Handbuch.md) ·
+[Command line](docs/Manual.md#17-command-line) · [Changelog](CHANGELOG.md)
+
+## Requirements
+
+Folio builds from source on Apple Silicon with macOS 15 or later and Xcode 16
+or later (Swift 6). If `xcode-select -p` points to the standalone Command Line
+Tools, [select full Xcode for this shell](docs/DeveloperGuide.md#2-setting-up)
+before building. The app needs the SwiftUI macros that ship with Xcode.
+
+## Try Folio with a temporary catalog
+
+Start in the repository root. Keep this terminal open for the CLI examples.
+
+```bash
+demo="$(mktemp -d)"
+catalog="$demo/Demo.folio"
+FOLIO_CATALOG="$catalog" swift run Folio
+```
+
+Choose **Add Folder** (⇧⌘I) and select a folder containing a few **copies**
+of photos. Watch the grid fill as Folio scans subfolders. Open a photo in the
+loupe, give it a star rating, then quit the app. Run `stats` to check the
+photo count in the same catalog.
+
+```bash
+swift run folio-cli stats --catalog "$catalog"
+```
+
+The app reads `FOLIO_CATALOG`. Pass `--catalog` separately to each CLI command.
+Both use `~/Pictures/Folio/Folio.folio` by default. A temporary catalog isolates
+the database and previews. XMP sidecars still go beside the source files when
+enabled, and confirming Trash can move those files and their sidecars.
 
 ## What Folio does
 
-The [manual](docs/Manual.md) describes everything in detail. In short:
+The [manual](docs/Manual.md) covers the full workflow. Import recognises ARW,
+CR2, CR3, DNG, NEF, ORF, RAF, RW2, HEIC, JPEG, PNG and TIFF. RAW rendering
+depends on the camera and macOS support.
 
-- **Catalog and import.** The catalog is a package, `~/Pictures/Folio/Folio.folio`
-  (SQLite through GRDB, previews as HEIC). An import reads folders recursively; the
-  originals stay where they are and are never changed. Unchanged files are skipped,
-  so an interrupted import simply starts again. Folio recognises volumes by their
-  identifier, not by their path. Portrait shots from a Canon stand upright even when
-  the camera's automatic rotation was switched off (CR2 and DNGs made from them).
+- **Catalog and import.** A `.folio` package holds a SQLite database and HEIC
+  previews. Import skips files whose size and modification time are unchanged,
+  so you can resume an interrupted import by adding the folder again. Folio
+  recognises a volume by its identifier even if its mount point changes. For
+  Canon CR2 files and DNGs made from them, Folio can recover portrait orientation
+  even when the camera's automatic rotation was switched off.
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
   search over file name, folder, camera, lens, keywords, names of people, title and
@@ -36,18 +72,20 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
 - **Organising.** Stars and flags, collections and smart collections, keywords in a
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
   a description per photo, stacks.
-- **Cleaning up.** Rejected photos go to the macOS Trash after a confirmation;
-  duplicate candidates are checked against the complete files before rejection.
-  Conflicting edits, captions and people remain available for review.
-- **Developing.** Non-destructive with Core Image: white balance, tone, tone curve,
-  HSL, sharpening and noise reduction, crop and straighten, local adjustments as
-  linear, radial, subject and brush masks, presets, copy and paste, undo.
-- **External RAW developers.** Hand photos to programs such as DxO PureRAW; Folio
-  picks up the results by itself and stacks them with the original.
+- **Cleaning up.** In the development build, Folio checks the complete files
+  before rejecting duplicate copies. Groups with different edits, captions or
+  people stay available for review. Moving rejected photos to the macOS Trash
+  is a separate action that requires confirmation.
+- **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
+  reduction with Core Image. Crop, straighten and apply local adjustments with
+  linear, radial, subject and brush masks. Save presets, copy settings between
+  photos and undo edits. The originals stay unchanged.
+- **External RAW developers.** Send photos to programs such as DxO PureRAW.
+  Folio collects the results and stacks them with the originals.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar
   Photos”, faces to name in the loupe with suggestions for the rest, and people in
   the sidebar and the search, from an image analysis that runs entirely on the
-  Mac. Folio suggests; it never names anyone by itself. Names and face regions
+  Mac. You decide which names to accept. Names and face regions
   (IPTC Person Shown, MWG regions) go into sidecars and exports and are read on
   import.
 - **Export.** JPEG, HEIC, TIFF (16 bit), PNG and linear DNG, with size, colour
@@ -57,9 +95,9 @@ The [manual](docs/Manual.md) describes everything in detail. In short:
 - **Working without the volume.** Standard and 1:1 previews for the loupe, smart
   previews to develop and export while the original is not connected. Thumbnails
   can be made again from the originals.
-- **Safety.** XMP sidecars next to the originals (can be switched off, off at
-  first), catalog backups on quit and before every migration, an integrity check and
-  restore.
+- **Safety.** XMP writing is off by default. Schedule catalog backups on quit,
+  check database integrity and restore from a backup. Folio also backs up the
+  catalog before a migration.
 - **Command line.** `folio-cli` for import, previews, thumbnails, export, sidecars,
   backups, analysis, people and captions.
 
@@ -72,44 +110,31 @@ embedded source names and identifying output names.
 
 ## Status
 
-The development build uses a single library window with an adaptive filter bar,
-keyboard controls for the timeline, tone curve and crop, and a shared Activity
-popover. Undo and redo retain the original targets of ratings, flags, paste and
-reset. Trash waits for the current search results.
+The latest tagged release is [0.9.3](CHANGELOG.md). The development build adds
+a single library window, an adaptive filter bar, keyboard controls for the
+timeline, tone curve and crop, and a shared Activity popover. Undo and redo
+keep the original targets of ratings, flags, paste and reset. Trash waits for
+the current search results.
 
-For CLI commands, use a unique filename or an asset UUID to identify
-a photo. Ambiguous names list matching paths and UUIDs without changing photos.
-Partial CLI failures return a nonzero status. Failed XMP writes remain queued.
-Backups are tracked per catalog. Keep a database backup even with sidecars
-enabled, as names alone cannot restore face regions after a crop.
+The development build tracks backups per catalog and keeps failed XMP writes
+queued for retry. Keep [catalog backups](docs/Manual.md#14-backups-and-restoring)
+even with sidecars enabled. Names alone cannot restore face regions after a crop.
 
-Version 0.9.3; what changes from version to version is in the
-[changelog](CHANGELOG.md) (in German). All six milestones of the plan are built:
+### Limits and test coverage
 
-| Milestone | Content |
-| --- | --- |
-| 1 Catalog and import | Catalog, import, thumbnails, grid, CLI |
-| 2 Viewing | Filters, timeline, loupe, ratings, collections, keywords, search, cleaning up, previews |
-| 3 External RAW developers | Hand-over, collecting results, stacks |
-| 4 Developing | Develop pipeline, controls, crop, masks, presets |
-| 5 Export and offline | Export, smart previews, XMP sidecars, backups |
-| 6 As needed | Map, similar photos, people filter, subject mask |
-
-What is missing or differs from the plan:
-
-- Developing RAW files has been checked with four real files: CR2 from a Canon
-  EOS-1D X and a 5D Mark III, ARW from a Sony ILCE-7M2, and the four DNGs DxO
-  PureRAW 4 made of them. Not yet checked: the EOS-1D X Mark II and CR3. The tests
-  with real files only run where `assets/RAW` and `assets/PureRAW…` hold some; the
-  repository contains none.
-- Smart previews are 2560 px HEIC, not linear DNG.
-- A DNG export holds the developed picture, not the camera's sensor data. Apple's
-  apps show its strong colours slightly muted, RawTherapee shows it half a stop
-  darker.
+- The original RAW sample set covered four photos from the Canon EOS-1D X
+  and 5D Mark III (CR2) and Sony ILCE-7M2 (ARW), plus four DNGs made by DxO
+  PureRAW 4. It did not cover the EOS-1D X Mark II or CR3. The [sample tests](docs/TestManual.md)
+  use local files under `assets/RAW` and `assets/PureRAW<version>`. These
+  files are excluded from Git.
+- Smart previews use HEIC at 2560 px.
+- A DNG export contains the developed picture. Keep the original RAW file for
+  the camera's sensor data. In tests, Apple's apps showed strong colours slightly
+  muted and RawTherapee showed the image half a stop darker.
 - No AI noise reduction.
-- People are named by hand. The suggestions compare Vision's general image feature
-  print of each face, not a face model: light and surroundings count, and two
-  people on one photo often look more alike to it than one person on two photos.
+- Suggestions use Vision's general image features for each face. Lighting and
+  surroundings can make two people in the same photo look more similar to the
+  system than the same person in two photos.
 - Face regions go into sidecars and exports only for photos developed without crop
   or turn, and whether Lightroom and other programs read Folio's regions has not
   been tried.
@@ -124,12 +149,7 @@ language. The environment variable `FOLIO_LANGUAGE=de` or `FOLIO_LANGUAGE=en` se
 the language for one launch, in the app and in `folio-cli`. The menus macOS supplies
 itself (File, Edit, Window) follow the system language.
 
-The manuals in `docs/` are in English and German; the changelog is in German.
-
-## Requirements
-
-- macOS 15 or later, Apple Silicon
-- Xcode 16 or later (Swift 6)
+The manuals in `docs/` are in English and German. The changelog is in German.
 
 ## Build, test, run
 
@@ -140,36 +160,37 @@ It stops at the first failure. Pushes and pull requests no longer start a CI job
 
 ```bash
 ./scripts/check-local.sh
-
-# Start the app (or open Package.swift in Xcode, choose the scheme "Folio", ⌘R)
-swift run Folio
-
-# Import from the command line, timed
-swift run -c release folio-cli import ~/Pictures/Raw/2016
-swift run -c release folio-cli stats
-
-# Make the missing previews for the whole catalog (standard or full)
-swift run -c release folio-cli previews --level standard
-
-# Make thumbnails again from the originals, here for every photo from a Sony
-swift run -c release folio-cli thumbnails --search sony
-
-# Export, smart previews, sidecars, backups, image analysis
-swift run -c release folio-cli export --to ~/Desktop/Selection --picked --long-edge 2048
-swift run -c release folio-cli smart --min-rating 4
-swift run -c release folio-cli sidecars on
-swift run -c release folio-cli backup create
-swift run -c release folio-cli analyze
-swift run -c release folio-cli people list
-swift run -c release folio-cli people faces IMG_0123.CR2
-swift run -c release folio-cli caption IMG_0123.CR2 --title "Island"
-
-# Another catalog instead of the default one
-swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Photos/2016
-
-# Start the app with another catalog
-FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 ```
+
+Use `swift run Folio` for the default catalog, or open `Package.swift` in Xcode
+and run the **Folio** scheme. For the temporary catalog above, keep using
+`FOLIO_CATALOG="$catalog" swift run Folio`.
+
+### Command-line examples
+
+After importing the sample photos, use the same terminal as above. The export
+writes JPEGs into a separate folder and omits location and people metadata.
+The last command checks the live catalog. To check a backup instead, pass the
+file path printed by `backup create` to `backup verify`.
+
+```bash
+swift run folio-cli previews --catalog "$catalog" --level standard
+swift run folio-cli export --catalog "$catalog" --all --to "$demo/Export" \
+  --long-edge 2048 --no-location --no-people
+swift run folio-cli sidecars status --catalog "$catalog"
+swift run folio-cli backup create --catalog "$catalog"
+swift run folio-cli backup verify --catalog "$catalog"
+```
+
+Use `--picked`, `--min-rating` or `--search` to narrow an export, smart preview
+job or thumbnail rebuild. Use `--all` for the whole catalog. For large jobs,
+`swift run -c release folio-cli` builds an optimised executable.
+
+In the development build, `caption`, `similar`, `people faces` and `people name`
+accept a filename or asset UUID. If a name is ambiguous, retry with one of
+the UUIDs listed alongside the matching paths. Scripts should check the exit
+status even when some files succeeded. See the [CLI examples](docs/Manual.md#17-command-line)
+for imports, captions, face analysis and other commands.
 
 ## Structure
 
@@ -179,11 +200,11 @@ FOLIO_CATALOG=~/Desktop/Test.folio swift run Folio
 | `FolioRender` | Develop pipeline on Core Image, histogram, subject mask, linear DNG |
 | `FolioCatalog` | Database schema, migrations, queries, backups |
 | `FolioImport` | Import, previews, export, sidecars, external developers, image analysis |
-| `Folio` | SwiftUI app with an AppKit grid |
+| `Folio` | SwiftUI app with an AppKit grid and loupe |
 | `folio-cli` | Command line: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `people`, `caption`, `stats` |
 
-The app icon and the logo live in `Branding/`. `swift Branding/make-branding.swift`
-draws them again; change the script, not the files.
+To update the app icon and logo in `Branding/`, edit the generator and run
+`swift Branding/make-branding.swift` to regenerate the SVGs and the macOS icon.
 
 ## Documentation
 
@@ -191,13 +212,13 @@ The [Folio knowledge base](knowledge/index.md) connects photo workflows to the
 Swift code, catalog records and tests behind them. It uses Open Knowledge
 Format (OKF) and distinguishes released features from work in development.
 
-Each manual comes in English and in German:
-
 | For | English | Deutsch |
 | --- | --- | --- |
 | Users | [Manual](docs/Manual.md) | [Handbuch](docs/Handbuch.md) |
 | Testers | [Test Manual](docs/TestManual.md) | [Testhandbuch](docs/Testhandbuch.md) |
 | Developers | [Developer Guide](docs/DeveloperGuide.md) | [Entwicklerhandbuch](docs/Entwicklerhandbuch.md) |
 
-The [overview](docs/README.md) says what is in which document. Guidance for coding
-agents is in [AGENTS.md](AGENTS.md), in English.
+See the [documentation index](docs/README.md) for all six manuals. Contributors
+using coding agents can find the project rules and optional
+[Stack Overflow for Agents workflow](AGENTS.md#stack-overflow-for-agents-sofa)
+in [AGENTS.md](AGENTS.md).
