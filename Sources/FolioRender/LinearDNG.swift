@@ -333,19 +333,16 @@ public enum LinearDNG {
         var gps: TIFFDirectory?
 
         /// What of the first directory describes the photo and not the one pixel:
-        /// description, software, date, artist, copyright, IPTC. XMP is written anew.
+        /// description, software, date, artist, copyright. IPTC and XMP are repacked.
         ///
         /// Make and model go into the XMP only. RawTherapee looks a camera up by the
         /// TIFF fields and replaces the file's colour matrix with that camera's, which
         /// turns the Rec. 2020 colours of a finished picture pink and green.
-        private static let kept: [UInt16] = [270, 305, 306, 315, 33432, 33723]
+        private static let kept: [UInt16] = [270, 305, 306, 315, 33432]
 
         init(_ properties: [CFString: Any], xmp: CGImageMetadata?, width: Int, height: Int) throws {
             if properties.isEmpty {
-                if let xmp {
-                    guard let packet = CGImageMetadataCreateXMPData(xmp, nil) else { throw Failure.cannotEncodeMetadata }
-                    main.append(.bytes(700, [UInt8](packet as Data)))
-                }
+                if let xmp { main.append(try Self.xmpField(xmp)) }
                 return
             }
             guard let context = CGContext(
@@ -365,8 +362,13 @@ public enum LinearDNG {
                 let first = reader.directory(at: reader.firstDirectoryOffset)
             else { throw Failure.cannotEncodeMetadata }
             main = Metadata.kept.compactMap { first[$0] }
-            if let xmp = try Metadata.xmp(first[700], fallback: xmp, make: first[271]?.text, model: first[272]?.text) {
-                main.append(.bytes(700, xmp))
+            if var iptc = first[33723]?.bytes {
+                // Photoshop and ExifTool expect LONGs. Count words, but preserve IIM byte order.
+                while iptc.count % 4 != 0 { iptc.append(0) }
+                main.append(TIFFField(tag: 33723, type: 4, count: iptc.count / 4, bytes: iptc))
+            }
+            if let merged = try Self.mergedXMP(first[700], fallback: xmp, make: first[271]?.text, model: first[272]?.text) {
+                main.append(try Self.xmpField(merged))
             }
             if let offset = first[34665]?.integers.first, var directory = reader.directory(at: offset) {
                 // The size is the picture's, not the one pixel's; the colours are those
@@ -390,9 +392,9 @@ public enum LinearDNG {
         }
 
         /// The XMP ImageIO wrote, with `tiff:Make` and `tiff:Model` added.
-        private static func xmp(
+        private static func mergedXMP(
             _ field: TIFFField?, fallback: CGImageMetadata?, make: String?, model: String?
-        ) throws -> [UInt8]? {
+        ) throws -> CGImageMetadata? {
             let metadata: CGMutableImageMetadata
             if let field {
                 guard let packet = CGImageMetadataCreateFromXMPData(field.bytes as CFData),
@@ -412,10 +414,21 @@ public enum LinearDNG {
                 }
             }
             guard let tags = CGImageMetadataCopyTags(metadata), CFArrayGetCount(tags) > 0 else { return nil }
+            return metadata
+        }
+
+        /// ImageIO serialises the XML. TIFF tag 700 holds the entire UTF-8 XMP packet.
+        private static func xmpField(_ metadata: CGImageMetadata) throws -> TIFFField {
             guard let data = CGImageMetadataCreateXMPData(metadata, nil) as Data? else {
                 throw Failure.cannotEncodeMetadata
             }
-            return [UInt8](data)
+            var packet = data
+            if !data.starts(with: "<?xpacket".utf8) {
+                packet = Data("<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n".utf8)
+                packet.append(data)
+                packet.append(contentsOf: "<?xpacket end=\"w\"?>".utf8)
+            }
+            return TIFFField(tag: 700, type: 1, count: packet.count, bytes: packet)
         }
     }
 }

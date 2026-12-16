@@ -282,6 +282,54 @@ extension ImporterTests {
         #expect(try firstIFD(preview).1[50827] == nil)
     }
 
+    private func wrappedXMP(in main: TIFFDirectory) throws -> CGImageMetadata {
+        let field = try #require(main[700])
+        #expect(field.type == 1)
+        let packet = try #require(String(data: field.bytes, encoding: .utf8))
+        #expect(packet.hasPrefix("<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>"))
+        #expect(packet.hasSuffix("<?xpacket end=\"w\"?>"))
+        #expect(packet.components(separatedBy: "<?xpacket").count == 3)
+        return try #require(CGImageMetadataCreateFromXMPData(field.bytes as CFData))
+    }
+
+    @Test func dngExportWrapsMergedXMPAndKeepsIPTC() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try fixture("far.dng")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let result = try await exportDNG()
+        let url = try #require(result.files.first, "\(result.failures)")
+        let (_, main) = try firstIFD(url)
+        let metadata = try wrappedXMP(in: main)
+        #expect(ImageReader.rating(in: metadata) == 3)
+        let iptc = try #require(main[33723])
+        #expect(iptc.type == 4)
+        #expect(iptc.bytes.range(of: Data("Test title".utf8)) != nil)
+    }
+
+    @Test func dngWriterPadsIPTCToWholeLongsWithoutSwappingBytes() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = try fixture("patchesdng.dng")
+        let output = root.appending(path: "iptc.dng")
+        try await PictureWork.run {
+            let source = try #require(RenderSource(url: file))
+            let image = try #require(RenderEngine.shared.develop(source, settings: DevelopSettings()))
+            var padding = Set<Int>()
+            for extra in 0..<4 {
+                let keyword = "Küste & Meer" + String(repeating: "!", count: extra)
+                let properties = [kCGImagePropertyIPTCDictionary: [kCGImagePropertyIPTCKeywords: [keyword]]]
+                try LinearDNG.write(image.image, properties: properties, to: output)
+                let field = try #require(firstIFD(output).1[33723])
+                #expect(field.type == 4)
+                #expect(field.count * 4 == field.bytes.count)
+                // IIM record 2:25 carries the UTF-8 byte length in big-endian order.
+                let record = Data([0x1C, 2, 25, 0, UInt8(keyword.utf8.count)]) + Data(keyword.utf8)
+                #expect(field.bytes.range(of: record) != nil)
+                padding.insert(field.bytes.reversed().prefix { $0 == 0 }.count)
+            }
+            #expect(padding == [0, 1, 2, 3])
+        }
+    }
+
     @Test func dngWriterRetainsXMPWithoutProperties() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let file = try fixture("patchesdng.dng")
@@ -293,8 +341,7 @@ extension ImporterTests {
             try #require(CGImageMetadataSetValueWithPath(metadata, nil, "xmp:Rating" as CFString, "4" as CFString))
             try LinearDNG.write(image.image, xmp: metadata, to: output)
         }
-        let packet = try #require(firstIFD(output).1[700]?.bytes)
-        let metadata = try #require(CGImageMetadataCreateFromXMPData(packet as CFData))
+        let metadata = try wrappedXMP(in: firstIFD(output).1)
         #expect(ImageReader.rating(in: metadata) == 4)
     }
 
