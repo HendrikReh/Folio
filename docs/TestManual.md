@@ -5,7 +5,7 @@
 For everyone who checks Folio: before a release, after a change or with a new
 camera. This manual describes how to set up a safe test environment, what the
 automated tests cover and what has to be checked by hand. It applies to
-version 0.8.0.
+version 0.8.1.
 
 How Folio is used is in the [Manual](Manual.md). How the code is laid out is in the
 [Developer Guide](DeveloperGuide.md).

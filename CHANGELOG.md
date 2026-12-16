@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.8.1] – 2026-12-16
+
+Die Lupe nimmt bei Fotos, die nie entwickelt wurden, wieder die Vorschauen aus dem
+Zwischenspeicher und legt dort ab, was sie liest.
+
 ### Behoben
 
 - Die Lupe hielt jedes Foto, das nie entwickelt worden war, für entwickelt und
@@ -180,7 +185,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.8.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.8.1
 [0.8.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.8.0
 [0.7.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.7.0
 [0.6.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.6.1

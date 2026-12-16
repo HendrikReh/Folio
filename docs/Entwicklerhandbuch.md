@@ -5,7 +5,7 @@
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
-Version 0.8.0.
+Version 0.8.1.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
 im [Testhandbuch](Testhandbuch.md). Die dichteste Beschreibung des Codes ist

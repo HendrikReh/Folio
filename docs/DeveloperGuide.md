@@ -4,7 +4,7 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It applies to version 0.8.0.
+catalog, a filter, a control, a text, a release. It applies to version 0.8.1.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). The densest description of the code is
