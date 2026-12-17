@@ -792,7 +792,8 @@ und das helle und das dunkle Logo (`folio-logo-light.svg`, `folio-logo-dark.svg`
 swift Branding/make-branding.swift                 # zeichnet alle Grafiken neu
 swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das Iconset
 ./scripts/check-branding.sh                       # mit den eingecheckten Grafiken vergleichen
-python3 Tests/branding-regression.py              # die Grafikprüfung selbst testen
+./scripts/package-branding.py                     # eingecheckte Grafiken und README-Banner verpacken
+python3 Tests/branding-regression.py               # Grafikprüfung und ZIP-Erstellung testen
 ```
 
 Im Entwicklungsstand nach 0.9.3 führt die [Grafikprüfung](../scripts/check-branding.sh)
@@ -801,6 +802,17 @@ die Dateinamen und Inhalte bytegenau mit `Branding/` in `HEAD` und meldet auch
 lokale Änderungen an versionierten Grafiken. Bei beabsichtigten Änderungen
 prüfe die Grafiken, nimm sie zusammen mit dem Generator in einen Commit auf
 und starte die Prüfung erneut. Die optionalen Vorschauen bleiben außerhalb von Git.
+
+Das [Skript für das Archiv](../scripts/package-branding.py) liest die neun
+Grafiken aus `Branding/`, das README-Banner und das passende Vorschaubild mit
+Kamera aus `docs/assets/` direkt aus demselben Commit (`HEAD`).
+Es schreibt `Folio-Branding.zip` ins Stammverzeichnis des Projekts oder in den
+als Argument übergebenen Ordner. Unter `Folio-Branding/` aktualisiert es elf
+Dateien in `Banners`, `Icons` und `Social`. Lokale Änderungen an den Grafiken
+bleiben auch dann außen vor, wenn sie für den Commit vorgemerkt sind. Vor dem
+Ersetzen des Archivs übernimmt das Skript alle anderen Einträge aus der
+Zieldatei, darunter lokale Exporte. Für ein Archiv mit ausschließlich
+eingecheckten Dateien gib einen leeren Zielordner an.
 
 Die [Regressionstests](../Tests/branding-regression.py) führen die Grafikprüfung
 mit einem kleinen Swift-Generator in temporären Git-Repositories aus. Mit

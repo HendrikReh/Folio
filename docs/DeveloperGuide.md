@@ -751,7 +751,8 @@ Edit the script and regenerate the artwork together.
 swift Branding/make-branding.swift                 # redraw all branding
 swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the iconset
 ./scripts/check-branding.sh                       # compare with the committed artwork
-python3 Tests/branding-regression.py              # test the check itself
+./scripts/package-branding.py                     # package the committed artwork and README banner
+python3 Tests/branding-regression.py               # test the check and ZIP packaging
 ```
 
 In development after 0.9.3, the [branding check](../scripts/check-branding.sh)
@@ -759,6 +760,15 @@ runs a copy of the generator in an empty temporary directory and compares the
 file names and bytes with `Branding/` in `HEAD`. It also reports local changes
 to tracked artwork. For an intentional redesign, review and commit the generator
 and its outputs together, then rerun the check. Optional previews stay out of Git.
+
+The [packaging script](../scripts/package-branding.py) reads the nine graphics
+in `Branding/`, the README banner and the matching camera preview in `docs/assets/`
+directly from one commit (`HEAD`). It writes
+`Folio-Branding.zip` in the repository root or in the directory you pass as an
+argument. Under `Folio-Branding/` it refreshes eleven files in `Banners`, `Icons`
+and `Social`, ignoring staged and unstaged edits. It copies every other entry
+from the destination ZIP, including local exports, before replacing the archive.
+Use an empty output directory to package only the committed files.
 
 The [regression tests](../Tests/branding-regression.py) run the check with a
 small Swift generator in disposable Git repositories. With `core.autocrlf=true`,

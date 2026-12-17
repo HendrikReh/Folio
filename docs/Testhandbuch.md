@@ -142,13 +142,16 @@ Vor dem Push `./scripts/check-local.sh` ausführen. Im Entwicklungsstand nach
 0.9.3 [vergleicht das Skript zuerst die Grafiken](Entwicklerhandbuch.md#icon-und-logo-ändern)
 mit den eingecheckten Dateien. In temporären Git-Repositories testet es die
 Grafikprüfung selbst mit umgewandelten Zeilenenden, geänderten Grafiken und
-fehlenden oder zusätzlichen Ausgabedateien. Dann baut es Folio, startet die
-Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die Release-Tests
-aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.
+fehlenden oder zusätzlichen Ausgabedateien. Die ZIP-Tests prüfen, ob das
+Skript die eingecheckten Grafiken und das Banner verwendet, bei wiederholten
+Läufen bytegleiche Archive erzeugt und lokale Exporte behält. Bei Fehlern
+muss das bisherige Archiv erhalten bleiben. Dann baut das Skript Folio,
+startet die Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die
+Release-Tests aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.
 
 ```bash
 ./scripts/check-branding.sh                                             # Grafiken im temporären Ordner erzeugen und vergleichen
-python3 Tests/branding-regression.py                                    # Grafikprüfung testen
+python3 Tests/branding-regression.py                                    # Grafikprüfung und ZIP-Erstellung testen
 swift test                                                               # alle Debug-Tests
 swift test --filter FolioImportTests                                     # ein Testziel
 swift build
