@@ -776,9 +776,11 @@ generated SVG with LF line endings should pass.
 After 0.9.3 the generator also draws the [transparent logo](../Branding/folio-logo-transparent.svg)
 with lettering that follows the page’s colour scheme, the [seven tiles alone](../Branding/folio-mark.svg)
 and the favicon as [SVG](../Branding/favicon.svg) and [ICO](../Branding/favicon.ico)
-(16, 32 and 48 px). The [1280 × 640 PNG](../Branding/github-social-preview.png)
-is ready to upload under **Settings → Social preview** on GitHub when the repository
-is eligible. GitHub stores this setting separately from the files in Git.
+(16, 32 and 48 px). It also draws an [alternate preview](../Branding/github-social-preview.png).
+
+To match the README banner, upload the [camera preview](assets/github-social-preview-camera.png)
+(1280 × 640 PNG) under **Settings → Social preview** on GitHub.
+GitHub stores the uploaded image separately, so upload it again after changing the file.
 
 SwiftPM builds no app bundle, so `swift run Folio` shows the generic icon. A bundle
 gets the icon through `Contents/Resources/Folio.icns` and the entry
