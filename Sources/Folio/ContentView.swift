@@ -22,26 +22,41 @@ struct ContentView: View {
             LibraryHeader(showsLibrary: $showsLibrary, showsInspector: $showsInspector, browsing: browsing)
             if model.viewMode == .grid { CleanupBar() }
             GeometryReader { area in
-                HStack(spacing: 1) {
-                    if showsLibrary {
-                        LibrarySidebar()
-                            .frame(width: min(280, max(205, area.size.width * 0.19)))
+                let width = area.size.width
+                let right = browsing && showsInspector
+                // Leave space for the picture even with both panels at their limits.
+                let sideLimit = right && showsLibrary ? (width - 372) / 2 : width - 366
+                let leftLimit = model.viewMode == .develop ? width - 654 : sideLimit
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        if showsLibrary {
+                            ResizablePanel(.left, key: "libraryWidth", label: L10n.text("Bibliothek", en: "Library"),
+                                           initial: min(280, max(205, width * 0.19)),
+                                           limits: 190...max(190, min(500, leftLimit))) {
+                                LibrarySidebar()
+                            }
+                        }
+                        // Keep the grid mounted behind other modes to preserve its scroll position.
+                        workspace
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
+                        if right {
+                            ResizablePanel(.right, key: "inspectorWidth", label: L10n.text("Fotodetails", en: "Photo details"),
+                                           initial: min(300, max(215, width * 0.19)),
+                                           limits: 205...max(205, min(500, sideLimit))) {
+                                PhotoInspector()
+                            }
+                        }
                     }
-                    // Keep the grid mounted behind other modes to preserve its scroll position.
-                    workspace
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .clipped()
-                    if browsing && showsInspector {
-                        PhotoInspector()
-                            .frame(width: min(300, max(215, area.size.width * 0.19)))
+                    if browsing {
+                        LibraryFooter(showsFilmstrip: $showsFilmstrip, gridSize: $gridSize)
+                        if showsFilmstrip {
+                            ResizablePanel(.bottom, key: "filmstripHeight", label: L10n.text("Filmstreifen", en: "Filmstrip"),
+                                           initial: 94, limits: 76...max(76, min(300, area.size.height * 0.4))) {
+                                thumbnails(filmstrip: true)
+                            }
+                        }
                     }
-                }
-            }
-            if browsing {
-                LibraryFooter(showsFilmstrip: $showsFilmstrip, gridSize: $gridSize)
-                if showsFilmstrip {
-                    thumbnails(filmstrip: true)
-                        .frame(height: 94)
                 }
             }
             ActivityBar()

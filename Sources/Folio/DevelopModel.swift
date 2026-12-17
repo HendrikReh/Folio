@@ -76,6 +76,7 @@ final class DevelopModel {
         }
     }
     var aspect = Aspect.free
+    var zoom: CGFloat = 1
     /// While held, the picture shows as it came.
     var showsOriginal = false {
         didSet {
@@ -173,6 +174,7 @@ final class DevelopModel {
         pendingRender = nil
         undoManager?.removeAllActions(withTarget: self)
         assetId = nil
+        zoom = 1
         session = nil
         source = nil
         picture = nil
@@ -195,7 +197,8 @@ final class DevelopModel {
         if changed.crop?.isIdentity == true { changed.crop = nil }
         guard changed != settings else { return }
         settings = changed
-        render(draft: true)
+        // An edit ends comparison, including when a key-up went to a slider.
+        if showsOriginal { showsOriginal = false } else { render(draft: true) }
     }
 
     /// A change that is complete in itself: a button, a menu item.
@@ -307,6 +310,7 @@ final class DevelopModel {
         guard let assetId else { return }
         let current = settings
         settings = old
+        showsOriginal = false
         committed = old
         save?(assetId, old)
         undoManager?.registerUndo(withTarget: self) { model in

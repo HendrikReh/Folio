@@ -117,7 +117,11 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
 
 Im Entwicklungsstand nach 0.9.3 klappst du einen Abschnitt mit einem Klick auf
 die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest
-du ganze Leisten ein und aus. Folio merkt sich die Anordnung für den nächsten Start.
+du ganze Leisten ein und aus. Ziehe am inneren Rand einer Seitenleiste oder an
+der Oberkante des Filmstreifens, um die Größe zu ändern. Die Miniaturen wachsen
+mit dem Filmstreifen. Die rechte Leiste in der Ansicht Entwickeln hat eine
+eigene Breite. Folio merkt sich die Größen und die geöffneten Bereiche. Bei
+wenig Platz begrenzt Folio die Größen vorübergehend, damit das Foto sichtbar bleibt.
 
 - **Bibliothek** links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner,
   eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
@@ -157,8 +161,8 @@ den Namen der Personen, Titel und Beschreibung.
 Groß- und Kleinschreibung, Umlaute und Akzente zählen nicht: `agypten` findet
 „Ägypten“. Esc leert das Feld.
 
-**Menüs.** Kamera, Objektiv, Stichwort, Bewertung (ab so vielen Sternen) und
-Markierung. Alle Filter gelten gemeinsam. „Zurücksetzen“ hebt sie auf, der gewählte
+**Menüs.** Kamera, Objektiv, Stichwort, Bewertung (ab so vielen Sternen),
+Markierung und Farbmarkierung. Alle Filter gelten gemeinsam. „Zurücksetzen“ hebt sie auf, der gewählte
 Ordner bleibt.
 
 **Zeitleiste.** Zeigt die Aufnahmen pro Monat. Ein Klick wählt einen Monat, Ziehen
@@ -170,6 +174,25 @@ Filterleiste blendet die Zeitleiste ein und aus.
 **Lupe.** E, die Eingabetaste oder ein Doppelklick öffnen das Foto groß. Die
 Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und
 100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.
+
+Im Entwicklungsstand nach 0.9.3 wechselst du in der Lupe mit dem halb
+schwarzen Kreis zwischen schwarzem und weißem Hintergrund. Folio merkt sich die Wahl.
+
+**Zoom.** Nutze die Lupensymbole oder + und −. Im Raster öffnet sich die Lupe.
+**Einpassen** (⌘0) hält das ganze Foto sichtbar, auch wenn du die Größe der
+Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben.
+Beim Freistellen und Malen bedienst du durch Ziehen das jeweilige Werkzeug.
+
+**Drehen.** Die gebogenen Pfeile oben oder Foto › Links drehen und Rechts
+drehen rotieren das Foto um 90°. Der Ausschnitt dreht sich mit. Im Raster gilt
+das für die Auswahl, in der Lupe und beim Entwickeln für das angezeigte Bild.
+⌘Z macht die Drehung rückgängig. Der Export übernimmt die Drehung. Das Original bleibt unverändert.
+
+**Farbmarkierungen.** Wähle im Bereich Bewertung Rot, Blau, Gelb, Grün oder Cyan.
+Der durchgestrichene Kreis entfernt die Farbe. Dieselbe Auswahl findest du unter
+Foto › Farbmarkierung und im Kontextmenü des Rasters. Filtere nach Farbe oder
+speichere den Filter als Smart-Sammlung. Die Farbmarkierungen gehören zum Katalog
+und seinen Sicherungen. Folio schreibt sie weder in XMP noch in exportierte Dateien.
 
 **Bewerten.** Die Tasten 1 bis 5 vergeben Sterne, 0 nimmt sie weg.
 
@@ -282,8 +305,16 @@ wirkt bei ihnen als eigener Filter, „Farbrauschen“ fehlt, weil Apples RAW-De
 es für solche Dateien nicht anbietet. Meist braucht ein PureRAW-DNG keines von
 beiden.
 
-Über den Reglern steht das **Histogramm**. Die Dreiecke in seinen Ecken leuchten,
-wenn Tiefen oder Lichter beschnitten sind.
+**Beschnittwarnungen.** Ein gefülltes Dreieck im Histogramm zeigt beschnittene
+Tonwerte an. Klicke links, um beschnittene Tiefen blau zu markieren, oder rechts,
+um beschnittene Lichter rot zu markieren. Ein weiterer Klick schaltet die jeweilige
+Warnung aus. Folio merkt sich beide Einstellungen. Die Warnungen prüfen einzelne
+RGB-Kanäle der angezeigten Vorschau. Treffen beide zu, hat Rot Vorrang. Im Raster
+erscheinen die Warnungen auf der aktuellen Miniatur. Der Export bleibt frei davon.
+
+Eine Änderung beendet den Vergleich **Vorher**, damit du die Bearbeitung siehst.
+HSL wirkt nur im gewählten Farbbereich. Erhöhe zuerst die Schärfe, um den Radius
+einzustellen. Zoome hinein, um feine Details zu beurteilen.
 
 **Freistellen (R).** Blendet den Rahmen ein: an den Griffen ziehen, ein
 Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit
@@ -652,6 +683,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | Esc | Zurück ins Raster |
 | Pfeiltasten | Nächstes und voriges Foto |
 | Leertaste, Z | Lupe: eingepasst oder 100 % |
+| +, −, ⌘0 | Vergrößern, verkleinern, einpassen |
 | 0 bis 5 | Sterne |
 | P, X, U | Ausgewählt, abgelehnt, Markierung entfernen |
 | K | Stichwörter |

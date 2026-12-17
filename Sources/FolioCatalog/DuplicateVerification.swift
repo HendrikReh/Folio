@@ -12,20 +12,21 @@ extension Duplicates {
     private struct Candidate: Equatable, Sendable {
         let file: AssetFile
         let people: Set<NamedFace>
+        let color: PhotoColor
     }
 
     private static func groups(_ db: Database) throws -> [String: [Candidate]] {
         let rows = try Row.fetchAll(db, sql: """
-            SELECT asset.id, file.partialHash FROM asset
+            SELECT asset.id, file.partialHash, asset.colorLabel FROM asset
             JOIN file ON file.id = asset.fileId WHERE \(condition)
             """)
-        let hashes = Dictionary(uniqueKeysWithValues: rows.map { ($0[0] as Int64, $0[1] as String) })
+        let hashes = Dictionary(uniqueKeysWithValues: rows.map { ($0[0] as Int64, ($0[1] as String, $0[2] as PhotoColor)) })
         let files = try AssetFile.fetch(db, assetIds: Array(hashes.keys))
         var groups: [String: [Candidate]] = [:]
         for file in files.sorted(by: { $0.id < $1.id }) {
             let faces = try NamedFace.fetch(db, assetId: file.id)
-            if let hash = hashes[file.id] {
-                groups[hash, default: []].append(Candidate(file: file, people: Set(faces)))
+            if let (hash, color) = hashes[file.id] {
+                groups[hash, default: []].append(Candidate(file: file, people: Set(faces), color: color))
             }
         }
         return groups
@@ -43,9 +44,9 @@ extension Duplicates {
             let label = group.map { $0.file.relativePath }.joined(separator: ", ")
             guard group.allSatisfy({
                 $0.file.title == first.file.title && $0.file.caption == first.file.caption
-                    && $0.file.settingsJSON == first.file.settingsJSON && $0.people == first.people
+                    && $0.file.settingsJSON == first.file.settingsJSON && $0.people == first.people && $0.color == first.color
             }) else {
-                review.append(L10n.text("Abweichende Texte, Entwicklung oder Personen", en: "Different captions, edits or people") + " — " + label)
+                review.append(L10n.text("Abweichende Texte, Entwicklung, Personen oder Farbmarkierungen", en: "Different captions, edits, people or color labels") + " — " + label)
                 continue
             }
             do {

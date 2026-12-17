@@ -174,6 +174,14 @@ struct FilterBar: View {
             selectedTitle: { $0.map(Texts.title(for:)) }
         )
 
+        ChoiceMenu(
+            title: PhotoColor.menuTitle,
+            options: [(nil, L10n.text("Alle Farben", en: "All Colors"))]
+                + PhotoColor.allCases.map { (Optional($0), $0.title) },
+            selection: $model.filter.colorLabel,
+            selectedTitle: { $0?.title }
+        )
+
         if model.analysisEnabled || model.filter.hasFaces != nil {
             ChoiceMenu(
                 title: L10n.text("Personen", en: "People"),

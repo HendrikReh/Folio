@@ -4,18 +4,34 @@ import SwiftUI
 
 struct LibraryHeader: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("whiteLoupeBackground") private var whiteBackground = false
     @Binding var showsLibrary: Bool
     @Binding var showsInspector: Bool
     let browsing: Bool
 
     var body: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 12) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 32, height: 32)
                 .accessibilityHidden(true)
-            Text(AppInfo.name).font(.title2.weight(.semibold)).padding(.leading, -12)
+            Text(AppInfo.name).font(.title2.weight(.semibold)).padding(.leading, -6)
             Divider().frame(height: 17)
             panelButton("sidebar.left", L10n.text("Bibliothek", en: "Library"), $showsLibrary)
             Spacer()
+            if model.viewMode != .map {
+                RotationButtons().labelStyle(.iconOnly)
+                Divider().frame(height: 17)
+                ZoomButtons()
+                if model.viewMode == .loupe {
+                    let title = whiteBackground
+                        ? L10n.text("Schwarzer Hintergrund", en: "Black Background")
+                        : L10n.text("Weißer Hintergrund", en: "White Background")
+                    Button { whiteBackground.toggle() } label: {
+                        Label(title, systemImage: "circle.lefthalf.filled").labelStyle(.iconOnly)
+                    }
+                    .help(title)
+                }
+                Spacer()
+            }
             mode(.grid, "square.grid.3x3", L10n.text("Raster", en: "Grid"), "G")
             mode(.loupe, "photo", L10n.text("Lupe", en: "Loupe"), "E")
             mode(.develop, "slider.horizontal.3", L10n.text("Entwickeln", en: "Develop"), "D")

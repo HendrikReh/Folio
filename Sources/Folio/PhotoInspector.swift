@@ -57,8 +57,8 @@ struct NavigatorPreview: View {
         let key = PreviewKey(model)
         ZStack {
             Color(white: 0.1)
-            if let image {
-                Image(nsImage: image).resizable().scaledToFit()
+            if let cg = image?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                DisplayPhoto(image: cg).scaledToFit()
                     .accessibilityLabel(model.focusedPhoto?.fileName ?? "")
             } else {
                 Image(systemName: "photo").foregroundStyle(.tertiary)
@@ -103,14 +103,7 @@ struct PreviewHistogram: View {
     /// Histogram expects RGBA8. ImageIO can supply a BGRA thumbnail.
     static func measure(_ preview: RenderedImage) async -> Histogram? {
         await PictureWork.run {
-            let image = preview.image
-            let bitmap = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
-            guard let context = CGContext(
-                data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
-                bytesPerRow: 0, space: RenderEngine.displayP3, bitmapInfo: bitmap
-            ) else { return nil }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-            guard let rgba = context.makeImage() else { return nil }
+            guard let rgba = ClippingWarnings.pixels(preview.image)?.makeImage() else { return nil }
             return Histogram(RenderedImage(rgba))
         }
     }
@@ -128,6 +121,7 @@ struct PhotoInspector: View {
                 PhotoPanel(L10n.text("Bewertung", en: "Rating"), key: "showsRating", expanded: true) {
                     if let photo = model.focusedPhoto {
                         PhotoRating(photo: photo).frame(maxWidth: .infinity)
+                        ColorLabels(photo: photo)
                     } else {
                         noSelection
                     }

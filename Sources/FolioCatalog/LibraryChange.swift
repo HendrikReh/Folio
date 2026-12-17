@@ -7,12 +7,14 @@ import GRDB
 public enum LibraryChange: Sendable {
     case rating([Int64: Int])
     case flag([Int64: PhotoFlag])
+    case colorLabel([Int64: PhotoColor])
     case paste([Int64], DevelopSettings)
+    case rotate([Int64], DevelopSettings.QuarterTurn)
     case settings([Int64], [Int64: DevelopSettings])
 
     public var needsRendering: Bool {
         switch self {
-        case .paste, .settings: true
+        case .paste, .rotate, .settings: true
         default: false
         }
     }
@@ -24,11 +26,24 @@ public enum LibraryChange: Sendable {
                 try Asset.setRating(db, assetIds: ids, rating: rating)
             }
             return .rating(prior)
+        case .colorLabel(let values):
+            let prior = try Self.update(db, column: "colorLabel", values: values) { ids, label in
+                try Asset.update(db, assetIds: ids, Column("colorLabel").set(to: label.rawValue))
+            }
+            return .colorLabel(prior)
         case .flag(let values):
             let prior = try Self.update(db, column: "flag", values: values) { ids, flag in
                 try Asset.setFlag(db, assetIds: ids, flag: flag)
             }
             return .flag(prior)
+        case .rotate(let ids, let direction):
+            let old = try Self.snapshot(db, ids)
+            for id in ids {
+                var settings = old[id] ?? DevelopSettings()
+                settings.rotate(direction)
+                try Edit.save(db, assetId: id, settings: settings)
+            }
+            return .settings(ids, old)
         case .paste(let ids, let settings):
             let old = try Self.snapshot(db, ids)
             try Edit.paste(db, assetIds: ids, settings: settings)

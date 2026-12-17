@@ -219,6 +219,16 @@ extension AppModel {
         })
         menu.addItem(.separator())
 
+        for turn in DevelopSettings.QuarterTurn.allCases {
+            menu.addItem(ActionMenuItem(turn.title) { [weak self] in self?.perform(.rotate(turn)) })
+        }
+        menu.addItem(.separator())
+
+        let colors = NSMenu()
+        for label in PhotoColor.allCases {
+            colors.addItem(ActionMenuItem(label.title) { [weak self] in self?.perform(.colorLabel(label)) })
+        }
+        menu.addItem(withTitle: PhotoColor.menuTitle, action: nil, keyEquivalent: "").submenu = colors
         let editIn = NSMenuItem(title: L10n.text("Bearbeiten in", en: "Edit In"), action: nil, keyEquivalent: "")
         let submenu = NSMenu()
         submenu.autoenablesItems = false

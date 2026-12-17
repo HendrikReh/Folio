@@ -245,6 +245,235 @@ import FolioRender
         #expect(bins.blue[16...36].reduce(0, +) == 96)
     }
 
+    @Test func developUpdatesPictureForCurveColorAndSharpening() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appending(path: "patches.png")
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(data: nil, width: 256, height: 128, bitsPerComponent: 8,
+                                             bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        // Fine, low-contrast red stripes exercise both a hue range and the detail filters.
+        for x in 0..<256 {
+            context.setFillColor(red: x % 4 < 2 ? 0.6 : 0.74, green: 0.24, blue: 0.24, alpha: 1)
+            context.fill(CGRect(x: x, y: 0, width: 1, height: 128))
+        }
+        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+        try #require(CGImageDestinationFinalize(destination))
+        let task = try #require(model.startImport([url]))
+        await task.value
+        await model.importCompletion?.value
+        await model.previewTask?.value
+        try await until { model.items.contains { $0.fileName == "patches.png" } }
+        let photo = try #require(model.items.first { $0.fileName == "patches.png" })
+        model.select([photo.id], clicked: photo.id)
+        model.showDevelop()
+        let develop = model.develop
+        try await until { develop.picture != nil }
+        let initial = try #require(develop.picture)
+        let pixels = try #require(initial.dataProvider?.data as Data?)
+        func edit(_ name: String, _ apply: (inout DevelopSettings) -> Void) async throws {
+            develop.showsOriginal = true
+            try await until { develop.picture?.dataProvider?.data as Data? == pixels }
+            let previous = develop.picture
+            develop.apply(name) { settings in
+                settings = DevelopSettings()
+                apply(&settings)
+            }
+            #expect(!develop.showsOriginal)
+            try await until { develop.picture !== previous && develop.picture?.dataProvider?.data as Data? != pixels }
+            let changed = try #require(develop.picture?.dataProvider?.data as Data?)
+            #expect(changed != pixels, "\(name)")
+        }
+        try await edit("Curve") {
+            $0.curve[.luma] = [.init(x: 0, y: 0), .init(x: 0.5, y: 0.22), .init(x: 1, y: 1)]
+        }
+        try await edit("HSL") { $0.hsl[.red].saturation = -100 }
+        try await edit("Detail") { $0.detail.sharpenAmount = 100 }
+        await model.pendingWrite?.value
+    }
+
+    @Test func panelEdgesResizeIndependentlyAndRestoreInANewWindow() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 806),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        defer { window.contentView = nil }
+        func reopen() {
+            window.contentView = NSHostingView(rootView: ContentView().environment(model).defaultAppStorage(prefs))
+        }
+        func grips(_ view: NSView) -> [PanelGrip] {
+            if let grip = view as? PanelGrip { return [grip] }
+            return view.subviews.flatMap { grips($0) }
+        }
+        func grip(_ edge: PanelEdge) -> PanelGrip? {
+            guard let view = window.contentView else { return nil }
+            view.layoutSubtreeIfNeeded()
+            return grips(view).first { $0.edge == edge }
+        }
+        func drag(_ edge: PanelEdge, dx: CGFloat, dy: CGFloat) throws {
+            let divider = try #require(grip(edge))
+            func mouse(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) throws -> NSEvent {
+                try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [],
+                                                timestamp: 0, windowNumber: window.windowNumber,
+                                                context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+            }
+            divider.mouseDown(with: try mouse(.leftMouseDown, 400, 200))
+            divider.mouseDragged(with: try mouse(.leftMouseDragged, 400 + dx, 200 + dy))
+            divider.mouseUp(with: try mouse(.leftMouseUp, 400 + dx, 200 + dy))
+        }
+        reopen()
+        try await until { grip(.bottom)?.size == 94 }
+        let left = try #require(grip(.left)?.size)
+        let right = try #require(grip(.right)?.size)
+        try drag(.left, dx: 52, dy: 8)
+        try drag(.right, dx: -37, dy: 8)
+        try drag(.bottom, dx: 5, dy: 60)
+        func restored() -> Bool {
+            grip(.left)?.size == left + 52 && grip(.right)?.size == right + 37 && grip(.bottom)?.size == 154
+        }
+        try await until { restored() }
+        window.setContentSize(NSSize(width: 900, height: 600))
+        try await until { (grip(.left)?.size ?? 0) < left + 52 }
+        window.setContentSize(NSSize(width: 1320, height: 806))
+        reopen()
+        try await until { restored() }
+        try drag(.bottom, dx: 0, dy: -1000)
+        try await until { grip(.bottom)?.size == 76 }
+    }
+
+    @Test func loupeZoomFitAndBackgroundStayIndependent() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appending(path: "large.jpg")
+        try writeImage(url, gray: 0.4, width: 2400)
+        let task = try #require(model.startImport([url]))
+        await task.value
+        await model.importCompletion?.value
+        await model.previewTask?.value
+        try await until { model.items.contains { $0.fileName == "large.jpg" } }
+        let photo = try #require(model.items.first { $0.fileName == "large.jpg" })
+        model.select([photo.id], clicked: photo.id)
+        model.perform(.zoom(.zoomIn))
+        #expect(model.viewMode == .loupe)
+        try await until { model.focusedDetail?.id == photo.id }
+        let view = LoupeNSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        let scroll = try #require(view.subviews.compactMap { $0 as? NSScrollView }.first)
+        view.show(photo: photo, detail: model.focusedDetail, previews: catalog.previews)
+        let fit = scroll.magnification
+        view.requestZoom(model.loupeZoom)
+        let zoomed = scroll.magnification
+        #expect(zoomed > fit)
+        view.requestZoom(model.loupeZoom)
+        view.setBackground(white: true)
+        #expect(scroll.backgroundColor == .white)
+        #expect(scroll.magnification == zoomed)
+        view.requestZoom(LoupeZoomRequest(action: .out))
+        #expect(scroll.magnification < zoomed)
+        view.requestZoom(LoupeZoomRequest(action: .fit))
+        view.setBackground(white: false)
+        #expect(scroll.backgroundColor == .black)
+        #expect(abs(scroll.magnification - fit) < 0.001)
+        view.setFrameSize(CGSize(width: 300, height: 225))
+        view.layoutSubtreeIfNeeded()
+        #expect(scroll.magnification < fit)
+    }
+
+    @Test func clippingWarningsMarkOnlyEnabledChannelsAndKeepSourcePixels() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bitmap = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        let context = try #require(CGContext(data: nil, width: 3, height: 1, bitsPerComponent: 8,
+                                             bytesPerRow: 12, space: RenderEngine.displayP3, bitmapInfo: bitmap))
+        let pixels: [UInt8] = [0, 10, 20, 255, 40, 100, 160, 255, 10, 255, 120, 255]
+        let pointer = try #require(context.data)
+        pixels.withUnsafeBytes { pointer.copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
+        let source = RenderedImage(try #require(context.makeImage()))
+        for shadows in [false, true] {
+            for highlights in [false, true] {
+                let result = await ClippingWarnings(shadows: shadows, highlights: highlights).marked(source)
+                let bytes = try #require(result.image.dataProvider?.data as Data?)
+                #expect(Array(bytes[0..<4]) == (shadows ? [0, 0, 255, 255] : Array(pixels[0..<4])))
+                #expect(Array(bytes[4..<8]) == Array(pixels[4..<8]))
+                #expect(Array(bytes[8..<12]) == (highlights ? [255, 0, 0, 255] : Array(pixels[8..<12])))
+            }
+        }
+        #expect(source.image.dataProvider?.data as Data? == Data(pixels))
+    }
+
+    @Test func rotationKeepsEachCropAndLoupeTurnsOnlyTheFocusedPhoto() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.library.isCurrent }
+        let ids = ids
+        var settings = DevelopSettings()
+        settings.crop = .init(x: 0.125, y: 0.25, w: 0.5, h: 0.25, angle: 5)
+        settings.tone.exposure = 1
+        let before = settings
+        try await catalog.dbPool.write { db in try Edit.save(db, assetId: ids[0], settings: before) }
+        func read(_ index: Int) async throws -> DevelopSettings {
+            try await catalog.dbPool.read { db in try Edit.settings(db, assetId: ids[index]) ?? DevelopSettings() }
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        model.undoManager = manager
+        model.select(Set(ids), clicked: ids[1])
+        manager.beginUndoGrouping()
+        model.perform(.rotate(.right))
+        manager.endUndoGrouping()
+        await model.pendingWrite?.value
+        settings.crop = .init(x: 0.5, y: 0.125, w: 0.25, h: 0.5, angle: 5, turns: 1)
+        #expect(try await read(0) == settings)
+        #expect(try await read(1).crop?.turns == 1)
+        model.showLoupe()
+        manager.beginUndoGrouping()
+        model.perform(.rotate(.left))
+        manager.endUndoGrouping()
+        await model.pendingWrite?.value
+        #expect(try await read(0) == settings)
+        #expect(try await read(1).isNeutral)
+        manager.undo()
+        manager.undo()
+        await model.pendingWrite?.value
+        #expect(try await read(0) == before)
+        #expect(try await read(1).isNeutral)
+        await model.editRenderTask?.value
+    }
+
+    @Test func colorLabelsFilterRoundTripAndUndoIndependently() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.library.isCurrent }
+        let ids = ids
+        model.select([ids[0]], clicked: ids[0])
+        for color in PhotoColor.allCases {
+            model.perform(.colorLabel(color))
+            await model.pendingWrite?.value
+            let filter = PhotoFilter(colorLabel: color)
+            let rule = try JSONDecoder().decode(PhotoFilter.self, from: JSONEncoder().encode(filter))
+            #expect(rule == filter)
+            #expect(rule.narrowsWithinScope)
+            let photos = try await catalog.dbPool.read { db in
+                try GridPhoto.fetchGrid(db, filter: rule, collapsingStacks: true)
+            }
+            #expect(photos.count == (color == .unlabeled ? 2 : 1))
+            #expect(photos.allSatisfy { $0.flag == .rejected && $0.rating == 0 && $0.colorLabel == color })
+        }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        model.undoManager = manager
+        model.select(Set(ids), clicked: ids[0])
+        manager.beginUndoGrouping()
+        model.perform(.colorLabel(.unlabeled))
+        manager.endUndoGrouping()
+        await model.pendingWrite?.value
+        try await until { model.items.allSatisfy { $0.colorLabel == .unlabeled } }
+        model.select([ids[1]], clicked: ids[1])
+        manager.undo()
+        await model.pendingWrite?.value
+        try await until { model.photo(withID: ids[0])?.colorLabel == .cyan }
+        #expect(model.photo(withID: ids[1])?.colorLabel == .unlabeled)
+        #expect(try JSONDecoder().decode(PhotoFilter.self, from: Data("{}".utf8)).colorLabel == nil)
+    }
+
     @Test func populatedFilterBarFitsMinimumWidth() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let language = L10n.language

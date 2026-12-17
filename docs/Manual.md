@@ -112,7 +112,10 @@ including values written as `4.0`.
 
 In the development build after 0.9.3, click a section heading to fold or
 expand it. The two sidebar buttons at the top hide or show entire panels.
-Folio remembers the layout when you reopen the window.
+Drag the inside edge of either sidebar or the top edge of the filmstrip to
+resize it. The thumbnails grow with the strip. Develop has its own right panel
+width. Folio remembers the sizes and which panels are open. A smaller window
+temporarily limits their size so the photo stays visible.
 
 - **Library** on the left. Choose All Photos, Rejected, Duplicates, a folder,
   collection, keyword or person. Folding a section keeps your selection.
@@ -149,7 +152,7 @@ names of people, title and description.
 Upper and lower case, umlauts and accents do not count: `agypten` finds
 “Ägypten”. Esc clears the field.
 
-**Menus.** Camera, lens, keyword, rating (this many stars and up) and flag. All
+**Menus.** Camera, lens, keyword, rating (this many stars and up), flag and color label. All
 filters apply together. “Reset” clears them; the chosen folder stays.
 
 **Timeline.** Shows the photos taken per month. A click selects a month, dragging
@@ -161,6 +164,25 @@ bar shows or hides the timeline.
 **Loupe.** E, Return or a double-click open the photo large. The arrow keys page
 through the photos. Space, Z or a click switch between fitted and 100 %, dragging
 moves the part shown. G or Esc lead back to the grid.
+
+In the development build after 0.9.3, the half-black circle in Loupe switches
+the background between black and white. Folio remembers this preference.
+
+**Zoom.** Use the magnifying glasses or + and −. From Grid this opens Loupe.
+**Fit to Screen** (⌘0) keeps the entire photo visible as you resize the viewing
+area. Zooming and panning also work in Develop. When cropping or painting,
+dragging controls the tool instead of moving the photo.
+
+**Rotation.** The curved arrows at the top or Photo › Rotate Left and Rotate
+Right turn the photo by 90°. The crop turns with it. In Grid this affects the
+selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z.
+The rotation appears in exports and leaves the original unchanged.
+
+**Color labels.** In the Rating section, choose red, blue, yellow, green or
+cyan, or click the slashed circle to clear the label. Photo › Color Label and
+the grid context menu offer the same choices. Filter by color or save the filter
+as a smart collection. Labels belong to the catalog and its backups. Folio
+does not write them to XMP or exported files.
 
 **Rating.** The keys 1 to 5 give stars, 0 takes them away.
 
@@ -268,8 +290,16 @@ the single colour points of the sensor (linear DNG). The “Noise” control wor
 them as a filter of its own; “Color Noise” is missing because Apple's RAW decoder
 does not offer it for such files. A PureRAW DNG mostly needs neither.
 
-Above the controls is the **histogram**. The triangles in its corners light up
-when shadows or highlights are clipped.
+**Clipping warnings.** A filled triangle on the histogram indicates clipping.
+Click the left triangle to mark clipped shadows blue or the right one to mark
+clipped highlights red. Click again to turn either warning off. Both choices
+are remembered. The warnings check individual RGB channels in the displayed
+preview. Red takes priority where both apply. In Grid, check the focused
+thumbnail. The overlays stay out of exports.
+
+Changing a control ends **Before** comparison so you can see your edits.
+HSL affects only the selected color range. Increase Sharpening before adjusting
+Radius. Zoom in to judge fine detail.
 
 **Crop (R).** Shows the frame: drag the handles, choose an aspect ratio (Free,
 Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), level the horizon with “Straighten”,
@@ -622,6 +652,7 @@ The settings (⌘,) have three tabs.
 | Esc | Back to the grid |
 | Arrow keys | Next and previous photo |
 | Space, Z | Loupe: fitted or 100 % |
+| +, −, ⌘0 | Zoom in, zoom out, fit to screen |
 | 0 to 5 | Stars |
 | P, X, U | Picked, rejected, remove flag |
 | K | Keywords |

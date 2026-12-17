@@ -267,6 +267,13 @@ public final class Catalog: Sendable {
             try SidecarQueue.trackRegionChanges(db)
         }
 
+        migrator.registerMigration("v16-color-labels") { db in
+            try db.execute(sql: """
+                ALTER TABLE asset ADD COLUMN colorLabel INTEGER NOT NULL DEFAULT 0
+                CHECK (colorLabel BETWEEN 0 AND 5)
+                """)
+        }
+
         return migrator
     }
 }

@@ -171,6 +171,7 @@ final class AppModel {
             let oldValue = library.focusedID
             library.focusedID = newValue
             guard oldValue != focusedID else { return }
+            loupeZoom = nil
             if let focusedID, let index = indexByID[focusedID] { lastFocusedIndex = index }
             loadFocusedDetail()
             prepareNeighbourPreviews()
@@ -185,6 +186,7 @@ final class AppModel {
     private(set) var viewMode = ViewMode.grid {
         didSet {
             guard oldValue != viewMode else { return }
+            loupeZoom = nil
             prepareNeighbourPreviews()
             if oldValue == .develop { leaveDevelop() }
             if viewMode == .develop { developFocusChanged() }
@@ -222,6 +224,7 @@ final class AppModel {
 
     /// The develop view's state. It lives as long as the app, the photo in it changes.
     let develop = DevelopModel()
+    private(set) var loupeZoom: LoupeZoomRequest?
     /// Develop settings copied with ⇧⌘C, to paste onto other photos.
     var copiedSettings: DevelopSettings?
     private(set) var presets: [DevelopPreset] = []
@@ -638,6 +641,7 @@ final class AppModel {
         if rule.minimumRating > 0 {
             parts.append("≥ " + RatingText.stars(rule.minimumRating))
         }
+        if let color = rule.colorLabel { parts.append(color.title) }
         if let flag = rule.flag { parts.append(Texts.title(for: flag)) }
         if rule.duplicatesOnly { parts.append(L10n.text("Duplikate", en: "duplicates")) }
         return parts.joined(separator: " · ")
@@ -1029,7 +1033,18 @@ final class AppModel {
         switch command {
         case .rate(let rating): setRating(rating)
         case .flag(let flag): setFlag(flag)
+        case .colorLabel(let label):
+            guard canRate else { return }
+            performChange(.colorLabel(Dictionary(uniqueKeysWithValues: commandTargets.map { ($0, label) })),
+                          name: PhotoColor.menuTitle)
         case .showLoupe: showLoupe()
+        case .zoom(let action):
+            if viewMode == .develop {
+                develop.zoom = action.scale(from: develop.zoom, fit: 1, limits: 0.25...8)
+            } else {
+                if viewMode == .grid { showLoupe() }
+                if viewMode == .loupe { loupeZoom = LoupeZoomRequest(action: action) }
+            }
         case .showGrid: viewMode = .grid
         case .showMap: viewMode = .map
         case .showSimilar: showSimilar()
@@ -1042,6 +1057,12 @@ final class AppModel {
         case .stack: stackTargets()
         case .unstack: unstackTargets()
         case .showDevelop: showDevelop()
+        case .rotate(let direction):
+            if viewMode == .develop {
+                develop.apply(direction.title) { $0.rotate(direction) }
+            } else if canRate {
+                performChange(.rotate(commandTargets, direction), name: direction.title)
+            }
         case .copySettings: copySettings()
         case .pasteSettings: pasteSettings()
         case .resetSettings: resetSettings()

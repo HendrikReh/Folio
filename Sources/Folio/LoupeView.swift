@@ -2,6 +2,7 @@ import AppKit
 import FolioCatalog
 import FolioCore
 import FolioImport
+import FolioRender
 import SwiftUI
 
 /// What the loupe currently shows, for the info bar below it.
@@ -25,6 +26,9 @@ struct LoupeView: NSViewRepresentable {
     /// Arrives a moment after `photo`. The original is loaded once it is here.
     let detail: PhotoDetail?
     let previews: PreviewStore?
+    @AppStorage("whiteLoupeBackground") private var whiteBackground = false
+    var clipping = ClippingPreferences()
+    let zoom: LoupeZoomRequest?
     let onCommand: (PhotoCommand) -> Void
     let onStatus: (LoupeStatus) -> Void
 
@@ -36,6 +40,9 @@ struct LoupeView: NSViewRepresentable {
         view.onCommand = onCommand
         view.onStatus = onStatus
         view.show(photo: photo, detail: detail, previews: previews)
+        view.requestZoom(zoom)
+        view.warnings = clipping.warnings
+        view.setBackground(white: whiteBackground)
     }
 }
 
@@ -62,6 +69,22 @@ final class LoupeNSView: NSView {
     private let scrollView = NSScrollView()
     private let imageLayerView = NSView()
 
+    var warnings = ClippingWarnings() {
+        didSet { if warnings != oldValue { updateWarnings() } }
+    }
+    private var originalFrame: CGImage? { didSet { updateWarnings() } }
+    private var warningTask: Task<Void, Never>?
+
+    private func updateWarnings() {
+        warningTask?.cancel()
+        imageLayerView.layer?.contents = originalFrame
+        guard warnings.enabled, let originalFrame else { return }
+        warningTask = Task { [weak self, warnings] in
+            let marked = await warnings.marked(RenderedImage(originalFrame))
+            if !Task.isCancelled { self?.imageLayerView.layer?.contents = marked.image }
+        }
+    }
+
     private var photoID: Int64?
     private var detail: PhotoDetail?
     private var previews: PreviewStore?
@@ -72,6 +95,8 @@ final class LoupeNSView: NSView {
     private var level = Level.none
     /// True while the image is kept fitted to the view, also across window resizes.
     private var isFitted = true
+    private var zoomRequest: LoupeZoomRequest?
+    private var appliedZoom: UUID?
     /// True once the real pixel size is known. Until then the document has a stand-in size.
     private var hasRealSize = false
     private var loadTask: Task<Void, Never>?
@@ -92,7 +117,7 @@ final class LoupeNSView: NSView {
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.allowsMagnification = true
-        scrollView.backgroundColor = NSColor(white: 0.12, alpha: 1)
+        scrollView.backgroundColor = .black
         scrollView.frame = bounds
         scrollView.autoresizingMask = [.width, .height]
         addSubview(scrollView)
@@ -114,6 +139,10 @@ final class LoupeNSView: NSView {
         fatalError("init(coder:) is not used")
     }
 
+    func setBackground(white: Bool) {
+        scrollView.backgroundColor = white ? .white : .black
+    }
+
     // MARK: Showing a photo
 
     /// Called on every SwiftUI update, so it only acts when something is new.
@@ -129,8 +158,9 @@ final class LoupeNSView: NSView {
             originalLocated = false
             level = .none
             isFitted = true
+            zoomRequest = nil
             hasRealSize = false
-            imageLayerView.layer?.contents = nil
+            originalFrame = nil
             report(.loading)
 
             if let previews {
@@ -220,7 +250,7 @@ final class LoupeNSView: NSView {
                 if !isPending { self.store(decoded, as: .standard, for: uuid) }
             }
 
-            if self.level < .fitted || !self.isFitted {
+            if self.level < .fitted || self.scrollView.magnification > self.fitMagnification {
                 // Without the original and a standard preview a full-size preview is
                 // the best there can be. Zoomed in, full size is what is wanted anyway.
                 self.loadFullSizeIfNeeded()
@@ -296,7 +326,7 @@ final class LoupeNSView: NSView {
     private func setImage(_ image: CGImage, level newLevel: Level) {
         guard newLevel > level else { return }
         level = newLevel
-        imageLayerView.layer?.contents = image
+        originalFrame = image
 
         guard !hasRealSize else { return }
         if newLevel == .full {
@@ -325,23 +355,41 @@ final class LoupeNSView: NSView {
         updateMagnificationLimits()
     }
 
-    /// The magnification at which the whole image is visible. Small images are not
-    /// enlarged beyond 100 %.
+    /// Fit uses the available area even for images smaller than the window.
     private var fitMagnification: CGFloat {
         let document = imageLayerView.frame.size
         let available = scrollView.frame.size
         guard document.width > 0, document.height > 0, available.width > 0, available.height > 0
         else { return 1 }
-        return min(1, available.width / document.width, available.height / document.height)
+        return min(available.width / document.width, available.height / document.height)
     }
 
     private func updateMagnificationLimits() {
         let fit = fitMagnification
-        scrollView.minMagnification = fit
-        scrollView.maxMagnification = max(4, fit)
+        scrollView.minMagnification = min(fit, 0.05)
+        scrollView.maxMagnification = max(4, fit * 2)
         if isFitted {
             scrollView.magnification = fit
         }
+        applyPendingZoom()
+    }
+
+    func requestZoom(_ request: LoupeZoomRequest?) {
+        zoomRequest = request
+        applyPendingZoom()
+    }
+
+    private func applyPendingZoom() {
+        guard let request = zoomRequest, appliedZoom != request.id,
+              bounds.width > 0, bounds.height > 0, hasRealSize || level != .none else { return }
+        appliedZoom = request.id
+        let fit = fitMagnification
+        let scale = request.action.scale(from: scrollView.magnification, fit: fit,
+                                         limits: scrollView.minMagnification...scrollView.maxMagnification)
+        isFitted = scale == fit
+        let visible = scrollView.contentView.bounds
+        scrollView.setMagnification(scale, centeredAt: NSPoint(x: visible.midX, y: visible.midY))
+        if scale > fit { loadFullSizeIfNeeded() }
     }
 
     override func layout() {
@@ -353,8 +401,7 @@ final class LoupeNSView: NSView {
     /// `point` is in the clip view's coordinates.
     func toggleZoom(at point: NSPoint? = nil) {
         if isFitted {
-            // An image that already fits at 100 % has nothing to zoom into.
-            guard fitMagnification < 1 else { return }
+            guard fitMagnification != 1 else { return }
             isFitted = false
             let center =
                 point ?? NSPoint(x: imageLayerView.frame.midX, y: imageLayerView.frame.midY)
@@ -388,8 +435,8 @@ final class LoupeNSView: NSView {
 
     /// After a pinch the image is fitted only if the user pinched all the way back.
     @objc private func magnificationEnded(_ notification: Notification) {
-        isFitted = scrollView.magnification <= fitMagnification + 0.001
-        if !isFitted {
+        isFitted = abs(scrollView.magnification - fitMagnification) < 0.001
+        if scrollView.magnification > fitMagnification {
             loadFullSizeIfNeeded()
         }
     }
