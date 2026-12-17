@@ -17,6 +17,8 @@ package struct DNGInput: Sendable, Equatable {
     enum Failure: LocalizedError {
         case damaged(URL)
         case unsupported(URL)
+        case unsupportedFloatDepth(URL, Int)
+        case unsupportedFloatDeflate(URL)
 
         var errorDescription: String? {
             switch self {
@@ -26,6 +28,12 @@ package struct DNGInput: Sendable, Equatable {
             case .unsupported(let url):
                 L10n.text("Unkomprimierte lineare 8-Bit-DNGs werden nicht unterstützt: \(url.lastPathComponent)",
                           en: "Unsupported uncompressed 8-bit linear DNG: \(url.lastPathComponent)")
+            case .unsupportedFloatDepth(let url, let bits):
+                L10n.text("Lineares DNG mit \(bits)-Bit-Gleitkommawerten wird nicht unterstützt: \(url.lastPathComponent)",
+                          en: "Unsupported \(bits)-bit floating-point linear DNG: \(url.lastPathComponent)")
+            case .unsupportedFloatDeflate(let url):
+                L10n.text("Float16-DNG mit Deflate ohne Prädiktor wird nicht unterstützt: \(url.lastPathComponent)",
+                          en: "Unsupported Float16 DNG with Deflate and no predictor: \(url.lastPathComponent)")
             }
         }
     }
@@ -60,19 +68,13 @@ package struct DNGInput: Sendable, Equatable {
         let candidates = [first] + (main[330]?.integers ?? [])
         for offset in candidates {
             guard let image = reader.directory(
-                at: offset, selecting: [254, 256, 257, 258, 259, 262, 277, 278, 284, 322, 323, 339],
+                at: offset, selecting: [254, 256, 257, 258, 259, 262, 277, 278, 284, 317, 322, 323, 339],
                 byteLimit: 512),
                 (image[254]?.integers.first ?? 0) == 0,
                 let kind = image[262]?.integers.first, kind == 32803 || kind == 34892
             else { continue }
             let linear = kind == 34892
-            // macOS may report a successful render with white pixels for this
-            // combination. Compression 34892 (lossy JPEG) is a different case.
-            if linear, (image[259]?.integers.first ?? 1) == 1,
-                (image[339]?.integers.first ?? 1) == 1, image[258]?.integers.first == 8
-            {
-                throw Failure.unsupported(url)
-            }
+            if linear { try checkLinearEncoding(image, url: url) }
             guard validStorage(of: image, in: reader, at: offset) else { throw Failure.damaged(url) }
             // ImageIO omits OffsetTimeOriginal on some DNGs. Read only the
             // optional fields needed for import and export, independently of pixels.
@@ -95,6 +97,28 @@ package struct DNGInput: Sendable, Equatable {
                 originalRawFileName: originalName(name))
         }
         throw Failure.damaged(url)
+    }
+
+    /// Check only the primary LinearRaw encoding. A working thumbnail says
+    /// nothing about whether Core Image can develop the full image.
+    private static func checkLinearEncoding(_ image: TIFFDirectory, url: URL) throws {
+        let format = image[339]?.integers.first ?? 1
+        let bits = image[258]?.integers.first
+        let compression = image[259]?.integers.first ?? 1
+        // Unsigned uncompressed 8-bit data can render white. Lossy JPEG is unaffected.
+        if format == 1, bits == 8, compression == 1 {
+            throw Failure.unsupported(url)
+        }
+        guard format == 3, let bits else { return }
+        // ImageIO can read metadata but omit both dimensions at these depths.
+        if bits == 24 || bits == 32 {
+            throw Failure.unsupportedFloatDepth(url, bits)
+        }
+        // Deflate without prediction (the TIFF default) can silently render
+        // black or corrupt pixels. Float16 with Predictor 3 works.
+        if bits == 16, compression == 8, (image[317]?.integers.first ?? 1) == 1 {
+            throw Failure.unsupportedFloatDeflate(url)
+        }
     }
 
     /// Tag 50827 names the non-DNG original. Never copy a path or a previous

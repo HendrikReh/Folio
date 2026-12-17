@@ -81,6 +81,64 @@ extension ImporterTests {
         }
     }
 
+    @Test func dngFloatingPointChecksThePrimaryBeforeImportAndRendering() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        // All have intact previews. The c charts are scene-referred, the s charts display-referred.
+        let unsupported = [
+            ("c-float16-zip", "dng"), ("c-float16-zip-p1", "tif"), ("s-float16-zip", "dng"),
+            ("c-float24-zip-p3", "TIFF"), ("c-float32-zip-p3", "dng"),
+            ("s-float24-plain", "dng"), ("s-float32-plain", "dng"),
+        ]
+        for (name, suffix) in unsupported {
+            let url = try fixture(name + ".dng", as: name + "." + suffix)
+            #expect(throws: DNGInput.Failure.self) { try ImageReader(url) }
+            let refused = await PictureWork.run {
+                RenderSource(url: url) == nil && PreviewRenderer.render(url, level: .thumbnail) == nil
+            }
+            #expect(refused, "\(name)")
+        }
+
+        let controls = ["c-float16-plain.dng", "c-float16-zip-p3.dng"]
+        for name in controls { _ = try fixture(name) }
+        let result = try await Importer(catalog: catalog).addFolder(photos)
+        #expect(result.failed == unsupported.count)
+        #expect(result.imported == controls.count)
+        for (name, suffix) in unsupported {
+            #expect(result.failures.contains { $0.contains(name + "." + suffix) })
+        }
+        let grid = try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
+        #expect(grid.map(\.fileName).sorted() == controls)
+        for name in controls {
+            let url = photos.appending(path: name)
+            let rendered = try #require(await PictureWork.run {
+                PreviewRenderer.developed(url, settings: DevelopSettings(), maxPixelSize: nil)
+            })
+            #expect(rendered.image.width == 512 && rendered.image.height == 512)
+            for (x, grey) in [(128, 67), (256, 136), (384, 204)] {
+                let rgb = try pixel(rendered.image, x: x, y: 11)
+                #expect(rgb.allSatisfy { abs(Int($0) - grey) <= 2 }, "\(name), \(x): \(rgb)")
+            }
+        }
+        let exported = try await exportDNG()
+        #expect(exported.files.count == controls.count)
+        #expect(exported.failures.isEmpty)
+    }
+
+    @Test func dngFloatingPointCannotExportUnsupportedOriginalsInAnExistingCatalog() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let replacements = [
+            "c-float16-zip.dng", "c-float16-zip-p1.dng", "c-float24-zip-p3.dng", "c-float32-zip-p3.dng",
+        ]
+        for name in replacements { _ = try fixture("c-float16-plain.dng", as: name) }
+        let imported = try await Importer(catalog: catalog).addFolder(photos)
+        #expect(imported.imported == replacements.count)
+        for name in replacements { _ = try fixture(name) }
+        let result = try await exportDNG(metadata: false)
+        #expect(result.failed == replacements.count)
+        #expect(result.files.isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "output").path).isEmpty)
+    }
+
     @Test func dngCannotExportWhitePixelsWhenAnOriginalIsReplaced() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let input = try fixture("ramp16-512-tile.dng")
@@ -548,6 +606,11 @@ extension ImporterTests {
         let good = try fixture("patchesdng.dng")
         #expect(try run("import", [photos.path]) != 0)
         try FileManager.default.removeItem(at: bad)
+        for name in ["c-float16-zip.dng", "c-float32-zip-p3.dng"] {
+            let unsupported = try fixture(name)
+            #expect(try run("import", [photos.path]) == 1)
+            try FileManager.default.removeItem(at: unsupported)
+        }
         _ = try fixture("location.dng")
         #expect(try run("import", [photos.path]) == 0)
         let options = ["--to", destination.path, "--format", "dng"]

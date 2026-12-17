@@ -158,7 +158,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 360 of the 365
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 362 of the 367
 tests run by default. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 23
 tests that read real files.
@@ -168,7 +168,7 @@ tests that read real files.
 | `FolioCoreTests` | 39 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
 | `FolioCatalogTests` | 142 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 67 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
-| `FolioImportTests` | 109 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
+| `FolioImportTests` | 111 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 | `FolioTests` | 8 | Filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
 **DNG regressions (unreleased after 0.9.3).** Run
@@ -180,6 +180,12 @@ original names and the XMP wrapper with and without other metadata. They
 check the IPTC field type, byte order and all four padding lengths using a
 UTF-8 keyword. They also run `folio-cli` against a temporary catalog to
 check partial, total and offline failures.
+
+`swift test --filter ImporterTests/dngFloatingPoint` checks that the importer
+skips Float16 Deflate with missing Predictor or Predictor 1 and Float24/32,
+even with intact previews or TIFF suffixes. It also checks that replacing
+cataloged originals with these files produces no export. Uncompressed Float16
+and Deflate with Predictor 3 must render the expected grey levels and export.
 
 `swift test --filter LinearDNGTests` checks the tile grid, JPEG dimensions
 and edges of narrow pictures, plus a small panorama with and without EXIF.

@@ -105,9 +105,14 @@ depends on the camera and macOS support.
 
 **DNG changes pending after 0.9.3.** Folio recognises DNGs named `.tif` or
 `.tiff`, checks the main image's strips or tiles and reports unsupported
-uncompressed 8-bit LinearRaw files. Very small RAW exports keep the whole chosen
-frame. When reducing a linear DNG such as a DxO PureRAW file, Folio now
-resizes the whole frame before applying masks and crops. This prevents a dark
+uncompressed 8-bit LinearRaw files. For floating-point LinearRaw, Folio
+rejects 24- and 32-bit samples and Float16 Deflate with a missing Predictor
+or Predictor 1. Uncompressed Float16 and Deflate with Predictor 3 remain
+supported. Folio's 16-bit integer DNG exports are unchanged.
+
+Very small RAW exports keep the whole chosen frame. When reducing a linear
+DNG such as a DxO PureRAW file, Folio now resizes the whole frame before
+applying masks and crops. This prevents a dark
 one-pixel edge at sizes such as 1024 × 683. Narrow DNG exports use smaller
 tiles to prevent shifted rows in LibRaw and RawTherapee. Folio writes at
 least 100 KiB per DNG and opens earlier small exports at full resolution.
