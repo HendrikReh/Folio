@@ -174,4 +174,4 @@ Module dependencies run one way: `FolioCore` ← (`FolioCatalog`, `FolioRender`)
 
 Catalog packages (`*.folio/`) and `/assets/` are gitignored.
 
-`Branding/make-branding.swift` draws the app icon (`AppIcon.svg`, `Folio.icns`) and both README logos. After 0.9.3 it also generates the transparent logo, standalone F, favicons and GitHub social preview. Edit the script and regenerate the files together. SwiftPM builds no app bundle, so the icon shows only in a bundle that carries `Contents/Resources/Folio.icns` and `CFBundleIconFile` = `Folio`.
+`Branding/make-branding.swift` draws the app icon (`AppIcon.svg`, `Folio.icns`) and the light and dark logos. After 0.9.3 it also generates the transparent logo, standalone F, favicons and GitHub social preview. Edit the script and regenerate the files together. The [README banner](docs/assets/folio-banner.png) is a separate PNG. SwiftPM builds no app bundle, so the icon shows only in a bundle that carries `Contents/Resources/Folio.icns` and `CFBundleIconFile` = `Folio`.

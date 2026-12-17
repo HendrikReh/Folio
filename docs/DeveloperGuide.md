@@ -744,7 +744,7 @@ commands in `AGENTS.md`, in the README and in the manual.
 ### Changing the icon and logo
 
 `Branding/make-branding.swift` draws the app icon (`AppIcon.svg`, `Folio.icns`)
-and both README logos (`folio-logo-light.svg`, `folio-logo-dark.svg`).
+and the light and dark logos (`folio-logo-light.svg`, `folio-logo-dark.svg`).
 Edit the script and regenerate the artwork together.
 
 ```bash
@@ -764,8 +764,8 @@ and its outputs together, then rerun the check. Optional previews stay out of Gi
 - Up to 32 pixels the dark tiles are left out, so that the F stays legible.
 - The wordmark “Folio” is made of strokes and rings, not of a font, and so looks
   the same everywhere.
-- The README shows the logo with `<picture>`: the dark version appears when GitHub
-  is shown in dark mode.
+- The README uses the same [banner](assets/folio-banner.png) in light and dark
+  mode. Replace this PNG directly to change the banner.
 
 After 0.9.3 the generator also draws the [transparent logo](../Branding/folio-logo-transparent.svg)
 with lettering that follows the page’s colour scheme, the [seven tiles alone](../Branding/folio-mark.svg)

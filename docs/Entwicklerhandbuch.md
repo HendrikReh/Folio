@@ -785,7 +785,7 @@ gehört in die Befehlsliste in `AGENTS.md`, im README und im Handbuch.
 ### Icon und Logo ändern
 
 `Branding/make-branding.swift` zeichnet das App-Icon (`AppIcon.svg`, `Folio.icns`)
-und beide Logos für die README (`folio-logo-light.svg`, `folio-logo-dark.svg`).
+und das helle und das dunkle Logo (`folio-logo-light.svg`, `folio-logo-dark.svg`).
 Ändere das Skript und erzeuge alle Grafiken zusammen neu.
 
 ```bash
@@ -806,8 +806,8 @@ und starte die Prüfung erneut. Die optionalen Vorschauen bleiben außerhalb von
 - Bis 32 Pixel fallen die dunklen Kacheln weg, damit das F lesbar bleibt.
 - Der Schriftzug „Folio“ besteht aus Strichen und Ringen, nicht aus einer Schrift,
   und sieht deshalb überall gleich aus.
-- Die README zeigt das Logo mit `<picture>`: Die dunkle Fassung erscheint, wenn
-  GitHub dunkel dargestellt wird.
+- Die README zeigt im hellen und dunklen Modus dasselbe [Banner](assets/folio-banner.png).
+  Um das Banner zu ändern, ersetze die PNG-Datei direkt.
 
 Im Entwicklungsstand nach 0.9.3 zeichnet das Skript auch das
 [transparente Logo](../Branding/folio-logo-transparent.svg) mit einem Schriftzug,

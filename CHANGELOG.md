@@ -11,8 +11,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Die lokalen Prüfungen erzeugen die Grafiken in einem temporären Ordner
   und vergleichen sie bytegenau mit den eingecheckten Dateien. Die
   [Grafikprüfung](scripts/check-branding.sh) lässt sich auch einzeln starten.
-- [Transparentes Folio-Logo](Branding/folio-logo-transparent.svg), einzelnes
-  Kachel-F, Favicon und [Vorschaubild für GitHub](Branding/github-social-preview.png).
+- [Banner für die README](docs/assets/folio-banner.png), [transparentes Folio-Logo](Branding/folio-logo-transparent.svg),
+  einzelnes Kachel-F, Favicon und [Vorschaubild für GitHub](Branding/github-social-preview.png).
 - Optionales [Teilprofil für RawTherapee 5.13](profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3).
   Es gleicht bei Folio-DNGs ausgehend von „Neutral“ die fehlende halbe Blende
   aus. Die Handbücher erklären auch die Farbwiedergabe in Apples RAW-Decoder.
