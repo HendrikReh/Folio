@@ -443,6 +443,15 @@ exportiere das Bild erneut aus dem unversehrten Original.
   24 Megapixeln 65 bis 100 MB: so groß wie die DNGs von DxO PureRAW und gut halb
   so groß wie ein TIFF. Ein Foto braucht rund zwei Sekunden.
 
+**Weißabgleich (Entwicklungsstand nach 0.9.3).** Folio behält das D65-Profil.
+Wenn du ein Folio-DNG wieder öffnest, stellt „Wie Aufnahme“ die Farben
+des Exports wieder her. Den ursprünglichen Weißabgleich der Kamera änderst
+du am Kamera-RAW. Mit dem aktuellen Profil zeigte Adobes DNG SDK einen
+Farbstich. Ein Versuchsprofil mit zwei Weißpunkten (D50 und D65) beseitigte
+ihn. Dann hatte der Temperaturregler zwischen 5000 und 6500 K in Folio und
+im SDK aber kaum noch Wirkung. Lightroom und Adobe Camera Raw sind weiterhin
+ungeprüft.
+
 **RawTherapee 5.13.** Mit dem Bearbeitungsprofil „Neutral“ erscheinen
 Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil aus
 Folios Entwicklungsstand nach 0.9.3 kannst du die Helligkeit vor der

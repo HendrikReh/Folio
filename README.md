@@ -143,6 +143,8 @@ even with sidecars enabled. Names alone cannot restore face regions after a crop
   sensor data. Apple's RAW decoder can mute saturated colours. In RawTherapee
   5.13, start from Neutral and load the optional [Folio profile](profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
   to correct the half-stop difference. See the [export instructions](docs/Manual.md#11-exporting).
+  Adobe’s DNG SDK can show a colour cast. Folio keeps its single D65 profile
+  because the tested D50/D65 profile weakened white balance edits.
 - LibRaw 0.22.2 and RawTherapee 5.13 reject DNGs with either side below 22 px.
   Folio keeps the requested size. For RawTherapee, export a 16-bit TIFF and
   use Neutral without the DNG profile. LibRaw itself cannot read that TIFF.
