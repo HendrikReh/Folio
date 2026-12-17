@@ -792,6 +792,7 @@ und das helle und das dunkle Logo (`folio-logo-light.svg`, `folio-logo-dark.svg`
 swift Branding/make-branding.swift                 # zeichnet alle Grafiken neu
 swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das Iconset
 ./scripts/check-branding.sh                       # mit den eingecheckten Grafiken vergleichen
+python3 Tests/branding-regression.py              # die Grafikprüfung selbst testen
 ```
 
 Im Entwicklungsstand nach 0.9.3 führt die [Grafikprüfung](../scripts/check-branding.sh)
@@ -800,6 +801,11 @@ die Dateinamen und Inhalte bytegenau mit `Branding/` in `HEAD` und meldet auch
 lokale Änderungen an versionierten Grafiken. Bei beabsichtigten Änderungen
 prüfe die Grafiken, nimm sie zusammen mit dem Generator in einen Commit auf
 und starte die Prüfung erneut. Die optionalen Vorschauen bleiben außerhalb von Git.
+
+Die [Regressionstests](../Tests/branding-regression.py) führen die Grafikprüfung
+mit einem kleinen Swift-Generator in temporären Git-Repositories aus. Mit
+`core.autocrlf=true` hat die SVG-Datei im Arbeitsverzeichnis CRLF-Zeilenenden,
+im Commit dagegen LF. Nur die erzeugte SVG-Datei mit LF darf die Prüfung bestehen.
 
 - Das Icon folgt Apples Raster: Der Körper ist 824 der 1024 Pixel groß, mittig,
   mit den fließenden Ecken der macOS-Icons und dem Schatten der Vorlage.

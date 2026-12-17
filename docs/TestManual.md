@@ -137,12 +137,14 @@ State of the checks with real RAW files:
 
 Run `./scripts/check-local.sh` before pushing. In development after 0.9.3 it
 first [checks the branding](DeveloperGuide.md#changing-the-icon-and-logo)
-against the committed files. It then builds Folio, runs the debug tests,
-checks the CLI with Python 3 and runs the release tests. To run individual
-checks during development, use these commands.
+against the committed files. It tests the check itself in temporary Git
+repositories with converted line endings, changed artwork and missing or extra
+outputs. It then builds Folio, runs the debug tests, checks the CLI with Python 3
+and runs the release tests. To run individual checks, use these commands.
 
 ```bash
 ./scripts/check-branding.sh                                             # regenerate and compare in a temporary folder
+python3 Tests/branding-regression.py                                    # test the branding check
 swift test                                                               # all debug tests
 swift test --filter FolioImportTests                                     # one test target
 swift build
