@@ -8,6 +8,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- [Skript für Folio-Branding.zip](scripts/package-branding.py) zum Verpacken
+  der neun Grafiken aus `Branding/`, des README-Banners und des passenden
+  Vorschaubilds mit Kamera aus demselben Commit.
+  Weitere Dateien im vorhandenen Archiv bleiben erhalten.
 - Die lokalen Prüfungen erzeugen die Grafiken in einem temporären Ordner
   und vergleichen sie bytegenau mit den eingecheckten Dateien. Die
   [Grafikprüfung](scripts/check-branding.sh) lässt sich auch einzeln starten.

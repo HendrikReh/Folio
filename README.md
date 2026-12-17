@@ -235,6 +235,13 @@ Edit [the generator](Branding/make-branding.swift) and run
 Run [`./scripts/check-branding.sh`](scripts/check-branding.sh) to regenerate the
 artwork in a temporary directory and compare it byte for byte with `HEAD`.
 
+Run [`./scripts/package-branding.py`](scripts/package-branding.py) to build
+`Folio-Branding.zip` in the repository root. It packages the nine graphics
+from `Branding/`, the README banner and the matching camera preview from `HEAD`.
+When updating an existing ZIP, the script keeps any other entries, including
+local exports. To package only the committed files, pass an empty directory
+as the output location, for example `./scripts/package-branding.py /tmp/folio-export`.
+
 ## Documentation
 
 The [Folio knowledge base](knowledge/index.md) connects photo workflows to the

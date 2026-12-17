@@ -139,12 +139,15 @@ Run `./scripts/check-local.sh` before pushing. In development after 0.9.3 it
 first [checks the branding](DeveloperGuide.md#changing-the-icon-and-logo)
 against the committed files. It tests the check itself in temporary Git
 repositories with converted line endings, changed artwork and missing or extra
-outputs. It then builds Folio, runs the debug tests, checks the CLI with Python 3
-and runs the release tests. To run individual checks, use these commands.
+outputs. The ZIP tests check that repeated builds use the committed graphics
+and banner, produce identical bytes and keep local exports. They also check
+that a failed build leaves the archive intact. The script then builds Folio,
+runs the debug tests, checks the CLI with Python 3 and runs the release tests.
+To run individual checks, use these commands.
 
 ```bash
 ./scripts/check-branding.sh                                             # regenerate and compare in a temporary folder
-python3 Tests/branding-regression.py                                    # test the branding check
+python3 Tests/branding-regression.py                                    # test the branding check and ZIP packaging
 swift test                                                               # all debug tests
 swift test --filter FolioImportTests                                     # one test target
 swift build

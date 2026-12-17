@@ -125,7 +125,8 @@ intentional artwork changes with the generator.
 ```text
 FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests   # scale test
 ./scripts/check-branding.sh                                                # compare without overwriting artwork
-python3 Tests/branding-regression.py                                        # test the check in disposable Git repositories
+./scripts/package-branding.py [<output folder>]                            # package committed artwork and the README banner
+python3 Tests/branding-regression.py                                        # test the check and ZIP in disposable Git repositories
 swift Branding/make-branding.swift [<preview folder>]                       # redraw all branding
 ```
 
