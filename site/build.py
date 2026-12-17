@@ -125,9 +125,15 @@ def build(root, output):
         for key, (de, en) in {"home": ("de", "index"), **MANUALS}.items():
             page = words.copy()
             page.update(german=de + ".html", english=en + ".html", canonical=words[key])
-            page["home_style"] = ""
+            page.update(home_style="", brand_src="folio-mark.svg", brand_width=40, brand_label="Folio", brand_alt="")
             if key == "home":
-                page["home_style"] = '\n  <link rel="stylesheet" href="assets/cover/front.css">'
+                page.update(brand_src="cover/folio-logo-transparent.png", brand_width=110,
+                            brand_label="", brand_alt="Folio")
+                page["home_style"] = (
+                    '\n  <link rel="stylesheet" href="assets/cover/front.css">'
+                    '\n  <link rel="apple-touch-icon" href="assets/cover/icon_256x256.png">'
+                    '\n  <meta name="theme-color" content="#f8f7ff">'
+                )
                 page["body"] = homepage.substitute(words)
                 if lang == "en":
                     page["canonical"] = ""
