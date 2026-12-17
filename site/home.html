@@ -1,0 +1,77 @@
+<section class="hero">
+  <div class="wrap">
+    <div class="camera" aria-hidden="true"></div>
+    <div class="intro">
+      <a class="release" href="$repo/releases/tag/v$version">
+        <span>v$version</span> $news <svg aria-hidden="true"><use href="icons.svg#external"/></svg>
+      </a>
+      <h1>$headline<br><em>$accent</em></h1>
+      <p>$summary</p>
+      <div class="actions">
+        <a class="button primary" href="#start">$start <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+        <a class="button" href="$manual"><svg aria-hidden="true"><use href="icons.svg#book"/></svg>$read</a>
+      </div>
+      <div class="requirements">
+        <svg aria-hidden="true"><use href="icons.svg#apple"/></svg> macOS 15+ <span>Apple Silicon</span> <span>Xcode 16+</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="wrap features" id="features" aria-label="$features">
+  <a href="$manual#$organize_id">
+    <svg aria-hidden="true"><use href="icons.svg#grid"/></svg>
+    <h2>$organize</h2>
+    <p>$organize_text</p>
+  </a>
+  <a href="$manual#$develop_id">
+    <svg aria-hidden="true"><use href="icons.svg#sliders"/></svg>
+    <h2>$develop</h2>
+    <p>$develop_text</p>
+  </a>
+  <a href="$manual#$offline_id">
+    <svg aria-hidden="true"><use href="icons.svg#drive"/></svg>
+    <h2>$offline</h2>
+    <p>$offline_text</p>
+  </a>
+  <a href="$manual#$export_id">
+    <svg aria-hidden="true"><use href="icons.svg#export"/></svg>
+    <h2>$export</h2>
+    <p>$export_text</p>
+  </a>
+</section>
+<section id="start" class="setup">
+  <div class="wrap split">
+    <div>
+      <p class="label">$start</p>
+      <h2>$setup</h2>
+      <p>$build</p>
+      <p>$try</p>
+      <a class="more" href="$manual#$first_id">$steps →</a>
+    </div>
+    <div class="terminal">
+      <div>
+        <svg aria-hidden="true"><use href="icons.svg#terminal"/></svg> Terminal
+        <button type="button" hidden data-success="$copied" data-error="$select">
+          <svg aria-hidden="true"><use href="icons.svg#copy"/></svg><span aria-live="polite">$copy</span>
+        </button>
+      </div>
+      <pre><code>git clone --branch v$version --depth 1 \
+  $repo.git &&
+cd Folio &&
+FOLIO_CATALOG="$$(mktemp -d)/Demo.folio" \
+  swift run -c release Folio</code></pre>
+    </div>
+  </div>
+</section>
+<section id="docs" class="wrap split">
+  <div>
+    <h2>$docs</h2>
+    <p>$guides</p>
+    <a class="more" href="$repo/tree/main/knowledge">$knowledge ↗</a>
+  </div>
+  <div class="guides">
+    <a href="$manual"><svg aria-hidden="true"><use href="icons.svg#book"/></svg>$user_guide</a>
+    <a href="$developer"><svg aria-hidden="true"><use href="icons.svg#terminal"/></svg>$dev_guide</a>
+    <a href="$test"><svg aria-hidden="true"><use href="icons.svg#check"/></svg>$test_guide</a>
+  </div>
+</section>

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folio – Entwicklerhandbuch</title>
+  <meta name="description" content="Folio – Entwicklerhandbuch · 0.9.3">
+  <link rel="canonical" href="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
+  <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/DeveloperGuide.html">
+  <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Folio – Entwicklerhandbuch">
+  <meta property="og:description" content="Folio – Entwicklerhandbuch · 0.9.3">
+  <meta property="og:url" content="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
+  <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="de.html"><img src="assets/folio-mark.svg" width="40" height="40" alt="">Folio</a>
+      <nav class="links" aria-label="Navigation">
+        <a href="de.html#features">Funktionen</a>
+        <a href="de.html#start">Erste Schritte</a>
+        <a href="de.html#docs">Dokumentation</a>
+      </nav>
+      <div class="tools">
+        <nav class="languages" aria-label="Sprache">
+          <a lang="en" hreflang="en" href="DeveloperGuide.html" aria-label="English">EN</a>
+          <a aria-current="page" lang="de" hreflang="de" href="Entwicklerhandbuch.html" aria-label="Deutsch">DE</a>
+        </nav>
+        <a class="github" href="https://github.com/HendrikReh/Folio" aria-label="GitHub">
+          <svg aria-hidden="true"><use href="icons.svg#github"/></svg><span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap reader">
+      <details class="contents" open>
+        <summary>Inhalt</summary>
+        <nav aria-label="Inhalt">
+<ol type="1">
+<li><a href="#1-worauf-folio-gebaut-ist">Worauf Folio gebaut ist</a></li>
+<li><a href="#2-einrichten">Einrichten</a></li>
+<li><a href="#3-aufbau-des-projekts">Aufbau des Projekts</a></li>
+<li><a href="#4-der-katalog">Der Katalog</a></li>
+<li><a href="#5-vom-ordner-zum-bild-die-abläufe">Vom Ordner zum Bild: die Abläufe</a></li>
+<li><a href="#6-die-entwicklungs-pipeline">Die Entwicklungs-Pipeline</a></li>
+<li><a href="#7-nebenläufigkeit">Nebenläufigkeit</a></li>
+<li><a href="#8-die-app">Die App</a></li>
+<li><a href="#9-regeln">Regeln</a></li>
+<li><a href="#10-handgriffe">Handgriffe</a></li>
+<li><a href="#11-tests-schreiben">Tests schreiben</a></li>
+<li><a href="#12-fehlersuche">Fehlersuche</a></li>
+<li><a href="#13-ein-release-erstellen">Ein Release erstellen</a></li>
+<li><a href="#14-bekannte-lücken">Bekannte Lücken</a></li>
+</ol>
+</nav>
+      </details>
+      <article><h1 id="folio--entwicklerhandbuch">Folio – Entwicklerhandbuch</h1>
+
+<p>Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe: ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für Version 0.9.3.</p>
+<p>Wie Folio bedient wird, steht im <a href="Handbuch.html">Handbuch</a>. Wie geprüft wird, steht im <a href="Testhandbuch.html">Testhandbuch</a>. Die dichteste Beschreibung des Codes ist <a href="https://github.com/HendrikReh/Folio/blob/main/AGENTS.md"><code>AGENTS.md</code></a> im Projektordner, auf Englisch und für Coding-Agenten geschrieben; dieses Handbuch ordnet denselben Stoff für Menschen. Weichen beide voneinander ab, ist das ein Fehler, der behoben wird, sobald er auffällt.</p>
+<h2 data-alternate="DeveloperGuide.html#1-what-folio-is-built-on" id="1-worauf-folio-gebaut-ist">1. Worauf Folio gebaut ist</h2>
+<p>Folio ist eine native Fotoverwaltung für macOS, geschrieben in Swift 6 als SwiftPM-Paket, für macOS 15 und neuer auf Apple Silicon. Es ist für einen Bestand von etwa 100.000 RAW-Dateien gedacht. Vier Entscheidungen prägen den Code:</p>
+<ul>
+<li><strong>Originale bleiben, wo sie sind.</strong> Der Import kopiert und verschiebt nichts, keine Stelle schreibt in eine Bilddatei. Alles, was der Anwender tut, steht im Katalog. Die eine Ausnahme ist <code>PhotoTrasher</code>, der abgelehnte Fotos nach einer Rückfrage in den Papierkorb legt.</li>
+<li><strong>Tempo bei 100.000 Fotos.</strong> Deshalb ist das Raster ein <code>NSCollectionView</code> aus AppKit, die Abfragen sind handgeschriebenes SQL, die Volltextsuche ist ein FTS5-Index, und Vorschauen liegen als Dateien neben der Datenbank.</li>
+<li><strong>Laufwerke dürfen fehlen.</strong> Ordner sind als Pfad relativ zur Wurzel ihres Laufwerks gespeichert, das Laufwerk an seiner Kennung (UUID). Ein Katalog übersteht so einen anderen Einhängepunkt, und alles, was nur den Katalog und Vorschauen braucht, geht ohne Original.</li>
+<li><strong>Zwei Sprachen ohne Ressourcen.</strong> Jeder Text steht mit beiden Sprachen an der Stelle, an der er gebraucht wird. Es gibt keine String-Tabellen und kein Ressourcen-Bündel, damit derselbe Aufruf in App, Import und Kommandozeile gilt.</li>
+</ul>
+<p>Abhängigkeiten von außen gibt es zwei: <a href="https://github.com/groue/GRDB.swift">GRDB</a> (ab 7.0) für SQLite und <a href="https://github.com/apple/swift-argument-parser">swift-argument-parser</a> (ab 1.5) für die Kommandozeile. Alles andere kommt von macOS: ImageIO, Core Image, Vision, MapKit, AppKit und SwiftUI.</p>
+<h2 data-alternate="DeveloperGuide.html#2-setting-up" id="2-einrichten">2. Einrichten</h2>
+<p>Voraussetzung sind macOS 15 oder neuer, Apple Silicon und Xcode 16 oder neuer.</p>
+<pre class="bash"><code>git clone https://github.com/HendrikReh/Folio.git
+cd Folio
+./scripts/check-local.sh</code></pre>
+<p>Das Skript vor dem Push lokal ausführen. Es verwendet die in <code>Package.resolved</code> festgelegten Versionen und beendet sich beim ersten Fehler. Es prüft die Grafiken, baut Folio, führt die Debug-Tests aus, prüft die Kommandozeile mit Python 3 und einem temporären Katalog und startet anschließend die Release-Tests. Bei einer abweichenden Xcode-Installation setze <code>DEVELOPER_DIR</code> wie unten gezeigt.</p>
+<p>Die App startet aus dem Terminal oder aus Xcode (<code>Package.swift</code> öffnen, Schema „Folio“, ⌘R). Beim Entwickeln immer mit einem eigenen Katalog, nie mit dem echten in <code>~/Pictures/Folio/Folio.folio</code>:</p>
+<pre class="bash"><code>FOLIO_CATALOG=/tmp/Demo.folio FOLIO_LANGUAGE=de swift run Folio
+swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/Testfotos</code></pre>
+<table>
+<thead>
+<tr>
+<th>Umgebungsvariable</th>
+<th>Wirkung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FOLIO_CATALOG</code></td>
+<td>Pfad des Katalogs für diesen Start der App. Die Kommandozeile nimmt stattdessen <code>--catalog</code></td>
+</tr>
+<tr>
+<td><code>FOLIO_LANGUAGE</code></td>
+<td><code>de</code> oder <code>en</code>, für App und Kommandozeile. Ohne sie gilt in der App die Wahl aus den Einstellungen, sonst die Systemsprache</td>
+</tr>
+</tbody>
+</table>
+<p>Zeigt <code>xcode-select</code> auf die separaten Kommandozeilen-Werkzeuge, sucht das Skript <code>Xcode.app</code> zuerst in <code>/Applications</code> und dann in <code>Applications</code> auf dem externen Laufwerk des Projekts. Für eine andere Installation oder den direkten Aufruf von Swift-Befehlen den Pfad für die Terminal-Sitzung setzen:</p>
+<pre class="bash"><code>export DEVELOPER_DIR=&quot;/Applications/Xcode.app/Contents/Developer&quot;</code></pre>
+<h2 data-alternate="DeveloperGuide.html#3-how-the-project-is-laid-out" id="3-aufbau-des-projekts">3. Aufbau des Projekts</h2>
+<pre><code>Package.swift           Ziele und Abhängigkeiten
+Sources/FolioCore       Grundlagen ohne Abhängigkeit
+Sources/FolioCatalog    Datenbank
+Sources/FolioRender     Entwicklungs-Pipeline
+Sources/FolioImport     alles, was Dateien liest und schreibt
+Sources/Folio           die App
+Sources/folio-cli       die Kommandozeile
+Tests/…Tests            je ein Testziel für die Bibliotheken und die App
+docs/                   Handbuch, Testhandbuch, dieses Handbuch, je Deutsch und Englisch
+assets/                 eigene Testdateien, von git ignoriert
+Branding/               App-Icon und Logo, mit dem Skript, das sie zeichnet
+AGENTS.md, CLAUDE.md    Hinweise für Coding-Agenten
+CHANGELOG.md            Änderungen je Version</code></pre>
+<p>Die Module hängen nur in eine Richtung voneinander ab. <code>FolioRender</code> und <code>FolioCatalog</code> kennen einander nicht; wer beide braucht, steht in <code>FolioImport</code> oder darüber.</p>
+<pre class="mermaid"><code>graph TD
+    App[Folio App] --&gt; Import[FolioImport]
+    CLI[folio-cli] --&gt; Import
+    Import --&gt; Catalog[FolioCatalog]
+    Import --&gt; Render[FolioRender]
+    Catalog --&gt; Core[FolioCore]
+    Render --&gt; Core</code></pre>
+<table>
+<thead>
+<tr>
+<th>Modul</th>
+<th>Aufgabe</th>
+<th>Wichtige Dateien</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FolioCore</code></td>
+<td>Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright</td>
+<td><code>SupportedFormats</code>, <code>ExifDate</code>, <code>PreviewStore</code>, <code>DevelopSettings</code>, <code>Localization</code>, <code>VolumeLocator</code>, <code>PictureWork</code>, <code>AppInfo</code></td>
+</tr>
+<tr>
+<td><code>FolioCatalog</code></td>
+<td>Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit</td>
+<td><code>Catalog</code>, <code>Records</code>, <code>Queries</code>, <code>PhotoFilter</code>, <code>Search</code>, <code>Collections</code>, <code>Keywords</code>, <code>Stacks</code>, <code>External</code>, <code>Develop</code>, <code>Sidecars</code>, <code>Backup</code>, <code>Analysis</code>, <code>People</code>, <code>Cleanup</code>, <code>PreviewRequests</code></td>
+</tr>
+<tr>
+<td><code>FolioRender</code></td>
+<td>Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, Pinselmaske, lineares DNG schreiben, Lage von Canon-RAWs</td>
+<td><code>DevelopPipeline</code>, <code>ColorGrade</code>, <code>RenderEngine</code>, <code>RenderSource</code>, <code>SubjectMask</code>, <code>BrushMask</code>, <code>LinearDNG</code>, <code>CameraOrientation</code></td>
+</tr>
+<tr>
+<td><code>FolioImport</code></td>
+<td>Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse</td>
+<td><code>Importer</code>, <code>Scanner</code>, <code>ImageReader</code>, <code>PreviewGenerator</code>, <code>PreviewRenderer</code>, <code>EditRenderer</code>, <code>ThumbnailRebuilder</code>, <code>Exporter</code>, <code>SmartPreviews</code>, <code>SidecarWriter</code>, <code>ExternalSender</code>, <code>ExternalCollector</code>, <code>PhotoTrasher</code>, <code>PhotoAnalyzer</code></td>
+</tr>
+<tr>
+<td><code>Folio</code></td>
+<td>SwiftUI-App mit AppKit-Raster und AppKit-Lupe</td>
+<td><code>FolioApp</code>, <code>AppModel</code> und seine Erweiterungen, <code>ThumbnailGrid</code>, <code>LoupeView</code>, <code>DevelopModel</code>, <code>DevelopScreen</code>, <code>DevelopPanel</code>, <code>FilterBar</code>, <code>SettingsView</code>, <code>Texts</code></td>
+</tr>
+<tr>
+<td><code>folio-cli</code></td>
+<td>Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte</td>
+<td><code>FolioCLI</code></td>
+</tr>
+</tbody>
+</table>
+<h2 data-alternate="DeveloperGuide.html#4-the-catalog" id="4-der-katalog">4. Der Katalog</h2>
+<p>Ein Katalog ist ein Paket, also ein Ordner mit der Endung <code>.folio</code>:</p>
+<pre><code>Folio.folio/
+  catalog.sqlite            Datenbank (GRDB DatabasePool)
+  previews/thumb/ab/cd/     Miniaturen, 320 px, HEIC
+  previews/standard/ab/cd/  Standard-Vorschauen, 2560 px
+  previews/full/ab/cd/      1:1-Vorschauen
+  previews/smart/ab/cd/     Smart-Vorschauen, 2560 px
+  backups/                  Kopien der Datenbank</code></pre>
+<p>Eine Vorschau heißt nach der UUID ihres Fotos, die beiden ersten Zeichenpaare bilden die Unterordner, damit kein Ordner zu groß wird. <strong>Welche Vorschauen es gibt, steht nicht in der Datenbank; die Dateien sagen es.</strong> Das Änderungsdatum einer Vorschau ist der Zeitpunkt, zu dem sie zuletzt benutzt wurde (<code>PreviewStore.markUsed</code>), und danach wird aufgeräumt. Miniaturen und Smart-Vorschauen räumt keine Grenze weg.</p>
+<h3 id="tabellen">Tabellen</h3>
+<p>Der Kern ist eine Kette mit kaskadierendem Löschen: <code>volume</code> → <code>folder</code> → <code>file</code> → <code>asset</code> → <code>exif</code>. Wer die Zeile in <code>file</code> löscht, löscht das Foto mit allem, was daran hängt.</p>
+<table>
+<thead>
+<tr>
+<th>Migration</th>
+<th>Bringt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v1-core</code></td>
+<td><code>volume</code>, <code>folder</code>, <code>file</code>, <code>asset</code>, <code>exif</code></td>
+</tr>
+<tr>
+<td><code>v2-collections</code></td>
+<td><code>collection</code>, <code>collectionAsset</code>; eine Smart-Sammlung speichert einen <code>PhotoFilter</code> als JSON in <code>ruleJSON</code></td>
+</tr>
+<tr>
+<td><code>v3-keywords</code></td>
+<td><code>keyword</code>, <code>assetKeyword</code>; gleich ist, was denselben <code>foldedName</code> hat</td>
+</tr>
+<tr>
+<td><code>v4-search</code></td>
+<td>FTS5-Tabelle <code>assetSearch</code> (Trigramm), Sicht <code>assetSearchSource</code>, Trigger, die den Index nachführen</td>
+</tr>
+<tr>
+<td><code>v5-previews</code></td>
+<td><code>previewRequest</code>: Vorschauen, die noch zu machen sind</td>
+</tr>
+<tr>
+<td><code>v6-stacks</code></td>
+<td><code>stack</code>, die Spalten <code>asset.stackId</code> und <code>asset.derivedFromId</code>, Trigger, die verwaiste Stapel auflösen</td>
+</tr>
+<tr>
+<td><code>v7-external</code></td>
+<td><code>externalDeveloper</code>, <code>externalHandoff</code>, <code>setting</code></td>
+</tr>
+<tr>
+<td><code>v8-develop</code></td>
+<td><code>edit</code> (eine Zeile Einstellungen je entwickeltem Foto), <code>developPreset</code></td>
+</tr>
+<tr>
+<td><code>v9-sidecars</code></td>
+<td><code>sidecarPending</code> und Trigger, die Fotos auf diese Liste setzen</td>
+</tr>
+<tr>
+<td><code>v10-analysis</code></td>
+<td><code>analysis</code>: Merkmalsvektor und Zahl der Gesichter je Foto</td>
+</tr>
+<tr>
+<td><code>v11-keyword-tree</code></td>
+<td><code>keyword.parentId</code>: das Stichwort, unter dem ein Stichwort steht</td>
+</tr>
+<tr>
+<td><code>v12-people</code></td>
+<td><code>person</code>, <code>face</code> (Lage und Merkmalsvektor jedes Gesichts, die Person, als die es benannt ist), <code>faceRejection</code> („nicht diese Person“), <code>analysis.facesKept</code>; Namen der Personen im Suchindex</td>
+</tr>
+<tr>
+<td><code>v13-captions</code></td>
+<td><code>asset.title</code>, <code>asset.caption</code>; beide im Suchindex; Trigger, die Fotos bei neuem Text und bei benannten, umbenannten oder entfernten Gesichtern auf <code>sidecarPending</code> setzen</td>
+</tr>
+<tr>
+<td><code>v14-sidecar-revisions</code></td>
+<td><code>sidecarClock</code>, <code>sidecarRequest</code> und Revision pro Auftrag, vorhandene Einträge starten bei 0</td>
+</tr>
+<tr>
+<td><code>v15-sidecar-regions</code></td>
+<td>Geänderte Gesichtsregionen, Ausrichtung oder Bildmaße lösen einen neuen Auftrag für benannte Gesichter aus</td>
+</tr>
+</tbody>
+</table>
+<p>Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten schreibt <code>Catalog.init</code> ein Backup <code>…-pre-migration.sqlite</code>.</p>
+<h3 id="was-man-wissen-muss">Was man wissen muss</h3>
+<ul>
+<li><strong>Datensätze und Lesemodelle sind getrennt.</strong> <code>Records.swift</code> hält, was gespeichert wird. <code>Queries.swift</code> hält, was die Oberfläche liest (<code>GridPhoto</code>, <code>FolderSummary</code>, <code>PhotoDetail</code>, <code>CatalogStats</code>), als handgeschriebenes SQL. <code>GridPhoto</code> liest seine Spalten nach ihrer Stelle (<code>init(row:)</code>), in der Folge von <code>columns</code>: Wer das eine ändert, ändert das andere mit. Das Lesen nach Namen kostete die Hälfte der 225 ms, die das ganze Raster bei 100.000 Fotos brauchte, und die App liest das Raster nach jeder Änderung neu.</li>
+<li><strong><code>PhotoFilter</code> baut die eine WHERE-Klausel</strong>, die Raster, Zeitleiste und Filtermenüs teilen. Er hat zwei Schichten: den Bereich, den die Seitenleiste setzt (<code>folderId</code>, <code>collectionId</code>, <code>within</code>), und das, was die Filterleiste setzt.</li>
+<li><strong>Die Suche führt sich selbst nach.</strong> Trigger auf <code>asset</code>, <code>file</code>, <code>folder</code>, <code>exif</code>, <code>assetKeyword</code>, <code>keyword</code>, <code>face</code> und <code>person</code> schreiben die betroffenen Zeilen des Index neu. Sicht und Trigger rufen die SQL-Funktion <code>folio_fold</code>, die <code>Catalog</code> auf jeder Verbindung anmeldet. Das Werkzeug <code>sqlite3</code> kann den Katalog deshalb lesen, aber nicht in diese Tabellen schreiben.</li>
+<li><strong>Die Integritätsprüfung braucht eine eigene Verbindung.</strong> Eine Verbindung, die den Suchindex einmal gelesen hat, behält einen Teil davon im Speicher. Hat danach eine andere Verbindung in den Index geschrieben, meldet <code>PRAGMA integrity_check</code> auf der ersten <code>fts5: checksum mismatch</code> für einen heilen Katalog. Die Leser des Pools bedienen die Suche und sein Schreiber importiert, deshalb öffnet <code>CatalogBackup.problems(of:)</code> eine frische Verbindung nur zum Lesen. Die Prüfung nie über <code>dbPool.read</code> laufen lassen (behoben in 0.8.0).</li>
+<li><strong>Sidecars.</strong> Trigger schreiben in <code>sidecarRequest</code>. Jeder Auftrag erhöht die Revision, auch bei erneutem Einreihen. <code>SidecarWriter</code> sperrt pro Katalog jeweils einen Durchgang und quittiert nur erfolgreich bearbeitete Paare aus Foto-ID und Revision. Fehler bleiben vorgemerkt. <code>SidecarJob</code> reagiert auf die Uhr und angeschlossene Laufwerke. Normale Quittungen lösen keinen Lauf aus.</li>
+<li><strong>Sicherungen.</strong> <code>CatalogBackup</code> veröffentlicht fertige SQLite-Dateien atomar. Nur reguläre Dateien mit passendem Nachweis im eigenen Unterordner werden gelöscht. Die Kennung nutzt <code>.backup-id</code>, Laufwerk und Dateinummer des Pakets. Nach dem Kopieren auf ein anderes Laufwerk sind frühere Backups per Pfad erreichbar. <code>CatalogRestore.swift</code> prüft Migrationsfolge, Schema, Integrität und Fremdschlüssel. Nur eine exklusive Paketsperre erlaubt das Einsetzen. Im Entwicklungsstand nach 0.9.3 hält jede offene SQLite-Verbindung die gemeinsame Sperre. Ein Snapshot kann den Pool überdauern. Beim Schließen der letzten Verbindung wird die Sperre frei, auch wenn GRDB die Konfiguration noch hält. Die SQLite-Sicherung nimmt bestätigte WAL-Einträge mit. Beschädigte Dateisätze bleiben getrennt unter <code>recovery-…</code> erhalten.</li>
+<li><strong>Titel und Beschreibung</strong> (<code>Captions.swift</code>, seit 0.9.3) sind Spalten von <code>asset</code>. <code>Asset.setTitle</code> macht den Titel einzeilig, <code>setCaption</code> behält die Zeilen der Beschreibung; leer heißt <code>NULL</code>. <code>Asset.adoptCaptions</code> füllt beim Import nur, was noch <code>NULL</code> ist. <code>CaptionSummary</code> sagt für eine Auswahl, ob die Fotos denselben Text haben.</li>
+<li><strong><code>asset.stackId</code> und <code>asset.derivedFromId</code> gehören absichtlich nicht zum Datensatz <code>Asset</code></strong>, damit ein erneuter Import sie nicht zurücksetzt.</li>
+<li><strong>Stichwörter bilden einen Baum</strong> über <code>keyword.parentId</code> (seit 0.9.0). <code>Keyword.subtreeSQL</code> ist die rekursive Abfrage unter einem Stichwort; <code>PhotoFilter.keywordId</code> und die Zahlen der Seitenleiste (<code>KeywordSummary.shownCount</code>) nutzen sie, der Suchindex nicht. <code>setParent</code> verweigert einen Kreis, <code>delete</code> gibt die Kinder nach oben ab, <code>rename</code> auf einen vorhandenen Namen legt zusammen und nimmt die Kinder mit. Ein Sidecar hält die Pfade in <code>lr:hierarchicalSubject</code> („Orte|Island“) und jeden Namen samt seinen Eltern in <code>dc:subject</code>; <code>Keyword.forFile</code> liefert beides, <code>Keyword.paths(names:hierarchical:)</code> macht aus dem, was eine Datei enthält, wieder Pfade. Ein als „A &gt; B“ getipptes Stichwort geht durch <code>Keyword.splitPaths</code>. Ein vorhandenes Stichwort behält seinen Platz: Eingeordnet wird nur ein neues oder eines ohne Elternteil.</li>
+<li><strong>Gesichter werden je Foto behalten</strong> (<code>People.swift</code>, seit 0.9.0). <code>People.keep</code> ersetzt die unbenannten Gesichter eines Fotos durch das, was die Analyse fand, und lässt ein benanntes Gesicht und ein gefundenes, das es überdeckt (IoU über 0,4), in Ruhe. Ein Gesicht trägt den Merkmalsvektor seines Ausschnitts. <code>People.suggestions</code> und <code>People.guess</code> ordnen nach dem höchsten Kosinus gegen die benannten Gesichter einer Person und lassen abgelehnte Paare und Gesichter auf Fotos, auf denen die Person schon benannt ist, weg; nichts vergibt einen Namen ohne den Anwender. Die Vorschläge vergleichen jedes unbenannte Gesicht mit jedem benannten der Person in einem Matrixprodukt (<code>PrintMatrix</code>, Accelerate): Paar für Paar brauchten sie 0,94 s für eine Person mit 50 benannten Gesichtern unter 60.000 (Release-Build), und die Zeit wächst mit jedem benannten Gesicht. <code>PhotoAnalysis.similar</code> und <code>People.guess</code>, die nur eine Referenz haben, vergleichen Paar für Paar; dort ist das schneller. Ab <code>People.defaultMinimumSimilarity</code> (0,8) rät die Lupe. <code>People.adopt</code> übernimmt die Personen, die eine Datei oder ein Sidecar nennt: Wer auf dem Foto schon benannt ist, bleibt, ein Rahmen auf einem unbenannten Gesicht (IoU über 0,4) gibt diesem den Namen, sonst kommt ein Gesicht ohne Merkmalsvektor dazu. Findet die Analyse es später, gibt <code>People.keep</code> ihm den Vektor des gefundenen Gesichts. <code>NamedFace</code> ist, was Sidecar und Export davon brauchen: Name und Lage.</li>
+<li><strong>Eine Entwicklung ist offen</strong>, solange <code>edit.renderedAt</code> von <code>edit.updatedAt</code> abweicht. Das ist die Arbeitsliste von <code>EditRenderer</code>.</li>
+<li><strong>Monate der Zeitleiste sind Ortszeit.</strong> Das SQL rechnet mit <code>localtime</code>, die Swift-Seite mit <code>TimelineBucket.calendar</code>. Beide müssen zusammenpassen.</li>
+<li><strong>Einstellungen an zwei Orten.</strong> Was die Kommandozeile auch wissen muss, steht im Katalog (<code>setting</code>, <code>externalDeveloper</code>: externe Entwickler, Sidecar-Schalter, Bildanalyse-Schalter). Was nur die App angeht, steht in <code>UserDefaults</code> (Sprache, Vorschau-Grenzen, Backup-Zeitplan, Export-Vorgaben, aufgeklappte Bereiche).</li>
+</ul>
+<h2 data-alternate="DeveloperGuide.html#5-from-folder-to-picture-the-flows" id="5-vom-ordner-zum-bild-die-abläufe">5. Vom Ordner zum Bild: die Abläufe</h2>
+<p><strong>Import</strong> (<code>Importer.addFolder</code>). Der Ordner wird rekursiv gelesen; versteckte Dateien, Pakete und <code>.folio</code>-Pakete bleiben außen vor. Dateien, deren Größe und Änderungsdatum (auf 1 s) unverändert sind, werden übersprungen, weshalb ein abgebrochener Import einfach noch einmal gestartet wird. Der Rest läuft in Stapeln von 64: Eine <code>TaskGroup</code> liest je Datei Metadaten, rechnet den Teil-Hash und schreibt die Miniatur, dann speichert ein einziger Schreibvorgang den Stapel, in der Reihenfolge der Dateinamen.</p>
+<ul>
+<li>Der Teil-Hash ist SHA-256 über Größe, erstes und letztes Megabyte, gekürzt auf 16 Bytes. Er dient der Suche nach Duplikaten, nicht der Integrität.</li>
+<li>Die Miniatur kommt aus der eingebetteten Vorschau. Dekodiert wird nur, wenn die zu klein ist oder nicht das Seitenverhältnis des Bildes hat (<code>ImageReader.hasProportions</code>). <code>ImageReader.writeThumbnail</code> schreibt unter einem vorläufigen Namen und benennt um.</li>
+<li><code>asset.orientation</code> ist die EXIF-Lage der Datei oder, wenn eine Canon dort nur „aufrecht“ meldet, die Lage aus ihren Kameradaten (siehe „Lage von Canon-RAWs“).</li>
+<li><code>captureTime</code> fällt auf das Änderungsdatum der Datei zurück, wenn EXIF kein Datum hat.</li>
+<li>Stichwörter kommen aus IPTC, eingebettetem XMP und einem Sidecar. Der Import fügt Stichwörter nur hinzu und entfernt nie eines.</li>
+<li>Titel, Beschreibung und Personen kommen aus dem eingebetteten XMP (Titel und Beschreibung sonst aus IPTC) und aus dem Sidecar, das vorgeht. Sie füllen nur, was Folio noch nicht hat.</li>
+<li>Bei erneutem Import behält ein Foto seine UUID, also auch den Pfad seiner Miniatur.</li>
+</ul>
+<p><strong>Lage von Canon-RAWs</strong> (<code>CameraOrientation</code>). Mit abgeschalteter automatischer Bilddrehung schreibt eine Canon in jede Datei die EXIF-Lage 1, auch ins Hochformat. ImageIO und <code>CIRAWFilter</code> glauben ihr, und ImageIO gibt die Angabe, die stimmt, nicht heraus. <code>CameraOrientation.read(from:)</code> liest deshalb die ersten 1 MB der Datei selbst: TIFF-Verzeichnis → Exif → MakerNote → Feld <code>0x000D</code> (CameraInfo). Die Stelle darin hängt vom Modell ab, ihre Umgebung nicht: Der Block beginnt mit <code>AA AA</code>, es folgt irgendwann <code>BB BB</code>, dahinter in Viererschritten die Zahl <code>0x101</code>, und 8 Byte nach deren Anfang steht 0 (aufrecht), 1 (EXIF 6) oder 2 (EXIF 8). Ein DNG aus DxO PureRAW oder Adobes DNG Converter trägt dieselbe MakerNote in <code>DNGPrivateData</code>.</p>
+<ul>
+<li>Die Angabe gilt nur, wenn die EXIF-Lage 1 ist oder fehlt. Steht dort etwas anderes, hat die Datei recht.</li>
+<li>Gelesen werden nur <code>.cr2</code> und <code>.dng</code>. Ein JPEG bleibt, wie es ist: Ein Programm kann seine Pixel gedreht und die MakerNote mitgenommen haben.</li>
+<li><strong>Wer ein Original dekodiert, muss die Lage anwenden</strong>, sonst zeigen zwei Ansichten dasselbe Foto verschieden. Für Bilder aus ImageIO tut das <code>CameraOrientation.upright(_:from:)</code> (Miniatur, Vorschauen, Motivmaske), für den RAW-Decoder setzen <code>RenderSource</code> und <code>DevelopPipeline</code> <code>CIRAWFilter.orientation</code>.</li>
+<li>Geprüft an CR2 aus EOS-1D X und 5D Mark III und den PureRAW-DNGs daraus. Eine Datei, deren EXIF-Lage stimmt, belegt die Zuordnung der Werte.</li>
+</ul>
+<p><strong>Größere Vorschauen</strong> sind ein zweiter Durchgang. Der Import setzt Fotos auf die Liste <code>PreviewRequest</code>, <code>PreviewGenerator.run</code> arbeitet sie ab: Er überspringt, was es gibt, lässt Fotos auf nicht angeschlossenen Laufwerken auf der Liste, und hört auf, wenn der Platz für Standard-Vorschauen erreicht oder die Platte fast voll ist. Ein abgebrochener Lauf lässt die Liste stehen. <code>PreviewRenderer</code> dekodiert für den Generator und für die Lupe; <code>store</code> schreibt unter einem vorläufigen Namen und benennt um, damit niemand eine halbe Vorschau liest.</p>
+<p><strong>Entwickeln.</strong> Die App speichert <code>DevelopSettings</code> als JSON in <code>edit</code>. <code>EditRenderer.run</code> macht danach Miniatur und Standard-Vorschau jeder offenen Entwicklung neu, damit Raster und Lupe das entwickelte Bild zeigen.</p>
+<p><strong>Miniaturen neu erstellen</strong> (<code>ThumbnailRebuilder.run(assetIds:)</code>). Ein Import überspringt unveränderte Dateien, und kein Aufräumen fasst Miniaturen an. Wer eine Miniatur ersetzen will, deren Datei sich nicht geändert hat, braucht deshalb diesen Weg: für die gestauchten Miniaturen, die 0.6.0 von Sony-ARW geschrieben hat, oder für eine beschädigte.</p>
+<ul>
+<li>Ein Foto, wie es aufgenommen wurde, bekommt die Miniatur, die ein Import schreibt (<code>ImageReader.writeThumbnail</code>).</li>
+<li>Ein entwickeltes Foto bekommt Miniatur und Standard-Vorschau aus einem Rendern (<code>EditRenderer.writeDeveloped</code>). Seine Zeile in <code>edit</code> bleibt unverändert.</li>
+<li>Stehen bei einem älteren kleinen DNG die Maße der Miniatur in <code>asset.width</code> und <code>asset.height</code>, übernimmt der Lauf die Maße des ganzen Hauptbilds. Ändert sich die Geometrie, entfallen die 1:1- und die Smart-Vorschau sowie eine alte Standard-Vorschau. Die gerade neu erstellte Standard-Vorschau eines bearbeiteten Fotos bleibt erhalten.</li>
+<li>Ein Foto auf einem nicht angeschlossenen Laufwerk wird übersprungen und gezählt (<code>offline</code>). Fehlt das Original oder ist es nicht lesbar, zählt das Foto als Fehler. In beiden Fällen bleibt die alte Miniatur.</li>
+<li>Nennt <code>CameraOrientation</code> eine andere Lage, als im Katalog steht, schreibt der Lauf sie nach <code>asset.orientation</code> und entfernt die größeren Vorschauen und die Smart-Vorschau: Sie zeigen das Foto noch liegend. So kommen Fotos in Ordnung, die 0.7.0 oder älter importiert hat.</li>
+<li>Fotos mit neuer Miniatur verlieren ihre Zeile in <code>analysis</code>, wie nach dem Import einer geänderten Datei: Die Analyse hat das alte Bild gesehen.</li>
+<li>Einige Fotos laufen gleichzeitig, jedes über <code>PictureWork.run</code>.</li>
+</ul>
+<p><strong>Export</strong> (<code>Exporter.run</code>). Rendert jedes Foto mit seinen Einstellungen (16 Bit für TIFF und DNG) und schreibt JPEG, HEIC, TIFF, PNG oder DNG. Er überschreibt nie, säubert den Namen, damit eine Vorlage den Ordner nicht verlassen kann, schreibt in eine vorläufige Datei und benennt um. Fehlt das Original, nimmt er die Smart-Vorschau. Für DNG rendert er in linearem Rec. 2020 (<code>LinearDNG.colorSpace</code>, das Farbprofil der Optionen gilt dafür nicht) und gibt das Bild <code>LinearDNG.write</code>, denn ImageIO liest DNG, schreibt es aber nicht. Die Metadaten gehen zweifach mit: als Eigenschaften (EXIF, TIFF, IPTC, GPS) und als XMP (<code>Exporter.xmp</code>: Titel, Beschreibung, Stichwörter mit Hierarchie, Bewertung, Personen), zusammen über <code>CGImageDestinationAddImageAndMetadata</code>. HEIC kennt keinen IPTC-Block; dort stehen die Stichwörter nur im XMP.</p>
+<p><strong>DNG lesen (unveröffentlicht nach 0.9.3).</strong> <code>ImageReader</code> und <code>RenderSource</code> nutzen beide <code>DNGInput</code>. Es blendet die klassische TIFF-Datei in den Speicher ein, liest ausgewählte Felder mit einer Größenbegrenzung und sucht in IFD0 nach <code>DNGVersion</code>, auch bei <code>.tif</code> und <code>.tiff</code>. Es findet das CFA- oder LinearRaw-Hauptbild in IFD0 oder einem SubIFD und prüft Anzahl und Bytebereiche der Streifen oder Kacheln sowie die Mindestgröße unkomprimierter Daten. Dabei werden die Bilddaten nicht dekomprimiert. Bei unkomprimiertem LinearRaw mit vorzeichenlosen 8-Bit-Werten gibt es eine Fehlermeldung, da Core Image ein weißes Bild liefern kann. Die 8-Bit-Miniatur und verlustbehaftetes JPEG haben eigene Kodierungen. Bei TIFF-Endungen übergibt <code>RenderSource.rawFilter</code> die eingeblendeten Daten mit DNG-Typangabe, damit Core Image das Hauptbild wählt. Unterhalb der Mindestgröße des RAW-Decoders von 1 % verkleinert <code>DevelopPipeline</code> das ganze Bild vor Masken und Geometrie ein zweites Mal.</p>
+<p><strong>Kleine entwickelte DNGs (unveröffentlicht nach 0.9.3).</strong> Unter macOS 27.0.1 wählen ImageIO und Core Image bei Dateien unter 100 KiB selbst mit RAW-Typangabe mitunter die 8-Bit-TIFF-Miniatur. Streifen und Kacheln gegen die ursprüngliche Dateilänge prüfen. Erst danach ergänzt <code>DNGInput</code> bei einem kleinen entwickelten LinearRaw-Bild eine Kopie im Speicher auf 102.400 Byte. Für die ImageIO-Eigenschaften, die Größenbestimmung und die RAW-Dekodierung dieselben Daten verwenden. Das Original bleibt unverändert.</p>
+<p>Fehlt bei ImageIO <code>OffsetTimeOriginal</code>, liefert das EXIF-IFD den Wert. Beim Schreiben kommt er zusammen mit <code>DateTimeOriginal</code> in die Datei. Tag 50827 enthält den bekannten Kamera-Dateinamen nur mit Metadaten und bei verfügbarem Original. Beim erneuten Export gilt der im DNG überlieferte Originalname. Bei einzeln übergebenem und zusammengeführtem XMP enthält Tag 700 genau ein UTF-8-Paket. Die Länge in <code>BYTE</code> schließt beide <code>xpacket</code>-Marken ein. Für ExifTool schreibt Folio IPTC in Tag 33723 als TIFF-Feld vom Typ <code>LONG</code>. Die Reihenfolge der IIM-Bytes bleibt erhalten. Folio füllt den Block am Ende mit bis zu drei Nullbytes auf und teilt die Länge für die Anzahl der Werte durch vier.</p>
+<p>Fehler beim Serialisieren lassen den Export fehlschlagen. Bei Bewertungen aus der Datei und aus Sidecars verwirft <code>Int(exactly:)</code> Brüche, nicht endliche und zu große Werte vor der Prüfung auf 1 bis 5 Sterne. Die CLI meldet Dateifehler nach dem ganzen Stapel mit Status 1, auch bei unerreichbaren Originalen ohne Smart-Vorschau beim Export. Unveränderte Dateien beim Import zählen als Erfolg.</p>
+<p>Bei neuen Dateien zählt <code>LinearDNG.write</code> nach dem Komprimieren die Bytes der Verzeichnisse und der auf gerade Längen ergänzten Bilddaten. Fehlende Bytes fügt Folio vor der Miniatur ein und passt die Datenpositionen an. Die Größenangaben der einzelnen Bilder bleiben gleich. LibRaw und dcraw springen vorzeitig in die nächste Zeile, wenn eine Kachel breiter als das ganze Bild ist. Die größte Zweierpotenz bis 256 wählen, die in die Bildbreite passt, mindestens aber 16 Pixel (TIFF 6.0 §15). Die Höhe bleibt bei 256 Pixeln. Für Tag 322, Kachelraster, Zeilenlänge im Speicher und verlustfreies JPEG dieselbe Breite verwenden.</p>
+<p>Die Grenze von 22 Pixeln liegt an den Leseprogrammen. <a href="https://github.com/LibRaw/LibRaw/blob/0.22.2/src/metadata/identify.cpp#L1152-L1168">LibRaw 0.22.2</a> und <a href="https://github.com/RawTherapee/RawTherapee/blob/5.13/rtengine/dcraw.cc#L11310-L11312">dcraw in RawTherapee 5.13</a> lehnen Bilder mit weniger als 22 Pixeln Breite oder Höhe vor dem Dekodieren ab. Die gewünschten Maße im IFD des Hauptbilds und in <code>DefaultCropSize</code> beibehalten. Füllt man das Bild auf 22 Pixel auf, zeigen beide Programme die zusätzlichen Pixel. Begrenzt man <code>ActiveArea</code> auf die Originalgröße, lehnen sie das Bild wieder ab. Für RawTherapee lässt sich der gleiche Ausschnitt als 16-Bit-TIFF in sRGB in Originalgröße exportieren (EXP-17).</p>
+<p><strong>DNG schreiben</strong> (<code>LinearDNG</code>, <code>LosslessJPEG</code>, <code>TIFFDirectory</code>). Die Datei ist ein TIFF mit drei Verzeichnissen: zuerst eine kleine Miniatur mit allen Metadaten und DNG-Angaben, darunter das Bild (16 Bit je Farbe, <code>PhotometricInterpretation</code> 34892 „linear raw“, Kacheln bis 256 × 256 px, verlustfreies JPEG nach ITU-T T.81 mit Prädiktor 1 und einer Huffman-Tabelle je Kachel) und eine JPEG-Vorschau bis 2560 px; so baut auch DxO PureRAW seine DNGs. Die Metadaten serialisiert ImageIO: Es schreibt ein TIFF von einem Pixel in den Speicher, <code>TIFFReader</code> liest dessen Felder, und Exif- und GPS-Verzeichnis werden übernommen. Hersteller und Modell stehen nur im XMP (<code>tiff:Make</code>, <code>tiff:Model</code>), nicht in den TIFF-Feldern 271 und 272: RawTherapee sucht die Kamera dort und ersetzt dann die Farbmatrix der Datei durch die der Kamera, was die Fotos einer 5D Mark III rosa und grün färbte. ImageIO liest beides aus dem XMP, Folio findet die Kamera also weiter. Die Farbangaben sagen, dass die Datei ein fertiges Bild ist: Farbmatrix für Rec. 2020, Neutral 1, 1, 1, eine gerade Tonkurve (<code>ProfileToneCurve</code>), <code>DefaultBlackRender</code> 1, <code>ColorimetricReference</code> 1 und als Kameramodell <code>Folio Linear Rec.2020</code>, das kein Programm mit einem Kameraprofil verwechselt.</p>
+<p><strong>Wiedergabe in anderen Programmen (unveröffentlicht nach 0.9.3).</strong> Die Kodierung bleibt gleich. <code>LinearDNG.headroom</code> skaliert die linearen Werte mit <code>2^(-0.5)</code>. Weiß liegt damit bei 46340 von 65535. <code>BaselineExposure</code> (50730) gibt +0,5 EV vor. Ohne diesen Abstand machte Apples Lichterrekonstruktion beim erneuten Import aus Cyan (0, 255, 255) den Wert (37, 251, 255). <code>WhiteLevel</code> auf 46340 zu senken hatte denselben Effekt.</p>
+<ul>
+<li>Unter macOS 27.0.1 wurde aus sRGB-Blau (0, 0, 255) mit den RAW-Vorgaben von Core Image (86, 86, 191). Nur die Kontrastverstärkung abzuschalten ließ das Blau gedämpft. Bei 256 sRGB-Farbfeldern sank die größte Abweichung eines Kanals auf einer Skala von 0 bis 255 von 118,6 auf 4,4, sobald die Farbumfangsanpassung aus war. Folio schaltet bereits beides ab (<code>isGamutMappingEnabled</code> und <code>boostAmount</code>) und kam auf 1,1. Andere Primärfarben oder der Verzicht auf die Vorwärtsmatrix halfen nicht. Quick Look nahm im Test für die 512-Pixel-Miniatur das eingebettete JPEG. Daraus lässt sich nicht auf das Vollbild in Vorschau oder Fotos schließen.</li>
+<li>RawTherapee 5.13 <a href="https://github.com/RawTherapee/RawTherapee/blob/5.13/rtengine/rawimage.cc#L1024-L1026">setzt die Grundbelichtung bei Ganzzahlwerten auf null</a>. Mit „Neutral“ blieben die Mitteltöne auch bei geändertem Tag eine halbe Blende zu dunkel. Das <a href="https://github.com/HendrikReh/Folio/blob/main/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3">Teilprofil</a> korrigierte die Helligkeit bei acht Exporten aus vier Kamera-RAWs und den zugehörigen DNGs aus DxO PureRAW 4. Auf der sRGB-Tafel betrug die größte Abweichung 0,7. Bei der Display-P3-Tafel beschnitt die sRGB-Ausgabe mit +0,5 EV kräftige Farben. Mit <code>RTv4_Rec2020</code> als Ausgabeprofil sank die größte Abweichung auf derselben Skala von 116,9 auf 4,1.</li>
+</ul>
+<p><strong>Lineare DNGs verkleinern (unveröffentlicht nach 0.9.3).</strong> Bei 1024 Pixeln an der langen Kante misst die kurze Kante eines 3:2-Bildes 682⅔ Pixel. Bei vier Dateien aus DxO PureRAW 4 ließ <code>CIRAWFilter</code> eine Spalte teilweise durchsichtig. Je nachdem, ob die Spalte vor oder nach der Umrechnung von linearem Rec. 2020 nach sRGB deckend wurde, wichen die Messwerte schon vor der Kompression um bis zu 44,4 Stufen ab. Selbst eine gleichmäßig graue Fläche konnte einen dunklen Rand bekommen.</p>
+<p><code>DevelopPipeline.decodeRaw</code> wählt den nächsten Maßstab mit zwei ganzzahligen Seitenlängen (Vielfache des Kehrwerts des größten gemeinsamen Teilers von Breite und Höhe). Für 1024 × 683 Pixel dekodiert Folio 1026 × 684 Pixel, setzt die Randpixel nach außen fort und verkleinert das gesamte Bild vor Masken, Schärfen und Ausschnitt. Auch beim Ausrichten bleiben gerundete Ecken durch fortgesetzte Randpixel gedeckt. Bei denselben vier Exporten wich das Ergebnis einschließlich der Ränder in Folio um höchstens 0,77 Stufen vom direkt gerenderten Bild ab, in RawTherapee mit dem Profil um höchstens 0,22.</p>
+<p>Bei 6001 × 4001 Pixeln wäre erst die Originalgröße exakt. Um Speicher zu sparen, dekodiert Folio höchstens mit dem doppelten angeforderten Maßstab nach Anwendung der Untergrenze von 1 %. Die kurze Seite erhält dabei mindestens drei Pixel, soweit die Originalgröße das zulässt. Bei gebrochenen Seitenlängen bleiben die teilweise bedeckten Pixel und je ein weiteres Pixel auf jeder Seite beim Fortsetzen des Randes außen vor. Die Transformation bezieht sich weiter auf das ganze aufgerichtete Bild. Feine Details können sich mit dem Abtastraster ändern.</p>
+<p><strong>Sidecars</strong> (<code>SidecarWriter.run</code>). Arbeitet <code>sidecarPending</code> nur ab, solange der Schalter an ist. Er fügt Bewertung, Stichwörter, Markierung, Entwicklung, Titel, Beschreibung und Personen in das XMP ein, das schon da ist, und lässt ein Sidecar, das er nicht lesen kann, unangetastet.</p>
+<p><strong>Personen im XMP</strong> (<code>XMPPeople</code>). Die Namen stehen in <code>Iptc4xmpExt:PersonInImage</code>, die Gesichter als Regionen der Metadata Working Group (<code>mwg-rs:Regions</code>, Typ <code>Face</code>). Drei Dinge sind leicht falsch zu machen:</p>
+<ul>
+<li>Die Rahmen beziehen sich nach MWG 2.0 auf das gespeicherte Bild, vor der EXIF-Lage, Mittelpunkt und Größe in Anteilen. Folio hält Gesichter auf dem aufrechten Bild von links oben; <code>ExifOrientation.stored</code> und <code>shown</code> rechnen um. Ein Export ist schon aufrecht und schreibt mit Lage 1.</li>
+<li>Rahmen werden nur geschrieben, solange die Entwicklung den Bildrahmen lässt (<code>AssetFile.keepsFrame</code>: kein Ausschnitt, keine Drehung). Sonst passen die Lagen aus der Analyse nicht mehr, und nur die Namen gehen mit. Vorhandene Rahmen, deren <code>AppliedToDimensions</code> ein anderes Seitenverhältnis hat (mehr als 5 %), werden weder gelesen noch geändert.</li>
+<li>Was andere Programme eingetragen haben, bleibt. Im Sidecar merkt sich Folio in <code>folio:people</code>, welche Namen es geschrieben hat; ersetzt oder entfernt werden nur diese und die Namen, die das Foto im Katalog trägt. Ohne diese Liste würde ein Foto, das vor 0.9.3 importiert wurde, die Gesichter eines anderen Programms verlieren.</li>
+</ul>
+<p>ImageIO schreibt verschachtelte Strukturen nur über <code>CGImageMetadataTagCreate</code> mit <code>.structure</code> (ein Wörterbuch von Tags) und <code>.arrayUnordered</code>, liest Pfade mit Punkt (<code>mwg-rs:Regions.mwg-rs:RegionList</code>) und schreibt Sprachvarianten (<code>dc:title</code>) nur über den Pfad <code>dc:title[x-default]</code>.</p>
+<p><strong>Externe Entwickler.</strong> <code>ExternalSender.send</code> ruft <code>/usr/bin/open -a &lt;App&gt; &lt;Dateien&gt;</code> und notiert die Übergabe. <code>ExternalCollector.collect</code> sieht in die Ergebnisordner, nimmt nur Dateien, die nach der Übergabe entstanden und seit 5 Sekunden unverändert sind, ordnet jede einem Original zu (<code>ResultMatcher</code>), importiert sie und stapelt sie auf ihr Original.</p>
+<p><strong>Bildanalyse</strong> (<code>PhotoAnalyzer.run</code>). Sieht sich die Miniatur jedes Fotos ohne Zeile in <code>analysis</code> an: Merkmalsvektor mit Vision, vier Fotos gleichzeitig. Gesichter sucht sie in der Standard-Vorschau, wo es eine gibt, sonst in der Miniatur; der Ausschnitt jedes Gesichts, an jeder Seite um ein Viertel größer, bekommt einen eigenen Merkmalsvektor, wenn er mindestens 24 px misst. Ein zweiter Durchgang nimmt die Fotos, die vor 0.9.0 analysiert wurden (<code>analysis.facesKept</code> falsch, <code>People.pendingFaces</code>). Sie braucht kein Original.</p>
+<h2 data-alternate="DeveloperGuide.html#6-the-develop-pipeline" id="6-die-entwicklungs-pipeline">6. Die Entwicklungs-Pipeline</h2>
+<p><code>DevelopPipeline.image</code> baut aus einer <code>RenderSource</code> und ihren <code>DevelopSettings</code> einen Core-Image-Graphen, immer in derselben Reihenfolge:</p>
+<ol type="1">
+<li><strong>Dekodieren.</strong> Ein RAW bekommt Weißabgleich, Belichtung und Rauschminderung schon im <code>CIRAWFilter</code>. Andere Dateien bekommen sie danach als Filter (<code>adjustRaster</code>). Ein lineares DNG, für das der Decoder keine Rauschminderung anbietet (<code>decoderReducesNoise</code>, etwa aus DxO PureRAW), bekommt sie als Filter nach dem Dekodieren. Ein DNG mit fertigem Bild (<code>isRendered</code>, die von Folio exportierten) dekodiert ohne Apples Grundkontrast (<code>boostAmount</code> 0) und ohne dessen Zähmung kräftiger Farben (<code>isGamutMappingEnabled</code> aus); sonst sähe ein reimportiertes DNG anders aus als die Entwicklung, aus der es kam.</li>
+<li><strong>Lichter und Tiefen.</strong></li>
+<li><strong>Eine Farbtabelle</strong> für Weiß, Schwarz, Kontrast, Kurven, HSL, Dynamik und Sättigung (<code>ColorGrade</code>, zwischengespeichert in <code>CubeCache</code>).</li>
+<li><strong>Lokale Anpassungen</strong> (Verlauf, Radial, Motiv).</li>
+<li><strong>Schärfen.</strong></li>
+<li><strong>Geometrie:</strong> Vierteldrehung, Ausrichten, Ausschnitt.</li>
+</ol>
+<p><code>RenderOptions</code> legt die lange Kante fest, <code>draft</code> für einen Regler, der gerade bewegt wird, und <code>wholeFrame</code> für das Freistellen-Werkzeug. Das Ergebnis hat genau die Größe, die <code>DevelopPipeline.outputSize</code> nennt. Der Decoder rundet die Größe eines verkleinerten Bildes auf. Die Geometrie misst den Ausschnitt anhand von Bildgröße und Maßstab. Lineare DNGs haben nach dem Verkleinern schon die gewünschte Größe. Bei anderen Bildern ohne Ausschnitt schneidet <code>finish</code> überzählige Pixel ab. Am dekodierten Bild gemessen kam ein Export von 2048 mit 2049 Pixeln heraus (behoben in 0.9.1). <code>RenderEngine.shared</code> rendert (<code>develop</code>, <code>render</code>; 16 Bit mit <code>deep</code>). <code>DevelopSession</code> behält das dekodierte Bild, damit ein bewegter Regler nicht neu dekodiert. Eine <code>RenderSource</code> ist das Original oder eine Smart-Vorschau, die für es einsteht (<code>isStandIn</code>). Sie weiß auch, ob ein RAW ein lineares DNG ist (<code>isLinearRaw</code>), ob es ein fertiges Bild enthält (<code>isRendered</code>) und welche Rauschminderung der Decoder anbietet (<code>decoderReducesNoise</code>, <code>decoderReducesColorNoise</code>; der Regler „Farbrauschen“ erscheint nur, wo es sie gibt). Vorschauen eines DNG mit fertigem Bild nimmt <code>PreviewRenderer</code> aus derselben Pipeline statt aus ImageIO, das es wie ein Kamera-RAW behandeln würde.</p>
+<p><code>DevelopSettings</code> ist versioniertes JSON (<code>process_version</code>). Beim Speichern bleibt weg, was dem Standard entspricht, sodass ein unberührtes Foto fast nichts speichert.</p>
+<h2 data-alternate="DeveloperGuide.html#7-concurrency" id="7-nebenläufigkeit">7. Nebenläufigkeit</h2>
+<p>Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.</p>
+<ul>
+<li><strong>Bildarbeit läuft nie im Aufgaben-Pool von Swift.</strong> Dekodieren, Rendern und Kodieren blockieren. Aus asynchronem Code gehen sie durch <code>PictureWork.run</code>, das die Arbeit auf einen Dispatch-Thread legt, und nie durch <code>Task { }</code> oder <code>Task.detached</code>. Der Grund: Der RAW-Decoder des Systems gibt einen Teil eines Renderings an eine Dispatch-Queue und wartet. Belegen RAW-Renderings alle Threads des Aufgaben-Pools, bekommt diese Queue keinen Thread mehr. 28 RAW-Renderings als Tasks werden nie fertig; dieselben 28 über <code>PictureWork</code> brauchen zwei Sekunden.</li>
+<li><strong>Höchstens 16 Bildarbeiten laufen gleichzeitig</strong> (<code>PictureWork.limit</code>). Auch Dispatch hat eine Decke: Ab etwa 64 blockierten Threads startet es keine neuen, und die Queue des RAW-Decoders wartet wieder für immer. Die Testsuite kam mit 70 gleichzeitigen Renderings dorthin (<code>sample</code> meldete „Dispatch Thread Soft Limit: 70 reached“). Was über der Grenze liegt, wartet in <code>PictureWork</code>, ohne einen Thread zu belegen.</li>
+<li><strong><code>DevelopSession</code> hat eine eigene serielle Queue</strong> aus demselben Grund und ist kein Actor.</li>
+<li><strong>Rendern läuft nie auf dem Hauptthread.</strong></li>
+<li><strong>Core Image wird mit <code>deferred: false</code> um Bilder gebeten.</strong> Sonst schiebt es ein großes Rendering (ab etwa 4000 px) auf, bis das Bild gezeichnet wird, und wiederholt es bei jedem Zeichnen, auf dem Thread, der zeichnet.</li>
+<li><strong><code>AppModel</code> ist <code>@MainActor</code> und <code>@Observable</code>.</strong> Seitenleiste und Raster folgen der Datenbank über <code>ValueObservation</code> von GRDB, sodass die Oberfläche mitläuft, während ein Import schreibt.</li>
+<li><strong>Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.</strong> Der Vorschau-Generator, das Neuerstellen der Miniaturen und die Analyse arbeiten in Gruppen von höchstens vier, Export und Entwickeln ein Foto nach dem anderen. So bleibt die App unter der Grenze von <code>PictureWork</code>, und die Lupe wartet nicht hinter einem Lauf im Hintergrund.</li>
+</ul>
+<p>Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über <code>PictureWork</code>. <code>PreviewRenderer.writeHEIC</code> veröffentlicht Miniaturen und Vorschauen atomar. <code>XMPList</code> kodiert Listen für Export und Sidecars.</p>
+<h2 data-alternate="DeveloperGuide.html#8-the-app" id="8-die-app">8. Die App</h2>
+<ul>
+<li><strong><code>AppModel</code></strong> öffnet den Katalog im Hintergrund. <code>LibraryWindow</code> hält Filter, Generation, Auswahl und Details des einzigen Bibliotheksfensters. <code>GridSnapshot</code> erstellt den Index abseits des Hauptthreads. Raster und Modell teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die aktuelle Foto-ID. Der Papierkorb wartet auf eine passende Generation und den aktuellen Suchtext.</li>
+<li><strong>Aufträge.</strong> <code>ActivityBar</code> zeigt getrennte Meldungen der Aufträge an. <code>LibraryChange</code> erfasst den vorherigen Zustand in derselben Transaktion. Rückgängig und Wiederholen arbeiten auf den ursprünglichen IDs. Rendern und Beenden warten auf offene Schreibvorgänge. <code>finishImport</code> erneuert Miniaturen nach Import und externer Abholung und wartet vor der Analyse auf Entwicklungen.</li>
+<li><strong>Duplikate.</strong> <code>Duplicates.rejectVerified</code> vergleicht SHA-256 der vollständigen Dateien außerhalb der Transaktion. Bei Abweichungen in Texten, Einstellungen oder Personen bleibt die Gruppe erhalten. Vor dem Schreiben prüft Folio erneut die Gruppen und ihre Metadaten.</li>
+<li><strong><code>AppModel.filter</code> ist die eine Quelle</strong> dafür, was das Raster zeigt. Die Seitenleiste setzt den Bereich (<code>applyScope</code>), <code>FilterBar</code> und <code>CaptureTimeline</code> den Rest. Die Zeitleiste wird ohne den Zeitraum abgefragt, damit sie alle Monate zeigt.</li>
+<li><strong>Das Raster</strong> ist ein <code>NSCollectionView</code> in einem <code>NSViewRepresentable</code> (<code>ThumbnailGrid</code>). Es bleibt AppKit; ein SwiftUI-Raster hält bei 100.000 Einträgen nicht mit.</li>
+<li><strong>Miniaturen im Speicher.</strong> <code>ThumbnailLoader</code> hält die zuletzt gezeigten Miniaturen, unter dem Dateipfad und dem <code>renderStamp</code> des Fotos. Der Stempel ändert sich, wenn <code>EditRenderer</code> eine Entwicklung neu gerendert hat. Schreibt etwas anderes eine Miniatur unter ihrem alten Namen neu, ändert sich nichts, woran das Raster das sähe. Dafür gibt es <code>AppModel.thumbnailsChanged</code>: Es leert den Speicher und zählt <code>thumbnailGeneration</code> hoch, woraufhin <code>ThumbnailGrid</code> die Miniaturen der sichtbaren Zellen neu liest. „Miniaturen neu erstellen“ (<code>rebuildThumbnails</code>) ruft es während des Laufs alle paar Sekunden und am Ende.</li>
+<li><strong>Die Lupe</strong> (<code>LoupeView</code>) ist ein vergrößerndes <code>NSScrollView</code>, das sich über das Raster legt; das Raster lebt darunter weiter und behält seine Position. Ihr Dokument hat immer die Größe des vollen Bildes, sodass Vergrößerung 1 immer 100 % heißt, gleich welche Stufe geladen ist: Miniatur, Standard-Vorschau, 1:1-Vorschau.</li>
+<li><strong>Befehle.</strong> Raster und Lupe machen aus Tasten, Klicks und Menüpunkten einen <code>PhotoCommand</code>, den <code>AppModel.perform</code> ausführt: im Raster für die Auswahl, in der Lupe für das gezeigte Foto.</li>
+<li><strong>Tasten ohne ⌘</strong> (0 bis 5, P, X, U, K, T, Entf) werden im <code>keyDown</code> der Ansichten behandelt und sind absichtlich keine Tastenkürzel von Menüpunkten. Sonst verschluckten die Menüs Ziffern, die jemand ins Suchfeld tippt.</li>
+<li><strong>Entwickeln.</strong> <code>DevelopModel</code> hält die Einstellungen des gezeigten Fotos: <code>change</code> rendert einen Entwurf, während ein Regler bewegt wird, <code>commit</code> speichert und meldet den Schritt beim <code>UndoManager</code> des Fensters an, <code>apply</code> tut beides in einem Schritt.</li>
+<li><strong>Sprache.</strong> Texte werden gelesen, wenn eine Ansicht gebaut wird. <code>FolioApp</code> gibt dem Fensterinhalt deshalb <code>.id(model.language)</code>; ein Wechsel der Sprache baut Ansichten und Menüs sofort neu.</li>
+<li><strong>Beenden.</strong> <code>AppDelegate</code> hält das Beenden auf, solange ein fälliges Backup geschrieben wird.</li>
+</ul>
+<h2 data-alternate="DeveloperGuide.html#9-rules" id="9-regeln">9. Regeln</h2>
+<ol type="1">
+<li><strong>Jeder Text, den der Anwender sieht, hat beide Sprachen an Ort und Stelle:</strong> <code>L10n.text("Ordner", en: "Folders")</code>, Deutsch zuerst. Das gilt für Oberfläche, Ausgaben der Kommandozeile und Fehlerbeschreibungen. Kein blankes Zeichenketten-Literal, das der Anwender zu sehen bekommt.</li>
+<li><strong>Zahlen und Daten</strong> werden mit <code>L10n.locale</code> formatiert.</li>
+<li><strong>Bezeichner und Kommentare sind Englisch</strong>, das README auch, weil es die Seite auf GitHub ist. Die Handbücher gibt es auf Deutsch und auf Englisch (<code>Handbuch.md</code> und <code>Manual.md</code>, <code>Testhandbuch.md</code> und <code>TestManual.md</code>, <code>Entwicklerhandbuch.md</code> und <code>DeveloperGuide.md</code>); eine Änderung kommt im selben Commit in beide Fassungen. Changelog und Commit-Nachrichten sind Deutsch.</li>
+<li><strong>Das Schema ändert nur eine neue Migration.</strong> <code>v1-core</code> und alle anderen bestehenden Schritte bleiben, wie sie sind.</li>
+<li><strong>Gespeichertes JSON muss lesbar bleiben.</strong> Ein neues Feld in <code>PhotoFilter</code> wird mit <code>decodeIfPresent</code> gelesen, ein neues Feld in <code>DevelopSettings</code> mit <code>value(_:default:)</code>. Sonst laden gespeicherte Smart-Sammlungen, Entwicklungen und Sidecars nicht mehr.</li>
+<li><strong>Originale werden nicht angefasst.</strong> Kein neuer Code verschiebt, kopiert oder beschreibt eine Bilddatei. Der Papierkorb bleibt bei <code>PhotoTrasher</code>.</li>
+<li><strong>Dateien entstehen unter vorläufigem Namen</strong> und werden umbenannt: Vorschauen, Exporte, Sidecars.</li>
+<li><strong>Bildarbeit geht durch <code>PictureWork.run</code></strong> (Abschnitt 7).</li>
+<li><strong>Das Raster bleibt AppKit.</strong></li>
+<li><strong>Tests nutzen Swift Testing</strong>, nicht XCTest, und halten die Grenzen aus Abschnitt 11 ein.</li>
+<li><strong>Was der Anwender sieht, gehört ins Handbuch</strong>, in beide Sprachen, und, wenn es den Stand ändert, ins README und ins Changelog.</li>
+</ol>
+<h2 data-alternate="DeveloperGuide.html#10-recipes" id="10-handgriffe">10. Handgriffe</h2>
+<h3 id="einen-text-hinzufügen">Einen Text hinzufügen</h3>
+<pre class="swift"><code>Button(L10n.text(&quot;Jetzt sichern&quot;, en: &quot;Back Up Now&quot;)) { … }</code></pre>
+<p>Texte, die an mehreren Stellen vorkommen, stehen in <code>Sources/Folio/Texts.swift</code>. Mit eingesetzten Werten:</p>
+<pre class="swift"><code>L10n.text(&quot;\(count) Fotos exportiert&quot;, en: &quot;\(count) photos exported&quot;)</code></pre>
+<h3 id="ein-feld-im-katalog">Ein Feld im Katalog</h3>
+<ol type="1">
+<li>In <code>Catalog.swift</code> einen neuen Schritt <code>registerMigration("v16-…")</code> anhängen.</li>
+<li>Den Datensatz in <code>Records.swift</code> oder der Datei des Themas erweitern.</li>
+<li>Lesemodelle in <code>Queries.swift</code> anpassen, wenn die Oberfläche das Feld zeigt.</li>
+<li>Soll das Feld durchsucht werden: in die Sicht <code>assetSearchSource</code> aufnehmen, einen Trigger für seine Tabelle anlegen und den Index in derselben Migration neu aufbauen (<code>SearchIndex.rebuild</code>).</li>
+<li>Soll es im Sidecar stehen: Trigger für <code>sidecarRequest</code> ergänzen und <code>SidecarWriter</code> und <code>Sidecar.content</code> erweitern.</li>
+<li>Einen Test schreiben, der einen Katalog im alten Schema öffnet und die Migration durchläuft (Muster: <code>existingCatalogsGetTheKeywordTables</code>).</li>
+</ol>
+<h3 id="ein-filter">Ein Filter</h3>
+<ol type="1">
+<li>In <code>PhotoFilter</code> die Eigenschaft anlegen und in <code>init(from:)</code> mit <code>decodeIfPresent</code> lesen.</li>
+<li>In <code>appendConditions</code> die Bedingung für die WHERE-Klausel ergänzen.</li>
+<li>Entscheiden, zu welcher Schicht der Filter gehört. Ein Teil des Bereichs kommt in <code>scope</code>, ein Teil der Filterleiste in <code>narrowsWithinScope</code>.</li>
+<li>In <code>FilterBar</code> das Bedienelement ergänzen.</li>
+<li>Tests: der Filter selbst, die Verbindung mit anderen Filtern, und dass eine Regel, die vor dem neuen Feld gespeichert wurde, noch lädt (Muster: <code>rulesFromBeforeAFilterPartExistedStillLoad</code>).</li>
+</ol>
+<h3 id="ein-regler-der-entwicklung">Ein Regler der Entwicklung</h3>
+<ol type="1">
+<li>In <code>DevelopSettings</code> das Feld anlegen, mit Standardwert, und beim Lesen <code>value(_:default:)</code> verwenden. Beim Schreiben bleibt der Standardwert weg.</li>
+<li>In <code>DevelopPipeline</code> an der Stelle der Reihenfolge einbauen, an die er gehört. Wirkt er auf Farbe oder Ton als Ganzes, gehört er in <code>ColorGrade</code> und damit in die Farbtabelle.</li>
+<li>In <code>DevelopPanel</code> den Regler ergänzen; <code>change</code> beim Ziehen, <code>commit</code> beim Loslassen.</li>
+<li>Prüfen, ob <code>Edit.paste</code> und Vorgaben das Feld übertragen sollen (der Ausschnitt wird nicht übertragen).</li>
+<li>Tests in <code>RenderTests</code> (die Wirkung an einem erzeugten Bild) und in <code>DevelopSettingsTests</code> (Speichern und Lesen).</li>
+<li>Ändert sich, wie ein gespeicherter Wert gerendert wird, steigt <code>process_version</code>.</li>
+</ol>
+<h3 id="ein-befehl-der-kommandozeile">Ein Befehl der Kommandozeile</h3>
+<p>Einen <code>AsyncParsableCommand</code> in der passenden Themendatei ergänzen und in <code>FolioCLI.swift</code> eintragen. Dateinamen oder UUIDs in derselben Transaktion über <code>Asset.resolve</code> auflösen. Nach <code>swift build</code> mit <code>python3 Tests/cli-regression.py</code> prüfen. Die Auswahl von Fotos nimmt <code>SelectionOptions</code> (<code>--search</code>, <code>--min-rating</code>, <code>--picked</code>, <code>--all</code>). Ausgaben gehen durch <code>L10n.text</code>. Der Befehl gehört in die Befehlsliste in <code>AGENTS.md</code>, im README und im Handbuch.</p>
+<h3 id="ein-befehl-in-der-app">Ein Befehl in der App</h3>
+<ol type="1">
+<li>Einen Fall in <code>PhotoCommand</code> anlegen und in <code>AppModel.perform</code> ausführen. Ein Befehl, der im Hintergrund über viele Fotos läuft (Vorschauen, Smart-Vorschauen, Miniaturen), ruft stattdessen eine eigene Methode des Modells (<code>requestPreviews</code>, <code>requestThumbnails</code>), die bei vielen Fotos oder ohne Auswahl erst fragt.</li>
+<li>Den Menüpunkt in <code>FolioApp</code> ergänzen. Ein Kürzel mit ⌘ kann ein Menü-Tastenkürzel sein; eine Taste ohne ⌘ gehört ins <code>keyDown</code> von Raster und Lupe.</li>
+<li>Ins Kontextmenü des Rasters, wenn er dorthin passt (<code>makeGridContextMenu</code>).</li>
+<li>Ins Handbuch, auch in die Tabelle der Tastenkürzel.</li>
+</ol>
+<h3 id="icon-und-logo-ändern">Icon und Logo ändern</h3>
+<p><code>Branding/make-branding.swift</code> zeichnet das App-Icon (<code>AppIcon.svg</code>, <code>Folio.icns</code>) und das helle und das dunkle Logo (<code>folio-logo-light.svg</code>, <code>folio-logo-dark.svg</code>). Ändere das Skript und erzeuge alle Grafiken zusammen neu.</p>
+<pre class="bash"><code>swift Branding/make-branding.swift                 # zeichnet alle Grafiken neu
+swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das Iconset
+./scripts/check-branding.sh                       # mit den eingecheckten Grafiken vergleichen
+python3 Tests/branding-regression.py              # die Grafikprüfung selbst testen</code></pre>
+<p>Im Entwicklungsstand nach 0.9.3 führt die <a href="https://github.com/HendrikReh/Folio/blob/main/scripts/check-branding.sh">Grafikprüfung</a> eine Kopie des Generators in einem leeren temporären Ordner aus. Sie vergleicht die Dateinamen und Inhalte bytegenau mit <code>Branding/</code> in <code>HEAD</code> und meldet auch lokale Änderungen an versionierten Grafiken. Bei beabsichtigten Änderungen prüfe die Grafiken, nimm sie zusammen mit dem Generator in einen Commit auf und starte die Prüfung erneut. Die optionalen Vorschauen bleiben außerhalb von Git.</p>
+<p>Die <a href="https://github.com/HendrikReh/Folio/blob/main/Tests/branding-regression.py">Regressionstests</a> führen die Grafikprüfung mit einem kleinen Swift-Generator in temporären Git-Repositories aus. Mit <code>core.autocrlf=true</code> hat die SVG-Datei im Arbeitsverzeichnis CRLF-Zeilenenden, im Commit dagegen LF. Nur die erzeugte SVG-Datei mit LF darf die Prüfung bestehen.</p>
+<ul>
+<li>Das Icon folgt Apples Raster: Der Körper ist 824 der 1024 Pixel groß, mittig, mit den fließenden Ecken der macOS-Icons und dem Schatten der Vorlage.</li>
+<li>Bis 32 Pixel fallen die dunklen Kacheln weg, damit das F lesbar bleibt.</li>
+<li>Der Schriftzug „Folio“ besteht aus Strichen und Ringen, nicht aus einer Schrift, und sieht deshalb überall gleich aus.</li>
+<li>Die README zeigt im hellen und dunklen Modus dasselbe <a href="https://github.com/HendrikReh/Folio/blob/main/docs/assets/folio-banner.png">Banner</a>. Um das Banner zu ändern, ersetze die PNG-Datei direkt.</li>
+</ul>
+<p>Im Entwicklungsstand nach 0.9.3 zeichnet das Skript auch das <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/folio-logo-transparent.svg">transparente Logo</a> mit einem Schriftzug, der sich dem Farbschema der Seite anpasst, die <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/folio-mark.svg">sieben Kacheln allein</a> und das Favicon als <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/favicon.svg">SVG</a> und <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/favicon.ico">ICO</a> (16, 32 und 48 px). Es zeichnet auch ein <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/github-social-preview.png">alternatives Vorschaubild</a>.</p>
+<p>Lade passend zum README-Banner das <a href="https://github.com/HendrikReh/Folio/blob/main/docs/assets/github-social-preview-camera.png">Vorschaubild mit Kamera</a> (PNG mit 1280 × 640 Pixeln) auf GitHub unter <strong>Settings → Social preview</strong> hoch. GitHub speichert das Bild separat. Lade es nach Änderungen an der Datei erneut hoch.</p>
+<p>SwiftPM baut kein App-Bundle, <code>swift run Folio</code> zeigt deshalb das allgemeine Icon. Ein Bundle bekommt das Icon über <code>Contents/Resources/Folio.icns</code> und den Eintrag <code>CFBundleIconFile</code> mit dem Wert <code>Folio</code> in seiner <code>Info.plist</code>. Der Über-Dialog (<code>AboutPanel</code>) nimmt Version und Copyright aus <code>AppInfo</code>, nicht aus der <code>Info.plist</code>, damit sie auch unter <code>swift run</code> stimmen. Trägt die <code>Info.plist</code> den Eintrag <code>FolioCommit</code>, etwa mit <code>git rev-parse --short HEAD</code> beim Zusammenbauen, steht dieser Commit in Klammern hinter der Version.</p>
+<h2 data-alternate="DeveloperGuide.html#11-writing-tests" id="11-tests-schreiben">11. Tests schreiben</h2>
+<p>Wie die Tests laufen und was sie abdecken, steht im <a href="Testhandbuch.html#4-automatische-tests">Testhandbuch</a>. Für neue Tests gilt:</p>
+<ul>
+<li>Swift Testing: <code>import Testing</code>, <code>@Suite</code>, <code>@Test</code>, <code>#expect</code>.</li>
+<li>Jeder Test arbeitet in einem temporären Ordner mit einem eigenen Katalog. Die Importer-Tests erzeugen ihre JPEGs mit EXIF selbst.</li>
+<li>Kein Test ruft <code>FileManager.trashItem</code>. <code>PhotoTrasher</code> bekommt einen eigenen Ordner als Papierkorb.</li>
+<li>Kein Test startet ein Programm. <code>ExternalSender</code> bekommt einen eigenen <code>launch</code>-Abschluss.</li>
+<li>Gesichter werden mit <code>People.keep</code> und selbst gebauten Merkmalsvektoren (<code>PhotoAnalysis.pack</code>) geschrieben, statt Vision laufen zu lassen.</li>
+<li>Die Motivmaske wird mit <code>SubjectMask.set(_:for:)</code> gesetzt, statt die Erkennung laufen zu lassen.</li>
+<li>Ein Test, der rendert, tut das über <code>PictureWork.run</code>. Die Tests laufen selbst im Aufgaben-Pool, für sie gilt dieselbe Regel wie für die App.</li>
+<li>Tests mit echten RAW-Dateien stehen in den beiden <code>RawSampleTests</code> und sind mit <code>.enabled(if:)</code> an Dateien in <code>assets/RAW</code> gebunden, die mit PureRAW-DNGs an Dateien in <code>assets/PureRAW…</code>. Sie lesen die Dateien nur und prüfen am Ende, dass die Ordner unverändert sind. In einem Git-Worktree, der keinen <code>assets</code>-Ordner hat, setzt <code>FOLIO_ASSETS</code> den Ordner. Aus <code>assets/RAW</code> nehmen sie je Kamera, Dateityp und Art der Lage-Angabe die erste und die letzte Datei (<code>RawSamples.files</code>), mit <code>FOLIO_ALL_SAMPLES=1</code> alle (<code>RawSamples.allFiles</code>). Ein Test importiert genau diese Dateien, nie den ganzen Ordner. Beide Dateien haben ihre eigene Kopie von <code>RawSamples</code>; wer eine ändert, ändert die andere mit.</li>
+<li><code>ScaleTests</code> (in <code>FolioCatalogTests</code>) legt einen Katalog mit erfundenen Fotos an und misst, was die App nach jeder Änderung liest, dazu Filter, Suche, Personen, Änderungen an vielen Fotos und das Backup. Er läuft nur mit <code>FOLIO_SCALE</code> (der Zahl der Fotos); <code>FOLIO_SCALE_CATALOG</code> hebt den Katalog für den nächsten Lauf auf, und <code>FOLIO_SCALE_LIMIT</code> (1000 ms) ist die Zeit, ab der ein Lesen nach jeder Änderung den Test scheitern lässt. Gemessen wird im Release-Build (<code>swift test -c release -Xswiftc -enable-testing</code>): Der Debug-Build ist dort, wo Swift-Schleifen laufen, um ein Mehrfaches langsamer, und die Werte im <a href="Testhandbuch.html#lasttest-mit-100000-fotos">Testhandbuch</a> sind Release-Werte.</li>
+<li>Ein Test einer Migration baut einen alten Katalog mit <code>Catalog.migrator.migrate(_:upTo:)</code> auf einer eigenen <code>DatabaseQueue</code>. Ab <code>v4-search</code> braucht deren Verbindung <code>SearchIndex.foldFunction</code>, sonst scheitern die Such-Trigger. Was der alte Katalog enthalten soll, schreibt der Test mit SQL oder mit Funktionen, die das alte Schema kennen: Die heutigen kennen womöglich Spalten, die es noch nicht gibt (<code>CaptionTests</code>).</li>
+<li>Testnamen sagen, was gelten soll: <code>aStackNeverHidesAPhotoTheFilterLooksFor</code>.</li>
+<li><code>DocumentationTests</code> prüft die Handbücher: Die deutsche und die englische Fassung haben dieselben Überschriften in derselben Ordnung und dieselben Prüfpunkte, und jeder Verweis in README, <code>AGENTS.md</code> und <code>docs/</code> führt zu einer Datei und einer Überschrift, die es gibt. Wer einen Abschnitt hinzufügt, fügt ihn in beiden Fassungen hinzu.</li>
+</ul>
+<p><code>swift test</code> startet die App nicht. Eine Änderung an der Oberfläche wird in der laufenden App angesehen, mit einem Wegwerf-Katalog.</p>
+<h2 data-alternate="DeveloperGuide.html#12-debugging" id="12-fehlersuche">12. Fehlersuche</h2>
+<ul>
+<li><strong>Den Katalog ansehen:</strong> <code>sqlite3 &lt;Katalog&gt;.folio/catalog.sqlite</code> liest alles. Schreiben in Tabellen mit Such-Triggern scheitert dort an <code>folio_fold</code>; das ist gewollt.</li>
+<li><strong>Zahlen zum Katalog:</strong> <code>folio-cli stats --catalog &lt;Pfad&gt;</code>.</li>
+<li><strong>Ein Hänger:</strong> mit <code>sample &lt;Prozessnummer&gt;</code> festhalten, worauf die Threads warten, bevor der Prozess beendet wird. Warten Threads des Aufgaben-Pools auf die Queue des RAW-Decoders, ist Bildarbeit an <code>PictureWork</code> vorbeigelaufen. Wartet die Queue des Decoders (<code>RawCamera-Provider-Render-Queue</code>) in <code>dispatch_group_wait</code> und meldet <code>sample</code> „Dispatch Thread Soft Limit“, laufen zu viele Renderings gleichzeitig.</li>
+<li><strong>Ein Ladesymbol, das bleibt:</strong> Stehen alle Threads in <code>open</code> auf einer Datei eines externen Laufwerks, wartet vermutlich macOS auf die Antwort zur Frage nach dem Zugriff auf Wechselmedien. Beobachtet wurde das bei einer Kopie der App in einem eigenen Bündel, nicht beim Start aus dem Terminal; den Dialog selbst hat dabei niemand gesehen. Mit Fotos auf der internen Platte trat es nicht auf.</li>
+<li><strong>Langsam beim ersten Regler:</strong> Der Debug-Build baut eine Farbtabelle in 0,4 bis 1,4 Sekunden. Tempo beurteilt man am Release-Build.</li>
+<li><strong>Eine Vorschau sieht falsch aus:</strong> Die Datei liegt unter <code>previews/&lt;Stufe&gt;/ab/cd/&lt;UUID&gt;.heic</code> und lässt sich direkt öffnen. Eingebettete Vorschauen sind je Kamera verschieden; siehe <a href="Testhandbuch.html#7-neue-kamera-neues-dateiformat">Testhandbuch, Abschnitt 7</a>.</li>
+</ul>
+<h2 data-alternate="DeveloperGuide.html#13-making-a-release" id="13-ein-release-erstellen">13. Ein Release erstellen</h2>
+<p>Ein Release ist ein annotiertes Tag auf <code>main</code> und ein Release auf GitHub mit Notizen. Es enthält den Quelltext, keine fertige App.</p>
+<ol type="1">
+<li><p>Die Freigabe-Liste im <a href="Testhandbuch.html#11-freigabe-vor-einem-release">Testhandbuch</a> abarbeiten.</p></li>
+<li><p>In <code>CHANGELOG.md</code> unter <code>## [Unveröffentlicht]</code> eine Überschrift <code>## [x.y.z] – JJJJ-MM-TT</code> einfügen und unten die Verweise ergänzen.</p></li>
+<li><p>Die Versionsnummer in <code>AppInfo.version</code> (<code>Sources/FolioCore/AppInfo.swift</code>), im README (Badge und Abschnitt „Status“) und in den Dokumenten unter <code>docs/</code> ändern, in beiden Sprachen. <code>AppInfoTests</code> prüft, dass alle Stellen die neueste Version des Changelogs nennen.</p></li>
+<li><p><code>swift build -c release</code> und <code>./scripts/check-local.sh</code>.</p></li>
+<li><p>Committen, auf <code>main</code> bringen, taggen und beides hochladen:</p>
+<pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z: &lt;ein Satz&gt;&quot;
+git push origin main
+git push origin vX.Y.Z</code></pre></li>
+<li><p>Das Release auf GitHub anlegen, mit den Notizen aus dem Changelog, was nach dem Update zu tun ist, und den bekannten Grenzen:</p>
+<pre class="bash"><code>gh release create vX.Y.Z --verify-tag --title &quot;Folio X.Y.Z&quot; --notes-file &lt;Datei&gt;</code></pre></li>
+</ol>
+<p>Die Versionsnummern folgen Semantic Versioning: Korrekturen erhöhen die dritte Stelle, neue Funktionen die zweite.</p>
+<h2 data-alternate="DeveloperGuide.html#14-known-gaps" id="14-bekannte-lücken">14. Bekannte Lücken</h2>
+<p>Damit niemand sie für erledigt hält:</p>
+<ul>
+<li>RAW-Dateien sind durch Tests und App gegangen, aber nur vier: CR2 aus Canon EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2, dazu die vier DNGs, die DxO PureRAW 4 daraus gemacht hat. Keine Datei der EOS-1D X Mark II, kein CR3.</li>
+<li>Smart-Vorschauen sind HEIC und nicht das lineare DNG, das die Spezifikation nennt. <code>LinearDNG</code> könnte sie inzwischen schreiben; umgestellt ist es nicht.</li>
+<li>DNG-Exporte enthalten das entwickelte 16-Bit-Bild. Werte über Weiß sind abgeschnitten. Für die Sensordaten braucht man das Kamera-RAW. Farbe und Helligkeit hängen von Programm und Bearbeitungsprofil ab. Lightroom und Adobe Camera Raw sind ungeprüft.</li>
+<li>Keine KI-Rauschminderung.</li>
+<li>Die Vorschläge für Gesichter vergleichen Visions allgemeinen Bild-Merkmalsvektor (<code>VNGenerateImageFeaturePrintRequest</code>) des Gesichtsausschnitts, kein Gesichtsmodell. An 495 RAW-Beispielen sahen sich zwei Menschen auf demselben Foto oft ähnlicher als Serienbilder eines Menschen; die Regel, dass niemand zweimal auf einem Foto ist, fängt davon nur einen Teil ab. Gesichter werden in der Standard-Vorschau gesucht, ohne sie in der Miniatur, wo kleine fehlen.</li>
+<li>Die Schwelle für „ähnlich“ (<code>defaultMinimumSimilarity</code>, 0,7) stammt von einigen Dutzend Fotos, nicht von einem großen Bestand.</li>
+<li>Gesichtsrahmen gehen nur bei Fotos ohne Ausschnitt und Drehung in Sidecars und Exporte. Ob Lightroom, digiKam und andere Programme Folios Rahmen lesen, ist nicht ausprobiert. Ein Sidecar, das sich nach dem Import ändert, wird nicht neu gelesen, solange das Foto unverändert ist.</li>
+<li>Sammlungen haben keine Gruppen. Die Suche findet ein Foto nur unter seinen eigenen Stichwörtern, nicht unter den übergeordneten.</li>
+<li>Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt Folio nicht von selbst. Der Anwender muss „Miniaturen neu erstellen“ oder <code>folio-cli thumbnails</code> aufrufen; nichts erkennt eine gestauchte Miniatur.</li>
+<li>Dasselbe gilt für Hochformate einer Canon, die 0.7.0 oder älter liegend importiert hat. Wer ein solches Foto schon im Freistellen-Werkzeug gedreht hat, sieht seine Drehung jetzt zusätzlich; Folio nimmt sie nicht zurück.</li>
+<li>Die Lage aus den Kameradaten ist an keiner Datei der EOS-1D X Mark II geprüft, und CR3 liest <code>CameraOrientation</code> nicht.</li>
+<li>„Miniaturen neu erstellen“ merkt sich nicht, welche Fotos es übersprungen hat, weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.</li>
+<li>Es gibt keinen schnellen Drehbefehl im Raster; gedreht wird im Freistellen-Werkzeug.</li>
+<li>Der Katalog ist mit 100.000 erfundenen Fotos gemessen (<code>ScaleTests</code>). Import, Vorschauen und Analyse des ganzen echten Bestands von 100.000 RAWs sind es nicht.</li>
+</ul>
+</article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Hendrik Reh</span>
+      <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Lizenz für nichtkommerzielle Nutzung</a>
+      <a href="https://github.com/HendrikReh/Folio/issues">Fehler melden</a>
+      <a href="#main">Nach oben ↑</a>
+    </div>
+  </footer>
+</body>
+</html>

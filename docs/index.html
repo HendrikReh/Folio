@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folio · RAW photo manager for macOS</title>
+  <meta name="description" content="Folio is a native photo manager for macOS. Organize, edit, and export photos without moving your originals.">
+  <link rel="canonical" href="https://hendrikreh.github.io/Folio/">
+  <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/index.html">
+  <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/de.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Folio · RAW photo manager for macOS">
+  <meta property="og:description" content="Folio is a native photo manager for macOS. Organize, edit, and export photos without moving your originals.">
+  <meta property="og:url" content="https://hendrikreh.github.io/Folio/">
+  <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="index.html"><img src="assets/folio-mark.svg" width="40" height="40" alt="">Folio</a>
+      <nav class="links" aria-label="Navigation">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#start">Get started</a>
+        <a href="index.html#docs">Documentation</a>
+      </nav>
+      <div class="tools">
+        <nav class="languages" aria-label="Language">
+          <a aria-current="page" lang="en" hreflang="en" href="index.html" aria-label="English">EN</a>
+          <a lang="de" hreflang="de" href="de.html" aria-label="Deutsch">DE</a>
+        </nav>
+        <a class="github" href="https://github.com/HendrikReh/Folio" aria-label="GitHub">
+          <svg aria-hidden="true"><use href="icons.svg#github"/></svg><span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+  <div class="wrap">
+    <div class="camera" aria-hidden="true"></div>
+    <div class="intro">
+      <a class="release" href="https://github.com/HendrikReh/Folio/releases/tag/v0.9.3">
+        <span>v0.9.3</span> What’s new <svg aria-hidden="true"><use href="icons.svg#external"/></svg>
+      </a>
+      <h1>Your RAW library,<br><em>on your Mac.</em></h1>
+      <p>Folio is a native photo manager for macOS. Organize, edit, and export photos without moving your originals.</p>
+      <div class="actions">
+        <a class="button primary" href="#start">Get started <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
+        <a class="button" href="Manual.html"><svg aria-hidden="true"><use href="icons.svg#book"/></svg>Read the manual</a>
+      </div>
+      <div class="requirements">
+        <svg aria-hidden="true"><use href="icons.svg#apple"/></svg> macOS 15+ <span>Apple Silicon</span> <span>Xcode 16+</span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="wrap features" id="features" aria-label="Features">
+  <a href="Manual.html#6-organising-collections-keywords-stacks">
+    <svg aria-hidden="true"><use href="icons.svg#grid"/></svg>
+    <h2>Large libraries</h2>
+    <p>Find a shot among 100,000 photos with ratings, keywords, and smart collections.</p>
+  </a>
+  <a href="Manual.html#8-developing">
+    <svg aria-hidden="true"><use href="icons.svg#sliders"/></svg>
+    <h2>Non-destructive edits</h2>
+    <p>Adjust exposure, color, and crop. Folio saves your settings in a local catalog.</p>
+  </a>
+  <a href="Manual.html#12-previews-and-working-without-the-volume">
+    <svg aria-hidden="true"><use href="icons.svg#drive"/></svg>
+    <h2>Offline previews</h2>
+    <p>Use smart previews to edit and export even when your external drive is unplugged.</p>
+  </a>
+  <a href="Manual.html#11-exporting">
+    <svg aria-hidden="true"><use href="icons.svg#export"/></svg>
+    <h2>Flexible export</h2>
+    <p>Export JPEG, HEIC, TIFF, PNG, or linear DNG and choose which metadata to share.</p>
+  </a>
+</section>
+<section id="start" class="setup">
+  <div class="wrap split">
+    <div>
+      <p class="label">Get started</p>
+      <h2>Try Folio on your Mac</h2>
+      <p>You’ll need Apple Silicon, macOS 15 or later, and Xcode 16 or later. Run these commands in Terminal to build Folio from source and open a temporary catalog.</p>
+      <p>Press ⇧⌘I to add a folder with copies of a few photos. Even a temporary catalog points to the files you select.</p>
+      <a class="more" href="Manual.html#2-first-steps">Follow the first steps →</a>
+    </div>
+    <div class="terminal">
+      <div>
+        <svg aria-hidden="true"><use href="icons.svg#terminal"/></svg> Terminal
+        <button type="button" hidden data-success="Copied" data-error="Press ⌘C to copy">
+          <svg aria-hidden="true"><use href="icons.svg#copy"/></svg><span aria-live="polite">Copy</span>
+        </button>
+      </div>
+      <pre><code>git clone --branch v0.9.3 --depth 1 \
+  https://github.com/HendrikReh/Folio.git &&
+cd Folio &&
+FOLIO_CATALOG="$(mktemp -d)/Demo.folio" \
+  swift run -c release Folio</code></pre>
+    </div>
+  </div>
+</section>
+<section id="docs" class="wrap split">
+  <div>
+    <h2>Documentation</h2>
+    <p>All three guides are available in English and German. The knowledge base connects photo workflows to the code and tests behind them.</p>
+    <a class="more" href="https://github.com/HendrikReh/Folio/tree/main/knowledge">Browse the knowledge base ↗</a>
+  </div>
+  <div class="guides">
+    <a href="Manual.html"><svg aria-hidden="true"><use href="icons.svg#book"/></svg>User manual</a>
+    <a href="DeveloperGuide.html"><svg aria-hidden="true"><use href="icons.svg#terminal"/></svg>Developer guide</a>
+    <a href="TestManual.html"><svg aria-hidden="true"><use href="icons.svg#check"/></svg>Test manual</a>
+  </div>
+</section>
+
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Hendrik Reh</span>
+      <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Noncommercial license</a>
+      <a href="https://github.com/HendrikReh/Folio/issues">Report an issue</a>
+      <a href="#main">Back to top ↑</a>
+    </div>
+  </footer>
+</body>
+</html>

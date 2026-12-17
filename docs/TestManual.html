@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folio – Test Manual</title>
+  <meta name="description" content="Folio – Test Manual · 0.9.3">
+  <link rel="canonical" href="https://hendrikreh.github.io/Folio/TestManual.html">
+  <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
+  <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Folio – Test Manual">
+  <meta property="og:description" content="Folio – Test Manual · 0.9.3">
+  <meta property="og:url" content="https://hendrikreh.github.io/Folio/TestManual.html">
+  <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="index.html"><img src="assets/folio-mark.svg" width="40" height="40" alt="">Folio</a>
+      <nav class="links" aria-label="Navigation">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#start">Get started</a>
+        <a href="index.html#docs">Documentation</a>
+      </nav>
+      <div class="tools">
+        <nav class="languages" aria-label="Language">
+          <a aria-current="page" lang="en" hreflang="en" href="TestManual.html" aria-label="English">EN</a>
+          <a lang="de" hreflang="de" href="Testhandbuch.html" aria-label="Deutsch">DE</a>
+        </nav>
+        <a class="github" href="https://github.com/HendrikReh/Folio" aria-label="GitHub">
+          <svg aria-hidden="true"><use href="icons.svg#github"/></svg><span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap reader">
+      <details class="contents" open>
+        <summary>Contents</summary>
+        <nav aria-label="Contents">
+<ol type="1">
+<li><a href="#1-three-rules">Three rules</a></li>
+<li><a href="#2-setting-up-a-test-environment">Setting up a test environment</a></li>
+<li><a href="#3-test-photos">Test photos</a></li>
+<li><a href="#4-automated-tests">Automated tests</a></li>
+<li><a href="#5-what-the-automated-tests-do-not-check">What the automated tests do not check</a></li>
+<li><a href="#6-manual-check-plan">Manual check plan</a></li>
+<li><a href="#7-a-new-camera-a-new-file-format">A new camera, a new file format</a></li>
+<li><a href="#8-measuring-speed">Measuring speed</a></li>
+<li><a href="#9-when-folio-hangs">When Folio hangs</a></li>
+<li><a href="#10-reporting-a-bug">Reporting a bug</a></li>
+<li><a href="#11-sign-off-before-a-release">Sign-off before a release</a></li>
+</ol>
+</nav>
+      </details>
+      <article><h1 id="folio--test-manual">Folio – Test Manual</h1>
+
+<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.9.3.</p>
+<p>How Folio is used is in the <a href="Manual.html">Manual</a>. How the code is laid out is in the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
+<h2 data-alternate="Testhandbuch.html#1-drei-regeln" id="1-three-rules">1. Three rules</h2>
+<ol type="1">
+<li><strong>Never test with the real catalog.</strong> The real catalog lives in <code>~/Pictures/Folio/Folio.folio</code>. Every test runs with a catalog of its own that can be thrown away afterwards (section 2).</li>
+<li><strong>Never test with the only originals.</strong> Folio does not change originals, with one exception: “Move … to the Trash” moves the originals of the rejected photos to the macOS Trash. Whoever checks that works with copies. Folio also writes sidecars next to the originals once the switch is on.</li>
+<li><strong>Write down what was not checked.</strong> A test report also names the checks that were left out. A function that was not checked does not count as working.</li>
+</ol>
+<h2 data-alternate="Testhandbuch.html#2-testumgebung-einrichten" id="2-setting-up-a-test-environment">2. Setting up a test environment</h2>
+<p>You need macOS 15 or later on Apple Silicon and Xcode 16 or later.</p>
+<pre class="bash"><code>swift build -c release</code></pre>
+<p>If the build reports that it cannot find Xcode, <code>xcode-select</code> points to the command line tools instead of Xcode. Then set the path before every command:</p>
+<pre class="bash"><code>export DEVELOPER_DIR=&quot;/Applications/Xcode.app/Contents/Developer&quot;</code></pre>
+<p><strong>Starting the app with a test catalog.</strong> The environment variable <code>FOLIO_CATALOG</code> sets the catalog for this start, <code>FOLIO_LANGUAGE</code> the language (<code>de</code> or <code>en</code>). Folio creates the catalog if it does not exist.</p>
+<pre class="bash"><code>FOLIO_CATALOG=~/Desktop/Test.folio FOLIO_LANGUAGE=de swift run -c release Folio</code></pre>
+<p><strong>Command line with a test catalog.</strong> Every <code>folio-cli</code> command takes <code>--catalog</code>:</p>
+<pre class="bash"><code>swift run -c release folio-cli import --catalog ~/Desktop/Test.folio ~/Desktop/TestPhotos
+swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
+<p><strong>Cleaning up.</strong> The test catalog is deleted as a whole; it is a folder that looks like a file in the Finder.</p>
+<p>Keep in mind:</p>
+<ul>
+<li>The app's settings (language, preview limits, backup schedule, export settings) are not kept in the catalog but in the macOS user defaults. They apply to every catalog, the real one too. Whoever changes them for a test sets them back afterwards.</li>
+<li>The catalog itself, on the other hand, holds the external developers, the sidecar switch and the image analysis switch. In a new test catalog they are in their initial state.</li>
+<li>Photos on an external volume: when Folio starts from the Terminal, it has the Terminal's permissions. A copy of the app built on its own does not. With such a copy the loading spinner in the develop view stayed, because every access to a file on the volume waited, probably for the answer to macOS's question about access to removable volumes. Photos on the internal disk are better for tests.</li>
+</ul>
+<h2 data-alternate="Testhandbuch.html#3-testfotos" id="3-test-photos">3. Test photos</h2>
+<p>A usable set of test photos lies in a folder of its own on the internal disk and contains:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>What for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JPEGs with capture data, some with the place where they were taken</td>
+<td>Import, filters, timeline, map</td>
+</tr>
+<tr>
+<td>RAW files from your own cameras</td>
+<td>Developing, previews, aspect ratio</td>
+</tr>
+<tr>
+<td>Portrait and landscape</td>
+<td>Orientation in grid, loupe and export</td>
+</tr>
+<tr>
+<td>One file twice, under two names</td>
+<td>Duplicates</td>
+</tr>
+<tr>
+<td>A photo with an XMP file next to it (keywords, rating)</td>
+<td>Reading sidecars</td>
+</tr>
+<tr>
+<td>A subfolder</td>
+<td>Recursive import, folders in the sidebar</td>
+</tr>
+<tr>
+<td>Photos with and without faces</td>
+<td>The “People” filter</td>
+</tr>
+<tr>
+<td>A series of similar photos</td>
+<td>“Show Similar Photos”</td>
+</tr>
+</tbody>
+</table>
+<p><strong>RAW samples for the automated tests</strong> lie in <code>assets/RAW</code> in the project folder, DNGs from DxO PureRAW in <code>assets/PureRAW4</code> (one folder per version, whose name begins with <code>PureRAW</code>). The <code>assets</code> folder is ignored by git; the repository holds no camera originals. The tests only read the files. A git worktree has no <code>assets</code> folder of its own; there the environment variable <code>FOLIO_ASSETS</code> points to the one in the project folder:</p>
+<pre class="bash"><code>FOLIO_ASSETS=&quot;/path/to/the/project/folder/assets&quot; swift test --filter RawSample</code></pre>
+<p><code>assets/RAW</code> may hold hundreds of files. Running every test over every one of them would take hours, so the tests take a selection: of every camera, file type and way the file tells which side is up (in the orientation tag, only in the camera's data, not at all because it was taken level), the first and the last by name. They take every file with <code>FOLIO_ALL_SAMPLES=1</code>, for instance after a new camera was added:</p>
+<pre class="bash"><code>FOLIO_ALL_SAMPLES=1 swift test --filter RawSample</code></pre>
+<p>State of the checks with real RAW files:</p>
+<table>
+<thead>
+<tr>
+<th>Camera</th>
+<th>Format</th>
+<th>Checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canon EOS-1D X</td>
+<td>CR2</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Canon EOS 5D Mark III</td>
+<td>CR2</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Sony ILCE-7M2</td>
+<td>ARW</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Canon EOS-1D X Mark II</td>
+<td>CR2</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Cameras with CR3</td>
+<td>CR3</td>
+<td>No</td>
+</tr>
+<tr>
+<td>DxO PureRAW 4 (from the three CR2 and the ARW above)</td>
+<td>linear DNG</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<h2 data-alternate="Testhandbuch.html#4-automatische-tests" id="4-automated-tests">4. Automated tests</h2>
+<p>Run <code>./scripts/check-local.sh</code> before pushing. In development after 0.9.3 it first <a href="DeveloperGuide.html#changing-the-icon-and-logo">checks the branding</a> against the committed files. It tests the check itself in temporary Git repositories with converted line endings, changed artwork and missing or extra outputs. It then builds Folio, runs the debug tests, checks the CLI with Python 3 and runs the release tests. To run individual checks, use these commands.</p>
+<pre class="bash"><code>./scripts/check-branding.sh                                             # regenerate and compare in a temporary folder
+python3 Tests/branding-regression.py                                    # test the branding check
+swift test                                                               # all debug tests
+swift test --filter FolioImportTests                                     # one test target
+swift build
+python3 Tests/cli-regression.py .build/debug/folio-cli
+swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
+swift test --filter RawSample                                            # only the RAW tests
+swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # writing and reading DNG</code></pre>
+<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 357 of the 362 tests run by default. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 23 tests that read real files.</p>
+<table>
+<thead>
+<tr>
+<th>Test target</th>
+<th>Tests</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FolioCoreTests</code></td>
+<td>39</td>
+<td>EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist</td>
+</tr>
+<tr>
+<td><code>FolioCatalogTests</code></td>
+<td>142</td>
+<td>Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with <code>FOLIO_SCALE</code>: a scale test with a made-up catalog</td>
+</tr>
+<tr>
+<td><code>FolioRenderTests</code></td>
+<td>65</td>
+<td>Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back</td>
+</tr>
+<tr>
+<td><code>FolioImportTests</code></td>
+<td>108</td>
+<td>Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original</td>
+</tr>
+<tr>
+<td><code>FolioTests</code></td>
+<td>8</td>
+<td>Filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DNG regressions (unreleased after 0.9.3).</strong> Run <code>swift test --filter ImporterTests/dng</code> without any camera files. The tests expand charts from <code>Tests/Fixtures/DNG</code> and check malformed ratings, 8-bit rejection with 16-bit controls, missing strips or tiles, late directories, TIFF suffixes, tiny sizes with rotation, UTC offsets, metadata opt-out, original names and the XMP wrapper with and without other metadata. They check the IPTC field type, byte order and all four padding lengths using a UTF-8 keyword. They also run <code>folio-cli</code> against a temporary catalog to check partial, total and offline failures.</p>
+<p><code>swift test --filter LinearDNGTests</code> checks the tile grid, JPEG dimensions and edges of narrow pictures, plus a small panorama with and without EXIF. The import tests use red thumbnails to distinguish the two images at 102,399 and 102,400 bytes even when their dimensions agree. They also cover missing tile data, catalog repair with and without a crop, and re-export.</p>
+<p>For tiny DNGs, the render tests check the primary dimensions, default crop and every pixel of a generated chart. Cases include 1 × 1, a 15 × 257 strip across a tile boundary and both orientations at 21 and 22 px. The import tests crop and turn the 32 × 22 fixture, reimport each exported DNG and check the catalog dimensions and the size and corner colours of the 16-bit TIFF exported from it.</p>
+<p><code>swift test --filter LinearDNGResizeTests</code> generates grey and coloured DNGs. It checks all four edges at exact and fractional scales, tiny and panoramic sizes, crops, quarter turns, straightening, sharpening and local adjustments. It also checks the limit on the intermediate decode. With PureRAW samples, <code>swift test --filter PureRawSampleTests</code> includes the corners and edges when comparing the edited 1200 and 1024 px renders with the reopened DNGs.</p>
+<p>The tests work in temporary folders only:</p>
+<ul>
+<li>Every test creates its own catalog and makes its JPEGs itself.</li>
+<li>The Trash test gets a folder of its own as the Trash. The macOS Trash is never touched.</li>
+<li>The tests for external developers start no program.</li>
+<li>The test of the subject mask sets the mask by hand instead of running the detection.</li>
+</ul>
+<p>A test that hangs instead of failing is a finding, see <a href="#9-when-folio-hangs">section 9</a>.</p>
+<h2 data-alternate="Testhandbuch.html#5-was-die-automatischen-tests-nicht-prüfen" id="5-what-the-automated-tests-do-not-check">5. What the automated tests do not check</h2>
+<ul>
+<li><strong>The user interface as a whole.</strong> <code>swift test</code> does not start the app. Grid, loupe, develop view, menus, keyboard shortcuts and settings have to be checked by hand.</li>
+<li><strong>The map.</strong> It needs MapKit and an internet connection.</li>
+<li><strong>The file dialogs</strong> of macOS: adding a folder, export folder, backup folder, the app for external developers.</li>
+<li><strong>The macOS Trash.</strong> Only moving files into a test folder is checked.</li>
+<li><strong>A real external developer</strong> such as DxO PureRAW.</li>
+<li><strong>Finding the subject</strong> on real photos, finding faces and how good the suggestions for people are. The tests hand faces and features over by hand. On 40 RAW samples the analysis found faces on 38 photos; two people on one photo looked up to 87 % alike to it.</li>
+<li><strong>Painting with the brush.</strong> What is checked is that strokes work where they lie, also on a turned and cropped picture, not the mouse.</li>
+<li><strong>Large libraries of real files.</strong> The tests work with a handful of photos. The scale test measures the catalog with 100,000 made-up photos (section 8); import, previews and analysis of 100,000 real RAWs are not measured.</li>
+<li><strong>Cameras and formats</strong> with no file in <code>assets/RAW</code>.</li>
+<li><strong>Other readers of Folio DNGs.</strong> The Swift tests use Apple's decoder. Check other applications separately (EXP-8, EXP-13 to EXP-15 and EXP-17).</li>
+<li><strong>Other programs with Folio's face regions.</strong> The tests read them back with ImageIO and check the placement against ImageIO. Whether Lightroom or digiKam show the regions at the same place has to be checked by hand (SID-7).</li>
+</ul>
+<h2 data-alternate="Testhandbuch.html#6-prüfplan-von-hand" id="6-manual-check-plan">6. Manual check plan</h2>
+<p>Every check says what to do and what must be seen. The id at the front (such as <code>IMP-2</code>) goes into the test report. Everything runs with a test catalog and test photos as described in sections 2 and 3.</p>
+<h3 id="import">Import</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IMP-1</td>
+<td>Add a folder with <strong>+</strong> or ⇧⌘I</td>
+<td>Photos appear in the grid while the import is still running; the status line counts along and at the end names the number of new photos</td>
+</tr>
+<tr>
+<td>IMP-2</td>
+<td>Add the same folder once more</td>
+<td>No photo comes in twice; all are skipped as unchanged</td>
+</tr>
+<tr>
+<td>IMP-3</td>
+<td>Interrupt the import (quit Folio), start again, add the folder once more</td>
+<td>The import goes on; at the end all photos are there</td>
+</tr>
+<tr>
+<td>IMP-4</td>
+<td>Import a photo with an XMP file next to it</td>
+<td>Keywords and rating from the XMP file are on the photo</td>
+</tr>
+<tr>
+<td>IMP-5</td>
+<td>Compare the originals before and after the import (size, modification date)</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<td>IMP-6</td>
+<td>Look at portrait and landscape photos</td>
+<td>Thumbnails stand upright and are not squeezed</td>
+</tr>
+<tr>
+<td>IMP-7</td>
+<td>Import a portrait CR2 that was taken with automatic image rotation switched off (among the RAW samples 45497 and 01347), and the PureRAW DNG made of it; look at it in the grid, the loupe, at 100 % and in the develop view, then export it as JPEG</td>
+<td>Upright everywhere and in the export, the same picture without a jump when the view changes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="finding">Finding</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FIN-1</td>
+<td>Type part of a file name into the search field (⌘F)</td>
+<td>Matches in the middle of a word too</td>
+</tr>
+<tr>
+<td>FIN-2</td>
+<td>Two terms, then one with a minus in front</td>
+<td>Both must occur; the minus excludes</td>
+</tr>
+<tr>
+<td>FIN-3</td>
+<td>Search for <code>agypten</code> when a folder or keyword is called “Ägypten”</td>
+<td>It is found</td>
+</tr>
+<tr>
+<td>FIN-4</td>
+<td>Combine the menus Camera, Lens, Rating, Flag</td>
+<td>All filters apply together; “Reset” clears them, the folder stays selected</td>
+</tr>
+<tr>
+<td>FIN-5</td>
+<td>Click a month in the timeline, then drag a range</td>
+<td>The grid shows only that time; the timeline goes on showing all months</td>
+</tr>
+<tr>
+<td>FIN-6</td>
+<td>Type digits into the search field</td>
+<td>The digits land in the field and give no stars</td>
+</tr>
+<tr>
+<td>FIN-7</td>
+<td>Search for a word from a photo's title, then one from its description</td>
+<td>The photo is found both times</td>
+</tr>
+</tbody>
+</table>
+<h3 id="viewing">Viewing</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SIC-1</td>
+<td>Open a photo with E, Return or a double-click</td>
+<td>The loupe shows the photo fitted, blurred at first, then sharp</td>
+</tr>
+<tr>
+<td>SIC-2</td>
+<td>Space, Z or a click</td>
+<td>Switches to 100 %; “Loading 100 % …” shows briefly at the bottom, after that the picture is sharp</td>
+</tr>
+<tr>
+<td>SIC-3</td>
+<td>Arrow keys</td>
+<td>Next and previous photo</td>
+</tr>
+<tr>
+<td>SIC-4</td>
+<td>1 to 5, 0, P, X, U in the grid with several photos and in the loupe</td>
+<td>In the grid for all selected photos, in the loupe for the photo shown</td>
+</tr>
+<tr>
+<td>SIC-5</td>
+<td>G or Esc</td>
+<td>Back in the grid at the same place</td>
+</tr>
+<tr>
+<td>SIC-6</td>
+<td>In the loupe press T, enter a title and two lines of description, ⌘ and Return</td>
+<td>The title is in the info bar, the description appears when the pointer rests on it; the speech bubble opens the sheet again with both texts</td>
+</tr>
+<tr>
+<td>SIC-7</td>
+<td>Select two photos with different titles, T, change only the description, save</td>
+<td>The title field shows “Mixed”; afterwards each photo has its own title and both have the new description</td>
+</tr>
+</tbody>
+</table>
+<h3 id="organising">Organising</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ORD-1</td>
+<td>Create a collection, add photos, take one out with the Delete key</td>
+<td>The photo stays in the catalog</td>
+</tr>
+<tr>
+<td>ORD-2</td>
+<td>Set filters, “New Smart Collection from Filter …”</td>
+<td>The collection shows what matches the filter, also after new imports</td>
+</tr>
+<tr>
+<td>ORD-3</td>
+<td>K: assign keywords, several separated by commas</td>
+<td>The keywords are in the sidebar with a count</td>
+</tr>
+<tr>
+<td>ORD-4</td>
+<td>Rename a keyword to a name that exists already</td>
+<td>The two are merged</td>
+</tr>
+<tr>
+<td>ORD-5</td>
+<td>Stack photos with ⌘G, press S, ⇧⌘G</td>
+<td>One place in the grid with a count; S opens and closes the stack; ⇧⌘G dissolves it</td>
+</tr>
+<tr>
+<td>ORD-6</td>
+<td>Filter for something that only a photo inside a stack matches</td>
+<td>The photo is shown</td>
+</tr>
+<tr>
+<td>ORD-7</td>
+<td>K, type “Places &gt; Iceland”</td>
+<td>In the sidebar “Iceland” stands below “Places”; “Places” shows the photo and counts it</td>
+</tr>
+<tr>
+<td>ORD-8</td>
+<td>Context menu of a keyword › “Move To” › another one, then “Top Level”</td>
+<td>It moves with its sub-keywords; it cannot be moved below itself or one of its own sub-keywords</td>
+</tr>
+<tr>
+<td>ORD-9</td>
+<td>Delete a keyword that has sub-keywords</td>
+<td>The sub-keywords then stand one level higher</td>
+</tr>
+<tr>
+<td>ORD-10</td>
+<td>Sidecars on, tag a photo with “Places &gt; Iceland”, look at the XMP file</td>
+<td><code>dc:subject</code> holds “Places” and “Iceland”, <code>lr:hierarchicalSubject</code> “Places|Iceland”</td>
+</tr>
+</tbody>
+</table>
+<h3 id="cleaning-up">Cleaning up</h3>
+<p>Only with copies of the photos, see <a href="#1-three-rules">rule 2</a>.</p>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AUF-1</td>
+<td>Reject photos with X, choose “Rejected”</td>
+<td>Exactly these photos</td>
+</tr>
+<tr>
+<td>AUF-2</td>
+<td>“Move … to the Trash”, confirm the question</td>
+<td>Originals and their XMP files are in the macOS Trash; the photos are gone from the catalog; nothing is deleted for good</td>
+</tr>
+<tr>
+<td>AUF-3</td>
+<td>As AUF-2, but first hide some of them with the filter bar</td>
+<td>Only the photos shown go to the Trash</td>
+</tr>
+<tr>
+<td>AUF-4</td>
+<td>Reject surplus copies with identical content and edits</td>
+<td>One stays with keywords, collections and the best rating</td>
+</tr>
+<tr>
+<td>AUF-5</td>
+<td>Search, clear and switch folders rapidly in Rejected</td>
+<td>Trash waits for current results. Photos unflagged after confirmation stay</td>
+</tr>
+<tr>
+<td>AUF-6</td>
+<td>Compare same-sized files with different middle bytes and copies with distinct captions, people or edits</td>
+<td>Groups are kept for review in Activity</td>
+</tr>
+</tbody>
+</table>
+<h3 id="developing">Developing</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ENT-1</td>
+<td>Open a RAW with D</td>
+<td>Picture and histogram appear; for a RAW the white balance shows the camera's values, not 6,500 and 0</td>
+</tr>
+<tr>
+<td>ENT-2</td>
+<td>Drag Exposure, Temperature, Shadows</td>
+<td>The picture follows at once; the histogram follows</td>
+</tr>
+<tr>
+<td>ENT-3</td>
+<td>“As Shot”, double-click on a control</td>
+<td>White balance and control jump back</td>
+</tr>
+<tr>
+<td>ENT-4</td>
+<td>Curve: set a point, drag it, drag it out of the field</td>
+<td>The picture follows; the point disappears</td>
+</tr>
+<tr>
+<td>ENT-5</td>
+<td>HSL: saturation of one colour to −100</td>
+<td>Only this colour turns grey</td>
+</tr>
+<tr>
+<td>ENT-6</td>
+<td>R: drag the frame, choose an aspect ratio, straighten, “Rotate Left”, “Done”</td>
+<td>The crop applies; a portrait lying on its side stands upright afterwards</td>
+</tr>
+<tr>
+<td>ENT-7</td>
+<td>Add the local adjustment “Subject”, change the saturation, “Invert”</td>
+<td>First the subject changes, then the background</td>
+</tr>
+<tr>
+<td>ENT-8</td>
+<td>Hold M or <code>\</code> down</td>
+<td>The photo as it came</td>
+</tr>
+<tr>
+<td>ENT-9</td>
+<td>⌘Z several times, ⇧⌘Z</td>
+<td>Every step is undone and redone</td>
+</tr>
+<tr>
+<td>ENT-10</td>
+<td>“Copy”, another photo, “Paste”</td>
+<td>The settings are carried over, the crop is not</td>
+</tr>
+<tr>
+<td>ENT-11</td>
+<td>Back to the grid</td>
+<td>Shortly afterwards the thumbnail shows the developed picture and carries the mark ◐</td>
+</tr>
+<tr>
+<td>ENT-12</td>
+<td>“Save as Preset …”, apply it to another photo</td>
+<td>The settings are carried over</td>
+</tr>
+<tr>
+<td>ENT-13</td>
+<td>“Reset Develop Settings”</td>
+<td>Photo and thumbnail are again as taken</td>
+</tr>
+<tr>
+<td>ENT-14</td>
+<td>Local adjustments › “Brush”, paint over the picture, change exposure</td>
+<td>Only the painted area changes; the circle follows the mouse and shows the size</td>
+</tr>
+<tr>
+<td>ENT-15</td>
+<td>Paint over part of it with Option held down, then [ and ], then ⌘Z</td>
+<td>Paint disappears under the brush; the size changes; ⌘Z takes back exactly one stroke</td>
+</tr>
+<tr>
+<td>ENT-16</td>
+<td>After painting, R: change the crop and turn, “Done”</td>
+<td>The painted spot stays on the same part of the subject</td>
+</tr>
+</tbody>
+</table>
+<h3 id="external-developers">External developers</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EXT-1</td>
+<td>Settings › External Developers</td>
+<td>An installed DxO PureRAW is listed</td>
+</tr>
+<tr>
+<td>EXT-2</td>
+<td>“Photo › Edit In” for a RAW</td>
+<td>The program opens the original</td>
+</tr>
+<tr>
+<td>EXT-3</td>
+<td>Let the program write its result</td>
+<td>Folio collects it by itself, stacks it with the original and puts it on top</td>
+</tr>
+<tr>
+<td>EXT-4</td>
+<td>“Photo › Edit In” for the result</td>
+<td>The original is handed over, not the result</td>
+</tr>
+</tbody>
+</table>
+<h3 id="map-similar-photos-people">Map, similar photos, people</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KAR-1</td>
+<td>Press M</td>
+<td>A map with marks for the photos that match the filter and have a place where they were taken</td>
+</tr>
+<tr>
+<td>KAR-2</td>
+<td>Zoom in, click a mark</td>
+<td>Marks split up; the click shows exactly as many photos in the grid as the mark names; the filter bar shows “Place”</td>
+</tr>
+<tr>
+<td>KAR-3</td>
+<td>Switch image analysis on (Settings › General)</td>
+<td>The status line shows “Analysing photos: … of …”; the filter bar now has “People”</td>
+</tr>
+<tr>
+<td>KAR-4</td>
+<td>“People”: with faces, without faces</td>
+<td>Agrees with the photos; small faces in wide shots can be missing</td>
+</tr>
+<tr>
+<td>KAR-5</td>
+<td>“Show Similar Photos” for a photo of a series</td>
+<td>The series comes first</td>
+</tr>
+<tr>
+<td>KAR-6</td>
+<td>Image analysis on, a photo with faces in the loupe</td>
+<td>The faces stand above the info bar from left to right; the button with the person symbol hides and shows them</td>
+</tr>
+<tr>
+<td>KAR-7</td>
+<td>Click a face, type a name, Return</td>
+<td>The name stands below the face; “People” in the sidebar lists it with 1 photo; the search field finds the photo by the name</td>
+</tr>
+<tr>
+<td>KAR-8</td>
+<td>Look at the same person on further photos</td>
+<td>Where they look alike enough, “Name?” stands there with ✓ and ✗; ✓ names, ✗ stops asking about this face</td>
+</tr>
+<tr>
+<td>KAR-9</td>
+<td>The person's context menu › “Review Suggestions …”</td>
+<td>Faces without a name, the most alike first, none from a photo on which the person is named already; ✓ and ✗ take it off the list</td>
+</tr>
+<tr>
+<td>KAR-10</td>
+<td>Rename the person to another one's name, then delete it</td>
+<td>Both become one person; after deleting, the faces have no name, the photos stay</td>
+</tr>
+<tr>
+<td>KAR-11</td>
+<td>Import a photo into a test catalog whose file or sidecar names people with face regions from another program, image analysis on</td>
+<td>The loupe shows the people named, at the right place, for a portrait too</td>
+</tr>
+</tbody>
+</table>
+<h3 id="export">Export</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EXP-1</td>
+<td>⇧⌘E, JPEG, long edge 2048</td>
+<td>Files of this size, developed as in Folio, upright</td>
+</tr>
+<tr>
+<td>EXP-2</td>
+<td>TIFF</td>
+<td>16 bits</td>
+</tr>
+<tr>
+<td>EXP-3</td>
+<td>Export twice into the same folder</td>
+<td>Nothing is overwritten; the second file is called <code>…-2.jpg</code></td>
+</tr>
+<tr>
+<td>EXP-4</td>
+<td>“Include the location” off</td>
+<td>The file holds no place (check with “Get Info” in the Finder or in the inspector in Preview)</td>
+</tr>
+<tr>
+<td>EXP-5</td>
+<td>Name template <code>{date}_{name}</code> and a watermark</td>
+<td>Name and text are right</td>
+</tr>
+<tr>
+<td>EXP-6</td>
+<td>⇧⌘E, DNG, original size, a developed RAW</td>
+<td>The colour profile is hidden; below the format it says what a DNG holds; the file <code>….dng</code> is written</td>
+</tr>
+<tr>
+<td>EXP-7</td>
+<td>Import the DNG from EXP-6 into a test catalog and look at it in the loupe next to the original</td>
+<td>The same colours and brightness as the developed photo, upright, camera and capture time are right</td>
+</tr>
+<tr>
+<td>EXP-8</td>
+<td>Compare the DNG from EXP-6 with a matching TIFF in Preview and any other available readers. Record the version and processing profile.</td>
+<td>The picture opens upright. Compare saturated colours in the full image and the thumbnail separately. Apple's default RAW rendering can mute them even when the embedded JPEG matches the TIFF.</td>
+</tr>
+<tr>
+<td>EXP-9</td>
+<td>Export a photo with a title, a description and a named person as JPEG, once with and once without “Include people”; import both files into a new test catalog</td>
+<td>Title and description come along both times; the person only from the first file, with the face at the same place</td>
+</tr>
+<tr>
+<td>EXP-10</td>
+<td>Export a RAW to DNG with metadata, re-import and export again. Repeat with metadata off and the name template <code>{seq}</code>. Inspect <code>OriginalRawFileName</code> in ExifTool.</td>
+<td>Both metadata-enabled exports name the camera file. The numbered file has no source name, EXIF, GPS or XMP.</td>
+</tr>
+<tr>
+<td>EXP-11</td>
+<td>Use <code>folio-cli export</code> with <code>--long-edge 32</code> on a large RAW with distinct corners. Then export a selection that includes an unreachable photo without a smart preview.</td>
+<td>The small image keeps all four corners. The mixed batch writes the available images, prints a summary and exits with status 1.</td>
+</tr>
+<tr>
+<td>EXP-12</td>
+<td>Export a photo with a rating and the keyword “Küste &amp; Meer” as a DNG with metadata. Run <code>exiftool -validate -a -warning -error -XMP:Rating -XMP:Subject -IPTC:Keywords photo.dng</code> and re-import the file.</td>
+<td>ExifTool reports <code>OK</code> and shows the rating and the same keyword in XMP and IPTC. Folio reads both the rating and the keyword.</td>
+</tr>
+<tr>
+<td>EXP-13</td>
+<td>Export a photo with midtones and saturated colours as DNG and 16-bit TIFF with the same settings. In RawTherapee 5.13 compare Neutral with Neutral plus the <a href="https://github.com/HendrikReh/Folio/blob/main/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3">Folio profile</a>.</td>
+<td>Neutral is about 0.5 EV darker. The corrected midtones match the reference TIFF in a colour-managed viewer. The output profile is <code>RTv4_Rec2020</code>.</td>
+</tr>
+<tr>
+<td>EXP-14</td>
+<td>Reduce a 3:2 PureRAW DNG to 1023, 1024 and 1025 px. Repeat at 1024 px with a crop against the edge, a quarter turn and a local adjustment. Compare the reopened DNG with a 16-bit TIFF using the same settings. Check the corners at high zoom in Folio and in RawTherapee with the profile from EXP-13.</td>
+<td>The long edge matches the requested size. The uncropped short edges are 682, 683 and 683 px respectively. There is no dark strip or uncovered corner. The local adjustment stays on its subject.</td>
+</tr>
+<tr>
+<td>EXP-15</td>
+<td>Export a detailed portrait at 213 × 320 px and a uniform panorama at 320 × 58 px as DNG. Check both with <code>exiftool -validate -a -warning -error</code>, LibRaw and RawTherapee using EXP-13. Reopen and re-export in Folio.</td>
+<td>ExifTool reports <code>OK</code>. The portrait has 128 × 256 tiles and no shifted rows. The panorama occupies at least 100 KiB and stays 320 × 58 throughout.</td>
+</tr>
+<tr>
+<td>EXP-16</td>
+<td>Open an older catalog showing a 320 × 58 DNG as 256 × 46. Connect the original, select the photo and choose “Photo › Make Thumbnails Again”.</td>
+<td>The catalog now shows 320 × 58. Existing edits remain, the original is unchanged and the loupe shows the full image.</td>
+</tr>
+<tr>
+<td>EXP-17</td>
+<td>Export a chart as DNG at 32 × 21 and 32 × 22 px. Repeat with width and height swapped. Reimport each DNG into Folio and export it as a 16-bit sRGB TIFF at original size. Check the DNGs with LibRaw 0.22.2 and both formats with RawTherapee 5.13. Use Neutral without the EXP-13 profile for TIFF.</td>
+<td>Folio keeps all four sizes. Both external readers reject the two DNGs with a 21 px side and open the two with a 22 px side. RawTherapee opens all four TIFFs at the requested size with matching corners.</td>
+</tr>
+</tbody>
+</table>
+<p>For EXP-13 (unreleased after 0.9.3), run these commands from the repository root. Set <code>dir</code> to the absolute path of a fresh folder containing the Folio export <code>input.dng</code>. Omit <code>-d</code> and <code>-s</code> so RawTherapee starts from neutral settings without applying a default profile or a sidecar.</p>
+<pre class="bash"><code>rawtherapee-cli -o &quot;$dir/neutral.tif&quot; -t -b16 -c &quot;$dir/input.dng&quot;
+rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
+  -p &quot;$PWD/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3&quot; \
+  -t -b16 -c &quot;$dir/input.dng&quot;</code></pre>
+<p>For a numerical check, use a chart with sRGB grey 136 and white 255. Convert both TIFFs to sRGB before sampling the centres of the patches. Neutral gave about 116 and 219. With the profile we measured 136 and 255.</p>
+<h3 id="previews-and-working-without-the-volume">Previews and working without the volume</h3>
+<p>For these checks the test photos lie on an external volume or a USB stick.</p>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VOR-1</td>
+<td>“Photo › Make Standard Previews”</td>
+<td>The status line counts; the settings show the disk space used</td>
+</tr>
+<tr>
+<td>VOR-2</td>
+<td>Eject the volume</td>
+<td>The photos stay in the grid; searching, rating and assigning keywords work</td>
+</tr>
+<tr>
+<td>VOR-3</td>
+<td>Open a photo in the loupe</td>
+<td>Shows the largest preview there is</td>
+</tr>
+<tr>
+<td>VOR-4</td>
+<td>Beforehand: “Make Smart Previews”. Without the volume: develop and export</td>
+<td>Both work; the develop view shows “Smart Preview” at the bottom; the export is at most 2560 px</td>
+</tr>
+<tr>
+<td>VOR-5</td>
+<td>Develop without the volume and without a smart preview</td>
+<td>The message “Original Not Available” with the hint about the volume and the smart preview</td>
+</tr>
+<tr>
+<td>VOR-6</td>
+<td>Connect the volume again under another name or at another port</td>
+<td>Folio finds the photos again</td>
+</tr>
+<tr>
+<td>VOR-7</td>
+<td>Select one photo, “Photo › Make Thumbnails Again”</td>
+<td>No confirmation; the status line reports “Thumbnail made again for 1 photo”; the original has the same size and modification date as before</td>
+</tr>
+<tr>
+<td>VOR-8</td>
+<td>Quit Folio, replace the thumbnail of a photo in <code>&lt;catalog&gt;.folio/previews/thumb/…</code> with another HEIC picture, start Folio. Select no photo, “Make Thumbnails Again”</td>
+<td>The confirmation names the number of photos shown; afterwards the grid shows the right picture again without a restart</td>
+</tr>
+<tr>
+<td>VOR-9</td>
+<td>Select a developed photo, “Make Thumbnails Again”</td>
+<td>The thumbnail still shows the developed picture and the mark ◐</td>
+</tr>
+<tr>
+<td>VOR-10</td>
+<td>Eject the volume, “Make Thumbnails Again” for photos on it</td>
+<td>The status line reports them as skipped; the thumbnails stay as they are</td>
+</tr>
+<tr>
+<td>VOR-11</td>
+<td>With the volume connected, open a photo that was never developed and has no full-size preview in the loupe, go to 100 %, back to the grid, eject the volume, open the photo again and go to 100 %</td>
+<td>After the first time the full-size preview lies in <code>&lt;catalog&gt;.folio/previews/full/</code>; the second time the picture is sharp at 100 % without the volume too</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sidecars">Sidecars</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SID-1</td>
+<td>Switch off, rate a photo</td>
+<td>No XMP file is written</td>
+</tr>
+<tr>
+<td>SID-2</td>
+<td>Switch on, rate a photo, assign keywords, develop it</td>
+<td><code>Name.xmp</code> next to a RAW, <code>Name.jpg.xmp</code> next to a JPEG</td>
+</tr>
+<tr>
+<td>SID-3</td>
+<td>An XMP file from another program is there already</td>
+<td>Its entries are kept</td>
+</tr>
+<tr>
+<td>SID-4</td>
+<td>Reimport into a new catalog</td>
+<td>Rating, flag, keywords, edits and captions return. People need compatible regions</td>
+</tr>
+<tr>
+<td>SID-5</td>
+<td>Compare the image file before and after SID-2</td>
+<td>Unchanged</td>
+</tr>
+<tr>
+<td>SID-6</td>
+<td>Switch on, give a photo a title and a description and name a face, look at the XMP file</td>
+<td><code>dc:title</code>, <code>dc:description</code>, <code>Iptc4xmpExt:PersonInImage</code> with the name and <code>mwg-rs:Regions</code> with a region of type <code>Face</code>; for a cropped photo only the name</td>
+</tr>
+<tr>
+<td>SID-7</td>
+<td>Open the folder from SID-6 in Lightroom or digiKam, if installed</td>
+<td>Title, description and person appear; the face region lies on the face, for a portrait too</td>
+</tr>
+<tr>
+<td>SID-8</td>
+<td>During export repair an unreadable sidecar, retry and remount a volume</td>
+<td>Export still offers Cancel. After retry the file contains the latest title</td>
+</tr>
+</tbody>
+</table>
+<h3 id="backups">Backups</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BAK-1</td>
+<td>Settings › Safekeeping › “Back Up Now”</td>
+<td>A backup is in the list</td>
+</tr>
+<tr>
+<td>BAK-2</td>
+<td>Search for a word, add a folder, then “Check Catalog”</td>
+<td>Reports a sound catalog</td>
+</tr>
+<tr>
+<td>BAK-3</td>
+<td>Rate photos, then “Restore …” the older backup</td>
+<td>Folio quits; after the start the new ratings are missing; the previous catalog lies as a file with the backups</td>
+</tr>
+<tr>
+<td>BAK-4</td>
+<td>Schedule “Every time Folio quits”, quit Folio</td>
+<td>A new backup has been written; older ones beyond the number set are gone</td>
+</tr>
+<tr>
+<td>BAK-5</td>
+<td>Use a shared folder with two catalogs and an unrelated SQLite file, keeping one backup each</td>
+<td>Both latest backups and the unrelated file remain</td>
+</tr>
+<tr>
+<td>BAK-6</td>
+<td>Repeat BAK-3 and inspect the archived database separately</td>
+<td>The archive contains the latest committed rating. A non-Folio database is refused</td>
+</tr>
+</tbody>
+</table>
+<h3 id="language">Language</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SPR-1</td>
+<td>In the settings, switch the language to “English” and back to “Deutsch”</td>
+<td>Window and menus change at once, without a restart</td>
+</tr>
+<tr>
+<td>SPR-2</td>
+<td>Look through all views in both languages</td>
+<td>No text stays in the other language; numbers and dates follow the language</td>
+</tr>
+<tr>
+<td>SPR-3</td>
+<td><code>FOLIO_LANGUAGE=en folio-cli stats</code></td>
+<td>English output</td>
+</tr>
+<tr>
+<td>SPR-4</td>
+<td>“Folio › About Folio” (“Folio › Über Folio” in German) in both languages</td>
+<td>Name, version, description and copyright; in a bundle with <code>FolioCommit</code> the commit stands in brackets after the version</td>
+</tr>
+<tr>
+<td>UI-1</td>
+<td>At 900 pt window width set long camera and lens names, dates and all filters in both languages</td>
+<td>Search, Filters and Reset remain reachable. D selects Develop</td>
+</tr>
+<tr>
+<td>UI-2</td>
+<td>With Full Keyboard Access and VoiceOver change months, curve points and crop</td>
+<td>Controls announce names and values. Every step works without the mouse</td>
+</tr>
+<tr>
+<td>UI-3</td>
+<td>Select photos, press ⌘N and open Settings. Paste, change filter, undo and redo</td>
+<td>One library window remains. Only the original targets change</td>
+</tr>
+</tbody>
+</table>
+<p>The menus “File”, “Edit” and “Window” (“Ablage”, “Bearbeiten”, “Fenster” in German) come from macOS. They follow the language of the system, not Folio's; that is not a bug.</p>
+<h3 id="command-line">Command line</h3>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Steps</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLI-1</td>
+<td><code>import</code>, then <code>stats</code></td>
+<td>The numbers fit the folder</td>
+</tr>
+<tr>
+<td>CLI-2</td>
+<td><code>previews --level full</code></td>
+<td>Standard and 1:1 previews for all photos</td>
+</tr>
+<tr>
+<td>CLI-3</td>
+<td><code>export --to &lt;folder&gt; --all --long-edge 2000</code></td>
+<td>As many files as photos</td>
+</tr>
+<tr>
+<td>CLI-4</td>
+<td><code>backup create</code>, <code>backup list</code>, <code>backup verify</code></td>
+<td>The backup is in the list, the check passes</td>
+</tr>
+<tr>
+<td>CLI-5</td>
+<td><code>analyze</code>, then <code>similar &lt;file name&gt;</code></td>
+<td>A list of similar photos with a percentage</td>
+</tr>
+<tr>
+<td>CLI-6</td>
+<td><code>sidecars status</code>, <code>on</code>, <code>write --all</code>, <code>off</code></td>
+<td>Switch and files follow</td>
+</tr>
+<tr>
+<td>CLI-7</td>
+<td><code>thumbnails --all</code>; then call it without a selection</td>
+<td>Counts along and says how many thumbnails are new; without a selection the command asks for <code>--search</code>, <code>--min-rating</code>, <code>--picked</code> or <code>--all</code></td>
+</tr>
+<tr>
+<td>CLI-8</td>
+<td><code>caption &lt;file name&gt; --title "Test"</code>, then <code>caption &lt;file name&gt;</code>, then <code>caption &lt;file name&gt; --title ""</code></td>
+<td>The title is set, shown and removed again (“–”)</td>
+</tr>
+<tr>
+<td>CLI-9</td>
+<td>Try <code>caption</code> and <code>people name</code> on a filename in two folders</td>
+<td>Both paths and UUIDs appear, with nonzero exit. Only an explicit UUID changes one photo</td>
+</tr>
+</tbody>
+</table>
+<h2 data-alternate="Testhandbuch.html#7-neue-kamera-neues-dateiformat" id="7-a-new-camera-a-new-file-format">7. A new camera, a new file format</h2>
+<p>Every camera embeds its preview differently and writes the picture's orientation differently. Before importing a large library from a new camera:</p>
+<ol type="1">
+<li>Copy a few files into a test folder: portrait and landscape, bright and dark subjects.</li>
+<li>Import them and look at the thumbnails: upright, not squeezed, not blurred.</li>
+<li>Run <code>folio-cli previews --level full</code> and go to 100 % in the loupe: sharp into the corners, no border.</li>
+<li>In the develop view, check that the white balance shows the camera's values and that the picture matches the camera's.</li>
+<li>Export once and check size and orientation.</li>
+<li>If the files are fine, put some of them into <code>assets/RAW</code>, portrait and landscape. The RAW tests take two files of every camera and orientation, every file with <code>FOLIO_ALL_SAMPLES=1</code>. DNGs from a new version of DxO PureRAW go into a folder of their own, <code>assets/PureRAW&lt;version&gt;</code>.</li>
+</ol>
+<p>Known peculiarities:</p>
+<ul>
+<li>Sony ARW embeds a preview of 1920 × 1080, squeezed from the 3:2 picture. Since version 0.6.1 Folio discards it and decodes the picture itself.</li>
+<li>Canon CR2 embeds a JPEG of the full size, which Folio takes for the thumbnail and the preview.</li>
+<li>DxO PureRAW writes linear DNGs with a JPEG of the full size. Apple's decoder offers no noise reduction for them; Folio uses a filter of its own for it.</li>
+<li>With automatic image rotation switched off, Canon writes “upright” into every file, portraits too. Programs that read only this tag, Apple's for example, show such photos lying on their side. For CR2 files and DNGs made of them, Folio also reads the orientation from the camera data. This has been checked on an EOS-1D X and a 5D Mark III. No file from an EOS-1D X Mark II was available yet, and CR3 is not read. So with a new Canon, check a portrait taken with rotation switched off, held once to the left and once to the right.</li>
+<li>Where this information does not exist, a portrait stays on its side; it is turned in the crop tool.</li>
+</ul>
+<h2 data-alternate="Testhandbuch.html#8-tempo-messen" id="8-measuring-speed">8. Measuring speed</h2>
+<p>The local checks use generated files and any available RAW samples. In a worktree, set <code>FOLIO_ASSETS</code> to the main checkout's <code>assets</code> directory. Run the scale tests separately in release mode. To measure rating updates, set <code>FOLIO_GRID_FIXTURE</code> to the generated scale catalog and run <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code>. In the development build after 0.9.3, the scale run imports 66 generated JPEGs at 80 × 60 pixels, then repeats the test at 3200 × 2400 pixels on a fresh copy of the catalog. The normal local checks use only the small images. The reported time ends when the offscreen grid cell shows the final rating. The test then waits for import, edits and requested previews to finish and checks the counts. Each case has a one-minute limit. The grid update still has five seconds after the rating writes finish.</p>
+<p><code>folio-cli import</code> times itself and at the end names the duration and the images per second. Measure with the release build; the debug build is several times slower.</p>
+<pre class="bash"><code>swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Photos/2016
+time swift run -c release folio-cli previews --catalog ~/Desktop/Test.folio --level standard
+swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
+<p>Reference values from the check of 14 December 2026 (Apple Silicon, release build, few files, so they say nothing about 100,000 photos):</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Import of 80 RAW files</td>
+<td>about 35 files per second</td>
+</tr>
+<tr>
+<td>Standard and 1:1 previews for 80 RAW files</td>
+<td>18.6 s</td>
+</tr>
+<tr>
+<td>Thumbnail from the embedded preview (CR2)</td>
+<td>about 20 ms</td>
+</tr>
+<tr>
+<td>Thumbnail from the decoded picture (ARW)</td>
+<td>about 150 ms</td>
+</tr>
+<tr>
+<td>One step of a control at 2000 px</td>
+<td>about 65 ms</td>
+</tr>
+<tr>
+<td>All automated tests</td>
+<td>about 15 s</td>
+</tr>
+</tbody>
+</table>
+<p>A measurement always comes with: the number and kind of files, where they lie (internal, external, network), release or debug build, and whether it was the first run. A second run is faster because macOS still holds the files in memory.</p>
+<h3 id="scale-test-with-100000-photos">Scale test with 100,000 photos</h3>
+<p><code>ScaleTests</code> makes a catalog of made-up photos and measures what the app asks of it: the grid, timeline, filter menus and sidebar, which it reads again after every change, as well as filters, search, the map, similar photos, suggestions for people, changes to many photos, backup and check. It runs only with <code>FOLIO_SCALE</code>; <code>FOLIO_SCALE_CATALOG</code> keeps the catalog and uses it again on the next run, otherwise making it alone takes over a minute. It fails when something that runs after every change takes longer than <code>FOLIO_SCALE_LIMIT</code> milliseconds (1000 if not set).</p>
+<pre class="bash"><code>FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests</code></pre>
+<p>The made-up catalog spans ten years in 1525 folders, three cameras, 201 keywords on three levels, 25 collections, 1493 stacks, 10,450 developed photos, places on three photos in ten and 60,104 faces, 1000 of them named as 20 people. Values of 16 December 2026 (Apple Silicon, release build, Mac hardly loaded):</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grid, whole catalog</td>
+<td>129 ms</td>
+</tr>
+<tr>
+<td>Filter menus, whole catalog</td>
+<td>100 ms</td>
+</tr>
+<tr>
+<td>Timeline, whole catalog</td>
+<td>64 ms</td>
+</tr>
+<tr>
+<td>Keywords in the sidebar</td>
+<td>67 ms</td>
+</tr>
+<tr>
+<td>Search with two terms (20,532 hits)</td>
+<td>75 ms</td>
+</tr>
+<tr>
+<td>Similar photos</td>
+<td>58 ms</td>
+</tr>
+<tr>
+<td>Suggestions for a person with 50 named faces</td>
+<td>77 ms</td>
+</tr>
+<tr>
+<td>One keyword onto 5000 photos</td>
+<td>353 ms</td>
+</tr>
+<tr>
+<td>Backup (242 MB), “Check Catalog”</td>
+<td>0.4 s, 0.8 s</td>
+</tr>
+<tr>
+<td>Import of 495 RAWs into an empty catalog, into this one</td>
+<td>149, 142 files per second</td>
+</tr>
+</tbody>
+</table>
+<p>Before 0.9.2 the grid took 225 ms and the suggestions for a person 0.94 s; in the debug build they take 400 ms and 162 s. The app itself stayed smooth with this catalog: start, scrolling to the end, rating and search.</p>
+<h2 data-alternate="Testhandbuch.html#9-wenn-folio-hängt" id="9-when-folio-hangs">9. When Folio hangs</h2>
+<p>A hang without processor load is something other than a slow run. Before quitting the program, record what it is waiting for:</p>
+<pre class="bash"><code>pgrep -fl Folio            # find the process id
+sample &lt;process id&gt; 3 -file ~/Desktop/folio-sample.txt</code></pre>
+<p>The file belongs in the bug report. Two patterns are known:</p>
+<ul>
+<li>Many threads sit in <code>open</code> on a file of an external volume: probably macOS is waiting for the answer to its question about access to removable volumes (section 2).</li>
+<li>Threads of Swift's task pool wait for the queue of the RAW decoder: the bug that version 0.6.1 fixed. If it occurs again, picture work has ended up in the task pool at a new place (see the Developer Guide, “Concurrency”).</li>
+</ul>
+<h2 data-alternate="Testhandbuch.html#10-fehler-melden" id="10-reporting-a-bug">10. Reporting a bug</h2>
+<p>Bugs go into the repository on GitHub as issues. A useful report contains:</p>
+<ul>
+<li>The version of Folio (“Folio › About Folio”, with the commit in brackets) and of macOS.</li>
+<li>The steps that lead to the bug, from the start.</li>
+<li>What was expected and what happened instead. A screenshot helps.</li>
+<li>For photos: camera, file format, portrait or landscape, and whether the original lies on an external volume.</li>
+<li>The output of <code>folio-cli stats</code> for the test catalog.</li>
+<li>For a hang, the file from section 9.</li>
+<li>The id from the check plan, if the bug showed up there.</li>
+</ul>
+<p>Private photos do not belong in an issue. If a description is not enough, the file is passed on another way.</p>
+<p>What is in “Limits of this version” in the <a href="Manual.html#19-limits-of-this-version">Manual</a> is known and not a bug.</p>
+<h2 data-alternate="Testhandbuch.html#11-freigabe-vor-einem-release" id="11-sign-off-before-a-release">11. Sign-off before a release</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><code>swift build -c release</code> runs without errors.</label></li>
+<li><label><input type="checkbox" /><code>./scripts/check-local.sh</code> passes, with RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW…</code>.</label></li>
+<li><label><input type="checkbox" />The app starts with a new test catalog and with a copy of a catalog of the previous version. If the release brings a migration, a backup <code>…-pre-migration.sqlite</code> is written for the copy before the change.</label></li>
+<li><label><input type="checkbox" />From the check plan at least: IMP-1, IMP-2, SIC-1, SIC-2, ENT-1, ENT-2, ENT-11, EXP-1, BAK-1, SPR-1.</label></li>
+<li><label><input type="checkbox" />Every function the release changes is checked with its checks from the check plan.</label></li>
+<li><label><input type="checkbox" />The changelog names the changes; README and manuals name the new version; what the user sees is in the manual, in German and in English.</label></li>
+<li><label><input type="checkbox" />The test report names what was not checked.</label></li>
+</ul>
+</article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Hendrik Reh</span>
+      <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Noncommercial license</a>
+      <a href="https://github.com/HendrikReh/Folio/issues">Report an issue</a>
+      <a href="#main">Back to top ↑</a>
+    </div>
+  </footer>
+</body>
+</html>

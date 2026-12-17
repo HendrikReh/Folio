@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$title</title>
+  <meta name="description" content="$description">
+  <link rel="canonical" href="$base/$canonical">
+  <link rel="alternate" hreflang="en" href="$base/$english">
+  <link rel="alternate" hreflang="de" href="$base/$german">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
+  <meta property="og:url" content="$base/$canonical">
+  <meta property="og:image" content="$base/assets/github-social-preview-camera.png">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">$skip</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="$home"><img src="assets/folio-mark.svg" width="40" height="40" alt="">Folio</a>
+      <nav class="links" aria-label="$navigation">
+        <a href="$home#features">$features</a>
+        <a href="$home#start">$start</a>
+        <a href="$home#docs">$docs</a>
+      </nav>
+      <div class="tools">
+        <nav class="languages" aria-label="$language">
+          <a lang="en" hreflang="en" href="$english" aria-label="English">EN</a>
+          <a lang="de" hreflang="de" href="$german" aria-label="Deutsch">DE</a>
+        </nav>
+        <a class="github" href="$repo" aria-label="GitHub">
+          <svg aria-hidden="true"><use href="icons.svg#github"/></svg><span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    $body
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Hendrik Reh</span>
+      <a href="$repo/blob/main/LICENSE">$license</a>
+      <a href="$repo/issues">$issues</a>
+      <a href="#main">$top ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
