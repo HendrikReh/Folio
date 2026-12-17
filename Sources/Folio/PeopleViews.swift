@@ -10,7 +10,7 @@ struct PeopleSection: View {
 
     var body: some View {
         if !model.people.isEmpty {
-            Section(isExpanded: $isExpanded) {
+            LibrarySection(title: L10n.text("Personen", en: "People"), expanded: $isExpanded) {
                 ForEach(model.people) { person in
                     Label(person.name, systemImage: "person.crop.circle")
                         .badge(person.photoCount)
@@ -24,8 +24,6 @@ struct PeopleSection: View {
                             Button(L10n.text("Löschen …", en: "Delete …")) { model.personPendingDeletion = person }
                         }
                 }
-            } header: {
-                Text(L10n.text("Personen", en: "People"))
             }
         }
     }

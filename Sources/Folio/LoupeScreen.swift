@@ -114,8 +114,7 @@ private struct LoupeInfoBar: View {
             .buttonStyle(.borderless)
             .help(L10n.text("Titel und Beschreibung (T)", en: "Title and description (T)"))
             .accessibilityLabel(L10n.text("Titel und Beschreibung", en: "Title and description"))
-            flagButtons
-            starButtons
+            PhotoRating(photo: photo)
         }
         .font(.callout)
         .padding(.horizontal, 12)
@@ -145,6 +144,18 @@ private struct LoupeInfoBar: View {
         case .loadingFullSize: L10n.text("100 % wird geladen …", en: "Loading 100 % …")
         case .offline: L10n.text("Original nicht verfügbar", en: "Original not available")
         case .unreadable: L10n.text("Original nicht lesbar", en: "Cannot read original")
+        }
+    }
+}
+
+struct PhotoRating: View {
+    @Environment(AppModel.self) private var model
+    let photo: GridPhoto
+
+    var body: some View {
+        HStack(spacing: 10) {
+            flagButtons
+            starButtons
         }
     }
 
@@ -200,7 +211,7 @@ private struct LoupeInfoBar: View {
 enum ExposureFormat {
     private static var locale: Locale { L10n.locale }
 
-    static func summary(for detail: PhotoDetail) -> String {
+    static func summary(for detail: PhotoDetail, includingCamera: Bool = true) -> String {
         var parts: [String] = []
         if let time = detail.exposureTime, time > 0 {
             parts.append(shutter(time))
@@ -214,7 +225,7 @@ enum ExposureFormat {
         if let focalLength = detail.focalLength, focalLength > 0 {
             parts.append(focalLength.formatted(.number.precision(.fractionLength(0)).locale(locale)) + " mm")
         }
-        if let camera = detail.cameraModel {
+        if includingCamera, let camera = detail.cameraModel {
             parts.append(camera)
         }
         return parts.joined(separator: " · ")

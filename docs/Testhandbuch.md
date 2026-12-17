@@ -163,7 +163,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Normalfall 365 der 370 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+Normalfall 367 der 372 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
@@ -173,7 +173,7 @@ mit echten Dateien.
 | `FolioCatalogTests` | 142 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 67 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 112 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
-| `FolioTests` | 10 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
+| `FolioTests` | 12 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
 
 **DNG-Regressionstests (unveröffentlicht nach 0.9.3).** Für
 `swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
@@ -271,7 +271,7 @@ Testfotos nach den Abschnitten 2 und 3.
 
 | Nr. | Schritte | Erwartet |
 | --- | --- | --- |
-| IMP-1 | Ordner mit **+** oder ⇧⌘I hinzufügen | Fotos erscheinen schon während des Imports im Raster; die Statuszeile zählt mit und nennt am Ende die Zahl der neuen Fotos |
+| IMP-1 | Ordner mit **+ Import** oder ⇧⌘I hinzufügen | Fotos erscheinen schon während des Imports im Raster; die Statuszeile zählt mit und nennt am Ende die Zahl der neuen Fotos |
 | IMP-2 | Denselben Ordner noch einmal hinzufügen | Kein Foto kommt doppelt; alle werden als unverändert übersprungen |
 | IMP-3 | Import abbrechen (Folio beenden), neu starten, Ordner noch einmal hinzufügen | Der Import geht weiter, am Ende sind alle Fotos da |
 | IMP-4 | Ein Foto mit XMP-Datei daneben importieren | Stichwörter und Bewertung aus der XMP-Datei stehen am Foto |
@@ -470,6 +470,7 @@ Dafür liegen die Testfotos auf einem externen Laufwerk oder einem Speicherstick
 | UI-1 | Fenster 900 Punkte breit, lange Kamera und Objektiv, Zeitraum und alle Filter, beide Sprachen | Suche, Filter und Zurücksetzen sind erreichbar. D wählt „Entwickeln“ |
 | UI-2 | Mit Tastatursteuerung und VoiceOver Zeitraum, Kurvenpunkte und Ausschnitt ändern | Namen und Werte werden vorgelesen, alle Schritte gelingen ohne Maus |
 | UI-3 | Auswahl treffen, ⌘N drücken und Einstellungen öffnen. Nach Einfügen den Filter ändern, ⌘Z und ⇧⌘Z drücken | Es bleibt ein Bibliotheksfenster. Nur die ursprüngliche Auswahl ändert sich |
+| UI-4 | Im Raster das letzte Foto eines Ordners wählen. Ordner zuklappen, Fenster auf 900 × 600 verkleinern, Lupe öffnen und in den Filmstreifen klicken. Beide Seitenleisten umschalten und neu starten | Ordner bleibt aktiv. Raster und Filmstreifen folgen demselben Foto. Das Histogramm wechselt mit. Die Sichtbarkeit der Abschnitte und Leisten bleibt nach dem Neustart erhalten |
 
 Die Menüs „Ablage“, „Bearbeiten“ und „Fenster“ liefert macOS. Sie folgen der
 Sprache des Systems, nicht der von Folio; das ist kein Fehler.

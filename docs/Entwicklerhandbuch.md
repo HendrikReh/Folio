@@ -695,7 +695,12 @@ Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
   zeigt.
 - **Das Raster** ist ein `NSCollectionView` in einem `NSViewRepresentable`
   (`ThumbnailGrid`). Es bleibt AppKit; ein SwiftUI-Raster hält bei 100.000
-  Einträgen nicht mit.
+  Einträgen nicht mit. Im Entwicklungsstand nach 0.9.3 nutzt der Filmstreifen
+  dieselbe Ansicht in horizontaler Richtung. Beide teilen sich Rasterdaten,
+  Auswahl und Miniaturenspeicher. `LibraryLayout.swift` und `PhotoInspector.swift`
+  speichern die Sichtbarkeit der Abschnitte mit `@AppStorage`. Navigator und
+  Histogramm folgen der aktuellen Miniatur. Die Pixel vor der Übergabe an
+  `Histogram` in RGBA8 umwandeln.
 - **Miniaturen im Speicher.** `ThumbnailLoader` hält die zuletzt gezeigten
   Miniaturen, unter dem Dateipfad und dem `renderStamp` des Fotos. Der Stempel
   ändert sich, wenn `EditRenderer` eine Entwicklung neu gerendert hat. Schreibt

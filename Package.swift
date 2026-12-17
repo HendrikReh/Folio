@@ -44,7 +44,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FolioTests",
-            dependencies: ["Folio", "FolioCore", "FolioImport", "FolioCatalog", .product(name: "GRDB", package: "GRDB.swift")]
+            dependencies: ["Folio", "FolioCore", "FolioImport", "FolioRender", "FolioCatalog", .product(name: "GRDB", package: "GRDB.swift")]
         ),
         .testTarget(name: "FolioCoreTests", dependencies: ["FolioCore"]),
         .testTarget(name: "FolioRenderTests", dependencies: ["FolioRender", "FolioCore"]),

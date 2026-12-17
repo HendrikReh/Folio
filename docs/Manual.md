@@ -62,7 +62,7 @@ swift run -c release Folio
 Then:
 
 1. Start Folio.
-2. Click **+** in the toolbar or press ⇧⌘I. In the development build after
+2. Click **+ Import** at bottom left (**+** in 0.9.3) or press ⇧⌘I. In the development build after
    0.9.3, **Add Photos or Folders** lets you select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
    Click **Add**. Folio includes subfolders only for folders you select.
@@ -110,16 +110,23 @@ including values written as `4.0`.
 
 ## 3. The window
 
-- **Sidebar** on the left: “All Photos”, the clean-up entries “Rejected” and
-  “Duplicates”, the folders, the collections, the keywords and the people named. A
-  click decides
-  what the grid shows.
-- **Filter bar** above the grid: search field and menus for camera, lens, keyword,
-  rating and flag. Below it the **timeline**.
-- **Grid** in the middle. The loupe, the develop view or the map lie over it when
-  needed.
-- **Toolbar** at the top right: the switch for Grid, Loupe, Develop and Map, and the **+**
-  button.
+In the development build after 0.9.3, click a section heading to fold or
+expand it. The two sidebar buttons at the top hide or show entire panels.
+Folio remembers the layout when you reopen the window.
+
+- **Library** on the left. Choose All Photos, Rejected, Duplicates, a folder,
+  collection, keyword or person. Folding a section keeps your selection.
+  Expand Navigator to see the focused photo. Import and Export are at the bottom.
+- **Grid** in the middle. Drag the slider at bottom right to change thumbnail
+  size. Switch between Grid, Loupe, Develop and Map at the top.
+- **Photo details** on the right in Grid and Loupe. The histogram uses the
+  cached thumbnail, so it works offline. Check fine tonal changes in Develop.
+  Rating and Quick Develop act on the selection in Grid and on the current photo
+  in Loupe. You can also view metadata and edit keywords, title and caption.
+- **Filter bar** below the grid. Search or filter by camera, lens, keyword,
+  rating and flag. The chart button opens the timeline above the grid.
+- **Filmstrip** along the bottom. Scroll to browse, click to select or
+  double-click to open the loupe. The film icon at bottom left toggles the strip.
 - **Activity** at the bottom shows progress. Open it for all jobs, error details,
   retries and cancellation. An XMP failure leaves export controls available.
 
@@ -146,8 +153,8 @@ Upper and lower case, umlauts and accents do not count: `agypten` finds
 filters apply together. “Reset” clears them; the chosen folder stays.
 
 **Timeline.** Shows the photos taken per month. A click selects a month, dragging
-selects a range, another click clears the selection. The button at the far right
-of the filter bar hides the timeline.
+selects a range, another click clears the selection. The chart button in the filter
+bar shows or hides the timeline.
 
 ## 5. Viewing: loupe, rating, flag
 

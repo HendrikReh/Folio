@@ -281,7 +281,6 @@ final class AppModel {
 
     private(set) var timeline: [TimelineBucket] = []
     private(set) var facets = FilterFacets()
-    var showsTimeline = true
 
     var selection: SidebarSelection? {
         get { library.selection }

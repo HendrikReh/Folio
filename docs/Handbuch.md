@@ -62,7 +62,7 @@ swift run -c release Folio
 Danach:
 
 1. Folio starten.
-2. In der Symbolleiste auf **+** klicken oder ⇧⌘I drücken. Im Entwicklungsstand
+2. Unten links auf **+ Import** klicken (**+** in 0.9.3) oder ⇧⌘I drücken. Im Entwicklungsstand
    nach 0.9.3 unter **Fotos oder Ordner hinzufügen** ein Foto auswählen oder
    mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch
    Ordner auswählen. Auf **Hinzufügen** klicken. Nur bei ausgewählten Ordnern
@@ -115,16 +115,25 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
 
 ## 3. Das Fenster
 
-- **Seitenleiste** links: „Alle Fotos“, die Aufräum-Einträge „Abgelehnt“ und
-  „Duplikate“, die Ordner, die Sammlungen, die Stichwörter und die benannten
-  Personen. Ein Klick legt fest,
-  was das Raster zeigt.
-- **Filterleiste** über dem Raster: Suchfeld und Menüs für Kamera, Objektiv,
-  Stichwort, Bewertung und Markierung. Darunter die **Zeitleiste**.
-- **Raster** in der Mitte. Darüber legen sich bei Bedarf die Lupe, die
-  Entwickeln-Ansicht oder die Karte.
-- **Symbolleiste** rechts oben: Umschalter Raster, Lupe, Entwickeln, Karte und die
-  Schaltfläche **+**.
+Im Entwicklungsstand nach 0.9.3 klappst du einen Abschnitt mit einem Klick auf
+die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest
+du ganze Leisten ein und aus. Folio merkt sich die Anordnung für den nächsten Start.
+
+- **Bibliothek** links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner,
+  eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
+  Auswahl erhalten. Der Navigator zeigt das aktuelle Foto. Unten findest du
+  Import und Export.
+- **Raster** in der Mitte. Mit dem Regler unten rechts änderst du die Größe der
+  Miniaturen. Oben wechselst du zwischen Raster, Lupe, Entwickeln und Karte.
+- **Fotodetails** rechts im Raster und in der Lupe. Das Histogramm nutzt die
+  gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte
+  nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im
+  Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch
+  Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.
+- **Filterleiste** unter dem Raster. Suche oder filtere nach Kamera, Objektiv,
+  Stichwort, Bewertung und Markierung. Das Diagrammsymbol öffnet die Zeitleiste über dem Raster.
+- **Filmstreifen** unten. Scrolle durch die Fotos. Ein Klick wählt ein Foto aus,
+  ein Doppelklick öffnet die Lupe. Das Filmsymbol unten links blendet den Streifen ein und aus.
 - **Aktivität** unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler
   zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler
   bleibt der laufende Export bedienbar.
@@ -153,8 +162,8 @@ Markierung. Alle Filter gelten gemeinsam. „Zurücksetzen“ hebt sie auf, der 
 Ordner bleibt.
 
 **Zeitleiste.** Zeigt die Aufnahmen pro Monat. Ein Klick wählt einen Monat, Ziehen
-einen Zeitraum, ein weiterer Klick hebt die Wahl auf. Die Schaltfläche ganz rechts
-in der Filterleiste blendet die Zeitleiste aus.
+einen Zeitraum, ein weiterer Klick hebt die Wahl auf. Das Diagrammsymbol in der
+Filterleiste blendet die Zeitleiste ein und aus.
 
 ## 5. Sichten: Lupe, Bewertung, Markierung
 
