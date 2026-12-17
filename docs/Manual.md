@@ -9,6 +9,10 @@ changed. This manual describes version 0.9.3.
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
 
+The [license for the current source tree](../LICENSE) allows noncommercial
+use only. You keep your rights in your photos. Using Folio for paid client
+work requires separate permission.
+
 ## Contents
 
 1. [The essentials first](#1-the-essentials-first)

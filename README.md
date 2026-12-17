@@ -22,6 +22,12 @@ a personal library of about 100,000 Canon and Sony RAW files.
 [First steps](docs/Manual.md#2-first-steps) · [Handbuch](docs/Handbuch.md) ·
 [Command line](docs/Manual.md#17-command-line) · [Changelog](CHANGELOG.md)
 
+## License
+
+The [Folio Noncommercial License](LICENSE) permits personal use, modification
+and noncommercial sharing. Using Folio for paid client work requires separate
+permission. You keep your rights in your photographs and edits.
+
 ## Requirements
 
 Folio builds from source on Apple Silicon with macOS 15 or later and Xcode 16
