@@ -101,6 +101,7 @@ def build(root, output):
     homepage = Template(read(SITE / "home.html"))
     text = json.loads(read(SITE / "text.json"))
     (output / "assets").mkdir(parents=True, exist_ok=True)
+    shutil.copytree(SITE / "cover", output / "assets" / "cover", dirs_exist_ok=True)
     for asset in ("folio-mark.svg", "favicon.svg", "favicon.ico"):
         shutil.copyfile(root / "Branding" / asset, output / "assets" / asset)
     for asset in ("folio-banner.png", "github-social-preview-camera.png"):
@@ -124,7 +125,9 @@ def build(root, output):
         for key, (de, en) in {"home": ("de", "index"), **MANUALS}.items():
             page = words.copy()
             page.update(german=de + ".html", english=en + ".html", canonical=words[key])
+            page["home_style"] = ""
             if key == "home":
+                page["home_style"] = '\n  <link rel="stylesheet" href="assets/cover/front.css">'
                 page["body"] = homepage.substitute(words)
                 if lang == "en":
                     page["canonical"] = ""

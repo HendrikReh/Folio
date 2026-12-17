@@ -1,44 +1,44 @@
-<section class="hero">
-  <div class="wrap">
-    <div class="camera" aria-hidden="true"></div>
-    <div class="intro">
-      <a class="release" href="$repo/releases/tag/v$version">
-        <span>v$version</span> $news <svg aria-hidden="true"><use href="icons.svg#external"/></svg>
-      </a>
-      <h1>$headline<br><em>$accent</em></h1>
+<div class="front">
+  <section class="frame intro-grid" aria-labelledby="headline">
+    <div class="pitch">
+      <a class="tag" href="$repo/releases/tag/v$version">v$version<span>$news</span></a>
+      <h1 id="headline">$headline<br> <span>$accent<svg viewBox="0 0 310 20" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="currentColor" d="M1 14Q122-5 271 4q26 2 38 7l-6 2 4 3C212 4 81 10 8 19l-7-2 5-2Z"/>
+        <path fill="none" stroke="currentColor" stroke-width="2" d="M25 19Q147 2 277 11"/>
+      </svg></span></h1>
       <p>$summary</p>
-      <div class="actions">
-        <a class="button primary" href="#start">$start <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
-        <a class="button" href="$manual"><svg aria-hidden="true"><use href="icons.svg#book"/></svg>$read</a>
+      <div class="buttons">
+        <a class="cta main-action" href="#start">$start <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a class="cta" href="$manual"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg> $read</a>
       </div>
-      <div class="requirements">
-        <svg aria-hidden="true"><use href="icons.svg#apple"/></svg> macOS 15+ <span>Apple Silicon</span> <span>Xcode 16+</span>
-      </div>
+      <div class="hint"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM1 20h22M8 17l-1 3m9-3 1 3"/></svg> macOS 15+ · Apple Silicon · Xcode 16+</div>
     </div>
-  </div>
-</section>
-<section class="wrap features" id="features" aria-label="$features">
-  <a href="$manual#$organize_id">
-    <svg aria-hidden="true"><use href="icons.svg#grid"/></svg>
-    <h2>$organize</h2>
-    <p>$organize_text</p>
-  </a>
-  <a href="$manual#$develop_id">
-    <svg aria-hidden="true"><use href="icons.svg#sliders"/></svg>
-    <h2>$develop</h2>
-    <p>$develop_text</p>
-  </a>
-  <a href="$manual#$offline_id">
-    <svg aria-hidden="true"><use href="icons.svg#drive"/></svg>
-    <h2>$offline</h2>
-    <p>$offline_text</p>
-  </a>
-  <a href="$manual#$export_id">
-    <svg aria-hidden="true"><use href="icons.svg#export"/></svg>
-    <h2>$export</h2>
-    <p>$export_text</p>
-  </a>
-</section>
+    <div class="art"><img src="assets/cover/Folio.webp" width="1536" height="1024" fetchpriority="high" alt=""></div>
+  </section>
+  <section class="walk" id="features" aria-labelledby="walk-title">
+    <div class="frame">
+      <h2 id="walk-title">$how</h2>
+      <ol>
+        <li>
+          <img src="assets/cover/folder.svg" width="100" height="84" alt="">
+          <h3><a href="$manual#$organize_id">$organize</a></h3>
+          <p>$organize_text</p>
+        </li>
+        <li>
+          <img src="assets/cover/sliders.svg" width="100" height="84" alt="">
+          <h3><a href="$manual#$develop_id">$develop</a></h3>
+          <p>$develop_text</p>
+        </li>
+        <li>
+          <img src="assets/cover/photo.svg" width="100" height="84" alt="">
+          <h3><a href="$manual#$export_id">$export</a></h3>
+          <p>$export_text</p>
+        </li>
+      </ol>
+      <p class="offline"><a href="$manual#$offline_id">$offline</a> · $offline_text</p>
+    </div>
+  </section>
+</div>
 <section id="start" class="setup">
   <div class="wrap split">
     <div>
