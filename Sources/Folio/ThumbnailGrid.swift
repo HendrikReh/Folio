@@ -21,22 +21,25 @@ struct ThumbnailGrid: NSViewRepresentable {
     /// Builds the menu for a right-click on a photo.
     var contextMenu: () -> NSMenu? = { nil }
 
+    var filmstrip = false
+    var gridSize: CGFloat = 140
+
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
 
     func makeNSView(context: Context) -> NSScrollView {
         let layout = NSCollectionViewFlowLayout()
-        layout.itemSize = NSSize(width: 160, height: 160)
-        layout.minimumInteritemSpacing = 6
-        layout.minimumLineSpacing = 6
-        layout.sectionInset = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
+        layout.scrollDirection = filmstrip ? .horizontal : .vertical
+        layout.minimumInteritemSpacing = 1
+        layout.minimumLineSpacing = 1
 
         let collectionView = GridCollectionView()
+        collectionView.filmstrip = filmstrip
         collectionView.collectionViewLayout = layout
         collectionView.isSelectable = true
         collectionView.allowsMultipleSelection = true
-        collectionView.backgroundColors = [.underPageBackgroundColor]
+        collectionView.backgroundColors = [NSColor(white: 0.12, alpha: 1)]
         collectionView.register(ThumbnailItem.self, forItemWithIdentifier: ThumbnailItem.identifier)
         collectionView.dataSource = context.coordinator
         collectionView.delegate = context.coordinator
@@ -47,7 +50,8 @@ struct ThumbnailGrid: NSViewRepresentable {
 
         let scrollView = NSScrollView()
         scrollView.documentView = collectionView
-        scrollView.hasVerticalScroller = true
+        scrollView.hasVerticalScroller = !filmstrip
+        scrollView.hasHorizontalScroller = filmstrip
         scrollView.drawsBackground = false
 
         scrollView.contentView.postsFrameChangedNotifications = true
@@ -60,12 +64,14 @@ struct ThumbnailGrid: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.resize(to: scrollView.contentSize, preferred: gridSize)
+        coordinator.collectionView?.inLoupe = filmstrip && !isActive
         coordinator.onSelect = onSelect
         coordinator.collectionView?.onCommand = onCommand
         coordinator.collectionView?.menuProvider = contextMenu
         coordinator.update(snapshot: snapshot, previews: previews, thumbnailGeneration: thumbnailGeneration)
         coordinator.apply(selection: selection, focusedID: focusedID)
-        coordinator.setActive(isActive)
+        if !filmstrip { coordinator.setActive(isActive) }
     }
 
     @MainActor
@@ -81,7 +87,7 @@ struct ThumbnailGrid: NSViewRepresentable {
         /// The selection the collection view shows. Nil after a reload, which clears it.
         private var shownSelection: Set<Int64>?
         private var shownFocus: Int64?
-        private var scrollsToFocusOnResize = false
+        private var scrollPending = false
         private var isActive = true
 
         func update(snapshot: GridSnapshot, previews: PreviewStore?, thumbnailGeneration: Int) {
@@ -126,16 +132,48 @@ struct ThumbnailGrid: NSViewRepresentable {
             isActive = active
             guard active, let collectionView else { return }
             collectionView.window?.makeFirstResponder(collectionView)
-            // The grid shrinks when the filter bar and the timeline come back, which can
-            // push the focused photo out of view. Scroll once that layout is done.
-            scrollsToFocusOnResize = true
+            revealAfterLayout()
+        }
+
+        private var preferredSize: CGFloat = 140
+
+        // Fill whole rows, including after a side panel closes. The filmstrip
+        // always has one row, even with permanently visible scroll bars.
+        func resize(to size: CGSize, preferred: CGFloat) {
+            preferredSize = preferred
+            guard let collectionView, let layout = collectionView.collectionViewLayout as? NSCollectionViewFlowLayout,
+                size.width > 0, size.height > 0 else { return }
+            let columns = max(1, (size.width / max(96, preferred)).rounded())
+            let edge = floor((size.width + 1) / columns) - 1
+            let itemSize = collectionView.filmstrip
+                ? CGSize(width: 92, height: max(60, floor(size.height)))
+                : CGSize(width: max(1, edge), height: max(96, edge))
+            if layout.itemSize != itemSize {
+                layout.itemSize = itemSize
+                layout.invalidateLayout()
+                revealAfterLayout()
+            }
         }
 
         /// Called when the visible part of the grid changes size.
         @objc func visibleSizeChanged(_ notification: Notification) {
-            guard scrollsToFocusOnResize, isActive else { return }
-            scrollsToFocusOnResize = false
-            scrollToFocus()
+            if let clip = notification.object as? NSClipView {
+                resize(to: clip.bounds.size, preferred: preferredSize)
+            }
+            revealAfterLayout()
+        }
+
+        // A new column count can put the same photo many rows away. Wait for
+        // AppKit to lay out the document before asking for its new frame.
+        private func revealAfterLayout() {
+            guard isActive, !scrollPending else { return }
+            scrollPending = true
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                scrollPending = false
+                collectionView?.layoutSubtreeIfNeeded()
+                scrollToFocus()
+            }
         }
 
         /// Scrolls just far enough to show the focused photo completely.
@@ -143,7 +181,7 @@ struct ThumbnailGrid: NSViewRepresentable {
             guard let collectionView, let shownFocus, let index = indexByID[shownFocus],
                 let frame = collectionView.layoutAttributesForItem(at: IndexPath(item: index, section: 0))?.frame
             else { return }
-            collectionView.scrollToVisible(frame.insetBy(dx: 0, dy: -8))
+            collectionView.scrollToVisible(frame)
         }
 
         private func refreshVisibleBadges(old: [GridPhoto], readingThumbnailsAgain: Bool) {
@@ -187,6 +225,7 @@ struct ThumbnailGrid: NSViewRepresentable {
             let view = collectionView.makeItem(withIdentifier: ThumbnailItem.identifier, for: indexPath)
             if let cell = view as? ThumbnailItem, let previews {
                 let item = items[indexPath.item]
+                cell.filmstrip = self.collectionView?.filmstrip == true
                 cell.configure(
                     thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp, toolTip: item.fileName)
                 cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited)
@@ -208,6 +247,20 @@ struct ThumbnailGrid: NSViewRepresentable {
 /// The grid's collection view. It adds what `NSCollectionView` lacks: the rating keys,
 /// and opening the loupe with Return, E or a double-click.
 final class GridCollectionView: NSCollectionView {
+    var filmstrip = false
+    var inLoupe = false
+    override var acceptsFirstResponder: Bool { !inLoupe && super.acceptsFirstResponder }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard filmstrip, abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX),
+            let scroll = enclosingScrollView else { return super.scrollWheel(with: event) }
+        let clip = scroll.contentView
+        var next = clip.bounds
+        next.origin.x -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : scroll.horizontalLineScroll)
+        clip.scroll(to: clip.constrainBoundsRect(next).origin)
+        scroll.reflectScrolledClipView(clip)
+    }
+
     var onCommand: ((PhotoCommand) -> Void)?
     var menuProvider: (() -> NSMenu?)?
     /// Called when a right-click selected the photo under the pointer.
@@ -240,6 +293,15 @@ final class GridCollectionView: NSCollectionView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        // A loupe always needs one photo. Keep its keyboard focus for zoom,
+        // arrow keys and Escape, even after clicking in the filmstrip.
+        if inLoupe {
+            if let path = indexPathForItem(at: convert(event.locationInWindow, from: nil)) {
+                selectionIndexPaths = [path]
+                onContextClick?(path)
+            }
+            return
+        }
         super.mouseDown(with: event)
         if event.clickCount == 2, !selectionIndexPaths.isEmpty {
             onCommand?(.showLoupe)
@@ -252,6 +314,14 @@ final class ThumbnailItem: NSCollectionViewItem {
 
     private let thumbnailView = NSImageView()
     private let badgeLabel = NSTextField(labelWithString: "")
+    private let nameLabel = NSTextField(labelWithString: "")
+    private var imageTop: NSLayoutConstraint!
+    var filmstrip = false {
+        didSet {
+            nameLabel.isHidden = filmstrip
+            imageTop.constant = filmstrip ? 5 : 21
+        }
+    }
     fileprivate let stackPill = NSView()
     fileprivate let stackLabel = NSTextField(labelWithString: "")
     private var loadTask: Task<Void, Never>?
@@ -259,9 +329,11 @@ final class ThumbnailItem: NSCollectionViewItem {
     override func loadView() {
         let container = NSView()
         container.wantsLayer = true
-        container.layer?.cornerRadius = 6
-        container.layer?.backgroundColor = NSColor.quaternaryLabelColor.cgColor
-        container.layer?.borderColor = NSColor.controlAccentColor.cgColor
+        container.layer?.borderColor = NSColor.white.cgColor
+        nameLabel.font = .systemFont(ofSize: 10, weight: .medium)
+        nameLabel.lineBreakMode = .byTruncatingMiddle
+        nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
         thumbnailView.imageScaling = .scaleProportionallyUpOrDown
         badgeLabel.font = .systemFont(ofSize: 10)
@@ -274,6 +346,8 @@ final class ThumbnailItem: NSCollectionViewItem {
         badgeLabel.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(thumbnailView)
         container.addSubview(badgeLabel)
+        container.addSubview(nameLabel)
+        imageTop = thumbnailView.topAnchor.constraint(equalTo: container.topAnchor, constant: 21)
 
         stackPill.wantsLayer = true
         stackPill.layer?.cornerRadius = 5
@@ -285,7 +359,7 @@ final class ThumbnailItem: NSCollectionViewItem {
         container.addSubview(stackPill)
         NSLayoutConstraint.activate([
             stackPill.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10),
-            stackPill.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
+            stackPill.topAnchor.constraint(equalTo: thumbnailView.topAnchor, constant: 2),
             stackLabel.leadingAnchor.constraint(equalTo: stackPill.leadingAnchor, constant: 5),
             stackLabel.trailingAnchor.constraint(equalTo: stackPill.trailingAnchor, constant: -5),
             stackLabel.topAnchor.constraint(equalTo: stackPill.topAnchor, constant: 2),
@@ -294,17 +368,28 @@ final class ThumbnailItem: NSCollectionViewItem {
         NSLayoutConstraint.activate([
             thumbnailView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
             thumbnailView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -6),
-            thumbnailView.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
+            imageTop,
+            nameLabel.topAnchor.constraint(equalTo: container.topAnchor, constant: 4),
+            nameLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 7),
+            nameLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -7),
             thumbnailView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
             badgeLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
             badgeLabel.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -8),
             badgeLabel.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -4),
         ])
         view = container
+        updateSelection()
     }
 
     override var isSelected: Bool {
-        didSet { view.layer?.borderWidth = isSelected ? 3 : 0 }
+        didSet { if isViewLoaded { updateSelection() } }
+    }
+
+    private func updateSelection() {
+        view.layer?.backgroundColor = NSColor(white: isSelected ? 0.81 : 0.32, alpha: 1).cgColor
+        view.layer?.borderWidth = isSelected ? 2 : 0
+        nameLabel.textColor = isSelected ? .black : NSColor(white: 0.92, alpha: 1)
+        badgeLabel.textColor = isSelected ? .black : .white
     }
 
     override func prepareForReuse() {
@@ -317,6 +402,7 @@ final class ThumbnailItem: NSCollectionViewItem {
     /// taken from the cache. `keepsImage` leaves the old one in place until then.
     func configure(thumbnailURL: URL, stamp: String? = nil, toolTip: String, keepsImage: Bool = false) {
         view.toolTip = toolTip
+        nameLabel.stringValue = toolTip
         thumbnailView.setAccessibilityLabel(toolTip)
         loadTask?.cancel()
         if !keepsImage { thumbnailView.image = nil }

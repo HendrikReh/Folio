@@ -7,6 +7,7 @@ import Testing
 import FolioCatalog
 import FolioCore
 import FolioImport
+import FolioRender
 @testable import Folio
 
 @Suite(.serialized) @MainActor struct WindowTests {
@@ -166,6 +167,84 @@ import FolioImport
         #expect(model.outputNote?.isRunning == true)
     }
 
+    @Test func overviewKeepsSelectionWhenPanelsFoldAndGridReflows() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "Filmstrip")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for i in 0..<32 { try writeImage(folder.appending(path: "\(i).jpg"), gray: 0.4) }
+        let task = try #require(model.startImport([folder]))
+        await task.value
+        await model.importCompletion?.value
+        await model.previewTask?.value
+        try await until { model.items.count == 34 }
+        let last = try #require(model.items.last)
+        model.select([last.id], clicked: last.id)
+
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let content = NSHostingView(rootView: ContentView().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 806),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        func grids(_ view: NSView) -> [GridCollectionView] {
+            if let grid = view as? GridCollectionView { return [grid] }
+            return view.subviews.flatMap { grids($0) }
+        }
+        let path = IndexPath(item: model.items.count - 1, section: 0)
+        func bothShowLast() -> Bool {
+            content.layoutSubtreeIfNeeded()
+            let views = grids(content)
+            return views.count == 2 && views.allSatisfy {
+                guard let frame = $0.layoutAttributesForItem(at: path)?.frame else { return false }
+                return $0.selectionIndexPaths == [path] && $0.visibleRect.contains(frame)
+            }
+        }
+        try await until { bothShowLast() }
+        window.setContentSize(NSSize(width: 900, height: 600))
+        try await until { bothShowLast() }
+        let strip = try #require(grids(content).first { $0.filmstrip })
+        #expect(strip.visibleItems().count > 1)
+        #expect(Set(strip.visibleItems().map { $0.view.frame.minY }).count == 1)
+        model.showLoupe()
+        try await until { strip.inLoupe }
+        model.perform(.previous)
+        try await until { strip.selectionIndexPaths == [IndexPath(item: path.item - 1, section: 0)] }
+        model.setViewMode(.grid)
+        prefs.set(false, forKey: "showsCatalogList")
+        prefs.set(false, forKey: "showsFilmstrip")
+        prefs.set(false, forKey: "showsInspector")
+        try await until {
+            content.layoutSubtreeIfNeeded()
+            return grids(content).count == 1
+        }
+        #expect(model.selection == .all)
+        #expect(model.focusedID == model.items[path.item - 1].id)
+        prefs.set(true, forKey: "showsFilmstrip")
+        try await until {
+            content.layoutSubtreeIfNeeded()
+            return grids(content).first { $0.filmstrip }?.selectionIndexPaths == [IndexPath(item: path.item - 1, section: 0)]
+        }
+    }
+
+    @Test func overviewHistogramConvertsBGRAIntoRGBOrder() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bitmap = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        let space = try #require(CGColorSpace(name: CGColorSpace.displayP3))
+        let context = try #require(CGContext(data: nil, width: 12, height: 8, bitsPerComponent: 8,
+                                             bytesPerRow: 0, space: space, bitmapInfo: bitmap))
+        context.setFillColor(try #require(CGColor(colorSpace: space, components: [0.9, 0.5, 0.1, 1])))
+        context.fill(CGRect(x: 0, y: 0, width: 12, height: 8))
+        let image = try #require(context.makeImage())
+        let measured = await PreviewHistogram.measure(RenderedImage(image))
+        let bins = try #require(measured)
+        #expect(bins.red[220...240].reduce(0, +) == 96)
+        #expect(bins.green[120...135].reduce(0, +) == 96)
+        #expect(bins.blue[16...36].reduce(0, +) == 96)
+    }
+
     @Test func populatedFilterBarFitsMinimumWidth() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let language = L10n.language
@@ -182,6 +261,10 @@ import FolioImport
             let view = NSHostingView(rootView: ProposedWidth { FilterBar().environment(model) })
             #expect(view.fittingSize.width <= 700)
             #expect(view.fittingSize.height > 0)
+            let footer = NSHostingView(rootView: ProposedWidth(width: 900) {
+                LibraryFooter(showsFilmstrip: .constant(true), gridSize: .constant(140)).environment(model)
+            })
+            #expect(footer.fittingSize.width <= 900)
         }
     }
 
@@ -362,11 +445,13 @@ import FolioImport
 }
 
 private struct ProposedWidth: Layout {
+    var width: CGFloat = 700
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews[0].sizeThatFits(.init(width: 700, height: nil))
+        subviews[0].sizeThatFits(.init(width: width, height: nil))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews[0].place(at: bounds.origin, proposal: .init(width: 700, height: nil))
+        subviews[0].place(at: bounds.origin, proposal: .init(width: width, height: nil))
     }
 }

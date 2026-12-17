@@ -6,8 +6,18 @@ import SwiftUI
 struct CollectionsSection: View {
     @Environment(AppModel.self) private var model
 
+    @AppStorage("showsCollectionsList") private var isExpanded = true
+
     var body: some View {
-        Section {
+        HStack(spacing: 0) {
+            PanelHeading(title: L10n.text("Sammlungen", en: "Collections"), expanded: $isExpanded)
+            addCollection.padding(.trailing, 10)
+        }
+        .background(Color(white: 0.19))
+        .overlay(alignment: .bottom) { Color.black.opacity(0.55).frame(height: 1) }
+        .selectionDisabled()
+        .listRowInsets(EdgeInsets())
+        if isExpanded {
             ForEach(model.collections) { collection in
                 Label(collection.name, systemImage: Self.symbol(for: collection.kind))
                     .badge(collection.photoCount)
@@ -29,30 +39,28 @@ struct CollectionsSection: View {
                         }
                     }
             }
-        } header: {
-            HStack {
-                Text(L10n.text("Sammlungen", en: "Collections"))
-                Spacer()
-                Menu {
-                    Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
-                        model.promptForNewCollection()
-                    }
-                    Button(
-                        L10n.text("Neue Smart-Sammlung aus Filter …", en: "New Smart Collection from Filter …")
-                    ) {
-                        model.promptForNewSmartCollection()
-                    }
-                    .disabled(!model.canCreateSmartCollection)
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help(L10n.text("Sammlung anlegen", en: "Create a collection"))
-                .accessibilityLabel(L10n.text("Sammlung anlegen", en: "Create a collection"))
-            }
         }
+    }
+
+    private var addCollection: some View {
+        Menu {
+            Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
+                model.promptForNewCollection()
+            }
+            Button(
+                L10n.text("Neue Smart-Sammlung aus Filter …", en: "New Smart Collection from Filter …")
+            ) {
+                model.promptForNewSmartCollection()
+            }
+            .disabled(!model.canCreateSmartCollection)
+        } label: {
+            Image(systemName: "plus")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(L10n.text("Sammlung anlegen", en: "Create a collection"))
+        .accessibilityLabel(L10n.text("Sammlung anlegen", en: "Create a collection"))
     }
 
     static func symbol(for kind: CollectionKind) -> String {

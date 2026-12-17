@@ -11,17 +11,19 @@ struct KeywordsSection: View {
     @AppStorage("showsKeywordList") private var isExpanded = true
 
     var body: some View {
-        Section(isExpanded: $isExpanded) {
+        PanelHeading(title: L10n.text("Stichwörter", en: "Keywords"), expanded: $isExpanded)
+            .overlay(alignment: .bottom) { Color.black.opacity(0.55).frame(height: 1) }
+            .selectionDisabled()
+            .listRowInsets(EdgeInsets())
+            .contextMenu {
+                Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
+                    model.promptForNewKeyword(under: nil)
+                }
+            }
+        if isExpanded {
             OutlineGroup(KeywordNode.nodes(of: model.keywordTree, under: nil), children: \.children) { node in
                 KeywordSidebarRow(keyword: node.summary)
             }
-        } header: {
-            Text(L10n.text("Stichwörter", en: "Keywords"))
-                .contextMenu {
-                    Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
-                        model.promptForNewKeyword(under: nil)
-                    }
-                }
         }
     }
 }

@@ -41,7 +41,7 @@ catalog="$demo/Demo.folio"
 FOLIO_CATALOG="$catalog" swift run Folio
 ```
 
-Press ⇧⌘I or click **+**. In the development build after 0.9.3, **Add Photos
+Press ⇧⌘I or click **+ Import** (**+** in 0.9.3). In the development build after 0.9.3, **Add Photos
 or Folders** lets you select individual photos, folders or both. Version
 0.9.3 offers **Add Folder** only. Use **copies** of a few photos for this
 test. Selecting a folder includes its subfolders. Open a photo in the loupe,
@@ -72,7 +72,9 @@ depends on the camera and macOS support.
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
   search over file name, folder, camera, lens, keywords, names of people, title and
-  description.
+  description. The development build after 0.9.3 adds a filmstrip and collapsible
+  panels to Grid and Loupe. The right panel shows the selected photo’s thumbnail
+  histogram, rating, keywords and metadata.
 - **Organising.** Stars and flags, collections and smart collections, keywords in a
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
   a description per photo, stacks.

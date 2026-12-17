@@ -158,7 +158,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 365 of the 370
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 367 of the 372
 tests run by default. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
@@ -169,7 +169,7 @@ tests that read real files.
 | `FolioCatalogTests` | 142 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 67 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 112 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 10 | Import panel settings, selected photos and folders, filter changes and Trash, grid and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
+| `FolioTests` | 12 | Import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
 **DNG regressions (unreleased after 0.9.3).** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -261,7 +261,7 @@ photos as described in sections 2 and 3.
 
 | No. | Steps | Expected |
 | --- | --- | --- |
-| IMP-1 | Add a folder with **+** or ⇧⌘I | Photos appear in the grid while the import is still running; the status line counts along and at the end names the number of new photos |
+| IMP-1 | Add a folder with **+ Import** or ⇧⌘I | Photos appear in the grid while the import is still running; the status line counts along and at the end names the number of new photos |
 | IMP-2 | Add the same folder once more | No photo comes in twice; all are skipped as unchanged |
 | IMP-3 | Interrupt the import (quit Folio), start again, add the folder once more | The import goes on; at the end all photos are there |
 | IMP-4 | Import a photo with an XMP file next to it | Keywords and rating from the XMP file are on the photo |
@@ -460,6 +460,7 @@ For these checks the test photos lie on an external volume or a USB stick.
 | UI-1 | At 900 pt window width set long camera and lens names, dates and all filters in both languages | Search, Filters and Reset remain reachable. D selects Develop |
 | UI-2 | With Full Keyboard Access and VoiceOver change months, curve points and crop | Controls announce names and values. Every step works without the mouse |
 | UI-3 | Select photos, press ⌘N and open Settings. Paste, change filter, undo and redo | One library window remains. Only the original targets change |
+| UI-4 | In Grid, select the last photo in a folder. Fold Folders, resize to 900 × 600, open Loupe and click the filmstrip. Toggle both panels and restart | Folder stays active. The grid and filmstrip follow the same photo. The histogram updates. Section and panel visibility survive restart |
 
 The menus “File”, “Edit” and “Window” (“Ablage”, “Bearbeiten”, “Fenster” in
 German) come from macOS. They follow the language of the system, not Folio's; that

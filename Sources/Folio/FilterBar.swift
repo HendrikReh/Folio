@@ -2,11 +2,13 @@ import FolioCatalog
 import FolioCore
 import SwiftUI
 
-/// The row above the grid: text search, the menus for camera, lens, keyword, rating and
+/// The row below the grid: text search, the menus for camera, lens, keyword, rating and
 /// flag, and the selected time range.
 struct FilterBar: View {
     @Environment(AppModel.self) private var model
     @State private var showsChoices = false
+    @AppStorage("showsTimeline") private var showsTimeline = false
+
     @FocusState private var searchIsFocused: Bool
 
     var body: some View {
@@ -116,7 +118,7 @@ struct FilterBar: View {
                 Button(L10n.text("Zurücksetzen", en: "Reset")) { model.resetFilter() }
                     .help(L10n.text("Alle Filter aufheben", en: "Clear all filters"))
             }
-            Toggle(isOn: $model.showsTimeline) {
+            Toggle(isOn: $showsTimeline) {
                 Label(L10n.text("Zeitleiste", en: "Timeline"), systemImage: "chart.bar.xaxis")
             }
             .toggleStyle(.button)

@@ -653,7 +653,11 @@ and previews. `XMPList` encodes lists for export and sidecars.
   is queried without the date range, so that it shows every month.
 - **The grid** is an `NSCollectionView` in an `NSViewRepresentable`
   (`ThumbnailGrid`). It stays AppKit; a SwiftUI grid does not keep up with 100,000
-  items.
+  items. In the development build after 0.9.3, the filmstrip is a horizontal
+  instance of the same view. Both use the same grid snapshot, selection and
+  thumbnail cache. `LibraryLayout.swift` and `PhotoInspector.swift` store panel
+  visibility in `@AppStorage`. The navigator and histogram follow the focused
+  thumbnail. Convert its pixels to RGBA8 before passing them to `Histogram`.
 - **Thumbnails in memory.** `ThumbnailLoader` holds the thumbnails shown last,
   under the file path and the photo's `renderStamp`. The stamp changes when
   `EditRenderer` has rendered an edit again. If something else writes a thumbnail
