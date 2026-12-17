@@ -383,7 +383,19 @@ der Streifen oder Kacheln sowie die Mindestgröße unkomprimierter Daten. Dabei
 werden die Bilddaten nicht dekomprimiert. Bei unkomprimiertem LinearRaw mit
 vorzeichenlosen 8-Bit-Werten gibt es eine Fehlermeldung, da Core Image ein
 weißes Bild liefern kann. Die 8-Bit-Miniatur und verlustbehaftetes JPEG haben
-eigene Kodierungen. Bei TIFF-Endungen übergibt `RenderSource.rawFilter` die
+eigene Kodierungen.
+
+Bei einem LinearRaw-Hauptbild mit SampleFormat 3 (Tag 339) lehnt `DNGInput`
+24 oder 32 Bit pro Wert (BitsPerSample, 258) ab. ImageIO liefert mitunter
+keine Maße und Core Image kann das Bild nicht entwickeln. Bei 16 Bit lehnt
+Folio Deflate (Compression 259 = 8) ab, wenn Predictor (317) fehlt oder
+den Wert 1 hat. Unter macOS 27.0.1 können sonst ohne Fehlermeldung schwarze
+oder verzerrte Bilder entstehen. Im Test lieferten unkomprimierte Float16-Daten
+und Float16 mit Deflate und Prädiktor 3 identische Bilder.
+Die gemeinsame Prüfung für Import, Vorschau und Export schützt auch ältere
+Kataloge und muss keine Bilddaten dekodieren.
+
+Bei TIFF-Endungen übergibt `RenderSource.rawFilter` die
 eingeblendeten Daten mit DNG-Typangabe, damit Core Image das Hauptbild wählt.
 Unterhalb der Mindestgröße des RAW-Decoders von 1 % verkleinert
 `DevelopPipeline` das ganze Bild vor Masken und Geometrie ein zweites Mal.

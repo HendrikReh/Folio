@@ -89,10 +89,18 @@ from DxO PureRAW and the DNG files Folio exports itself like any RAW
 **DNG import (unreleased after 0.9.3).** Folio also recognises DNGs named
 `.tif` or `.tiff`. It checks that the main image's strips or tiles are present
 even when the preview looks intact. Uncompressed 8-bit linear DNGs can appear
-white in the macOS decoder. Folio reports these files as unsupported. Use a
-16-bit linear DNG from the original developer if available. A malformed XMP
-rating is ignored. Folio accepts whole stars from 1 to 5, including values
-written as `4.0`.
+white in the macOS decoder. Folio reports these files as unsupported.
+
+For **floating-point linear DNGs**, Folio accepts uncompressed Float16 and
+Float16 compressed with Deflate and Predictor 3. Without prediction (Predictor
+absent or 1), Deflate can produce black or distorted pictures. Folio rejects
+that combination and 24-bit or 32-bit floating-point files that macOS cannot
+develop. This also protects exports from older catalogs. Keep the original
+and use the source application to save a separate 16-bit integer linear DNG
+or 16-bit TIFF. Folio's own DNG exports use 16-bit integers and are unaffected.
+
+Folio ignores malformed XMP ratings and accepts whole stars from 1 to 5,
+including values written as `4.0`.
 
 ## 3. The window
 

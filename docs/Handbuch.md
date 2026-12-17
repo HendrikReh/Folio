@@ -91,10 +91,19 @@ RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 Inhalt, wenn sie auf `.tif` oder `.tiff` enden. Es prüft, ob die Streifen oder
 Kacheln des Hauptbilds vollständig vorliegen, auch wenn die Vorschau intakt
 aussieht. Der RAW-Decoder von macOS kann unkomprimierte lineare 8-Bit-DNGs weiß
-anzeigen. Folio meldet diese Dateien als nicht unterstützt. Wenn möglich, im
-ursprünglichen RAW-Entwickler ein lineares 16-Bit-DNG erzeugen. Ungültige
-XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von 1 bis 5, auch in
-der Schreibweise `4.0`.
+anzeigen. Folio meldet diese Dateien als nicht unterstützt.
+
+Bei **linearen DNGs mit Gleitkommawerten** liest Folio Float16 unkomprimiert
+oder mit Deflate und Prädiktor 3. Ohne Vorhersage (Prädiktor fehlt oder hat
+den Wert 1) kann Deflate schwarze oder verzerrte Bilder liefern. Folio lehnt
+diese Kombination und Gleitkommadateien mit 24 oder 32 Bit ab, die macOS
+nicht entwickeln kann. Das gilt auch beim Export aus älteren Katalogen.
+Das Original aufbewahren und im ursprünglichen Programm eine Kopie als
+lineares DNG mit 16-Bit-Ganzzahlen oder als 16-Bit-TIFF speichern. Folios
+eigene DNG-Exporte verwenden 16-Bit-Ganzzahlen und sind davon unberührt.
+
+Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
+1 bis 5, auch in der Schreibweise `4.0`.
 
 ## 3. Das Fenster
 

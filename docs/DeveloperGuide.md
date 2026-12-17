@@ -371,9 +371,20 @@ It finds the full-resolution CFA or LinearRaw image in IFD0 or a SubIFD, checks
 strip or tile counts and byte ranges, and checks minimum uncompressed sizes.
 These checks do not decompress the payload. Unsigned 8-bit uncompressed
 LinearRaw fails explicitly because Core Image can produce a white image. The
-8-bit thumbnail and lossy JPEG have separate encodings. For TIFF suffixes
-`RenderSource.rawFilter` supplies mapped data with a DNG type hint so that
-Core Image selects the primary image. Below the RAW decoder's 1% minimum
+8-bit thumbnail and lossy JPEG have separate encodings.
+
+For the LinearRaw primary with SampleFormat 3 (tag 339), `DNGInput` rejects
+BitsPerSample (258) of 24 or 32 because ImageIO can omit the dimensions and
+Core Image cannot develop the image. At 16 bits it rejects Deflate
+(Compression 259 = 8) when Predictor (317) is absent or 1. On macOS 27.0.1
+this combination can silently produce black or distorted pixels. Uncompressed
+Float16 and Deflate with Predictor 3 matched in the tests. Import,
+preview and export share the check so it also covers existing catalogs.
+It requires no pixel decode.
+
+For TIFF suffixes `RenderSource.rawFilter` supplies mapped data with a DNG
+type hint so that Core Image selects the primary image. Below the RAW
+decoder's 1% minimum
 `DevelopPipeline` scales the full frame again before masks and geometry.
 
 **Small rendered DNGs (unreleased after 0.9.3).** On macOS 27.0.1, ImageIO
