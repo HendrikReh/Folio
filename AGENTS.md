@@ -59,11 +59,11 @@ prior SOFA context is relevant, or the work produces reusable guidance.
 
 ## Commands
 
-Run [the local checks](scripts/check-local.sh) before pushing. The script uses
-the pinned dependencies, runs debug tests, checks the CLI and runs optimised
-tests. Set `FOLIO_ASSETS` to the main checkout's private `assets` directory
-when running the sample tests in a worktree. Run scale measurements separately
-in release mode.
+Run [the local checks](scripts/check-local.sh) before pushing. The script checks
+the branding, builds with pinned dependencies, runs debug tests, checks the CLI
+and runs optimised tests. Set `FOLIO_ASSETS` to the main checkout's private
+`assets` directory when running the sample tests in a worktree. Run scale
+measurements separately in release mode.
 
 ```bash
 ./scripts/check-local.sh
@@ -117,10 +117,14 @@ swift run -c release folio-cli caption <filename-or-UUID> [--title <text>] [--de
 swift run -c release folio-cli stats [--catalog <path.folio>]
 ```
 
-Run the scale test or redraw the branding only when working on those areas.
+Run the scale test or redraw the branding in place only when working on those areas.
+The local checks run [the branding check](scripts/check-branding.sh) in a temporary
+directory. It compares all generated assets with `HEAD` byte for byte. Commit
+intentional artwork changes with the generator.
 
 ```text
 FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests   # scale test
+./scripts/check-branding.sh                                                # compare without overwriting artwork
 swift Branding/make-branding.swift [<preview folder>]                       # redraw all branding
 ```
 

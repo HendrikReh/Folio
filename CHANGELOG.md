@@ -8,6 +8,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- Die lokalen Prüfungen erzeugen die Grafiken in einem temporären Ordner
+  und vergleichen sie bytegenau mit den eingecheckten Dateien. Die
+  [Grafikprüfung](scripts/check-branding.sh) lässt sich auch einzeln starten.
 - [Transparentes Folio-Logo](Branding/folio-logo-transparent.svg), einzelnes
   Kachel-F, Favicon und [Vorschaubild für GitHub](Branding/github-social-preview.png).
 - Optionales [Teilprofil für RawTherapee 5.13](profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3).

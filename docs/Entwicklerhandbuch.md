@@ -69,8 +69,9 @@ cd Folio
 
 Das Skript vor dem Push lokal ausführen. Es verwendet die in
 `Package.resolved` festgelegten Versionen und beendet sich beim ersten Fehler.
-Es baut Folio, führt die Debug-Tests aus, prüft die Kommandozeile mit Python 3
-und einem temporären Katalog und startet anschließend die Release-Tests.
+Es prüft die Grafiken, baut Folio, führt die Debug-Tests aus, prüft die
+Kommandozeile mit Python 3 und einem temporären Katalog und startet anschließend
+die Release-Tests.
 Bei einer abweichenden Xcode-Installation setze `DEVELOPER_DIR` wie unten gezeigt.
 
 Die App startet aus dem Terminal oder aus Xcode (`Package.swift` öffnen, Schema
@@ -790,7 +791,15 @@ und beide Logos für die README (`folio-logo-light.svg`, `folio-logo-dark.svg`).
 ```bash
 swift Branding/make-branding.swift                 # zeichnet alle Grafiken neu
 swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das Iconset
+./scripts/check-branding.sh                       # mit den eingecheckten Grafiken vergleichen
 ```
+
+Im Entwicklungsstand nach 0.9.3 führt die [Grafikprüfung](../scripts/check-branding.sh)
+eine Kopie des Generators in einem leeren temporären Ordner aus. Sie vergleicht
+die Dateinamen und Inhalte bytegenau mit `Branding/` in `HEAD` und meldet auch
+lokale Änderungen an versionierten Grafiken. Bei beabsichtigten Änderungen
+prüfe die Grafiken, nimm sie zusammen mit dem Generator in einen Commit auf
+und starte die Prüfung erneut. Die optionalen Vorschauen bleiben außerhalb von Git.
 
 - Das Icon folgt Apples Raster: Der Körper ist 824 der 1024 Pixel groß, mittig,
   mit den fließenden Ecken der macOS-Icons und dem Schatten der Vorlage.
