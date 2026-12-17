@@ -39,7 +39,7 @@ public struct ImportProgress: Sendable, Equatable {
     }
 }
 
-/// Adds folders of photos to a catalog without moving or copying the originals.
+/// Adds photos and folders to a catalog without moving or copying the originals.
 ///
 /// Runs in one pass: metadata, partial hash and a thumbnail from the embedded
 /// preview. Unchanged files are skipped, so an interrupted import can simply be
@@ -64,6 +64,36 @@ public struct Importer: Sendable {
     ) async throws -> ImportProgress {
         report(ImportProgress())
         let scanned = try Scanner.scan(root.standardizedFileURL)
+        return try await add(scanned, progress: report)
+    }
+
+    /// A single panel selection can contain both photos and folders. Only
+    /// explicitly selected directories are scanned recursively.
+    @discardableResult
+    public func addSelection(
+        _ urls: [URL],
+        progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
+    ) async throws -> ImportProgress {
+        report(ImportProgress())
+        var scanned: [ScannedFile] = []
+        for url in urls {
+            try Task.checkCancellation()
+            let source = url.standardizedFileURL
+            let values = try source.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isHiddenKey])
+            guard values.isHidden != true else { continue }
+            if values.isDirectory == true {
+                guard values.isPackage != true, source.pathExtension.lowercased() != "folio" else { continue }
+                scanned.append(contentsOf: try Scanner.scan(source))
+            } else if let file = Scanner.file(at: source) {
+                scanned.append(file)
+            }
+        }
+        // A selected file may also be in a selected folder. The enumerator
+        // can spell the same path differently, e.g. /private/var and /var.
+        if urls.count > 1 {
+            var seen = Set<String>()
+            scanned.removeAll { !seen.insert($0.url.standardizedFileURL.path).inserted }
+        }
         return try await add(scanned, progress: report)
     }
 

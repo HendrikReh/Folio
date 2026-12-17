@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 import GRDB
 import Testing
 import FolioCatalog
@@ -192,7 +193,8 @@ import FolioImport
         context.setFillColor(CGColor(red: gray, green: gray, blue: gray, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let image = try #require(context.makeImage())
-        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
+        let type: UTType = url.pathExtension.lowercased() == "png" ? .png : .jpeg
+        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         try #require(CGImageDestinationFinalize(destination))
     }
@@ -205,6 +207,51 @@ import FolioImport
         return color.redComponent
     }
 
+    @Test func importPanelAcceptsPhotosAndFolders() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let panel = AppModel.makeImportPanel()
+        #expect(panel.canChooseFiles && panel.canChooseDirectories)
+        #expect(panel.allowsMultipleSelection)
+        #expect(panel.allowedContentTypes.contains(.folder))
+        for ext in SupportedFormats.all {
+            let type = try #require(UTType(filenameExtension: ext))
+            #expect(panel.allowedContentTypes.contains(type), "\(ext)")
+        }
+        #expect(!panel.allowedContentTypes.contains(.plainText))
+    }
+
+    @Test func importOnlySelectedPhotosAndFolderContents() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = root.appending(path: "Photos")
+        let folder = photos.appending(path: "Selected")
+        let nested = folder.appending(path: "Nested")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let jpg = photos.appending(path: "one.jpg")
+        let png = photos.appending(path: "two.PNG")
+        let third = nested.appending(path: "three.jpeg")
+        for file in [jpg, png, third, photos.appending(path: "unselected.jpg")] {
+            try writeImage(file, gray: 0.5)
+        }
+
+        #expect(model.startImport([]) == nil)
+        let selected = try #require(model.startImport([jpg, png]))
+        await selected.value
+        #expect(model.importProgress?.imported == 2)
+        try await until { model.items.count == self.ids.count + 2 }
+        #expect(Set(model.items.map(\.fileName)) == ["a.jpg", "b.jpg", "one.jpg", "two.PNG"])
+
+        let mixed = try #require(model.startImport([png, folder, third]))
+        await mixed.value
+        #expect(model.importProgress?.discovered == 2)
+        #expect(model.importProgress?.skipped == 1)
+        #expect(model.importProgress?.imported == 1)
+        #expect(model.importProgress?.failed == 0)
+        try await until { model.items.count == self.ids.count + 3 }
+        #expect(model.items.contains { $0.fileName == "three.jpeg" })
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
     @Test func reimportRefreshesPlainEditedAndSidecarThumbnails() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Originals")
@@ -212,7 +259,7 @@ import FolioImport
         let plain = photos.appending(path: "plain.jpg")
         let edited = photos.appending(path: "edited.jpg")
         for file in [plain, edited] { try writeImage(file, gray: 0.1) }
-        model.startImport(photos)
+        model.startImport([photos])
         try await until { !model.isImporting && model.importCompletion == nil && model.items.count == 4 }
         let before = try #require(model.items.first { $0.fileName == "plain.jpg" })
         let initial = try await displayedLevel(before)
@@ -231,7 +278,7 @@ import FolioImport
             try writeImage(file, gray: 0.75)
             try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(10)], ofItemAtPath: file.path)
         }
-        model.startImport(photos)
+        model.startImport([photos])
         try await until { !model.isImporting && model.importCompletion == nil && model.items.count == 5 && !model.isMakingPreviews }
         let remaining = try await catalog.dbPool.read { db in try Edit.pendingCount(db) }
         #expect(remaining == 0)
@@ -281,7 +328,7 @@ import FolioImport
         coordinator.update(snapshot: working.library.grid, previews: previews, thumbnailGeneration: 0)
         grid.layoutSubtreeIfNeeded()
         working.select([photo.id], clicked: photo.id)
-        let importing = try #require(working.startImport(photos))
+        let importing = try #require(working.startImport([photos]))
         let final = photo.rating == 5 ? 4 : 5
         let start = ContinuousClock.now
         for rating in [1, 2, 3, final] { working.perform(.rate(rating)) }

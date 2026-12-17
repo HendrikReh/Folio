@@ -62,10 +62,16 @@ swift run -c release Folio
 Then:
 
 1. Start Folio.
-2. Add a folder of photos with the **+** button in the toolbar or with ⇧⌘I. Folio
-   reads it with all its subfolders. The progress shows at the bottom of the
-   window.
-3. The photos appear in the grid while the import is still running.
+2. Click **+** in the toolbar or press ⇧⌘I. In the development build after
+   0.9.3, **Add Photos or Folders** lets you select one photo or hold ⌘
+   to select several. You can also select folders in the same dialog.
+   Click **Add**. Folio includes subfolders only for folders you select.
+3. Photos appear in the grid during import. Progress appears at the bottom
+   of the window.
+
+In **0.9.3**, **Add Folder** only accepts folders. Individual photos appear
+greyed out even for supported formats. Select their containing folder to
+import all supported photos in it and its subfolders.
 
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
@@ -621,7 +627,7 @@ The settings (⌘,) have three tabs.
 | ⇧⌘C, ⇧⌘V | Copy and paste develop settings |
 | ⌘Z, ⇧⌘Z | Undo or redo ratings, flags and develop changes |
 | ⌘F | Search field |
-| ⇧⌘I | Add folder |
+| ⇧⌘I | Add photos or folders (folders only in 0.9.3) |
 | ⇧⌘E | Export |
 | ⌘, | Settings |
 

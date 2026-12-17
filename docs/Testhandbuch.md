@@ -163,8 +163,8 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Normalfall 362 der 367 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
-([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 23 Tests
+Normalfall 365 der 370 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
 | Testziel | Tests | Was geprüft wird |
@@ -172,8 +172,8 @@ mit echten Dateien.
 | `FolioCoreTests` | 39 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
 | `FolioCatalogTests` | 142 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 67 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
-| `FolioImportTests` | 111 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
-| `FolioTests` | 8 | Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
+| `FolioImportTests` | 112 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
+| `FolioTests` | 10 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
 
 **DNG-Regressionstests (unveröffentlicht nach 0.9.3).** Für
 `swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
@@ -240,7 +240,7 @@ Ein Test, der hängen bleibt statt fehlzuschlagen, ist ein Befund, siehe
 - **Die Oberfläche als Ganzes.** `swift test` startet die App nicht. Raster, Lupe,
   Entwickeln-Ansicht, Menüs, Tastenkürzel und Einstellungen sind von Hand zu prüfen.
 - **Die Karte.** Sie braucht MapKit und eine Internetverbindung.
-- **Die Dateidialoge** von macOS: Ordner hinzufügen, Exportordner, Backup-Ordner,
+- **Die Dateidialoge** von macOS: Fotos und Ordner auswählen, Exportordner, Backup-Ordner,
   App für externe Entwickler.
 - **Den Papierkorb von macOS.** Geprüft ist nur das Verschieben in einen Testordner.
 - **Einen echten externen Entwickler** wie DxO PureRAW.
@@ -278,6 +278,7 @@ Testfotos nach den Abschnitten 2 und 3.
 | IMP-5 | Originale vor und nach dem Import vergleichen (Größe, Änderungsdatum) | Unverändert |
 | IMP-6 | Hochformat und Querformat ansehen | Miniaturen stehen aufrecht und sind nicht gestaucht |
 | IMP-7 | Ein CR2 im Hochformat importieren, das mit abgeschalteter automatischer Bilddrehung aufgenommen wurde (unter den RAW-Beispielen 45497 und 01347), dazu das PureRAW-DNG davon; Raster, Lupe, 100 % und Entwickeln ansehen, dann als JPEG exportieren | Überall und im Export aufrecht, dasselbe Bild ohne Sprung beim Wechsel der Ansicht |
+| IMP-8 | Nach 0.9.3 mit ⇧⌘I **Fotos oder Ordner hinzufügen** öffnen. Erst ein JPEG importieren, dann mit ⌘ ein PNG und ein CR2 gemeinsam auswählen. Ein weiteres Foto unmarkiert lassen. | Alle drei Dateien sind auswählbar und erscheinen mit Miniaturen. Das unmarkierte Foto bleibt außen vor. |
 
 ### Finden
 

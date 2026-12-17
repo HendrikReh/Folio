@@ -41,10 +41,12 @@ catalog="$demo/Demo.folio"
 FOLIO_CATALOG="$catalog" swift run Folio
 ```
 
-Choose **Add Folder** (⇧⌘I) and select a folder containing a few **copies**
-of photos. Watch the grid fill as Folio scans subfolders. Open a photo in the
-loupe, give it a star rating, then quit the app. Run `stats` to check the
-photo count in the same catalog.
+Press ⇧⌘I or click **+**. In the development build after 0.9.3, **Add Photos
+or Folders** lets you select individual photos, folders or both. Version
+0.9.3 offers **Add Folder** only. Use **copies** of a few photos for this
+test. Selecting a folder includes its subfolders. Open a photo in the loupe,
+give it a star rating, then quit the app. Run `stats` to check the photo
+count in the same catalog.
 
 ```bash
 swift run folio-cli stats --catalog "$catalog"

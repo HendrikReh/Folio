@@ -16,7 +16,7 @@ extension ImporterTests {
     /// takes generic RGB, hence not 51, 115, 179.
     private static let fixtureColour = (r: 64, g: 135, b: 191)
 
-    private func makePNG(named name: String) throws {
+    func makePNG(named name: String) throws {
         let context = try #require(
             CGContext(
                 data: nil, width: 600, height: 400, bitsPerComponent: 8, bytesPerRow: 0,

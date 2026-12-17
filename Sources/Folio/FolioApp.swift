@@ -24,7 +24,7 @@ struct FolioApp: App {
                 Button(L10n.text("Über Folio", en: "About Folio")) { AboutPanel.show() }
             }
             CommandGroup(after: .newItem) {
-                Button(L10n.text("Ordner hinzufügen …", en: "Add Folder …")) { model.chooseFolderToImport() }
+                Button(L10n.text("Fotos oder Ordner hinzufügen …", en: "Add Photos or Folders …")) { model.choosePhotosToImport() }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(model.isImporting)
                 Button(L10n.text("Exportieren …", en: "Export …")) { model.beginExport() }

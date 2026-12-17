@@ -128,8 +128,8 @@ struct ContentView: View {
                             systemImage: "photo",
                             description: Text(
                                 L10n.text(
-                                    "Füge mit ⇧⌘I oder der Schaltfläche + einen Ordner mit Fotos hinzu.",
-                                    en: "Add a folder of photos with ⇧⌘I or the + button."
+                                    "Füge mit ⇧⌘I oder der Schaltfläche + Fotos oder Ordner hinzu.",
+                                    en: "Add photos or folders with ⇧⌘I or the + button."
                                 )
                             )
                         )
@@ -164,9 +164,9 @@ struct ContentView: View {
                 }
                 ToolbarItem {
                     Button {
-                        model.chooseFolderToImport()
+                        model.choosePhotosToImport()
                     } label: {
-                        Label(L10n.text("Ordner hinzufügen", en: "Add Folder"), systemImage: "plus")
+                        Label(L10n.text("Fotos oder Ordner hinzufügen", en: "Add Photos or Folders"), systemImage: "plus")
                     }
                     .disabled(model.isImporting)
                 }
