@@ -554,6 +554,44 @@ private struct LosslessJPEGDecoder {
         #expect(warmer.grey.r > plain.grey.r + 8 && warmer.grey.b < plain.grey.b)
     }
 
+    @Test func whiteBalanceWarmsGreyThroughoutTheDaylightRange() async throws {
+        defer { picture.remove() }
+        try LinearDNG.write(try await rendered(picture), to: url)
+
+        // The D50/D65 experiment gave almost the same grey at both ends and
+        // reversed direction near 5800 K. Hold tint fixed and allow for rounding.
+        var previous: Int?
+        for kelvin in [5000.0, 5400, 5800, 6100, 6500] {
+            let frame = try await develop(url) {
+                $0.whiteBalance = .init(temperature: kelvin, tint: 10)
+            }
+            let warmth = frame.grey.r - frame.grey.b
+            if let previous {
+                #expect(warmth >= previous + 2, "Red minus blue at \(kelvin) K")
+            }
+            previous = warmth
+        }
+    }
+
+    @Test func whiteBalanceStartsAtD65AndTintCanBeReset() async throws {
+        defer { picture.remove() }
+        try LinearDNG.write(try await rendered(picture), to: url)
+        let file = url
+        let start = try #require(await PictureWork.run { RenderSource(url: file)?.asShot })
+        #expect(abs(start.temperature - 6500) < 100)
+
+        let plain = try await develop(url)
+        let magenta = try await develop(url) {
+            $0.whiteBalance = .init(temperature: start.temperature, tint: start.tint + 25)
+        }
+        let reset = try await develop(url) { $0.whiteBalance = start }
+        #expect(magenta.grey.r - magenta.grey.g > plain.grey.r - plain.grey.g + 5)
+        #expect(magenta.grey.b - magenta.grey.g > plain.grey.b - plain.grey.g + 5)
+        #expect(isClose(reset.grey, plain.grey, within: 1))
+        #expect(isClose(reset.red, plain.red, within: 1))
+        #expect(isClose(reset.blue, plain.blue, within: 1))
+    }
+
     @Test func strongColoursComeBackAsTheyWentIn() async throws {
         defer { picture.remove() }
         // A cube of colours, five steps a channel, one patch of 8 pixels each. Left to

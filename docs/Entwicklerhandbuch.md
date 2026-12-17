@@ -475,6 +475,36 @@ beim erneuten Import aus Cyan (0, 255, 255) den Wert (37, 251, 255).
   Farben. Mit `RTv4_Rec2020` als Ausgabeprofil sank die größte Abweichung
   auf derselben Skala von 116,9 auf 4,1.
 
+**Warum Folio D65 beibehält (unveröffentlicht nach 0.9.3).** Adobes DNG SDK
+1.7.1 warnt bei `ColorimetricReference` 1 vor `AsShotNeutral`, verwirft den
+Wert und verwendet D50. Bei acht Kamera-RAWs und vier daraus erzeugten DNGs
+aus DxO PureRAW 4 mit einer Exportgröße von 1024 Pixeln betrug die mittlere
+absolute Abweichung je Kanal gegenüber dem Bild vor dem Export 8,449
+(Display P3, 0–255). Zwei D50/D65-Versuchsprofile senkten sie auf 0,007.
+Die Warnung entfiel. Die dekodierten RGB-Werte und die Pixel der Vorschaubilder
+waren bei allen drei Varianten identisch.
+
+Beide Versuche ließen `AsShotNeutral` weg. Jede Farbmatrix bildete ihren
+eigenen Weißpunkt auf gleiche RGB-Werte ab. Beide verwendeten dieselbe
+D50-Vorwärtsmatrix. Die Interpolation nach [DNG 1.4, Kapitel 6](https://www.kronometric.org/phot/processing/DNG/dng_spec_1.4.0.0.pdf#page=79)
+hob dadurch die Wirkung des Temperaturreglers weitgehend auf. Bei 5000, 5800
+und 6500 K mit Tönung 10 stieg auf einem grauen Feld in Folio die Differenz
+zwischen Rot und Blau mit D65 von −29,37 über −11,01 auf −0,03. Mit dem
+Doppelprofil stieg sie von −0,09 auf +1,30 und fiel wieder auf −0,03.
+Auch im SDK kehrte sich die Richtung um. Änderungen am Weißabgleich vor
+dem Export blieben erhalten.
+
+Ohne `AsShotWhiteXY` begann Core Image bei etwa 5502 K. Ein festes D50 in
+Folio korrigierte die Ausgangsfarbe, doch die Richtungsumkehr blieb. Erhielt
+Core Image nur D65, funktionierte der Regler wieder wie zuvor, allerdings
+nur in Folio. Mit ausdrücklich gesetzten D50-xy-Koordinaten lag die mittlere
+Abweichung in RawTherapee 5.13 mit dcraw trotz des Profils für +0,5 EV bei
+7,675, mit LibRaw bei 0,016. Apples Farbraumanpassung und der
+Belichtungsunterschied in RawTherapee blieben bei beiden Varianten bestehen.
+Bei neun archivierten Testbildern und zwölf mit dem Exportcode von 0.9.3
+nachgestellten Exporten lieferten beide Lesevarianten dieselben Ergebnisse
+wie Folio, auch mit gespeichertem Weißabgleich.
+
 **Lineare DNGs verkleinern (unveröffentlicht nach 0.9.3).** Bei 1024 Pixeln
 an der langen Kante misst die kurze Kante eines 3:2-Bildes 682⅔ Pixel.
 Bei vier Dateien aus DxO PureRAW 4 ließ `CIRAWFilter` eine Spalte teilweise

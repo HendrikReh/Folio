@@ -453,6 +453,32 @@ the same problem.
   chart, +0.5 EV with sRGB output clipped colours. Switching the output to
   `RTv4_Rec2020` reduced the peak error from 116.9 to 4.1 on the same scale.
 
+**Why Folio keeps D65 (unreleased after 0.9.3).** Adobe DNG SDK 1.7.1
+warns about `AsShotNeutral` when `ColorimetricReference` is 1. It discards the
+neutral and uses D50. On eight camera RAWs and four DxO PureRAW 4 derivatives
+exported at 1024 px, its mean absolute channel error against the pre-export
+render was 8.449 (Display P3, 0–255). Two experimental D50/D65 profiles
+reduced this to 0.007 and removed the warning. Decoded RGB samples and
+preview pixels stayed identical across the three encodings.
+
+Both trials omitted `AsShotNeutral`. Each colour matrix mapped its own
+illuminant to equal RGB, with the same D50 forward matrix for both. The
+interpolation in [DNG 1.4, chapter 6](https://www.kronometric.org/phot/processing/DNG/dng_spec_1.4.0.0.pdf#page=79)
+then largely cancelled temperature edits. At 5000, 5800 and 6500 K with
+tint 10, red minus blue on a grey patch in Folio rose from −29.37 through
+−11.01 to −0.03 with D65. With the dual profile it went from −0.09 to
++1.30 and back to −0.03. The SDK showed the same reversal. White balance
+edits made before export survived.
+
+Without `AsShotWhiteXY`, Core Image started near 5502 K. Forcing D50 in
+Folio fixed the initial colour but left the reversal. Supplying only D65 to
+Core Image restored the response in Folio alone. With explicit D50 xy,
+RawTherapee 5.13’s dcraw backend showed a mean error of 7.675 even with the
++0.5 EV profile. LibRaw gave 0.016. Neither trial resolved Apple’s gamut
+mapping or RawTherapee’s exposure difference. Both prototype readers matched
+Folio on nine archived charts and twelve exports recreated with the 0.9.3
+writer, including saved white balance edits.
+
 **Resizing linear DNGs (unreleased after 0.9.3).** At a long edge of 1024 px,
 a 3:2 picture has a short edge of 682⅔ px. In four DxO PureRAW 4 files,
 `CIRAWFilter` left one partly transparent column. Depending on whether the column was

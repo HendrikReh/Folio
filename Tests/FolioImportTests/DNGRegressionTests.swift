@@ -107,6 +107,44 @@ extension ImporterTests {
         #expect(await PictureWork.run { RenderSource(url: output)?.isRendered == true })
     }
 
+    @Test func dngWhiteBalanceSavedOnAnOlderExportIsAppliedOnce() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try fixture("small-panorama.dng")
+        let imported = try await Importer(catalog: catalog).addFolder(photos)
+        try #require(imported.imported == 1)
+        let start = try #require(await PictureWork.run { RenderSource(url: url)?.asShot })
+        #expect(abs(start.temperature - 6500) < 100)
+        let edit = DevelopSettings.WhiteBalance(
+            temperature: 5000, tint: 35, asShotTemperature: start.temperature, asShotTint: start.tint)
+        let id = try await catalog.dbPool.write { db in
+            let id = try #require(GridPhoto.fetchGrid(db).first).id
+            var settings = DevelopSettings()
+            settings.whiteBalance = edit
+            try Edit.save(db, assetId: id, settings: settings)
+            return id
+        }
+        let saved = try await catalog.dbPool.read { db in try Edit.settings(db, assetId: id) }
+        let settings = try #require(saved)
+        #expect(settings.whiteBalance == edit)
+
+        let direct = try #require(await PictureWork.run {
+            RenderSource(url: url).flatMap { RenderEngine.shared.develop($0, settings: settings) }
+        })
+        let expected = try pixel(direct.image, x: 160, y: 29)
+        // The original panorama is neutral. Cooling and adding magenta must
+        // move the blue channel above both red and green.
+        #expect(Int(expected[2]) - Int(expected[0]) > 15)
+        #expect(Int(expected[2]) - Int(expected[1]) > 15)
+
+        let exported = try await exportDNG()
+        let file = try #require(exported.files.first, "\(exported.failures)")
+        let reopened = try #require(await PictureWork.run { PreviewRenderer.fullSize(file) })
+        let actual = try pixel(reopened.image, x: 160, y: 29)
+        for channel in 0..<3 {
+            #expect(abs(Int(actual[channel]) - Int(expected[channel])) <= 2)
+        }
+    }
+
     @Test(arguments: ["dng", "tif", "TIFF"])
     func dngOlderPanoramaKeepsItsPrimaryOnImportAndReexport(suffix: String) async throws {
         defer { try? FileManager.default.removeItem(at: root) }

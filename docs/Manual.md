@@ -427,6 +427,14 @@ export again from the intact original.
   at 18 to 24 megapixels: as large as the DNGs of DxO PureRAW and a good half the
   size of a TIFF. One photo takes about two seconds.
 
+**White balance (development build after 0.9.3).** Folio keeps the D65
+profile. When you reopen a Folio DNG, “As Shot” returns to the colours you
+exported. To change the original camera white balance, edit the camera RAW.
+Adobe’s DNG SDK showed a colour cast with the current profile. A trial
+profile with two white points (D50 and D65) corrected that cast, but moving
+the temperature from 5000 to 6500 K then had little effect in Folio and
+the SDK. Lightroom and Adobe Camera Raw remain untested.
+
 **RawTherapee 5.13.** With the Neutral processing profile, Folio DNGs appear
 half a stop too dark. Folio's development build after 0.9.3 includes an
 optional partial profile to match the brightness before editing.
