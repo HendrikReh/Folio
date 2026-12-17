@@ -220,10 +220,11 @@ for imports, captions, face analysis and other commands.
 
 ## Branding
 
-The [README banner](docs/assets/folio-banner.png) is a standalone PNG.
+The [README banner](docs/assets/folio-banner.png) and the matching
+[GitHub social preview](docs/assets/github-social-preview-camera.png) are standalone PNGs.
 The `Branding/` folder contains the [light](Branding/folio-logo-light.svg),
 [dark](Branding/folio-logo-dark.svg) and [transparent](Branding/folio-logo-transparent.svg)
-logos, [tiled F](Branding/folio-mark.svg), [GitHub social preview](Branding/github-social-preview.png)
+logos, [tiled F](Branding/folio-mark.svg), [alternate preview](Branding/github-social-preview.png)
 and favicon ([SVG](Branding/favicon.svg) · [ICO](Branding/favicon.ico)).
 
 Edit [the generator](Branding/make-branding.swift) and run

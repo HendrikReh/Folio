@@ -819,10 +819,11 @@ Im Entwicklungsstand nach 0.9.3 zeichnet das Skript auch das
 [transparente Logo](../Branding/folio-logo-transparent.svg) mit einem Schriftzug,
 der sich dem Farbschema der Seite anpasst, die [sieben Kacheln allein](../Branding/folio-mark.svg)
 und das Favicon als [SVG](../Branding/favicon.svg) und [ICO](../Branding/favicon.ico)
-(16, 32 und 48 px). Die [PNG-Datei mit 1280 × 640 Pixeln](../Branding/github-social-preview.png)
-lässt sich unter **Settings → Social preview** auf GitHub hochladen, sobald das
-Repository dafür freigeschaltet ist. GitHub speichert diese Einstellung getrennt
-von den Dateien in Git.
+(16, 32 und 48 px). Es zeichnet auch ein [alternatives Vorschaubild](../Branding/github-social-preview.png).
+
+Lade passend zum README-Banner das [Vorschaubild mit Kamera](assets/github-social-preview-camera.png)
+(PNG mit 1280 × 640 Pixeln) auf GitHub unter **Settings → Social preview** hoch.
+GitHub speichert das Bild separat. Lade es nach Änderungen an der Datei erneut hoch.
 
 SwiftPM baut kein App-Bundle, `swift run Folio` zeigt deshalb das allgemeine Icon.
 Ein Bundle bekommt das Icon über `Contents/Resources/Folio.icns` und den Eintrag
