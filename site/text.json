@@ -3,6 +3,7 @@
   "navigation": ["Navigation", "Navigation"],
   "language": ["Sprache", "Language"],
   "features": ["Funktionen", "Features"],
+  "how": ["So geht’s", "How it works"],
   "start": ["Erste Schritte", "Get started"],
   "docs": ["Dokumentation", "Documentation"],
   "license": ["Lizenz für nichtkommerzielle Nutzung", "Noncommercial license"],
@@ -17,12 +18,12 @@
     "Folio is a native photo manager for macOS. Organize, edit, and export photos without moving your originals."
   ],
   "read": ["Zum Handbuch", "Read the manual"],
-  "organize": ["Große Sammlungen", "Large libraries"],
+  "organize": ["Fotos finden", "Find a photo"],
   "organize_text": [
     "Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern.",
     "Find a shot among 100,000 photos with ratings, keywords, and smart collections."
   ],
-  "develop": ["Verlustfrei bearbeiten", "Non-destructive edits"],
+  "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
     "Ändere Belichtung, Farben und Bildausschnitt. Folio speichert deine Einstellungen im Katalog.",
     "Adjust exposure, color, and crop. Folio saves your settings in a local catalog."
@@ -32,7 +33,7 @@
     "Mit Smart-Vorschauen kannst du auch ohne externe Festplatte Fotos entwickeln und exportieren.",
     "Use smart previews to edit and export even when your external drive is unplugged."
   ],
-  "export": ["Flexibel exportieren", "Flexible export"],
+  "export": ["Bilder exportieren", "Export a copy"],
   "export_text": [
     "Exportiere JPEG, HEIC, TIFF, PNG oder DNG. Du bestimmst, welche Metadaten du weitergibst.",
     "Export JPEG, HEIC, TIFF, PNG, or linear DNG and choose which metadata to share."

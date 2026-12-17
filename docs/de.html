@@ -16,13 +16,16 @@
   <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assets/cover/front.css">
+  <link rel="apple-touch-icon" href="assets/cover/icon_256x256.png">
+  <meta name="theme-color" content="#f8f7ff">
   <script defer src="site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Zum Inhalt</a>
   <header>
     <div class="wrap bar">
-      <a class="brand" href="de.html"><img src="assets/folio-mark.svg" width="40" height="40" alt="">Folio</a>
+      <a class="brand" href="de.html"><img src="assets/cover/folio-logo-transparent.png" width="110" height="40" alt="Folio"></a>
       <nav class="links" aria-label="Navigation">
         <a href="de.html#features">Funktionen</a>
         <a href="de.html#start">Erste Schritte</a>
@@ -40,47 +43,47 @@
     </div>
   </header>
   <main id="main">
-    <section class="hero">
-  <div class="wrap">
-    <div class="camera" aria-hidden="true"></div>
-    <div class="intro">
-      <a class="release" href="https://github.com/HendrikReh/Folio/releases/tag/v0.9.3">
-        <span>v0.9.3</span> Was ist neu? <svg aria-hidden="true"><use href="icons.svg#external"/></svg>
-      </a>
-      <h1>Deine RAW-Fotos,<br><em>auf deinem Mac.</em></h1>
+    <div class="front">
+  <section class="frame intro-grid" aria-labelledby="headline">
+    <div class="pitch">
+      <a class="tag" href="https://github.com/HendrikReh/Folio/releases/tag/v0.9.3">v0.9.3<span>Was ist neu?</span></a>
+      <h1 id="headline">Deine RAW-Fotos,<br> <span>auf deinem Mac.<svg viewBox="0 0 310 20" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="currentColor" d="M1 14Q122-5 271 4q26 2 38 7l-6 2 4 3C212 4 81 10 8 19l-7-2 5-2Z"/>
+        <path fill="none" stroke="currentColor" stroke-width="2" d="M25 19Q147 2 277 11"/>
+      </svg></span></h1>
       <p>Folio ist eine native Fotoverwaltung für macOS. Ordne, entwickle und exportiere deine Fotos. Die Originale bleiben in ihren Ordnern.</p>
-      <div class="actions">
-        <a class="button primary" href="#start">Erste Schritte <svg aria-hidden="true"><use href="icons.svg#arrow"/></svg></a>
-        <a class="button" href="Handbuch.html"><svg aria-hidden="true"><use href="icons.svg#book"/></svg>Zum Handbuch</a>
+      <div class="buttons">
+        <a class="cta main-action" href="#start">Erste Schritte <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a class="cta" href="Handbuch.html"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg> Zum Handbuch</a>
       </div>
-      <div class="requirements">
-        <svg aria-hidden="true"><use href="icons.svg#apple"/></svg> macOS 15+ <span>Apple Silicon</span> <span>Xcode 16+</span>
-      </div>
+      <div class="hint"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM1 20h22M8 17l-1 3m9-3 1 3"/></svg> macOS 15+ · Apple Silicon · Xcode 16+</div>
     </div>
-  </div>
-</section>
-<section class="wrap features" id="features" aria-label="Funktionen">
-  <a href="Handbuch.html#6-ordnen-sammlungen-stichwörter-stapel">
-    <svg aria-hidden="true"><use href="icons.svg#grid"/></svg>
-    <h2>Große Sammlungen</h2>
-    <p>Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern.</p>
-  </a>
-  <a href="Handbuch.html#8-entwickeln">
-    <svg aria-hidden="true"><use href="icons.svg#sliders"/></svg>
-    <h2>Verlustfrei bearbeiten</h2>
-    <p>Ändere Belichtung, Farben und Bildausschnitt. Folio speichert deine Einstellungen im Katalog.</p>
-  </a>
-  <a href="Handbuch.html#12-vorschauen-und-arbeiten-ohne-laufwerk">
-    <svg aria-hidden="true"><use href="icons.svg#drive"/></svg>
-    <h2>Offline arbeiten</h2>
-    <p>Mit Smart-Vorschauen kannst du auch ohne externe Festplatte Fotos entwickeln und exportieren.</p>
-  </a>
-  <a href="Handbuch.html#11-exportieren">
-    <svg aria-hidden="true"><use href="icons.svg#export"/></svg>
-    <h2>Flexibel exportieren</h2>
-    <p>Exportiere JPEG, HEIC, TIFF, PNG oder DNG. Du bestimmst, welche Metadaten du weitergibst.</p>
-  </a>
-</section>
+    <div class="art"><img src="assets/cover/folio-banner-transparent.webp" width="2172" height="724" fetchpriority="high" alt=""></div>
+  </section>
+  <section class="walk" id="features" aria-labelledby="walk-title">
+    <div class="frame">
+      <h2 id="walk-title">So geht’s</h2>
+      <ol>
+        <li>
+          <img src="assets/cover/folder.svg" width="100" height="84" alt="">
+          <h3><a href="Handbuch.html#6-ordnen-sammlungen-stichwörter-stapel">Fotos finden</a></h3>
+          <p>Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern.</p>
+        </li>
+        <li>
+          <img src="assets/cover/sliders.svg" width="100" height="84" alt="">
+          <h3><a href="Handbuch.html#8-entwickeln">Fotos entwickeln</a></h3>
+          <p>Ändere Belichtung, Farben und Bildausschnitt. Folio speichert deine Einstellungen im Katalog.</p>
+        </li>
+        <li>
+          <img src="assets/cover/photo.svg" width="100" height="84" alt="">
+          <h3><a href="Handbuch.html#11-exportieren">Bilder exportieren</a></h3>
+          <p>Exportiere JPEG, HEIC, TIFF, PNG oder DNG. Du bestimmst, welche Metadaten du weitergibst.</p>
+        </li>
+      </ol>
+      <p class="offline"><a href="Handbuch.html#12-vorschauen-und-arbeiten-ohne-laufwerk">Offline arbeiten</a> · Mit Smart-Vorschauen kannst du auch ohne externe Festplatte Fotos entwickeln und exportieren.</p>
+    </div>
+  </section>
+</div>
 <section id="start" class="setup">
   <div class="wrap split">
     <div>
