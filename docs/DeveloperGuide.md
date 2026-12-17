@@ -267,8 +267,14 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 
 ## 5. From folder to picture: the flows
 
-**Import** (`Importer.addFolder`). The folder is read recursively; hidden files,
-packages and `.folio` packages are left out. Files whose size and modification date
+**Import.** In the development build after 0.9.3, the app sends the entire
+open panel selection to `Importer.addSelection`. Only selected folders are
+scanned recursively. Individual files use `Scanner.file`. Overlapping paths
+count once. The CLI keeps `addFolder` and external developers use `addFiles`.
+All three share the same batch processing.
+
+Folder scans skip hidden files, packages and `.folio` catalogs.
+Files whose size and modification date
 (to within 1 s) are unchanged are skipped, which is why an interrupted import is
 simply started again. The rest runs in batches of 64: a `TaskGroup` reads the
 metadata of each file, computes the partial hash and writes the thumbnail, then a

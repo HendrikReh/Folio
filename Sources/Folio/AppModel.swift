@@ -4,6 +4,7 @@ import FolioCore
 import FolioImport
 import GRDB
 import Observation
+import UniformTypeIdentifiers
 
 enum SidebarSelection: Hashable {
     case all
@@ -1205,18 +1206,24 @@ final class AppModel {
         }
     }
 
-    func chooseFolderToImport() {
+    static func makeImportPanel() -> NSOpenPanel {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.folder] + SupportedFormats.all.compactMap { UTType(filenameExtension: $0) }
         panel.prompt = L10n.text("Hinzufügen", en: "Add")
         panel.message = L10n.text(
-            "Ordner mit Fotos auswählen. Die Dateien bleiben, wo sie sind.",
-            en: "Choose a folder with photos. The files stay where they are."
+            "Fotos oder Ordner auswählen. Folio liest auch Unterordner ein. Die Dateien bleiben, wo sie sind.",
+            en: "Choose photos or folders. Folio includes subfolders. The files stay where they are."
         )
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        startImport(url)
+        return panel
+    }
+
+    func choosePhotosToImport() {
+        let panel = Self.makeImportPanel()
+        guard panel.runModal() == .OK else { return }
+        startImport(panel.urls)
     }
 
     func dismissImport() {
@@ -1226,8 +1233,8 @@ final class AppModel {
     /// The returned task finishes after the last batch and the handoff to
     /// `importCompletion`. Preview generation runs separately in `previewTask`.
     @discardableResult
-    func startImport(_ folder: URL) -> Task<Void, Never>? {
-        guard let catalog, !isImporting else { return nil }
+    func startImport(_ selection: [URL]) -> Task<Void, Never>? {
+        guard let catalog, !isImporting, !selection.isEmpty else { return nil }
         isImporting = true
         analysisTask?.cancel()
         importProgress = ImportProgress()
@@ -1238,7 +1245,7 @@ final class AppModel {
             var importer = Importer(catalog: catalog)
             importer.previewLevel = previewLevel
             do {
-                let result = try await importer.addFolder(folder) { [weak self] progress in
+                let result = try await importer.addSelection(selection) { [weak self] progress in
                     Task { @MainActor in
                         guard let self, self.isImporting else { return }
                         self.importProgress = progress

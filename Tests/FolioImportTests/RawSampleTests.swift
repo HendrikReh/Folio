@@ -521,3 +521,25 @@ struct RawSampleImportTests {
         try finish()
     }
 }
+
+extension ImporterTests {
+    @Test(.enabled(if: RawSamples.files.contains { $0.pathExtension.lowercased() == "cr2" }, "no Canon CR2 sample"))
+    func selectedJPEGPNGAndCR2ImportTogether() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let original = try #require(RawSamples.files.first { $0.pathExtension.lowercased() == "cr2" })
+        let names = ["camera.cr2", "photo.jpg", "picture.png"]
+        try FileManager.default.copyItem(at: original, to: photos.appending(path: names[0]))
+        try makeJPEG(named: names[1], date: "2016:08:14 10:00:00")
+        try makePNG(named: names[2])
+        try makePNG(named: "other.png")
+
+        let result = try await Importer(catalog: catalog).addSelection(names.map { photos.appending(path: $0) })
+        #expect(result.imported == names.count)
+        #expect(result.failed == 0)
+        let grid = try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
+        #expect(grid.map(\.fileName).sorted() == names)
+        for item in grid {
+            #expect(FileManager.default.fileExists(atPath: catalog.previews.thumbnailURL(for: item.uuid).path))
+        }
+    }
+}

@@ -62,10 +62,18 @@ swift run -c release Folio
 Danach:
 
 1. Folio starten.
-2. Mit der Schaltfläche **+** in der Symbolleiste oder mit ⇧⌘I einen Ordner mit
-   Fotos hinzufügen. Folio liest ihn samt Unterordnern ein. Unten im Fenster läuft
-   der Fortschritt mit.
-3. Die Fotos erscheinen schon während des Imports im Raster.
+2. In der Symbolleiste auf **+** klicken oder ⇧⌘I drücken. Im Entwicklungsstand
+   nach 0.9.3 unter **Fotos oder Ordner hinzufügen** ein Foto auswählen oder
+   mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch
+   Ordner auswählen. Auf **Hinzufügen** klicken. Nur bei ausgewählten Ordnern
+   liest Folio die Unterordner mit ein.
+3. Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster
+   läuft der Fortschritt mit.
+
+In **0.9.3** lässt **Ordner hinzufügen** nur Ordner zu. Einzelne Fotos sind
+auch bei unterstützten Formaten ausgegraut. Den übergeordneten Ordner
+auswählen, um alle unterstützten Fotos darin und in seinen Unterordnern
+einzulesen.
 
 Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
 aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
@@ -647,7 +655,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | ⇧⌘C, ⇧⌘V | Entwicklung kopieren und einfügen |
 | ⌘Z, ⇧⌘Z | Bewertungen, Markierungen und Entwicklungsschritte zurücknehmen oder wiederholen |
 | ⌘F | Suchfeld |
-| ⇧⌘I | Ordner hinzufügen |
+| ⇧⌘I | Fotos oder Ordner hinzufügen (in 0.9.3 nur Ordner) |
 | ⇧⌘E | Exportieren |
 | ⌘, | Einstellungen |
 

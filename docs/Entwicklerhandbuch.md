@@ -276,8 +276,15 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 
 ## 5. Vom Ordner zum Bild: die Abläufe
 
-**Import** (`Importer.addFolder`). Der Ordner wird rekursiv gelesen; versteckte
-Dateien, Pakete und `.folio`-Pakete bleiben außen vor. Dateien, deren Größe und
+**Import.** Im Entwicklungsstand nach 0.9.3 übergibt die App die gesamte
+Auswahl aus dem Dateidialog an `Importer.addSelection`. Nur ausgewählte
+Ordner liest Folio rekursiv ein. Einzelne Dateien prüft `Scanner.file`.
+Überlappende Pfade zählen nur einmal. Die CLI nutzt weiterhin `addFolder`,
+die Übergabe an externe Entwickler `addFiles`. Alle drei Wege verwenden
+dieselbe Stapelverarbeitung.
+
+Beim Durchsuchen der Ordner bleiben versteckte Dateien, Pakete und
+`.folio`-Kataloge außen vor. Dateien, deren Größe und
 Änderungsdatum (auf 1 s) unverändert sind, werden übersprungen, weshalb ein
 abgebrochener Import einfach noch einmal gestartet wird. Der Rest läuft in Stapeln
 von 64: Eine `TaskGroup` liest je Datei Metadaten, rechnet den Teil-Hash und
