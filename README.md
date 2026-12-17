@@ -1,9 +1,4 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="Branding/folio-logo-dark.svg">
-    <img src="Branding/folio-logo-light.svg" alt="Folio" width="360">
-  </picture>
-</h1>
+# ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.9.3-9B5DE5" alt="Version 0.9.3"></a>
@@ -225,11 +220,14 @@ for imports, captions, face analysis and other commands.
 
 ## Branding
 
-The development branch includes the [transparent logo](Branding/folio-logo-transparent.svg),
-[tiled F](Branding/folio-mark.svg), [GitHub social preview](Branding/github-social-preview.png)
+The [README banner](docs/assets/folio-banner.png) is a standalone PNG.
+The `Branding/` folder contains the [light](Branding/folio-logo-light.svg),
+[dark](Branding/folio-logo-dark.svg) and [transparent](Branding/folio-logo-transparent.svg)
+logos, [tiled F](Branding/folio-mark.svg), [GitHub social preview](Branding/github-social-preview.png)
 and favicon ([SVG](Branding/favicon.svg) · [ICO](Branding/favicon.ico)).
+
 Edit [the generator](Branding/make-branding.swift) and run
-`swift Branding/make-branding.swift` to redraw the artwork, including the macOS icon.
+`swift Branding/make-branding.swift` to redraw the artwork in `Branding/`, including the macOS icon.
 Run [`./scripts/check-branding.sh`](scripts/check-branding.sh) to regenerate the
 artwork in a temporary directory and compare it byte for byte with `HEAD`.
 
