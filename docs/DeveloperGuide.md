@@ -178,6 +178,7 @@ the photo with everything attached to it.
 | `v13-captions` | `asset.title`, `asset.caption`; both in the search index; triggers that put photos on `sidecarPending` for new text and for faces named, renamed or removed |
 | `v14-sidecar-revisions` | `sidecarClock`, `sidecarRequest` and per-request revisions, starting at 0 for existing rows |
 | `v15-sidecar-regions` | Requeue named faces when face regions, orientation or dimensions change |
+| `v16-color-labels` | `asset.colorLabel` stores zero for unlabeled photos and 1–5 for the five catalog colors |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -658,6 +659,13 @@ and previews. `XMPList` encodes lists for export and sidecars.
   thumbnail cache. `LibraryLayout.swift` and `PhotoInspector.swift` store panel
   visibility in `@AppStorage`. The navigator and histogram follow the focused
   thumbnail. Convert its pixels to RGBA8 before passing them to `Histogram`.
+- **Panels and viewing after 0.9.3.** `ResizablePanel` stores a preferred size
+  in points on release. Constrain it locally for narrow windows. `ClippingWarnings`
+  marks display copies in Display P3. Keep the originals and cached previews
+  unchanged. Grid and Loupe use `LibraryChange.rotate` for undo, Develop uses
+  the same crop transform in its live session. Color labels support smart
+  filters and undo. Duplicate verification keeps groups with mismatched colors
+  for manual review.
 - **Thumbnails in memory.** `ThumbnailLoader` holds the thumbnails shown last,
   under the file path and the photo's `renderStamp`. The stamp changes when
   `EditRenderer` has rendered an edit again. If something else writes a thumbnail
@@ -730,7 +738,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v16-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v17-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create

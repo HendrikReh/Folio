@@ -38,6 +38,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
     public var captureTime: Date?
     public var rating: Int
     public var flag: PhotoFlag
+    public var colorLabel: PhotoColor
     public var fileName: String
     /// The stack the photo is in, and how many photos that stack has. 0 without a stack.
     public var stackId: Int64?
@@ -66,6 +67,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
         isStackCover = row[8]
         isEdited = row[9]
         renderStamp = row[10]
+        colorLabel = row[11]
     }
 
     private static let columns = """
@@ -74,7 +76,8 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
         (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId) AS stackCount,
         COALESCE(asset.id = stack.coverAssetId, 0) AS isStackCover,
         EXISTS(SELECT 1 FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS isEdited,
-        (SELECT CAST(edit.renderedAt AS TEXT) FROM edit WHERE edit.assetId = asset.id) AS renderStamp
+        (SELECT CAST(edit.renderedAt AS TEXT) FROM edit WHERE edit.assetId = asset.id) AS renderStamp,
+        asset.colorLabel
         """
 
     /// Fetches the grid for everything the filter matches. The default filter matches
@@ -116,7 +119,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
                 \(single.sql)
                 UNION ALL
                 SELECT id, uuid, captureTime, rating, flag, fileName, stackId, stackCount, 1 AS isStackCover,
-                       isEdited, renderStamp FROM (
+                       isEdited, renderStamp, colorLabel FROM (
                     SELECT \(columns),
                            ROW_NUMBER() OVER (
                                PARTITION BY asset.stackId

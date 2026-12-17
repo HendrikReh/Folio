@@ -8,6 +8,11 @@ public enum PhotoFlag: Int, Sendable, Codable, CaseIterable, DatabaseValueConver
     case picked = 1
 }
 
+/// Catalog labels are independent of pick flags, ratings and image edits.
+public enum PhotoColor: Int, Sendable, Codable, CaseIterable, DatabaseValueConvertible {
+    case unlabeled = 0, red, blue, yellow, green, cyan
+}
+
 /// What the grid shows. The scope comes from the sidebar: a folder, a collection or the
 /// rule of a smart collection. The filter bar and the timeline narrow it further. All
 /// parts combine with AND.
@@ -33,6 +38,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var minimumRating: Int
     /// Only photos with exactly this flag. `.unflagged` means photos without a flag.
     public var flag: PhotoFlag?
+    public var colorLabel: PhotoColor?
     /// Only photos whose file content is in the catalog more than once, see `Duplicates`.
     public var duplicatesOnly: Bool
     /// Only photos taken inside this area. Photos without a place never match it.
@@ -56,6 +62,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         captureRange: Range<Date>? = nil,
         minimumRating: Int = 0,
         flag: PhotoFlag? = nil,
+        colorLabel: PhotoColor? = nil,
         duplicatesOnly: Bool = false,
         area: GeoArea? = nil,
         assetIds: [Int64]? = nil,
@@ -72,6 +79,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.captureRange = captureRange
         self.minimumRating = minimumRating
         self.flag = flag
+        self.colorLabel = colorLabel
         self.duplicatesOnly = duplicatesOnly
         self.area = area
         self.assetIds = assetIds
@@ -93,6 +101,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         captureRange = try container.decodeIfPresent(Range<Date>.self, forKey: .captureRange)
         minimumRating = try container.decodeIfPresent(Int.self, forKey: .minimumRating) ?? 0
         flag = try container.decodeIfPresent(PhotoFlag.self, forKey: .flag)
+        colorLabel = try container.decodeIfPresent(PhotoColor.self, forKey: .colorLabel)
         duplicatesOnly = try container.decodeIfPresent(Bool.self, forKey: .duplicatesOnly) ?? false
         area = try container.decodeIfPresent(GeoArea.self, forKey: .area)
         assetIds = try container.decodeIfPresent([Int64].self, forKey: .assetIds)
@@ -103,7 +112,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
         !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
-            || captureRange != nil || minimumRating > 0 || flag != nil || duplicatesOnly
+            || captureRange != nil || minimumRating > 0 || flag != nil || colorLabel != nil || duplicatesOnly
             || area != nil || assetIds != nil || hasFaces != nil || personId != nil
     }
 
@@ -185,6 +194,10 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         if minimumRating > 0 {
             conditions.append("asset.rating >= ?")
             arguments += [minimumRating]
+        }
+        if let colorLabel {
+            conditions.append("asset.colorLabel = ?")
+            arguments += [colorLabel.rawValue]
         }
         if let flag {
             conditions.append("asset.flag = ?")

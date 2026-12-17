@@ -85,6 +85,10 @@ struct FolioApp: App {
                     .disabled(!model.canDevelop || model.viewMode == .develop)
                 Button(L10n.text("Karte (M)", en: "Map (M)")) { model.perform(.showMap) }
                     .disabled(model.viewMode == .map)
+                ForEach(DevelopSettings.QuarterTurn.allCases, id: \.self) { turn in
+                    Button(turn.title) { model.perform(.rotate(turn)) }
+                        .disabled(!model.canRate)
+                }
                 Button(L10n.text("Ähnliche Fotos zeigen", en: "Show Similar Photos")) { model.perform(.showSimilar) }
                     .disabled(!model.canShowSimilar)
                 Divider()
@@ -102,6 +106,12 @@ struct FolioApp: App {
                 }
                 .disabled(!model.canRate)
                 Divider()
+                Menu(PhotoColor.menuTitle) {
+                    ForEach(PhotoColor.allCases, id: \.self) { label in
+                        Button(label.title) { model.perform(.colorLabel(label)) }
+                    }
+                }
+                .disabled(!model.canRate)
                 Button(L10n.text("Stichwörter … (K)", en: "Keywords … (K)")) { model.perform(.editKeywords) }
                     .disabled(!model.canRate)
                 Button(L10n.text("Titel und Beschreibung … (T)", en: "Title and Description … (T)")) {

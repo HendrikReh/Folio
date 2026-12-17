@@ -357,6 +357,41 @@ import Testing
         #expect(CatalogBackup.list(in: destination, for: url).map { $0.url.resolvingSymlinksInPath() } == [original.resolvingSymlinksInPath()])
     }
 
+    @Test func existingPhotosStartUnlabeledAndKeepTheirColorAfterReopening() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in db.add(function: SearchIndex.foldFunction) }
+        let queue = try DatabaseQueue(path: url.appending(path: "catalog.sqlite").path, configuration: configuration)
+        try Catalog.migrator.migrate(queue, upTo: "v15-sidecar-regions")
+        let id = try queue.write { db in
+            let volume = try Volume.findOrCreate(db, uuid: "TEST", name: "Test")
+            let folder = try Folder.findOrCreate(db, volumeId: volume, path: "Photos")
+            var file = FileRecord(folderId: folder, name: "a.jpg", size: 12, mtime: .now, partialHash: "a")
+            try file.insert(db)
+            var asset = Asset(uuid: UUID().uuidString, fileId: try #require(file.id),
+                              captureTime: nil, width: nil, height: nil, rating: 3)
+            try asset.insert(db)
+            return try #require(asset.id)
+        }
+        try queue.close()
+        do {
+            let upgraded = try Catalog(url: url)
+            try upgraded.dbPool.write { db in
+                let photo = try #require(GridPhoto.fetchGrid(db).first)
+                #expect(photo.colorLabel == .unlabeled)
+                #expect(photo.rating == 3)
+                _ = try LibraryChange.colorLabel([id: .green]).apply(db)
+            }
+        }
+        let reopened = try Catalog(url: url)
+        let photos = try reopened.dbPool.read { db in
+            try GridPhoto.fetchGrid(db, filter: PhotoFilter(minimumRating: 3, colorLabel: .green))
+        }
+        #expect(photos.map(\.id) == [id])
+        #expect(try CatalogBackup.problems(of: reopened).isEmpty)
+    }
+
     @Test func originalRevisionQueueSchemaRestoresAndUpgrades() throws {
         defer { try? FileManager.default.removeItem(at: url) }
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

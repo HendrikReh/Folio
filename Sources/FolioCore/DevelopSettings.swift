@@ -44,6 +44,24 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         return result
     }
 
+    public enum QuarterTurn: Int, Sendable, CaseIterable {
+        case left = -1
+        case right = 1
+    }
+
+    /// The crop is measured in the turned frame. Carry it around with the
+    /// photo, leaving the straightening angle and source-relative masks alone.
+    public mutating func rotate(_ direction: QuarterTurn) {
+        var next = crop ?? Crop()
+        let r = next.rect
+        next.rect = direction == .right
+            ? CGRect(x: 1 - r.maxY, y: r.minX, width: r.height, height: r.width)
+            : CGRect(x: r.minY, y: 1 - r.maxX, width: r.height, height: r.width)
+        next.turns += direction.rawValue
+        next = next.normalized
+        crop = next.isIdentity ? nil : next
+    }
+
     // MARK: Parts
 
     public struct WhiteBalance: Codable, Sendable, Equatable {

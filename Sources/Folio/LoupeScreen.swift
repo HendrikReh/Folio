@@ -18,6 +18,7 @@ struct LoupeScreen: View {
                 photo: photo,
                 detail: model.focusedDetail,
                 previews: model.catalog?.previews,
+                zoom: model.loupeZoom,
                 onCommand: { model.perform($0) },
                 onStatus: { status = $0 }
             )

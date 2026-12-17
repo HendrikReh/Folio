@@ -72,14 +72,16 @@ depends on the camera and macOS support.
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
   search over file name, folder, camera, lens, keywords, names of people, title and
-  description. The development build after 0.9.3 adds a filmstrip and collapsible
-  panels to Grid and Loupe. The right panel shows the selected photo’s thumbnail
-  histogram, rating, keywords and metadata.
+  description. In the development build after 0.9.3, drag the panel edges and
+  filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
+  out, fit the picture to the window and switch the loupe background between
+  black and white. The histogram switches show clipped shadows and highlights.
 - **Organising.** Stars and flags, collections and smart collections, keywords in a
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
-  a description per photo, stacks.
+  a description per photo, stacks. The development build adds red, blue,
+  yellow, green and cyan catalog labels for filtering and smart collections.
 - **Cleaning up.** In the development build, Folio checks the complete files
-  before rejecting duplicate copies. Groups with different edits, captions or
+  before rejecting duplicate copies. Groups with different edits, captions, color labels or
   people stay available for review. Moving rejected photos to the macOS Trash
   is a separate action that requires confirmation.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise

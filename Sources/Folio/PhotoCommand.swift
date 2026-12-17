@@ -1,11 +1,13 @@
 import AppKit
 import FolioCatalog
+import FolioCore
 
 /// Something the user asks for with a key, a click or a menu item. The grid and the
 /// loupe translate their events into commands and `AppModel.perform` carries them out.
 enum PhotoCommand: Equatable {
     case rate(Int)
     case flag(PhotoFlag)
+    case colorLabel(PhotoColor)
     case showLoupe
     case showGrid
     case next
@@ -24,6 +26,8 @@ enum PhotoCommand: Equatable {
     case unstack
     /// Opens the develop view on the photo.
     case showDevelop
+    case zoom(PhotoZoom)
+    case rotate(DevelopSettings.QuarterTurn)
     /// Copies the develop settings of the photo.
     case copySettings
     /// Gives the photos the copied develop settings.
@@ -50,6 +54,8 @@ enum PhotoCommand: Equatable {
         guard let key = event.charactersIgnoringModifiers?.lowercased() else { return nil }
         switch key {
         case "0", "1", "2", "3", "4", "5": return Int(key).map(PhotoCommand.rate)
+        case "+", "=": return .zoom(.zoomIn)
+        case "-": return .zoom(.out)
         case "p": return .flag(.picked)
         case "x": return .flag(.rejected)
         case "u": return .flag(.unflagged)

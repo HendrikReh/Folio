@@ -2,6 +2,7 @@ import AppKit
 import FolioCatalog
 import FolioCore
 import FolioImport
+import FolioRender
 import ImageIO
 import SwiftUI
 
@@ -21,6 +22,7 @@ struct ThumbnailGrid: NSViewRepresentable {
     /// Builds the menu for a right-click on a photo.
     var contextMenu: () -> NSMenu? = { nil }
 
+    var clipping = ClippingPreferences()
     var filmstrip = false
     var gridSize: CGFloat = 140
 
@@ -70,7 +72,8 @@ struct ThumbnailGrid: NSViewRepresentable {
         coordinator.collectionView?.onCommand = onCommand
         coordinator.collectionView?.menuProvider = contextMenu
         coordinator.update(snapshot: snapshot, previews: previews, thumbnailGeneration: thumbnailGeneration)
-        coordinator.apply(selection: selection, focusedID: focusedID)
+        coordinator.apply(selection: selection, focusedID: focusedID,
+                          warnings: filmstrip || !isActive ? ClippingWarnings() : clipping.warnings)
         if !filmstrip { coordinator.setActive(isActive) }
     }
 
@@ -87,6 +90,7 @@ struct ThumbnailGrid: NSViewRepresentable {
         /// The selection the collection view shows. Nil after a reload, which clears it.
         private var shownSelection: Set<Int64>?
         private var shownFocus: Int64?
+        private var warnings = ClippingWarnings()
         private var scrollPending = false
         private var isActive = true
 
@@ -111,13 +115,20 @@ struct ThumbnailGrid: NSViewRepresentable {
 
         /// Makes the collection view show the model's selection, e.g. after the loupe
         /// moved to another photo.
-        func apply(selection: Set<Int64>, focusedID: Int64?) {
+        func apply(selection: Set<Int64>, focusedID: Int64?, warnings: ClippingWarnings = ClippingWarnings()) {
             guard let collectionView else { return }
             if selection != shownSelection {
                 shownSelection = selection
                 collectionView.selectionIndexPaths = Set(
                     selection.compactMap { indexByID[$0] }.map { IndexPath(item: $0, section: 0) }
                 )
+            }
+            if warnings != self.warnings || (warnings.enabled && focusedID != shownFocus) {
+                self.warnings = warnings
+                for path in collectionView.indexPathsForVisibleItems() where path.item < items.count {
+                    let cell = collectionView.item(at: path) as? ThumbnailItem
+                    cell?.warnings = items[path.item].id == focusedID ? warnings : ClippingWarnings()
+                }
             }
             // Scroll only when the focus moved. A reload alone, e.g. while an import
             // adds photos, must not pull the grid back to the focused photo.
@@ -146,7 +157,7 @@ struct ThumbnailGrid: NSViewRepresentable {
             let columns = max(1, (size.width / max(96, preferred)).rounded())
             let edge = floor((size.width + 1) / columns) - 1
             let itemSize = collectionView.filmstrip
-                ? CGSize(width: 92, height: max(60, floor(size.height)))
+                ? CGSize(width: max(76, floor(size.height) - 2), height: max(60, floor(size.height)))
                 : CGSize(width: max(1, edge), height: max(96, edge))
             if layout.itemSize != itemSize {
                 layout.itemSize = itemSize
@@ -197,7 +208,7 @@ struct ThumbnailGrid: NSViewRepresentable {
                         thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp,
                         toolTip: item.fileName, keepsImage: true)
                 }
-                cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited)
+                cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited, color: item.colorLabel)
                 cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
         }
@@ -226,9 +237,10 @@ struct ThumbnailGrid: NSViewRepresentable {
             if let cell = view as? ThumbnailItem, let previews {
                 let item = items[indexPath.item]
                 cell.filmstrip = self.collectionView?.filmstrip == true
+                cell.warnings = item.id == shownFocus ? warnings : ClippingWarnings()
                 cell.configure(
                     thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp, toolTip: item.fileName)
-                cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited)
+                cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited, color: item.colorLabel)
                 cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
             return view
@@ -314,6 +326,26 @@ final class ThumbnailItem: NSCollectionViewItem {
 
     private let thumbnailView = NSImageView()
     private let badgeLabel = NSTextField(labelWithString: "")
+    private let colorMark = NSView()
+    private var original: NSImage? { didSet { showImage() } }
+    private var warningTask: Task<Void, Never>?
+    var warnings = ClippingWarnings() {
+        didSet { if warnings != oldValue { showImage() } }
+    }
+
+    private func showImage() {
+        warningTask?.cancel()
+        thumbnailView.image = original
+        guard warnings.enabled, let original,
+              let cg = original.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        warningTask = Task { [weak self, warnings] in
+            let marked = await warnings.marked(RenderedImage(cg))
+            if !Task.isCancelled {
+                self?.thumbnailView.image = NSImage(cgImage: marked.image, size: original.size)
+            }
+        }
+    }
+
     private let nameLabel = NSTextField(labelWithString: "")
     private var imageTop: NSLayoutConstraint!
     var filmstrip = false {
@@ -347,6 +379,18 @@ final class ThumbnailItem: NSCollectionViewItem {
         container.addSubview(thumbnailView)
         container.addSubview(badgeLabel)
         container.addSubview(nameLabel)
+        colorMark.wantsLayer = true
+        colorMark.layer?.cornerRadius = 2
+        colorMark.layer?.borderWidth = 0.5
+        colorMark.layer?.borderColor = NSColor.black.withAlphaComponent(0.5).cgColor
+        colorMark.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(colorMark)
+        NSLayoutConstraint.activate([
+            colorMark.widthAnchor.constraint(equalToConstant: 10),
+            colorMark.heightAnchor.constraint(equalToConstant: 10),
+            colorMark.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -5),
+            colorMark.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -5),
+        ])
         imageTop = thumbnailView.topAnchor.constraint(equalTo: container.topAnchor, constant: 21)
 
         stackPill.wantsLayer = true
@@ -395,7 +439,7 @@ final class ThumbnailItem: NSCollectionViewItem {
     override func prepareForReuse() {
         super.prepareForReuse()
         loadTask?.cancel()
-        thumbnailView.image = nil
+        original = nil
     }
 
     /// `stamp` changes when the thumbnail was made again, so the old picture is not
@@ -405,20 +449,23 @@ final class ThumbnailItem: NSCollectionViewItem {
         nameLabel.stringValue = toolTip
         thumbnailView.setAccessibilityLabel(toolTip)
         loadTask?.cancel()
-        if !keepsImage { thumbnailView.image = nil }
+        if !keepsImage { original = nil }
         loadTask = Task { [weak self] in
             let image = await ThumbnailLoader.shared.image(for: thumbnailURL, stamp: stamp)
             guard !Task.isCancelled else { return }
-            self?.thumbnailView.image = image
+            self?.original = image
         }
     }
 
     /// Shows the flag and the stars below the thumbnail and dims rejected photos.
-    func showBadges(rating: Int, flag: PhotoFlag, isEdited: Bool = false) {
+    func showBadges(rating: Int, flag: PhotoFlag, isEdited: Bool = false, color: PhotoColor = .unlabeled) {
+        colorMark.isHidden = color == .unlabeled
+        colorMark.layer?.backgroundColor = color.swatch.cgColor
+        colorMark.toolTip = color.title
         badgeLabel.stringValue = RatingText.badge(rating: rating, flag: flag, isEdited: isEdited)
         let ratingText = L10n.text("Bewertung \(rating) von 5", en: "Rating \(rating) out of 5")
         let edited = isEdited ? L10n.text(", entwickelt", en: ", edited") : ""
-        badgeLabel.setAccessibilityLabel(ratingText + ", " + Texts.title(for: flag) + edited)
+        badgeLabel.setAccessibilityLabel(ratingText + ", " + Texts.title(for: flag) + edited + ", " + color.title)
         thumbnailView.alphaValue = flag == .rejected ? 0.35 : 1
     }
 }

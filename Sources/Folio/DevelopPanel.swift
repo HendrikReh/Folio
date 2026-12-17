@@ -190,6 +190,9 @@ private struct DetailControls: View {
             title: L10n.text("Radius", en: "Radius"), value: detail.sharpenRadius, range: 0.5...3, step: 0.1, neutral: 1,
             fractionDigits: 1, showsSign: false
         ) { value in develop.change { $0.detail.sharpenRadius = value } }
+        .disabled(detail.sharpenAmount == 0)
+        .help(L10n.text("Zum Ändern des Radius zuerst die Schärfe erhöhen.",
+                        en: "Increase Sharpening to adjust the radius."))
         DevelopSlider(
             title: L10n.text("Rauschen", en: "Noise"), value: detail.noiseReduction, range: 0...100, showsSign: false
         ) { value in develop.change { $0.detail.noiseReduction = value } }
@@ -508,18 +511,7 @@ private struct CropControls: View {
                     settings.crop = crop
                 }
             }
-            HStack {
-                Button {
-                    turn(by: -1)
-                } label: {
-                    Label(L10n.text("Links drehen", en: "Rotate Left"), systemImage: "rotate.left")
-                }
-                Button {
-                    turn(by: 1)
-                } label: {
-                    Label(L10n.text("Rechts drehen", en: "Rotate Right"), systemImage: "rotate.right")
-                }
-            }
+            RotationButtons()
             .controlSize(.small)
             HStack {
                 Button(L10n.text("Ausschnitt zurücksetzen", en: "Reset Crop")) {
@@ -543,21 +535,6 @@ private struct CropControls: View {
             next[keyPath: key] = value
             if key == \.w || key == \.h { model.develop.aspect = .free }
             model.develop.apply(label) { $0.crop = next.normalized }
-        }
-    }
-
-    /// A quarter turn takes the crop along, so the same part of the picture stays.
-    private func turn(by quarter: Int) {
-        model.develop.apply(L10n.text("Drehen", en: "Rotate")) { settings in
-            var crop = settings.crop ?? DevelopSettings.Crop()
-            let rect = crop.rect
-            crop.rect =
-                quarter > 0
-                ? CGRect(x: 1 - rect.maxY, y: rect.minX, width: rect.height, height: rect.width)
-                : CGRect(x: rect.minY, y: 1 - rect.maxX, width: rect.height, height: rect.width)
-            crop.turns += quarter
-            // Turned the other way round, the picture leans the other way.
-            settings.crop = crop.normalized
         }
     }
 
@@ -612,6 +589,7 @@ private struct PresetMenu: View {
 
 /// The histogram of the picture as shown: the three channels on top of each other.
 struct HistogramView: View {
+    private var preferences = ClippingPreferences()
     let histogram: Histogram?
 
     var body: some View {
@@ -639,21 +617,31 @@ struct HistogramView: View {
                 context.fill(path, with: .color(color))
             }
         }
-        .overlay(alignment: .topLeading) { clipMark(isOn: (histogram?.clipping.shadows ?? 0) > 0.002) }
-        .overlay(alignment: .topTrailing) { clipMark(isOn: (histogram?.clipping.highlights ?? 0) > 0.002) }
-        .clipShape(RoundedRectangle(cornerRadius: 4))
         .accessibilityLabel(L10n.text("Histogramm", en: "Histogram"))
-        .help(
-            L10n.text(
-                "Verteilung der Helligkeiten. Die Dreiecke leuchten, wenn Tiefen oder Lichter beschnitten sind.",
-                en: "Distribution of brightness. The triangles light up when shadows or highlights are clipped."))
+        .overlay(alignment: .topLeading) {
+            clipSwitch(preferences.$shadows, color: .blue, clipped: (histogram?.clipping.shadows ?? 0) > 0,
+                       title: L10n.text("Beschnittene Tiefen blau anzeigen", en: "Show clipped shadows in blue"))
+        }
+        .overlay(alignment: .topTrailing) {
+            clipSwitch(preferences.$highlights, color: .red, clipped: (histogram?.clipping.highlights ?? 0) > 0,
+                       title: L10n.text("Beschnittene Lichter rot anzeigen", en: "Show clipped highlights in red"))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 
-    private func clipMark(isOn: Bool) -> some View {
-        Image(systemName: "triangle.fill")
-            .font(.system(size: 8))
-            .foregroundStyle(isOn ? Color.white : Color.white.opacity(0.2))
-            .padding(4)
+    private func clipSwitch(_ enabled: Binding<Bool>, color: Color, clipped: Bool, title: String) -> some View {
+        Toggle(isOn: enabled) {
+            Image(systemName: clipped ? "triangle.fill" : "triangle")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 23, height: 22)
+                .background(enabled.wrappedValue ? color : .black.opacity(0.55), in: RoundedRectangle(cornerRadius: 4))
+                .contentShape(Rectangle())
+        }
+        .toggleStyle(.button)
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
     }
 }
 

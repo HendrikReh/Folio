@@ -11,14 +11,17 @@ struct DevelopScreen: View {
     let photo: GridPhoto
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                DevelopCanvas()
-                DevelopBar(photo: photo)
+        GeometryReader { area in
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    DevelopCanvas()
+                    DevelopBar(photo: photo)
+                }
+                ResizablePanel(.right, key: "developPanelWidth", label: L10n.text("Entwickeln", en: "Develop"),
+                               initial: 300, limits: 285...max(285, min(500, area.size.width - 336))) {
+                    DevelopPanel()
+                }
             }
-            Divider()
-            DevelopPanel()
-                .frame(width: 300)
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .onAppear { model.develop.undoManager = undoManager }
@@ -32,6 +35,8 @@ private struct DevelopCanvas: View {
     @Environment(\.displayScale) private var displayScale
 
     private static let padding: CGFloat = 16
+    @State private var pan = CGSize.zero
+    @GestureState private var translation = CGSize.zero
 
     var body: some View {
         let develop = model.develop
@@ -50,19 +55,31 @@ private struct DevelopCanvas: View {
                     isCropping: develop.isCropping,
                     isPainting: develop.paintingMask != nil)
                 if let picture = develop.picture {
-                    let size = fitted(CGSize(width: picture.width, height: picture.height), into: space)
-                    Image(decorative: picture, scale: 1)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: size.width, height: size.height)
-                        .allowsHitTesting(false)
-                        .accessibilityLabel(L10n.text("Entwickeltes Foto", en: "Developed photo"))
-                    if develop.isCropping, !develop.showsOriginal {
-                        CropOverlay(size: size)
+                    let fit = fitted(CGSize(width: picture.width, height: picture.height), into: space)
+                    let size = CGSize(width: fit.width * develop.zoom, height: fit.height * develop.zoom)
+                    let offset = boundedOffset(size: size, space: space, delta: translation)
+                    ZStack {
+                        DisplayPhoto(image: picture)
                             .frame(width: size.width, height: size.height)
-                    } else if develop.paintingMask != nil, !develop.showsOriginal {
-                        BrushOverlay(size: size)
-                            .frame(width: size.width, height: size.height)
+                            .accessibilityLabel(L10n.text("Entwickeltes Foto", en: "Developed photo"))
+                        if develop.isCropping, !develop.showsOriginal {
+                            CropOverlay(size: size).frame(width: size.width, height: size.height)
+                        } else if develop.paintingMask != nil, !develop.showsOriginal {
+                            BrushOverlay(size: size).frame(width: size.width, height: size.height)
+                        }
+                    }
+                    .offset(offset)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .overlay {
+                        if develop.zoom > 1 && !develop.isCropping && develop.paintingMask == nil {
+                            Color.clear.contentShape(Rectangle())
+                                .gesture(DragGesture().updating($translation) { value, state, _ in
+                                    state = value.translation
+                                }.onEnded { value in
+                                    pan = boundedOffset(size: size, space: space, delta: value.translation)
+                                })
+                        }
                     }
                 }
                 switch develop.status {
@@ -84,10 +101,21 @@ private struct DevelopCanvas: View {
                     EmptyView()
                 }
             }
-            .onChange(of: space, initial: true) { _, new in
-                develop.canvasPixelSize = min(Int(max(new.width, new.height) * displayScale), 3200)
+            .onChange(of: develop.zoom) { _, zoom in
+                if zoom <= 1 { pan = .zero }
+            }
+            .onChange(of: develop.assetId) { pan = .zero }
+            .onChange(of: max(space.width, space.height) * displayScale * max(1, develop.zoom), initial: true) { _, new in
+                develop.canvasPixelSize = min(Int(new), 3200)
             }
         }
+    }
+
+    private func boundedOffset(size: CGSize, space: CGSize, delta: CGSize) -> CGSize {
+        let x = max(0, (size.width - space.width) / 2)
+        let y = max(0, (size.height - space.height) / 2)
+        return CGSize(width: max(-x, min(x, pan.width + delta.width)),
+                      height: max(-y, min(y, pan.height + delta.height)))
     }
 
     private func notice(_ title: String, _ text: String, symbol: String) -> some View {
@@ -404,11 +432,25 @@ private struct DevelopBar: View {
 
     var body: some View {
         let develop = model.develop
-        HStack(spacing: 12) {
+        ViewThatFits(in: .horizontal) {
+            controls(compact: false).labelStyle(.titleOnly)
+            controls(compact: true).labelStyle(.iconOnly)
+        }
+        .controlSize(.small)
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.bar)
+        .disabled(develop.status != .ready)
+    }
+
+    private func controls(compact: Bool) -> some View {
+        let develop = model.develop
+        return HStack(spacing: compact ? 6 : 12) {
             Text(photo.fileName)
                 .fontWeight(.medium)
                 .lineLimit(1)
-            if let position = model.focusedPosition {
+            if !compact, let position = model.focusedPosition {
                 Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -423,7 +465,7 @@ private struct DevelopBar: View {
             }
             Spacer()
             Toggle(isOn: Binding(get: { develop.showsOriginal }, set: { develop.showsOriginal = $0 })) {
-                Text(L10n.text("Vorher", en: "Before"))
+                Label(L10n.text("Vorher", en: "Before"), systemImage: "eye")
             }
             .toggleStyle(.button)
             .help(L10n.text("Zeigt das Foto, wie es kam (M gedrückt halten)", en: "Shows the photo as it came (hold M)"))
@@ -433,19 +475,13 @@ private struct DevelopBar: View {
             }
             .toggleStyle(.button)
             .help(L10n.text("Freistellen und ausrichten (R)", en: "Crop and straighten (R)"))
-            Button(L10n.text("Kopieren", en: "Copy")) { model.perform(.copySettings) }
+            Button(L10n.text("Kopieren", en: "Copy"), systemImage: "doc.on.doc") { model.perform(.copySettings) }
                 .help(L10n.text("Einstellungen kopieren (⇧⌘C)", en: "Copy settings (⇧⌘C)"))
-            Button(L10n.text("Einfügen", en: "Paste")) { model.perform(.pasteSettings) }
+            Button(L10n.text("Einfügen", en: "Paste"), systemImage: "doc.on.clipboard") { model.perform(.pasteSettings) }
                 .disabled(!model.canPasteSettings)
                 .help(L10n.text("Kopierte Einstellungen einfügen (⇧⌘V)", en: "Paste the copied settings (⇧⌘V)"))
-            Button(L10n.text("Zurücksetzen", en: "Reset")) { model.perform(.resetSettings) }
+            Button(L10n.text("Zurücksetzen", en: "Reset"), systemImage: "arrow.counterclockwise") { model.perform(.resetSettings) }
                 .disabled(!develop.isEdited)
         }
-        .controlSize(.small)
-        .font(.callout)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.bar)
-        .disabled(develop.status != .ready)
     }
 }

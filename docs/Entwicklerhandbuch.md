@@ -182,6 +182,7 @@ löscht das Foto mit allem, was daran hängt.
 | `v13-captions` | `asset.title`, `asset.caption`; beide im Suchindex; Trigger, die Fotos bei neuem Text und bei benannten, umbenannten oder entfernten Gesichtern auf `sidecarPending` setzen |
 | `v14-sidecar-revisions` | `sidecarClock`, `sidecarRequest` und Revision pro Auftrag, vorhandene Einträge starten bei 0 |
 | `v15-sidecar-regions` | Geänderte Gesichtsregionen, Ausrichtung oder Bildmaße lösen einen neuen Auftrag für benannte Gesichter aus |
+| `v16-color-labels` | `asset.colorLabel` speichert 0 für Fotos ohne Farbe und 1–5 für die fünf Katalogfarben |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -701,6 +702,14 @@ Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
   speichern die Sichtbarkeit der Abschnitte mit `@AppStorage`. Navigator und
   Histogramm folgen der aktuellen Miniatur. Die Pixel vor der Übergabe an
   `Histogram` in RGBA8 umwandeln.
+- **Leisten und Anzeige nach 0.9.3.** `ResizablePanel` speichert beim Loslassen
+  die gewünschte Größe in Punkten. Bei wenig Platz nur die Anzeige begrenzen.
+  `ClippingWarnings` markiert Anzeigekopien in Display P3. Originale und
+  gespeicherte Vorschauen bleiben unverändert. Raster und Lupe nutzen
+  `LibraryChange.rotate` für Rückgängig, Entwickeln dieselbe Umrechnung des
+  Ausschnitts in der laufenden Sitzung. Farbmarkierungen unterstützen
+  Smart-Filter und Rückgängig. Duplikatgruppen mit verschiedenen Farben bleiben
+  zur manuellen Prüfung erhalten.
 - **Miniaturen im Speicher.** `ThumbnailLoader` hält die zuletzt gezeigten
   Miniaturen, unter dem Dateipfad und dem `renderStamp` des Fotos. Der Stempel
   ändert sich, wenn `EditRenderer` eine Entwicklung neu gerendert hat. Schreibt
@@ -776,7 +785,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v16-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v17-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
