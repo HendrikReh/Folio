@@ -140,12 +140,15 @@ Stand der Prüfung mit echten RAW-Dateien:
 
 Vor dem Push `./scripts/check-local.sh` ausführen. Im Entwicklungsstand nach
 0.9.3 [vergleicht das Skript zuerst die Grafiken](Entwicklerhandbuch.md#icon-und-logo-ändern)
-mit den eingecheckten Dateien. Dann baut es Folio, startet die Debug-Tests,
-prüft die Kommandozeile mit Python 3 und führt die Release-Tests aus.
-Während der Entwicklung lassen sich die Prüfungen einzeln starten.
+mit den eingecheckten Dateien. In temporären Git-Repositories testet es die
+Grafikprüfung selbst mit umgewandelten Zeilenenden, geänderten Grafiken und
+fehlenden oder zusätzlichen Ausgabedateien. Dann baut es Folio, startet die
+Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die Release-Tests
+aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.
 
 ```bash
 ./scripts/check-branding.sh                                             # Grafiken im temporären Ordner erzeugen und vergleichen
+python3 Tests/branding-regression.py                                    # Grafikprüfung testen
 swift test                                                               # alle Debug-Tests
 swift test --filter FolioImportTests                                     # ein Testziel
 swift build

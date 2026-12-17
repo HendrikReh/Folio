@@ -751,6 +751,7 @@ Edit the script and regenerate the artwork together.
 swift Branding/make-branding.swift                 # redraw all branding
 swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the iconset
 ./scripts/check-branding.sh                       # compare with the committed artwork
+python3 Tests/branding-regression.py              # test the check itself
 ```
 
 In development after 0.9.3, the [branding check](../scripts/check-branding.sh)
@@ -758,6 +759,11 @@ runs a copy of the generator in an empty temporary directory and compares the
 file names and bytes with `Branding/` in `HEAD`. It also reports local changes
 to tracked artwork. For an intentional redesign, review and commit the generator
 and its outputs together, then rerun the check. Optional previews stay out of Git.
+
+The [regression tests](../Tests/branding-regression.py) run the check with a
+small Swift generator in disposable Git repositories. With `core.autocrlf=true`,
+the SVG has CRLF line endings in the checkout and LF in the commit. Only the
+generated SVG with LF line endings should pass.
 
 - The icon follows Apple's grid: the body is 824 of the 1024 pixels, centred, with
   the continuous corners of macOS icons and the template's shadow.
