@@ -14,6 +14,7 @@ originals in their existing folders, records edits in a local catalog and can us
 smart previews while an external drive is disconnected. It was designed around
 a personal library of about 100,000 Canon and Sony RAW files.
 
+[Folio website](https://hendrikreh.github.io/Folio/) ·
 [First steps](docs/Manual.md#2-first-steps) · [Handbuch](docs/Handbuch.md) ·
 [Command line](docs/Manual.md#17-command-line) · [Changelog](CHANGELOG.md)
 
