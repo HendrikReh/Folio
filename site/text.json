@@ -25,8 +25,8 @@
   ],
   "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
-    "Passe Belichtung und Farben an. Ein Doppelklick auf den Regler, seinen Namen oder den Zahlenwert setzt nur diese Einstellung zurück.",
-    "Adjust exposure and color. Double-click a slider, its label or its value to reset just that setting."
+    "Ein Doppelklick setzt einen Regler zurück. In der Entwicklungsversion kannst du mit „Himmel“ die Wolken abdunkeln, ohne den Vordergrund zu verändern.",
+    "Double-click a slider to reset it. In the development build, use Select Sky to darken clouds while keeping the foreground bright."
   ],
   "offline": ["Offline arbeiten", "Offline previews"],
   "offline_text": [
@@ -43,6 +43,11 @@
     "Du brauchst einen Mac mit Apple Silicon, macOS 15 oder neuer und Xcode ab Version 16. Diese Befehle im Terminal bauen Folio aus dem Quellcode und öffnen einen temporären Katalog.",
     "You’ll need Apple Silicon, macOS 15 or later, and Xcode 16 or later. Run these commands in Terminal to build Folio from source and open a temporary catalog."
   ],
+  "try_sky": [
+    "Um die Himmelsauswahl auszuprobieren, ersetze im ersten Befehl",
+    "To try Select Sky, replace"
+  ],
+  "replace_with": ["durch", "with"],
   "try": [
     "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Auch ein temporärer Katalog verweist auf die ausgewählten Dateien.",
     "Press ⇧⌘I to import copies of a few photos, individually or as a folder. Even a temporary catalog points to the files you select."

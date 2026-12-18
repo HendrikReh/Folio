@@ -61,7 +61,7 @@
       </details>
       <article><h1 id="folio--test-manual">Folio – Test Manual</h1>
 
-<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.10.1.</p>
+<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.10.1 and flags additions in the development build.</p>
 <p>How Folio is used is in the <a href="Manual.html">Manual</a>. How the code is laid out is in the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <h2 data-alternate="Testhandbuch.html#1-drei-regeln" id="1-three-rules">1. Three rules</h2>
 <ol type="1">
@@ -187,7 +187,7 @@ python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
 swift test --filter RawSample                                            # only the RAW tests
 swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # writing and reading DNG</code></pre>
-<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 395 of the 400 tests run by default. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 24 tests that read real files.</p>
+<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 399 of the 404 tests run by default in the development build. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 24 tests that read real files.</p>
 <table>
 <thead>
 <tr>
@@ -209,8 +209,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td><code>FolioRenderTests</code></td>
-<td>80</td>
-<td>Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back</td>
+<td>83</td>
+<td>Sky detection, inversion, crop and mask TIFF, every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back</td>
 </tr>
 <tr>
 <td><code>FolioImportTests</code></td>
@@ -219,8 +219,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td><code>FolioTests</code></td>
-<td>22</td>
-<td>Import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import</td>
+<td>23</td>
+<td>Empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import</td>
 </tr>
 </tbody>
 </table>
@@ -624,6 +624,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>ENT-22</td>
 <td>Hover over blend modes. Leave without clicking. Save Mask as TIFF after a turn and crop.</td>
 <td>The previous blend returns. The TIFF has one 16-bit gray channel and follows the crop.</td>
+</tr>
+<tr>
+<td>ENT-23</td>
+<td>Development build after 0.10.1. Open a landscape with a tree line. Choose Local Adjustments › Select Sky. Try Feather, Exposure and Invert. Paste the settings onto a second landscape, then try Select Sky indoors.</td>
+<td>The magenta overlay follows the skyline before any adjustment. The selection follows the new horizon on paste. When no sky is detected, Folio reports it and adds no mask.</td>
 </tr>
 </tbody>
 </table>
