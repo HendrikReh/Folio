@@ -4,7 +4,8 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.10.1.
+changed. This manual describes version 0.10.1 and marks features added in the
+development build.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
@@ -288,7 +289,7 @@ edit if available. Choose **As Shot** to reset both together.
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
-| Local Adjustments | Gradient, Radial, Subject, Brush and Luminosity Mask, see below |
+| Local Adjustments | Gradient, Radial, Subject, Select Sky (development build), Brush and Luminosity Mask, see below |
 
 **DNG from DxO PureRAW.** These files are denoised already and no longer split into
 the single colour points of the sensor (linear DNG). The “Noise” control works on
@@ -340,12 +341,26 @@ Contrast, Saturation and Warmth:
 - *Radial:* an ellipse with a soft edge.
 - *Subject:* Folio finds the subject in the foreground by itself. “Invert” makes it
   work on the background instead.
+- *Select Sky* (development build after 0.10.1) finds the sky on your Mac.
+  Check the magenta **Overlay** along the horizon. The new mask starts with
+  all adjustments at zero. Try lowering **Exposure** to bring out cloud
+  detail. **Feather** softens the edge. **Invert** selects the rest of the
+  photo. Use **Mask** for a grayscale view or **Photo** to see the result.
 - *Brush:* you paint the mask with the mouse. The circle shows the size; the keys
   [ and ] or the “Size” control change it, “Feather” the transition. With Option
   held down or with “Erase”, the brush takes paint away again; “Clear” takes all
   of it away. Esc stops painting, “Paint” takes it up again. Every stroke can be
   undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or
   turn does not move them.
+
+**Checking a sky selection.** Inspect fine branches, reflections and open
+water, especially when the horizon is out of frame. If Folio finds no sky,
+it adds no mask. You can still paint the area with **Brush**. When you
+paste settings, Folio finds the sky separately in each photo. A sky mask
+has no effect where no sky is detected, even with **Invert** on. If you
+worked on a smart preview, check the selection again with the original
+connected. Use the development build to reopen these edits. Version 0.10.1
+can interpret a sky mask as a gradient.
 
 **Luminosity Mask.** To bring out detail in a
 bright sky, open **Local Adjustments › Luminosity Mask**. The first view shows
@@ -364,7 +379,7 @@ and grey receives a share. A new mask leaves the photo unchanged.
    in place. Copying settings to another photo recalculates it there.
 
 **Selecting by brightness or color.** Choose **Photo**, **Mask**
-or **Overlay**. Magenta indicates selected pixels. On a gradient, subject or
+or **Overlay**. Magenta indicates selected pixels. On a gradient, subject, sky or
 brush, turn on **Limit by Tone or Color** to restrict that shape further.
 
 - **Source** can follow the finished global mix, the luminance before B&W,

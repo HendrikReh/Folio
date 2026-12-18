@@ -61,7 +61,7 @@ public enum DevelopPipeline {
         guard let decoded = decode(source: source, settings: settings, scale: scale, draft: options.draft) else {
             return nil
         }
-        return finish(decoded, source: source, settings: settings, scale: scale, options: options)
+        return try? finish(decoded, source: source, settings: settings, scale: scale, options: options)
     }
 
     // MARK: Stage 1: decoding
@@ -205,7 +205,7 @@ public enum DevelopPipeline {
     static func finish(
         _ decoded: CIImage, source: RenderSource, settings: DevelopSettings, scale: Double, options: RenderOptions,
         maskPreviewID: UUID? = nil, maskDisplay: MaskDisplay = .grayscale
-    ) -> CIImage {
+    ) throws -> CIImage {
         var image = decoded
         if !source.isRaw {
             image = adjustRaster(image, source: source, settings: settings)
@@ -237,10 +237,10 @@ public enum DevelopPipeline {
                         .applyingFilter("CISRGBToneCurveToLinear")
                 break
             }
-            guard let weights = maskImage(
+            guard let weights = try maskImage(
                 for: mask, base: base, color: color, source: source, scale: scale, previous: previous)
             else {
-                if showing { image = CIImage(color: .black).cropped(to: base.extent) }
+                if showing && maskDisplay != .overlay { image = CIImage(color: .black).cropped(to: base.extent) }
                 continue
             }
             if needed.contains(mask.id) { previous[mask.id] = weights }
@@ -425,11 +425,11 @@ public enum DevelopPipeline {
     }
 
     /// White where the adjustment applies fully, black where it does not.
-    /// The subject mask needs the picture's file; without a subject it is nil.
+    /// Missing automatic selections stay empty even when inverted.
     private static func maskImage(
         for mask: DevelopSettings.LocalAdjustment, base: CIImage, color: CIImage, source: RenderSource,
         scale: Double, previous: [UUID: CIImage]
-    ) -> CIImage? {
+    ) throws -> CIImage? {
         let extent = base.extent
         // The settings count from the top left, Core Image from the bottom left.
         func point(_ x: Double, _ y: Double) -> CGPoint {
@@ -460,15 +460,16 @@ public enum DevelopPipeline {
             let transform = CGAffineTransform(translationX: centre.x, y: centre.y)
                 .scaledBy(x: max(mask.x2 * extent.width, 1), y: max(mask.y2 * extent.height, 1))
             image = filter.outputImage?.transformed(by: transform)
-        case .subject:
-            guard let subject = SubjectMask.shared.mask(for: source.url),
-                subject.extent.width > 0, subject.extent.height > 0
-            else { return nil }
-            var scaled = subject.transformed(
+        case .subject, .sky:
+            let detected = mask.kind == .sky
+                ? try SkyMask.shared.mask(for: source)
+                : SubjectMask.shared.mask(for: source.url)
+            guard let detected, detected.extent.width > 0, detected.extent.height > 0 else { return nil }
+            var scaled = detected.transformed(
                 by: CGAffineTransform(
-                    scaleX: extent.width / subject.extent.width, y: extent.height / subject.extent.height
+                    scaleX: extent.width / detected.extent.width, y: extent.height / detected.extent.height
                 ).concatenating(CGAffineTransform(translationX: extent.minX, y: extent.minY)))
-            // The edge Vision finds is hard; the feather softens it a little.
+            // Keep the feather proportional to the frame at any resolution.
             let radius = min(max(mask.feather, 0), 100) / 100 * 0.003 * max(extent.width, extent.height)
             if radius >= 0.5 {
                 let blur = CIFilter.gaussianBlur()

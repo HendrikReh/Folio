@@ -4,7 +4,8 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It applies to version 0.10.1.
+catalog, a filter, a control, a text, a release. It covers version 0.10.1
+and identifies changes in the development build.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). The densest description of the code is
@@ -46,15 +47,15 @@ RAW files. Four decisions shape the code:
   their volume, and the volume by its identifier (UUID). This way a catalog
   survives a different mount point, and everything that needs only the catalog and
   previews works without the original.
-- **Two languages without resources.** Every text is written with both languages at
-  the place where it is needed. There are no string tables and no resource bundle,
+- **Two languages in the source.** Every text is written with both languages at
+  the place where it is needed. There are no string tables or language bundles,
   so that the same call works in the app, the import and the command line.
 
-There are two outside dependencies: [GRDB](https://github.com/groue/GRDB.swift)
+The two Swift package dependencies are [GRDB](https://github.com/groue/GRDB.swift)
 (7.0 or later) for SQLite and
 [swift-argument-parser](https://github.com/apple/swift-argument-parser) (1.5 or later)
-for the command line. Everything else comes from macOS: ImageIO, Core Image, Vision,
-MapKit, AppKit and SwiftUI.
+for the command line. The development build also includes a sky segmentation
+model. macOS supplies Core ML, ImageIO, Core Image, Vision, MapKit, AppKit and SwiftUI.
 
 ## 2. Setting up
 
@@ -130,7 +131,7 @@ graph TD
 | --- | --- | --- |
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
+| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
@@ -576,7 +577,7 @@ when it is at least 24 px. A second pass takes the photos analysed before 0.9.0
 2. **Highlights and shadows.**
 3. **One colour table** for whites, blacks, contrast, curves, HSL, vibrance and
    saturation (`ColorGrade`, cached in `CubeCache`).
-4. **Local adjustments** (gradient, radial, subject).
+4. **Local adjustments** (gradients, subject, sky, brush and luminosity masks).
 5. **Sharpening.**
 6. **Geometry:** quarter turns, straighten, crop.
 
@@ -599,6 +600,25 @@ instead of through ImageIO, which would treat it like a camera RAW.
 
 `DevelopSettings` is versioned JSON (`process_version`). Saving leaves out whatever
 matches the default, so an untouched photo stores almost nothing.
+
+**Sky masks (development build after 0.10.1).** `DevelopModel.selectSky()`
+checks the current source through `PictureWork` before adding a neutral mask.
+`SkyMask` decodes the upright frame with neutral settings at up to 1536 px.
+Vision screens out likely indoor scenes. Core ML predicts a 384 × 384 mask.
+Core Image uses the photo to preserve edges when enlarging the mask.
+Detection runs serially. The cache holds up to twelve results keyed by path,
+size and modification time. The catalog and XMP store the settings only.
+The pipeline feathers the selection before rotation and crop. An absent sky
+stays empty even when inverted. A model failure fails the render.
+
+SwiftPM copies the [sky model](https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing/tree/1f7811b32b64ddc957269defff84bc87a3f0b74f)
+and [MIT notice](../Sources/FolioRender/SkyModel/LICENSE.txt) into
+`Folio_FolioRender.bundle`. Include that bundle in `Contents/Resources` for
+a packaged app or beside a standalone CLI. Folio compiles the model on
+first use. Detection needs no network access. To rebuild the model, run
+[the conversion script](../scripts/convert-sky-model.py) with Python 3.12
+and coremltools 9.0. It downloads the pinned inputs and checks their SHA-256
+hashes. Run `swift test --filter 'SkyMaskTests|WindowTests/skySelection'`.
 
 **Luminosity masks.** The selection follows
 [Tony Kuyper’s tonal selections](https://goodlight.us/writing/luminositymasks/luminositymasks-5.html).

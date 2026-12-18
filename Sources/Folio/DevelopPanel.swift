@@ -763,6 +763,7 @@ struct HistogramView: View {
 /// Local adjustments: gradients that change one part of the picture.
 struct MaskControls: View {
     @Environment(AppModel.self) private var model
+    @State private var skyTask: Task<Void, Never>?
     @State private var selected: UUID?
 
     var body: some View {
@@ -792,23 +793,53 @@ struct MaskControls: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Button {
+                    skyTask = Task { @MainActor in
+                        if let id = await develop.selectSky() { selected = id }
+                    }
+                } label: {
+                    Label(L10n.text("Himmel", en: "Select Sky"), systemImage: "cloud.sun")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .help(L10n.text("Himmel auswählen", en: "Select Sky"))
+                .disabled(develop.source == nil || develop.isCropping || develop.skySelection == .detecting)
+                .onDisappear { skyTask?.cancel() }
+            }
+            GridRow {
+                Button {
                     add(.brush)
                 } label: {
                     Label(L10n.text("Pinsel", en: "Brush"), systemImage: "paintbrush.pointed")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }
-            GridRow {
                 Button {
                     add(.luminosity)
                 } label: {
                     Label(Self.title(for: .luminosity), systemImage: "circle.lefthalf.filled")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .gridCellColumns(2)
             }
         }
         .controlSize(.small)
+
+        Group {
+            switch develop.skySelection {
+            case .idle: EmptyView()
+            case .detecting:
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.text("Himmel wird gesucht …", en: "Finding sky…"))
+                }
+            case .empty:
+                Text(L10n.text("Kein Himmel erkannt. Verwende den Pinsel für eine manuelle Auswahl.",
+                               en: "No sky detected. Use the brush to select it manually."))
+            case .unavailable:
+                Text(L10n.text("Himmelsauswahl nicht verfügbar. Prüfe die Bilddatei und die Folio-Installation.",
+                               en: "Sky selection unavailable. Check the image file and your Folio installation."))
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
 
         ForEach(Array(masks.enumerated()), id: \.element.id) { index, mask in
             VStack(alignment: .leading, spacing: 6) {
@@ -896,6 +927,7 @@ struct MaskControls: View {
         case .linear: L10n.text("Linearer Verlauf", en: "Linear Gradient")
         case .radial: L10n.text("Radialer Verlauf", en: "Radial Gradient")
         case .subject: L10n.text("Motiv", en: "Subject")
+        case .sky: L10n.text("Himmel", en: "Sky")
         case .brush: L10n.text("Pinsel", en: "Brush")
         case .luminosity: L10n.text("Luminanzmaske", en: "Luminosity Mask")
         }
@@ -929,6 +961,8 @@ private struct MaskEditor: View {
             slider(L10n.text("Mitte Y", en: "Center Y"), mask.y1 * 100, 0...100, neutral: 50, geometry: true) { $0.y1 = $1 / 100 }
             slider(L10n.text("Breite", en: "Width"), mask.x2 * 100, 2...100, neutral: 30, geometry: true) { $0.x2 = $1 / 100 }
             slider(L10n.text("Höhe", en: "Height"), mask.y2 * 100, 2...100, neutral: 30, geometry: true) { $0.y2 = $1 / 100 }
+            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
+        case .sky:
             slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
         case .subject:
             Text(

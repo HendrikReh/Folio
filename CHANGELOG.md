@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Unter „Entwickeln › Lokale Anpassungen“ wählt „Himmel“ den Himmel auf
+  dem Mac aus. Das magentafarbene Overlay zeigt die Auswahl vor der ersten
+  Korrektur. Beim Einfügen von Einstellungen ermittelt Folio die Auswahl
+  für jedes Foto neu. Erkennt Folio keinen Himmel, bleibt das Foto auch
+  bei umgekehrter Himmelsmaske unverändert.
+
 ## [0.10.1] – 2026-12-18
 
 ### Behoben

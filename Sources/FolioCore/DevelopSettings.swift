@@ -515,7 +515,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     /// mask is what its `strokes` paint, in the same coordinates.
     public struct LocalAdjustment: Codable, Sendable, Equatable, Identifiable {
         public enum Kind: String, Codable, Sendable, CaseIterable {
-            case linear, radial, subject, brush, luminosity
+            case linear, radial, subject, sky, brush, luminosity
         }
 
         public enum Tones: String, Codable, Sendable, CaseIterable {
@@ -540,7 +540,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         public var y1 = 0.0
         public var x2 = 0.5
         public var y2 = 0.5
-        /// How soft the edge of a radial mask is, 0 … 100.
+        /// How soft the edge of a radial, automatic or brush mask is, 0 … 100.
         public var feather = 50.0
         public var exposure = 0.0
         public var contrast = 0.0
@@ -560,7 +560,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
                 (x1, y1, x2, y2) = (0.5, 0.0, 0.5, 0.5)
             case .radial:
                 (x1, y1, x2, y2) = (0.5, 0.5, 0.3, 0.3)
-            case .subject, .brush, .luminosity:
+            case .subject, .sky, .brush, .luminosity:
                 break
             }
         }

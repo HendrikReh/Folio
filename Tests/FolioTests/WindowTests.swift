@@ -412,6 +412,22 @@ import FolioRender
         #expect(offline.whiteBalance.asShotTint == -4.25)
     }
 
+    @Test func skySelectionLeavesPhotosWithoutSkyUnedited() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
+        let original = develop.settings
+        let result = await develop.selectSky()
+        #expect(result == nil)
+        #expect(develop.skySelection == .empty)
+        #expect(develop.settings == original)
+        #expect(develop.maskPreviewID == nil)
+        develop.apply("Add") { $0.masks.append(.init(kind: .brush)) }
+        #expect(develop.skySelection == .idle)
+        develop.close()
+        #expect(develop.skySelection == .idle)
+        await model.pendingWrite?.value
+    }
+
     @Test func luminosityPreviewIsTemporaryAndEndsOnAdjustment() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let develop = try await openDevelopStripes()

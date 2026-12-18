@@ -189,6 +189,34 @@ final class DevelopModel {
         settings.whiteBalance ?? startingWhiteBalance
     }
 
+    enum SkySelection { case idle, detecting, empty, unavailable }
+    private(set) var skySelection = SkySelection.idle
+
+    /// A failed selection must not create an edit. A late result must never
+    /// follow the user to another photo, even if they return to this one.
+    func selectSky() async -> UUID? {
+        guard let source, skySelection != .detecting else { return nil }
+        let current = generation
+        let before = settings
+        skySelection = .detecting
+        let found = try? await PictureWork.run(qos: .userInitiated) {
+            try SkyMask.shared.hasSky(in: source)
+        }
+        guard current == generation else { return nil }
+        skySelection = .idle
+        guard !Task.isCancelled, settings == before, !isCropping else { return nil }
+        guard found == true else {
+            skySelection = found == nil ? .unavailable : .empty
+            return nil
+        }
+        let mask = DevelopSettings.LocalAdjustment(kind: .sky)
+        paintingMaskID = nil
+        drawingGradientID = nil
+        apply(L10n.text("Himmel auswählen", en: "Select Sky")) { $0.masks.append(mask) }
+        preview(mask.id, as: .overlay)
+        return mask.id
+    }
+
     // MARK: Opening and closing
 
     /// Shows a photo. Changes to the photo shown before are saved first.
@@ -251,6 +279,7 @@ final class DevelopModel {
         histogram = nil
         status = .empty
         usesSmartPreview = false
+        skySelection = .idle
         previewWhiteBalance = nil
         isCropping = false
         showsOriginal = false
@@ -269,6 +298,7 @@ final class DevelopModel {
         mutate(&changed)
         if changed.crop?.isIdentity == true { changed.crop = nil }
         guard changed != settings else { return }
+        if skySelection != .detecting { skySelection = .idle }
         if let paintingMaskID, !changed.masks.contains(where: { $0.id == paintingMaskID && $0.kind == .brush }) {
             self.paintingMaskID = nil
         }

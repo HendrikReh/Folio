@@ -5,7 +5,7 @@
 For everyone who checks Folio: before a release, after a change or with a new
 camera. This manual describes how to set up a safe test environment, what the
 automated tests cover and what has to be checked by hand. It applies to
-version 0.10.1.
+version 0.10.1 and flags additions in the development build.
 
 How Folio is used is in the [Manual](Manual.md). How the code is laid out is in the
 [Developer Guide](DeveloperGuide.md).
@@ -158,8 +158,8 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 395 of the 400
-tests run by default. The other five are scale tests that need `FOLIO_SCALE`
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 399 of the 404
+tests run by default in the development build. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
 
@@ -167,9 +167,9 @@ tests that read real files.
 | --- | --- | --- |
 | `FolioCoreTests` | 42 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
 | `FolioCatalogTests` | 143 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
-| `FolioRenderTests` | 80 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
+| `FolioRenderTests` | 83 | Sky detection, inversion, crop and mask TIFF, every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 113 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 22 | Import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
+| `FolioTests` | 23 | Empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
 **DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -348,6 +348,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | ENT-20 | Use Hue and the eyedropper on a monochrome photo. Select Overlay, then Use Source Color. | The color source is visible during sampling. The overlay marks the hue. Only the selection regains its color. |
 | ENT-21 | Paint with low flow and 50% opacity. Shift-click, then restrict by Lights and intersect with a gradient. | Each stroke has a ceiling. Repeated strokes build up. The straight segment follows both restrictions. |
 | ENT-22 | Hover over blend modes. Leave without clicking. Save Mask as TIFF after a turn and crop. | The previous blend returns. The TIFF has one 16-bit gray channel and follows the crop. |
+| ENT-23 | Development build after 0.10.1. Open a landscape with a tree line. Choose Local Adjustments › Select Sky. Try Feather, Exposure and Invert. Paste the settings onto a second landscape, then try Select Sky indoors. | The magenta overlay follows the skyline before any adjustment. The selection follows the new horizon on paste. When no sky is detected, Folio reports it and adds no mask. |
 
 ### External developers
 
