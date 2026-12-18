@@ -46,7 +46,7 @@
     <div class="front">
   <section class="frame intro-grid" aria-labelledby="headline">
     <div class="pitch">
-      <a class="tag" href="https://github.com/HendrikReh/Folio/releases/tag/v0.9.3">v0.9.3<span>What’s new</span></a>
+      <a class="tag" href="https://github.com/HendrikReh/Folio/releases/tag/v0.10.0">v0.10.0<span>What’s new</span></a>
       <h1 id="headline">Your RAW library,<br> <span>on your Mac.<svg viewBox="0 0 310 20" preserveAspectRatio="none" aria-hidden="true">
         <path fill="currentColor" d="M1 14Q122-5 271 4q26 2 38 7l-6 2 4 3C212 4 81 10 8 19l-7-2 5-2Z"/>
         <path fill="none" stroke="currentColor" stroke-width="2" d="M25 19Q147 2 277 11"/>
@@ -72,7 +72,7 @@
         <li>
           <img src="assets/cover/sliders.svg" width="100" height="84" alt="">
           <h3><a href="Manual.html#8-developing">Develop the RAW file</a></h3>
-          <p>Adjust exposure, color, and crop. Folio saves your settings in a local catalog.</p>
+          <p>Adjust exposure, color, and crop. Double-click a slider’s label to reset it. In the development build, you can also double-click the slider or its value.</p>
         </li>
         <li>
           <img src="assets/cover/photo.svg" width="100" height="84" alt="">
@@ -90,7 +90,7 @@
       <p class="label">Get started</p>
       <h2>Try Folio on your Mac</h2>
       <p>You’ll need Apple Silicon, macOS 15 or later, and Xcode 16 or later. Run these commands in Terminal to build Folio from source and open a temporary catalog.</p>
-      <p>Press ⇧⌘I to add a folder with copies of a few photos. Even a temporary catalog points to the files you select.</p>
+      <p>Press ⇧⌘I to import copies of a few photos, individually or as a folder. Even a temporary catalog points to the files you select.</p>
       <a class="more" href="Manual.html#2-first-steps">Follow the first steps →</a>
     </div>
     <div class="terminal">
@@ -100,7 +100,7 @@
           <svg aria-hidden="true"><use href="icons.svg#copy"/></svg><span aria-live="polite">Copy</span>
         </button>
       </div>
-      <pre><code>git clone --branch v0.9.3 --depth 1 \
+      <pre><code>git clone --branch v0.10.0 --depth 1 \
   https://github.com/HendrikReh/Folio.git &&
 cd Folio &&
 FOLIO_CATALOG="$(mktemp -d)/Demo.folio" \

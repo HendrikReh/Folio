@@ -46,7 +46,7 @@
     <div class="front">
   <section class="frame intro-grid" aria-labelledby="headline">
     <div class="pitch">
-      <a class="tag" href="https://github.com/HendrikReh/Folio/releases/tag/v0.9.3">v0.9.3<span>Was ist neu?</span></a>
+      <a class="tag" href="https://github.com/HendrikReh/Folio/releases/tag/v0.10.0">v0.10.0<span>Was ist neu?</span></a>
       <h1 id="headline">Deine RAW-Fotos,<br> <span>auf deinem Mac.<svg viewBox="0 0 310 20" preserveAspectRatio="none" aria-hidden="true">
         <path fill="currentColor" d="M1 14Q122-5 271 4q26 2 38 7l-6 2 4 3C212 4 81 10 8 19l-7-2 5-2Z"/>
         <path fill="none" stroke="currentColor" stroke-width="2" d="M25 19Q147 2 277 11"/>
@@ -72,7 +72,7 @@
         <li>
           <img src="assets/cover/sliders.svg" width="100" height="84" alt="">
           <h3><a href="Handbuch.html#8-entwickeln">Fotos entwickeln</a></h3>
-          <p>Ändere Belichtung, Farben und Bildausschnitt. Folio speichert deine Einstellungen im Katalog.</p>
+          <p>Passe Belichtung, Farben und Bildausschnitt an. Ein Doppelklick auf den Namen setzt einen Regler zurück. In der Entwicklungsversion geht das auch direkt am Regler oder am Zahlenwert.</p>
         </li>
         <li>
           <img src="assets/cover/photo.svg" width="100" height="84" alt="">
@@ -90,7 +90,7 @@
       <p class="label">Erste Schritte</p>
       <h2>Folio ausprobieren</h2>
       <p>Du brauchst einen Mac mit Apple Silicon, macOS 15 oder neuer und Xcode ab Version 16. Diese Befehle im Terminal bauen Folio aus dem Quellcode und öffnen einen temporären Katalog.</p>
-      <p>Füge mit ⇧⌘I einen Ordner mit Kopien einiger Fotos hinzu. Auch ein temporärer Katalog verweist auf die ausgewählten Dateien.</p>
+      <p>Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Auch ein temporärer Katalog verweist auf die ausgewählten Dateien.</p>
       <a class="more" href="Handbuch.html#2-erste-schritte">Zur Anleitung →</a>
     </div>
     <div class="terminal">
@@ -100,7 +100,7 @@
           <svg aria-hidden="true"><use href="icons.svg#copy"/></svg><span aria-live="polite">Kopieren</span>
         </button>
       </div>
-      <pre><code>git clone --branch v0.9.3 --depth 1 \
+      <pre><code>git clone --branch v0.10.0 --depth 1 \
   https://github.com/HendrikReh/Folio.git &&
 cd Folio &&
 FOLIO_CATALOG="$(mktemp -d)/Demo.folio" \
