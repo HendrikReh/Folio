@@ -36,9 +36,23 @@ enum BrushMask {
         func point(_ p: CGPoint) -> CGPoint {
             CGPoint(x: p.x * Double(width), y: (1 - p.y) * Double(height))
         }
+        let custom = strokes.contains { $0.tip != DevelopSettings.BrushTip() }
         for stroke in strokes where !stroke.points.isEmpty {
-            let lineWidth = max(stroke.size * drawnLongEdge, 1)
+            let lineWidth = max(min(1, stroke.size) * drawnLongEdge, 1)
             let shade: CGFloat = stroke.erases ? 0 : 1
+            context.saveGState()
+            defer { context.restoreGState() }
+            // Opacity caps the complete stroke. Flow accumulates within it.
+            let opacity = min(1, max(0, stroke.tip.opacity / 100))
+            if opacity < 1 {
+                context.setAlpha(opacity)
+                context.beginTransparencyLayer(auxiliaryInfo: nil)
+            }
+            defer { if opacity < 1 { context.endTransparencyLayer() } }
+            if stroke.tip.flow < 100 || stroke.tip.hardness < 100 {
+                paintDabs(stroke.points.map(point), diameter: lineWidth, shade: shade, tip: stroke.tip, in: context)
+                continue
+            }
             context.setStrokeColor(gray: shade, alpha: 1)
             context.setFillColor(gray: shade, alpha: 1)
             if stroke.points.count == 1 {
@@ -57,7 +71,9 @@ enum BrushMask {
             context.strokePath()
         }
         guard let drawn = context.makeImage() else { return nil }
-        var image = CIImage(cgImage: drawn).transformed(
+        // A 50% brush is a coverage value. Do not apply a grey display profile.
+        let raw = custom ? CIImage(cgImage: drawn, options: [.colorSpace: NSNull()]) : CIImage(cgImage: drawn)
+        var image = raw.transformed(
             by: CGAffineTransform(scaleX: extent.width / Double(width), y: extent.height / Double(height))
                 .concatenating(CGAffineTransform(translationX: extent.minX, y: extent.minY)))
         let painting = strokes.filter { !$0.erases }
@@ -70,5 +86,51 @@ enum BrushMask {
             image = blur.outputImage ?? image
         }
         return image.cropped(to: extent)
+    }
+
+    private static func paintDabs(
+        _ points: [CGPoint], diameter: Double, shade: CGFloat, tip: DevelopSettings.BrushTip, in context: CGContext
+    ) {
+        let flow = min(1, max(0, tip.flow / 100))
+        let radius = diameter / 2
+        let core = min(1, max(0, tip.hardness / 100)) * radius
+        let gradient = CGGradient(
+            colorSpace: CGColorSpaceCreateDeviceGray(), colorComponents: [shade, flow, shade, 0],
+            locations: [0, 1], count: 2)
+        func dab(at p: CGPoint) {
+            if let gradient, core < radius {
+                context.saveGState()
+                context.clip(to: CGRect(x: p.x - radius, y: p.y - radius, width: diameter, height: diameter))
+                context.drawRadialGradient(gradient, startCenter: p, startRadius: core,
+                                           endCenter: p, endRadius: radius, options: .drawsBeforeStartLocation)
+                context.restoreGState()
+            } else {
+                context.setFillColor(gray: shade, alpha: flow)
+                context.fillEllipse(in: CGRect(x: p.x - radius, y: p.y - radius, width: diameter, height: diameter))
+            }
+        }
+        // Keep spacing independent of mouse event frequency. Bound path coordinates
+        // from imported sidecars before iterating over a segment.
+        let bounds = context.boundingBoxOfClipPath.insetBy(dx: -diameter, dy: -diameter)
+        func bounded(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: min(bounds.maxX, max(bounds.minX, p.x)), y: min(bounds.maxY, max(bounds.minY, p.y)))
+        }
+        guard let start = points.first else { return }
+        var previous = bounded(start)
+        dab(at: previous)
+        let spacing = max(0.75, diameter / 6)
+        var next = spacing
+        for p in points.dropFirst() {
+            let end = bounded(p)
+            let dx = end.x - previous.x
+            let dy = end.y - previous.y
+            let length = hypot(dx, dy)
+            while next <= length && length > 0 {
+                dab(at: CGPoint(x: previous.x + dx * next / length, y: previous.y + dy * next / length))
+                next += spacing
+            }
+            next -= length
+            previous = end
+        }
     }
 }

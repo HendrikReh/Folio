@@ -4,7 +4,7 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It applies to version 0.9.3.
+catalog, a filter, a control, a text, a release. It applies to version 0.10.0.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). The densest description of the code is
@@ -217,7 +217,7 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   directory's volume and file number. After copying to a new volume, older
   backups remain accessible by path. `CatalogRestore.swift` checks migration
   history, schema, integrity and foreign keys. Installation requires an exclusive
-  package lock. In the development build after 0.9.3, each open SQLite
+  package lock. In 0.10.0, each open SQLite
   connection holds a reference to the shared lock. Snapshot readers can
   outlive the pool. Closing the last connection releases the lock even if
   GRDB still retains its configuration. The SQLite snapshot includes committed
@@ -268,7 +268,7 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 
 ## 5. From folder to picture: the flows
 
-**Import.** In the development build after 0.9.3, the app sends the entire
+**Import.** In 0.10.0, the app sends the entire
 open panel selection to `Importer.addSelection`. Only selected folders are
 scanned recursively. Individual files use `Scanner.file`. Overlapping paths
 count once. The CLI keeps `addFolder` and external developers use `addFiles`.
@@ -371,7 +371,7 @@ hierarchy, rating, people), together through
 `CGImageDestinationAddImageAndMetadata`. HEIC knows no IPTC block; there the
 keywords are in the XMP only.
 
-**Reading DNG (unreleased after 0.9.3).** `ImageReader` and `RenderSource` share
+**Reading DNG.** `ImageReader` and `RenderSource` share
 `DNGInput`. It maps classic TIFF, reads selected fields with a byte limit and
 looks for `DNGVersion` in IFD0, including in files named `.tif` and `.tiff`.
 It finds the full-resolution CFA or LinearRaw image in IFD0 or a SubIFD, checks
@@ -394,7 +394,7 @@ type hint so that Core Image selects the primary image. Below the RAW
 decoder's 1% minimum
 `DevelopPipeline` scales the full frame again before masks and geometry.
 
-**Small rendered DNGs (unreleased after 0.9.3).** On macOS 27.0.1, ImageIO
+**Small rendered DNGs.** On macOS 27.0.1, ImageIO
 and Core Image may choose the 8-bit TIFF thumbnail below 100 KiB even with a
 RAW type hint. Validate strip and tile ranges against the original length.
 Only then does `DNGInput` extend a copy of a short rendered LinearRaw file
@@ -448,7 +448,7 @@ for Rec. 2020, neutral 1, 1, 1, a straight tone curve (`ProfileToneCurve`),
 `DefaultBlackRender` 1, `ColorimetricReference` 1 and, as the camera model,
 `Folio Linear Rec.2020`.
 
-**Rendering in other readers (unreleased after 0.9.3).** The encoding stays
+**Rendering in other readers.** The encoding stays
 the same. `LinearDNG.headroom` scales the linear samples by `2^(-0.5)`, placing
 white at 46340 of 65535. `BaselineExposure` (50730) requests +0.5 EV.
 Without that margin, Apple's highlight recovery turned cyan (0, 255, 255)
@@ -471,7 +471,7 @@ the same problem.
   chart, +0.5 EV with sRGB output clipped colours. Switching the output to
   `RTv4_Rec2020` reduced the peak error from 116.9 to 4.1 on the same scale.
 
-**Why Folio keeps D65 (unreleased after 0.9.3).** Adobe DNG SDK 1.7.1
+**Why Folio keeps D65.** Adobe DNG SDK 1.7.1
 warns about `AsShotNeutral` when `ColorimetricReference` is 1. It discards the
 neutral and uses D50. On eight camera RAWs and four DxO PureRAW 4 derivatives
 exported at 1024 px, its mean absolute channel error against the pre-export
@@ -497,7 +497,7 @@ mapping or RawTherapee’s exposure difference. Both prototype readers matched
 Folio on nine archived charts and twelve exports recreated with the 0.9.3
 writer, including saved white balance edits.
 
-**Resizing linear DNGs (unreleased after 0.9.3).** At a long edge of 1024 px,
+**Resizing linear DNGs.** At a long edge of 1024 px,
 a 3:2 picture has a short edge of 682⅔ px. In four DxO PureRAW 4 files,
 `CIRAWFilter` left one partly transparent column. Depending on whether the column was
 made opaque before or after conversion from linear Rec. 2020 to sRGB, readings
@@ -600,7 +600,7 @@ instead of through ImageIO, which would treat it like a camera RAW.
 `DevelopSettings` is versioned JSON (`process_version`). Saving leaves out whatever
 matches the default, so an untouched photo stores almost nothing.
 
-**Luminosity masks (after 0.9.3).** The selection follows
+**Luminosity masks.** The selection follows
 [Tony Kuyper’s tonal selections](https://goodlight.us/writing/luminositymasks/luminositymasks-5.html).
 `DevelopPipeline.finish` measures every mask on the same global grade, before
 local edits, sharpening and geometry. In the linear sRGB working space, take
@@ -611,6 +611,32 @@ Use these weights directly for blending. Only the `DevelopSession.frame`
 preview converts the weight back to linear grey for display, skips sharpening
 and uses the usual geometry. Store `tones` and `level` with the mask, keeping
 the preview ID transient. Check with `swift test --filter LuminosityMaskTests`.
+
+**Black & white and selection tools.** In
+[`TonalTools.swift`](../Sources/FolioCore/TonalTools.swift), the global
+`monochrome` and local `effect.mix` store the same settings. Defaults are
+omitted from JSON. The eight color corrections run through the existing
+grade before the channel mix. In linear sRGB the channel weights sum to
+100%. Strength interpolates from the neutral mix, then brightness applies
+an independent gain. Split toning leaves black and white fixed.
+
+Keep two frames before local edits. Luminosity follows the global mix.
+Color channels, hue and chroma use the original global grade. Saturation
+measures RGB spread in encoded sRGB. Vibrance favors intermediate spread.
+Zones use smooth falloff. Range limits have independent positions and a
+shared falloff. A spatial selection multiplies the tonal weight. A second
+mask can be combined by UUID with the first. Only earlier masks are
+eligible, including those with hidden adjustments. The renderer evaluates
+the chain once in order. Intersection multiplies weights. Addition takes
+the complement of the product of complements. Subtraction multiplies by
+the inverse. Difference takes the absolute difference.
+
+`DevelopModel` keeps sampling, overlay and hover state out of the catalog.
+Brush tip properties are stored per stroke. Opacity caps a whole stroke,
+flow accumulates at evenly spaced dabs and hardness sets the solid radius.
+Keep the 2048 px brush raster bound. `RenderEngine.writeMask` writes
+single-channel 16-bit coverage with photo geometry. This is separate from
+the normal photo exporter. Use `PictureWork.run` from async code.
 
 ## 7. Concurrency
 
@@ -666,12 +692,12 @@ and previews. `XMPList` encodes lists for export and sidecars.
   is queried without the date range, so that it shows every month.
 - **The grid** is an `NSCollectionView` in an `NSViewRepresentable`
   (`ThumbnailGrid`). It stays AppKit; a SwiftUI grid does not keep up with 100,000
-  items. In the development build after 0.9.3, the filmstrip is a horizontal
+  items. In 0.10.0, the filmstrip is a horizontal
   instance of the same view. Both use the same grid snapshot, selection and
   thumbnail cache. `LibraryLayout.swift` and `PhotoInspector.swift` store panel
   visibility in `@AppStorage`. The navigator and histogram follow the focused
   thumbnail. Convert its pixels to RGBA8 before passing them to `Histogram`.
-- **Panels and viewing after 0.9.3.** `ResizablePanel` stores a preferred size
+- **Panels and viewing in 0.10.0.** `ResizablePanel` stores a preferred size
   in points on release. Constrain it locally for narrow windows. `ClippingWarnings`
   marks display copies in Display P3. Keep the originals and cached previews
   unchanged. Grid and Loupe use `LibraryChange.rotate` for undo, Develop uses
@@ -822,7 +848,7 @@ swift Branding/make-branding.swift /tmp/branding   # plus PNG previews and the i
 python3 Tests/branding-regression.py               # test the check and ZIP packaging
 ```
 
-In development after 0.9.3, the [branding check](../scripts/check-branding.sh)
+In 0.10.0, the [branding check](../scripts/check-branding.sh)
 runs a copy of the generator in an empty temporary directory and compares the
 file names and bytes with `Branding/` in `HEAD`. It also reports local changes
 to tracked artwork. For an intentional redesign, review and commit the generator
@@ -850,7 +876,7 @@ generated SVG with LF line endings should pass.
 - The README uses the same [banner](assets/folio-banner.png) in light and dark
   mode. Replace this PNG directly to change the banner.
 
-After 0.9.3 the generator also draws the [transparent logo](../Branding/folio-logo-transparent.svg)
+In 0.10.0 the generator also draws the [transparent logo](../Branding/folio-logo-transparent.svg)
 with lettering that follows the page’s colour scheme, the [seven tiles alone](../Branding/folio-mark.svg)
 and the favicon as [SVG](../Branding/favicon.svg) and [ICO](../Branding/favicon.ico)
 (16, 32 and 48 px). It also draws an [alternate preview](../Branding/github-social-preview.png).

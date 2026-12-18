@@ -286,8 +286,17 @@ extension ImporterTests {
         mask.level = 3
         mask.invert = true
         mask.warmth = 35
+        mask.selection.source = .blue
+        var gradient = DevelopSettings.LocalAdjustment(kind: .linear)
+        gradient.selection.gradient = .smooth
+        gradient.selection.other = mask.id
+        gradient.effect.opacity = 55
+        gradient.effect.blend = .multiply
         var edited = brighter()
-        edited.masks = [mask]
+        edited.monochrome.mode = .monochrome
+        edited.monochrome.use(.orange)
+        edited.monochrome.highlightTint = 30
+        edited.masks = [mask, gradient]
         let settings = edited
         try await catalog.dbPool.write { db in
             try SidecarQueue.setEnabled(db, true)

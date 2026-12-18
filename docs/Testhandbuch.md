@@ -5,7 +5,7 @@
 Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
 neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
 was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
-Version 0.9.3.
+Version 0.10.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie der Code aufgebaut
 ist, steht im [Entwicklerhandbuch](Entwicklerhandbuch.md).
@@ -138,8 +138,8 @@ Stand der Prüfung mit echten RAW-Dateien:
 
 ## 4. Automatische Tests
 
-Vor dem Push `./scripts/check-local.sh` ausführen. Im Entwicklungsstand nach
-0.9.3 [vergleicht das Skript zuerst die Grafiken](Entwicklerhandbuch.md#icon-und-logo-ändern)
+Vor dem Push `./scripts/check-local.sh` ausführen. Das Skript
+[vergleicht zuerst die Grafiken](Entwicklerhandbuch.md#icon-und-logo-ändern)
 mit den eingecheckten Dateien. In temporären Git-Repositories testet es die
 Grafikprüfung selbst mit umgewandelten Zeilenenden, geänderten Grafiken und
 fehlenden oder zusätzlichen Ausgabedateien. Die ZIP-Tests prüfen, ob das
@@ -163,19 +163,19 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Normalfall 381 der 386 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+Normalfall 393 der 398 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 40 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
+| `FolioCoreTests` | 42 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
 | `FolioCatalogTests` | 143 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
-| `FolioRenderTests` | 71 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
+| `FolioRenderTests` | 80 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 113 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
-| `FolioTests` | 19 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
+| `FolioTests` | 20 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
 
-**DNG-Regressionstests (unveröffentlicht nach 0.9.3).** Für
+**DNG-Regressionstests.** Für
 `swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
 Die Tests entpacken Testbilder aus `Tests/Fixtures/DNG` und prüfen ungültige
 Bewertungen, abgelehnte 8-Bit-Dateien mit 16-Bit-Kontrollbildern, fehlende
@@ -208,7 +208,7 @@ Die Importtests schneiden das Testbild mit 32 × 22 Pixeln zu, drehen es
 und importieren die exportierten DNGs erneut. Sie prüfen die Maße im Katalog
 sowie Größe und Eckfarben der daraus exportierten 16-Bit-TIFFs.
 
-Nach 0.9.3 prüft `swift test --filter LinearDNGTests/whiteBalance` den
+In 0.10.0 prüft `swift test --filter LinearDNGTests/whiteBalance` den
 Ausgangspunkt D65, den Anstieg von Rot minus Blau bei jedem Temperaturschritt
 aus EXP-18 sowie die Wirkung der Tönung und des Zurücksetzens.
 `swift test --filter ImporterTests/dngWhiteBalance` speichert für das ältere
@@ -278,7 +278,7 @@ Testfotos nach den Abschnitten 2 und 3.
 | IMP-5 | Originale vor und nach dem Import vergleichen (Größe, Änderungsdatum) | Unverändert |
 | IMP-6 | Hochformat und Querformat ansehen | Miniaturen stehen aufrecht und sind nicht gestaucht |
 | IMP-7 | Ein CR2 im Hochformat importieren, das mit abgeschalteter automatischer Bilddrehung aufgenommen wurde (unter den RAW-Beispielen 45497 und 01347), dazu das PureRAW-DNG davon; Raster, Lupe, 100 % und Entwickeln ansehen, dann als JPEG exportieren | Überall und im Export aufrecht, dasselbe Bild ohne Sprung beim Wechsel der Ansicht |
-| IMP-8 | Nach 0.9.3 mit ⇧⌘I **Fotos oder Ordner hinzufügen** öffnen. Erst ein JPEG importieren, dann mit ⌘ ein PNG und ein CR2 gemeinsam auswählen. Ein weiteres Foto unmarkiert lassen. | Alle drei Dateien sind auswählbar und erscheinen mit Miniaturen. Das unmarkierte Foto bleibt außen vor. |
+| IMP-8 | Mit ⇧⌘I **Fotos oder Ordner hinzufügen** öffnen. Erst ein JPEG importieren, dann mit ⌘ ein PNG und ein CR2 gemeinsam auswählen. Ein weiteres Foto unmarkiert lassen. | Alle drei Dateien sind auswählbar und erscheinen mit Miniaturen. Das unmarkierte Foto bleibt außen vor. |
 
 ### Finden
 
@@ -353,7 +353,11 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | ENT-15 | Mit gedrückter Wahltaste über einen Teil malen, dann [ und ], dann ⌘Z | Gemaltes verschwindet unter dem Pinsel; die Größe ändert sich; ⌘Z nimmt genau einen Strich zurück |
 | ENT-16 | Nach dem Malen R: Ausschnitt ändern und drehen, „Fertig“ | Die bemalte Stelle bleibt auf demselben Teil des Motivs |
 | ENT-17 | Unter Lokale Anpassungen eine Luminanzmaske anlegen. Lichter, Tiefen und Mitteltöne von 1 bis 5 vergleichen. Umkehren ausprobieren. | Die Grauvorschau grenzt mit steigender Stufe die hellen oder dunklen Stellen ein. Die Mitteltöne werden breiter. Umkehren tauscht Weiß und Schwarz. |
-| ENT-18 | Belichtung senken. Maske anzeigen einschalten und ein TIFF exportieren. Foto erneut öffnen. | Der Regler bringt das Foto zurück. Das TIFF zeigt auch während der Vorschau das bearbeitete Foto. Beim Öffnen bleiben die Einstellungen erhalten, die Vorschau ist aus. |
+| ENT-18 | Belichtung senken. Maske wählen und ein TIFF exportieren. Foto erneut öffnen. | Der Regler bringt das Foto zurück. Das TIFF zeigt auch während der Vorschau das bearbeitete Foto. Beim Öffnen bleiben die Einstellungen erhalten, die Vorschau ist aus. |
+| ENT-19 | Schwarzweiß, S/W, Orange mit Blau vergleichen. Mischung sichern, Variante wählen und Mischung laden. | Farben trennen sich anders. Graufelder bleiben gleich hell. Das Lesezeichen lädt nur die Mischung. |
+| ENT-20 | Im Schwarzweißbild Farbton und Pipette nutzen. Overlay und dann Quellfarbe verwenden wählen. | Die Pipette zeigt das Farbbild. Das Overlay markiert den Farbton. Nur die Auswahl bekommt Farbe zurück. |
+| ENT-21 | Mit wenig Fluss und 50 % Deckkraft malen. Umschalt-Klick, auf Lichter beschränken und Schnittmenge mit Verlauf bilden. | Die Deckung ist je Strich begrenzt. Weitere Striche verstärken sie. Die Gerade folgt beiden Einschränkungen. |
+| ENT-22 | Mischmodi mit der Maus prüfen und ohne Klick verlassen. Nach Drehung und Zuschnitt Maske als TIFF sichern. | Der vorherige Modus gilt wieder. Das TIFF hat einen Graukanal mit 16 Bit und folgt dem Ausschnitt. |
 
 ### Externe Entwickler
 
@@ -403,7 +407,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXP-17 | Eine Testtafel mit 32 × 21 und 32 × 22 Pixeln als DNG exportieren. Mit vertauschter Breite und Höhe wiederholen. Jedes DNG erneut in Folio importieren und in Originalgröße als 16-Bit-TIFF in sRGB exportieren. Die DNGs mit LibRaw 0.22.2 und beide Formate mit RawTherapee 5.13 prüfen. Für TIFF „Neutral“ ohne das Profil aus EXP-13 verwenden. | Folio behält alle vier Größen bei. Beide Leseprogramme lehnen die zwei DNGs mit einer kurzen Seite von 21 Pixeln ab und öffnen die beiden mit 22 Pixeln. RawTherapee öffnet alle vier TIFFs in der gewünschten Größe mit übereinstimmenden Eckfarben. |
 | EXP-18 | Ein Folio-DNG mit einem grauen Feld wieder öffnen. Tönung auf 10 setzen und die Temperatur von 5000 über 5400, 5800 und 6100 auf 6500 K erhöhen. „Wie Aufnahme“ wählen, dann die Tönung ändern, als DNG exportieren und wieder öffnen. | Das Grau wird mit jedem Schritt wärmer. „Wie Aufnahme“ stellt die Ausgangsfarben wieder her. Im wieder geöffneten Export wirkt die Tönung genau einmal. |
 
-Für EXP-13 (unveröffentlicht nach 0.9.3) im Hauptordner des Repositorys diese
+Für EXP-13 im Hauptordner des Repositorys diese
 Befehle ausführen. `dir` auf den absoluten Pfad eines neuen Ordners mit dem
 Folio-Export `input.dng` setzen. Ohne `-d` und `-s` beginnt RawTherapee mit
 neutralen Einstellungen und wendet weder Standardprofil noch Sidecar an.
@@ -538,7 +542,7 @@ In einem Worktree verweist `FOLIO_ASSETS` auf den Ordner `assets` des Hauptproje
 Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur
 Anzeige der Bewertung `FOLIO_GRID_FIXTURE` auf den erzeugten Lastkatalog setzen und
 `swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`
-starten. In der Entwicklungsversion nach 0.9.3 importiert der Lasttest 66 erzeugte
+starten. In 0.10.0 importiert der Lasttest 66 erzeugte
 JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf einer
 frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder.
 Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte

@@ -73,6 +73,7 @@ final class DevelopModel {
             guard oldValue != isCropping else { return }
             if isCropping {
                 paintingMaskID = nil
+                drawingGradientID = nil
                 maskPreviewID = nil
             }
             render(draft: false)
@@ -90,20 +91,61 @@ final class DevelopModel {
     var curveChannel = DevelopSettings.CurveChannel.luma
     /// The brush mask that a drag over the picture paints into, nil while none does.
     var paintingMaskID: UUID?
+    var drawingGradientID: UUID?
+    /// A hover preview never enters the undo history or the catalog.
+    var audition: (id: UUID, blend: DevelopSettings.Blend, opacity: Double)? {
+        didSet { render(draft: false) }
+    }
+
+    func drawGradient(from start: CGPoint, to end: CGPoint) {
+        guard let id = drawingGradientID, let a = sourcePoint(of: start), let b = sourcePoint(of: end),
+              hypot(a.x - b.x, a.y - b.y) > 0.001 else { return }
+        change(keepingMaskPreview: true) { settings in
+            guard let index = settings.masks.firstIndex(where: { $0.id == id }) else { return }
+            var mask = settings.masks[index]
+            mask.x1 = a.x
+            mask.y1 = a.y
+            if mask.kind == .radial {
+                mask.x2 = max(0.01, abs(b.x - a.x))
+                mask.y2 = max(0.01, abs(b.y - a.y))
+            } else {
+                mask.x2 = b.x
+                mask.y2 = b.y
+            }
+            settings.masks[index] = mask
+        }
+    }
     /// Presentation only. The actual frame can lag the controls during rendering.
     private(set) var displayingMask = false
+    private(set) var maskDisplay = MaskDisplay.grayscale
+    private(set) var sampleReady = false
+
+    func preview(_ id: UUID?, as display: MaskDisplay = .grayscale) {
+        sampleReady = false
+        maskDisplay = display
+        if id == maskPreviewID { render(draft: false) } else { maskPreviewID = id }
+        if display == .sample {
+            paintingMaskID = nil
+            drawingGradientID = nil
+        }
+    }
+
     var maskPreviewID: UUID? {
         didSet {
             guard maskPreviewID != oldValue else { return }
+            sampleReady = false
             if maskPreviewID != nil {
-                paintingMaskID = nil
+                if paintingMaskID != maskPreviewID { paintingMaskID = nil }
                 showsOriginal = false
+            } else {
+                maskDisplay = .grayscale
             }
             render(draft: false)
         }
     }
     /// The width of the next stroke, as a share of the picture's long edge.
     var brushSize = 0.05
+    var brushTip = DevelopSettings.BrushTip()
     /// The next stroke takes away instead of painting. Holding Option does the same.
     var brushErases = false
     /// The long edge of the canvas in pixels. The picture is rendered at this size.
@@ -201,6 +243,8 @@ final class DevelopModel {
         isCropping = false
         showsOriginal = false
         paintingMaskID = nil
+        drawingGradientID = nil
+        audition = nil
         settings = DevelopSettings()
         committed = settings
     }
@@ -213,6 +257,13 @@ final class DevelopModel {
         mutate(&changed)
         if changed.crop?.isIdentity == true { changed.crop = nil }
         guard changed != settings else { return }
+        if let paintingMaskID, !changed.masks.contains(where: { $0.id == paintingMaskID && $0.kind == .brush }) {
+            self.paintingMaskID = nil
+        }
+        if let drawingGradientID, !changed.masks.contains(where: { $0.id == drawingGradientID }) {
+            self.drawingGradientID = nil
+        }
+        if audition != nil { audition = nil }
         settings = changed
         if !keepingMaskPreview { maskPreviewID = nil }
         // An edit ends comparison, including when a key-up went to a slider.
@@ -266,6 +317,39 @@ final class DevelopModel {
         isCropping.toggle()
     }
 
+    /// Read the selected source at the displayed crop and zoom. This frame is
+    /// either the pre-mix colour original or the source channel encoded as grey.
+    func sampleMask(at point: CGPoint) {
+        guard sampleReady, let id = maskPreviewID, let picture,
+            let index = settings.masks.firstIndex(where: { $0.id == id })
+        else { return }
+        let x = min(picture.width - 1, max(0, Int(point.x * Double(picture.width))))
+        let y = min(picture.height - 1, max(0, Int(point.y * Double(picture.height))))
+        let bounds = CGRect(x: x, y: y, width: 1, height: 1)
+        guard let pixel = picture.cropping(to: bounds),
+            let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                    space: RenderEngine.sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+            let data = context.data?.assumingMemoryBound(to: UInt8.self)
+        else { return }
+        context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let color = NSColor(srgbRed: Double(data[0]) / 255, green: Double(data[1]) / 255,
+                            blue: Double(data[2]) / 255, alpha: 1)
+        apply(L10n.text("Auswahl aufnehmen", en: "Sample Selection"), keepingMaskPreview: true) { settings in
+            var selection = settings.masks[index].selection
+            if selection.source == .hue {
+                selection.hue = (color.hueComponent * 360).rounded()
+                selection.shape = .series
+                settings.masks[index].tones = .lights
+                settings.masks[index].level = 1
+            } else {
+                selection.center = (Double(data[0]) * 100 / 255).rounded()
+                selection.shape = .zone
+            }
+            settings.masks[index].selection = selection
+        }
+        preview(id, as: .overlay)
+    }
+
     // MARK: Painting a brush mask
 
     /// The brush mask being painted, if it still exists: an undo may have taken it away.
@@ -283,10 +367,12 @@ final class DevelopModel {
     }
 
     /// Starts a stroke at a point of the picture shown, in shares from its top left.
-    func beginStroke(at point: CGPoint, erases: Bool) {
+    func beginStroke(at point: CGPoint, erases: Bool, straight: Bool = false) {
         guard let id = paintingMask?.id, let start = sourcePoint(of: point) else { return }
-        let stroke = DevelopSettings.BrushStroke(points: [start], size: brushSize, erases: erases || brushErases)
-        change { settings in
+        var stroke = DevelopSettings.BrushStroke(points: [start], size: brushSize, erases: erases || brushErases)
+        stroke.tip = brushTip
+        if straight, let previous = paintingMask?.strokes.last?.points.last { stroke.points.insert(previous, at: 0) }
+        change(keepingMaskPreview: true) { settings in
             if let index = settings.masks.firstIndex(where: { $0.id == id }) {
                 settings.masks[index].strokes.append(stroke)
             }
@@ -302,7 +388,7 @@ final class DevelopModel {
         let longEdge = max(source.size.width, source.size.height)
         let distance = hypot((next.x - last.x) * source.size.width, (next.y - last.y) * source.size.height)
         guard distance >= brushSize * longEdge / 6 else { return }
-        change { settings in
+        change(keepingMaskPreview: true) { settings in
             if let index = settings.masks.firstIndex(where: { $0.id == mask.id }), !settings.masks[index].strokes.isEmpty {
                 settings.masks[index].strokes[settings.masks[index].strokes.count - 1].points.append(next)
             }
@@ -327,6 +413,9 @@ final class DevelopModel {
     private func restore(_ old: DevelopSettings, name: String?) {
         guard let assetId else { return }
         let current = settings
+        if audition != nil { audition = nil }
+        paintingMaskID = nil
+        drawingGradientID = nil
         settings = old
         maskPreviewID = nil
         showsOriginal = false
@@ -354,14 +443,21 @@ final class DevelopModel {
             while let self, let request = self.pendingRender {
                 self.pendingRender = nil
                 guard let session = self.session else { break }
-                let settings = self.showsOriginal ? DevelopSettings() : self.settings
+                var settings = self.showsOriginal ? DevelopSettings() : self.settings
+                if let audition = self.audition, let index = settings.masks.firstIndex(where: { $0.id == audition.id }) {
+                    settings.masks[index].effect.blend = audition.blend
+                    settings.masks[index].effect.opacity = audition.opacity
+                }
                 let options = RenderOptions(
                     maxPixelSize: self.canvasPixelSize, draft: request.draft,
                     wholeFrame: self.isCropping && !self.showsOriginal)
-                let preview = self.showsOriginal ? nil : self.maskPreviewID
-                let frame = await session.frame(settings, options: options, maskPreviewID: preview)
+                let preview = self.showsOriginal || self.audition != nil ? nil : self.maskPreviewID
+                let display = self.maskDisplay
+                let frame = await session.frame(settings, options: options, maskPreviewID: preview, maskDisplay: display)
                 guard request.generation == self.generation else { continue }
                 if let frame {
+                    self.sampleReady = preview != nil && self.maskPreviewID == preview &&
+                        display == .sample && self.maskDisplay == .sample && self.pendingRender == nil
                     self.displayingMask = preview != nil
                     self.picture = frame.picture.image
                     self.histogram = frame.histogram

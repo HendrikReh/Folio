@@ -4,7 +4,7 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.9.3.
+changed. This manual describes version 0.10.0.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
@@ -43,6 +43,8 @@ work requires separate permission.
   rejected photos to the macOS Trash, and it asks first.
 - **The catalog** is a package, `~/Pictures/Folio/Folio.folio`. It holds the
   database, the previews and the backups.
+- **Upgrading from 0.9.3.** Folio saves a backup before updating the database.
+  Open the updated catalog and its new edits with Folio 0.10.0 or later.
 - **Volumes may be missing.** Folio remembers every volume by its identifier, not
   by its name or path. If one is not connected, its photos stay visible in the
   catalog and can be viewed. What needs the original is listed in
@@ -62,16 +64,12 @@ swift run -c release Folio
 Then:
 
 1. Start Folio.
-2. Click **+ Import** at bottom left (**+** in 0.9.3) or press ⇧⌘I. In the development build after
-   0.9.3, **Add Photos or Folders** lets you select one photo or hold ⌘
+2. Click **+ Import** at bottom left or press ⇧⌘I. In
+   **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
    Click **Add**. Folio includes subfolders only for folders you select.
 3. Photos appear in the grid during import. Progress appears at the bottom
    of the window.
-
-In **0.9.3**, **Add Folder** only accepts folders. Individual photos appear
-greyed out even for supported formats. Select their containing folder to
-import all supported photos in it and its subfolders.
 
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
@@ -92,7 +90,7 @@ TIFF and PNG, whether the extension is written in upper or lower case (`.jpg`,
 from DxO PureRAW and the DNG files Folio exports itself like any RAW
 ([section 8](#8-developing) and [section 11](#11-exporting)).
 
-**DNG import (unreleased after 0.9.3).** Folio also recognises DNGs named
+**DNG import.** Folio also recognises DNGs named
 `.tif` or `.tiff`. It checks that the main image's strips or tiles are present
 even when the preview looks intact. Uncompressed 8-bit linear DNGs can appear
 white in the macOS decoder. Folio reports these files as unsupported.
@@ -110,7 +108,7 @@ including values written as `4.0`.
 
 ## 3. The window
 
-In the development build after 0.9.3, click a section heading to fold or
+Click a section heading to fold or
 expand it. The two sidebar buttons at the top hide or show entire panels.
 Drag the inside edge of either sidebar or the top edge of the filmstrip to
 resize it. The thumbnails grow with the strip. Develop has its own right panel
@@ -165,7 +163,7 @@ bar shows or hides the timeline.
 through the photos. Space, Z or a click switch between fitted and 100 %, dragging
 moves the part shown. G or Esc lead back to the grid.
 
-In the development build after 0.9.3, the half-black circle in Loupe switches
+The half-black circle in Loupe switches
 the background between black and white. Folio remembers this preference.
 
 **Zoom.** Use the magnifying glasses or + and −. From Grid this opens Loupe.
@@ -280,6 +278,7 @@ double-click on a control resets it.
 | White Balance | Temperature, Tint, “As Shot” |
 | Tone | Exposure, Contrast, Highlights, Shadows, Whites, Blacks |
 | Presence | Vibrance, Saturation |
+| Black & White | Filter presets, Channel Mixer, color brightness and Split Toning |
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
@@ -300,6 +299,26 @@ thumbnail. The overlays stay out of exports.
 Changing a control ends **Before** comparison so you can see your edits.
 HSL affects only the selected color range. Increase Sharpening before adjusting
 Radius. Zoom in to judge fine detail.
+
+**Black & White.** Choose **B&W** for a
+monochrome print or **Color** to keep the colors while changing their brightness.
+**Off** lets you compare the mix with the photo before conversion.
+
+1. For a landscape with white clouds, try **Orange** to darken blue skies.
+   Compare **Blue** to see how much detail it reveals in the sky. **Neutral**
+   uses the photo’s luminance. Cyan, Magenta and Yellow average two channels.
+   **IR Look** simulates bright foliage with extra green. It cannot recover
+   infrared light that the camera did not record.
+2. **Strength** moves from neutral at 0 through the current mix at 100 and
+   exaggerates the separation above 100. In **Channel Mixer** the three
+   weights always total 100%. Change **Brightness** in stops to move grays too.
+   Watch the histogram triangles for clipping, especially with negative weights.
+3. **Lighten or Darken Colors** fine-tunes eight color ranges. In **Split
+   Toning**, start with Sepia, Cool or Cool / Warm. Set the shadow and highlight
+   strengths and hues separately. A strength of zero removes that tint.
+4. **Shuffle** tries a new mix. Use Undo and Redo to compare variations. The
+   bookmark saves just the mix under a name on this Mac. Use a Develop preset
+   to include the rest of the photo's adjustments. **Reset** resets this mixer.
 
 **Crop (R).** Shows the frame: drag the handles, choose an aspect ratio (Free,
 Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), level the horizon with “Straighten”,
@@ -322,7 +341,7 @@ Contrast, Saturation and Warmth:
   undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or
   turn does not move them.
 
-**Luminosity Mask** (development build after 0.9.3). To bring out detail in a
+**Luminosity Mask.** To bring out detail in a
 bright sky, open **Local Adjustments › Luminosity Mask**. The first view shows
 the selection in grey. White receives the full adjustment, black receives none
 and grey receives a share. A new mask leaves the photo unchanged.
@@ -332,14 +351,51 @@ and grey receives a share. A new mask leaves the photo unchanged.
    **Midtones** starts with a gentle effect and covers a wider range at higher
    levels. **Invert** reverses the selection.
 2. Lower **Exposure** slightly. Moving a slider returns to the photo. Use
-   **Show Mask** to check the selection again. Clipping colours stay hidden
+   **Mask** to check the selection again. Clipping colours stay hidden
    while you view the mask.
 3. Check other bright areas too. The mask follows brightness everywhere in the
    frame. Global tone changes update the selection. Local adjustments leave it
    in place. Copying settings to another photo recalculates it there.
 
-Only the adjusted photo appears in exports. Folio saves the mask settings
-with your edits. Older versions do not understand luminosity masks.
+**Selecting by brightness or color.** Choose **Photo**, **Mask**
+or **Overlay**. Magenta indicates selected pixels. On a gradient, subject or
+brush, turn on **Limit by Tone or Color** to restrict that shape further.
+
+- **Source** can follow the finished global mix, the luminance before B&W,
+  a primary or complementary channel, saturation, vibrance, hue, edges or texture.
+  Choose **Hue** and use the eyedropper on the color image. Set the tolerance.
+  This works even if the global mix is monochrome. **Use Source Color** brings
+  color back inside the selection, starting from the photo before local edits.
+- **Levels** uses the five strengths above. **Zone** isolates a brightness
+  around a center. Pick one of eleven swatches or sample the source in the photo
+  with the eyedropper, then adjust Width. **Range** selects between two limits.
+  **Falloff** softens the transition outside them. **Refine Mask** changes
+  coverage and blur. Inverting applies to the complete selection.
+- **With Mask** links to an earlier mask. Intersect, add, subtract or take
+  the difference. To dodge only the bright part of a face, make a Subject mask,
+  hide its adjustment with the eye, then intersect a Lights mask with it.
+  The eye keeps the selection available. Deleting the earlier mask removes
+  its link. The double-square button duplicates a mask.
+- **Draw on Photo** places a gradient with one drag. For Radial, drag from
+  the center to a corner of the ellipse's bounding box. Try a soft band or a
+  reflected gradient and adjust the midpoint. For a fade to transparent,
+  enable **Color Fill** and pick black, white or another color.
+- For the brush, **Opacity** limits each stroke. **Flow** builds up within it.
+  **Hardness** controls the edge. Shift-click connects to the last point.
+  The numbered slots save size and tip settings on this Mac. Click an empty
+  slot to save, a filled one to recall, or use its menu to overwrite or delete.
+- Under **Compare Blends**, hover to preview a blend and click to apply it.
+  You can remember the current opacity for that mode. **Local Black & White**
+  gives this selection its own mixer. **Local Tone Curve** shapes contrast
+  inside the mask. Choose **Use Source Color** for a second
+  conversion of a region in an already monochrome image.
+
+**Save Mask as TIFF…** writes the cropped, rotated coverage as a separate
+16-bit grayscale file. With an offline original the smart preview limits the
+resolution. Ordinary exports always show the adjusted photo. Folio stores
+the settings with the edits, including in its XMP sidecar if enabled. Older
+versions may ignore or misinterpret new masks and mixes. Use the same or a
+newer version when reopening these edits.
 
 **Comparing.** Holding M or the `\` key down shows the photo as it came.
 
@@ -453,7 +509,7 @@ the file does not hold the camera's sensor data, so it does not replace the RAW.
 With “Include metadata”, the file can carry camera and capture data, keywords,
 rating, title, description and people.
 
-**Unreleased after 0.9.3.** Folio keeps the capture time's UTC offset on DNG
+Folio keeps the capture time's UTC offset on DNG
 import and export. With metadata enabled, it records the original camera RAW
 name when known, including on re-export from a DNG. A smart preview supplies no
 original name. Turning metadata off also omits that tag. Choose `{seq}` as the
@@ -466,7 +522,7 @@ When you reduce a linear DNG, for example from DxO PureRAW, Folio now avoids
 the dark one-pixel edge that could appear at sizes such as 1024 × 683. To fix
 an existing export, export again from the original with the same edits.
 
-**Small DNGs (unreleased after 0.9.3).** New narrow exports such as a
+**Small DNGs.** New narrow exports such as a
 213 × 320 portrait open without shifted rows in LibRaw and RawTherapee 5.13.
 For an older portrait that shows stripes there, export it again from Folio.
 
@@ -497,7 +553,7 @@ export again from the intact original.
   at 18 to 24 megapixels: as large as the DNGs of DxO PureRAW and a good half the
   size of a TIFF. One photo takes about two seconds.
 
-**White balance (development build after 0.9.3).** Folio keeps the D65
+**White balance.** Folio keeps the D65
 profile. When you reopen a Folio DNG, “As Shot” returns to the colours you
 exported. To change the original camera white balance, edit the camera RAW.
 Adobe’s DNG SDK showed a colour cast with the current profile. A trial
@@ -506,7 +562,7 @@ the temperature from 5000 to 6500 K then had little effect in Folio and
 the SDK. Lightroom and Adobe Camera Raw remain untested.
 
 **RawTherapee 5.13.** With the Neutral processing profile, Folio DNGs appear
-half a stop too dark. Folio's development build after 0.9.3 includes an
+half a stop too dark. Folio includes an
 optional partial profile to match the brightness before editing.
 
 1. Save [Folio-Neutral-Plus-0.5.pp3](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
@@ -684,7 +740,7 @@ The settings (⌘,) have three tabs.
 | ⇧⌘C, ⇧⌘V | Copy and paste develop settings |
 | ⌘Z, ⇧⌘Z | Undo or redo ratings, flags and develop changes |
 | ⌘F | Search field |
-| ⇧⌘I | Add photos or folders (folders only in 0.9.3) |
+| ⇧⌘I | Add photos or folders |
 | ⇧⌘E | Export |
 | ⌘, | Settings |
 
@@ -700,7 +756,7 @@ should check the exit code even if some files succeeded.
 `folio-cli` does the same jobs without a window, for instance for large imports or
 scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`.
 
-**Unreleased after 0.9.3.** The `import` and `export` commands finish the batch
+The `import` and `export` commands finish the batch
 and print a summary. They return status 1 if any file failed. An unreachable
 original without a smart preview also counts as a failed export for this status.
 Skipped unchanged imports and successful exports from smart previews count as

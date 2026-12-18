@@ -6,10 +6,29 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.10.0] – 2026-12-18
+
+Folio entwickelt Fotos in Schwarzweiß und grenzt lokale Korrekturen nach
+Helligkeit und Farbe ein. Beim ersten Öffnen eines Katalogs aus 0.9.3
+sichert Folio die Datenbank vor der Umstellung. Neue Masken und Mischungen
+sollten mit Version 0.10.0 oder neuer bearbeitet werden.
+
 ### Hinzugefügt
 
+- Schwarzweißmixer für das ganze Foto und einzelne Masken, mit Farbfiltern,
+  gespeicherten Mischungen, Farbhelligkeit und Teiltonung.
+- Auswahl nach Zone, Tonwertbereich, Farbton, Sättigung und Struktur. Pipette,
+  Overlay, verknüpfte Masken, lokale Gradationskurven, Mischmodi,
+  Farbverläufe, Pinselvorgaben und
+  Ausgabe einer Maske als Graustufen-TIFF mit 16 Bit.
 - Luminanzmasken unter „Entwickeln › Lokale Anpassungen“. Für Lichter,
   Mitteltöne und Tiefen gibt es je fünf Stufen und eine Graustufenvorschau.
+- Einzelne Fotos und ganze Ordner im selben Importdialog auswählen.
+- Seitenleisten und Filmstreifen in der Übersicht ein- und ausblenden und
+  ihre Größe per Maus ändern. Folio merkt sich die Aufteilung.
+- Fotos drehen, zoomen und ins Fenster einpassen, in der Lupe den Hintergrund
+  wechseln und im Histogramm Warnungen für beschnittene Tonwerte einschalten.
+- Fünf Farbmarkierungen zum Filtern und für intelligente Sammlungen.
 - [Skript für Folio-Branding.zip](scripts/package-branding.py) zum Verpacken
   der neun Grafiken aus `Branding/`, des README-Banners und des passenden
   Vorschaubilds mit Kamera aus demselben Commit.
@@ -28,6 +47,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Für diese Version gilt die [Folio Noncommercial License 1.0](LICENSE).
 - Beim Verkleinern linearer DNGs, etwa aus DxO PureRAW, entfällt der dunkle
   Rand bei Kantenlängen wie 1024 Pixeln. Folio verkleinert das
   ganze Bild vor Masken und Ausschnitt. Die DNG-Kodierung bleibt unverändert.
@@ -54,6 +74,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Unkomprimierte lineare 8-Bit-DNGs meldet es als nicht unterstützt, weil der
   Systemdecoder weiße Bilder liefern kann. DNGs mit TIFF-Endung öffnet Folio in
   voller Auflösung mit den passenden RAW-Einstellungen.
+- Folio meldet lineare Gleitkomma-DNGs mit 24 oder 32 Bit sowie Float16
+  mit Deflate ohne Prädiktor oder mit Prädiktor 1 vor dem Dekodieren als
+  nicht unterstützt. Float16 ohne Kompression oder mit Deflate und
+  Prädiktor 3 bleibt lesbar.
 - Sehr kleine RAW-Exporte behalten den gewählten Bildausschnitt.
 - DNG-Import und -Export erhalten die Zeitverschiebung der Aufnahme gegenüber UTC.
   Beim erneuten Export bleibt der bekannte Name des Kamera-RAWs erhalten. Ohne
@@ -357,7 +381,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.9.3...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.0
 [0.9.3]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.3
 [0.9.2]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.2
 [0.9.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.1

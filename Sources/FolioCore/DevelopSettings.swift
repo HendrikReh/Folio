@@ -19,6 +19,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     public var tone = Tone()
     public var curve = Curves()
     public var hsl = HSL()
+    public var monochrome = Monochrome()
     public var detail = Detail()
     /// Nil shows the whole picture.
     public var crop: Crop?
@@ -470,6 +471,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         public var size: Double
         /// Takes away what the strokes before it painted.
         public var erases: Bool
+        public var tip = BrushTip()
 
         public init(points: [CGPoint] = [], size: Double = 0.05, erases: Bool = false) {
             self.points = points
@@ -478,7 +480,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         enum CodingKeys: String, CodingKey {
-            case points, size, erases
+            case points, size, erases, tip
         }
 
         /// The points as one flat list, x and y in turn, to four places: a stroke
@@ -489,6 +491,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             try c.encode(points.flatMap { [Self.rounded($0.x), Self.rounded($0.y)] }, forKey: .points)
             try c.encode(Self.rounded(size), forKey: .size)
             try c.put(erases, .erases, unless: false)
+            try c.put(tip, .tip, unless: BrushTip())
         }
 
         public init(from decoder: any Decoder) throws {
@@ -497,6 +500,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             points = stride(from: 0, to: flat.count - 1, by: 2).map { CGPoint(x: flat[$0], y: flat[$0 + 1]) }
             size = c.value(.size, default: 0.05)
             erases = c.value(.erases, default: false)
+            tip = c.value(.tip, default: BrushTip())
         }
 
         private static func rounded(_ value: Double) -> Double {
@@ -546,6 +550,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         /// What a brush mask covers: the strokes in the order they were painted, an
         /// erasing one taking away what the ones before it painted.
         public var strokes: [BrushStroke] = []
+        public var selection = Selection()
+        public var effect = LocalEffect()
 
         public init(kind: Kind) {
             self.kind = kind
@@ -561,11 +567,15 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
         /// True if the mask changes nothing.
         public var isNeutral: Bool {
-            (exposure == 0 && contrast == 0 && saturation == 0 && warmth == 0)
-                || (kind == .brush && !invert && !strokes.contains { !$0.erases })
+            !effect.enabled || effect.opacity <= 0 ||
+                (exposure == 0 && contrast == 0 && saturation == 0 && warmth == 0
+                    && effect.fill == nil && effect.blend == .normal && !effect.restoreColor
+                    && effect.mix.mode == .off && effect.curve == Curves())
+                || (kind == .brush && !invert && selection.other == nil && !strokes.contains { !$0.erases })
         }
 
         enum CodingKeys: String, CodingKey {
+            case selection, effect
             case id, kind, tones, level, invert, x1, y1, x2, y2, feather, exposure, contrast, saturation, warmth, strokes
         }
 
@@ -586,6 +596,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             try c.encode(saturation, forKey: .saturation)
             try c.encode(warmth, forKey: .warmth)
             try c.put(strokes, .strokes, unless: [])
+            try c.put(selection, .selection, unless: Selection())
+            try c.put(effect, .effect, unless: LocalEffect())
         }
 
         public init(from decoder: any Decoder) throws {
@@ -605,6 +617,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             saturation = c.value(.saturation, default: 0)
             warmth = c.value(.warmth, default: 0)
             strokes = c.value(.strokes, default: [])
+            selection = c.value(.selection, default: Selection())
+            effect = c.value(.effect, default: LocalEffect())
         }
     }
 
@@ -613,7 +627,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case processVersion = "process_version"
         case whiteBalance = "white_balance"
-        case tone, curve, hsl, detail, crop, masks
+        case tone, curve, hsl, monochrome, detail, crop, masks
     }
 
     public init(from decoder: any Decoder) throws {
@@ -623,6 +637,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         tone = c.value(.tone, default: Tone())
         curve = c.value(.curve, default: Curves())
         hsl = c.value(.hsl, default: HSL())
+        monochrome = c.value(.monochrome, default: Monochrome())
         detail = c.value(.detail, default: Detail())
         crop = try? c.decodeIfPresent(Crop.self, forKey: .crop)
         if crop?.isIdentity == true { crop = nil }
@@ -636,6 +651,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         try c.put(tone, .tone, unless: Tone())
         try c.put(curve, .curve, unless: Curves())
         try c.put(hsl, .hsl, unless: HSL())
+        try c.put(monochrome, .monochrome, unless: Monochrome())
         try c.put(detail, .detail, unless: Detail())
         if let crop, !crop.isIdentity { try c.encode(crop, forKey: .crop) }
         try c.put(masks, .masks, unless: [])

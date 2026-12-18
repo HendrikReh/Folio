@@ -54,6 +54,8 @@ private struct DevelopCanvas: View {
                     onBrushSize: { develop.stepBrushSize(by: $0) },
                     isCropping: develop.isCropping,
                     isPainting: develop.paintingMask != nil)
+                    .allowsHitTesting(develop.maskDisplay != .sample && develop.drawingGradientID == nil
+                                      && develop.paintingMask == nil && !develop.isCropping)
                 if let picture = develop.picture {
                     let fit = fitted(CGSize(width: picture.width, height: picture.height), into: space)
                     let size = CGSize(width: fit.width * develop.zoom, height: fit.height * develop.zoom)
@@ -64,8 +66,14 @@ private struct DevelopCanvas: View {
                             .accessibilityLabel(develop.displayingMask
                                 ? L10n.text("Maskenvorschau", en: "Mask preview")
                                 : L10n.text("Entwickeltes Foto", en: "Developed photo"))
-                        if develop.isCropping, !develop.showsOriginal {
+                        if develop.maskDisplay == .sample && !develop.showsOriginal {
+                            SelectionSurface(develop: develop, samples: true)
+                                .frame(width: size.width, height: size.height)
+                        } else if develop.isCropping, !develop.showsOriginal {
                             CropOverlay(size: size).frame(width: size.width, height: size.height)
+                        } else if develop.drawingGradientID != nil, !develop.showsOriginal {
+                            SelectionSurface(develop: develop, samples: false)
+                                .frame(width: size.width, height: size.height)
                         } else if develop.paintingMask != nil, !develop.showsOriginal {
                             BrushOverlay(size: size).frame(width: size.width, height: size.height)
                         }
@@ -74,7 +82,7 @@ private struct DevelopCanvas: View {
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                     .overlay {
-                        if develop.zoom > 1 && !develop.isCropping && develop.paintingMask == nil {
+                        if develop.zoom > 1 && !develop.isCropping && develop.paintingMask == nil && develop.maskDisplay != .sample && develop.drawingGradientID == nil {
                             Color.clear.contentShape(Rectangle())
                                 .gesture(DragGesture().updating($translation) { value, state, _ in
                                     state = value.translation
@@ -269,6 +277,57 @@ private struct CropOverlay: View {
     }
 }
 
+/// Use the actual image bounds, including zoom and pan. The sample comes
+/// from the displayed frame, while gradient endpoints map back to the source.
+private struct SelectionSurface: NSViewRepresentable {
+    let develop: DevelopModel
+    let samples: Bool
+
+    func makeNSView(context: Context) -> Surface { Surface() }
+
+    func updateNSView(_ view: Surface, context: Context) {
+        view.develop = develop
+        view.samples = samples
+        view.setAccessibilityLabel(samples
+            ? L10n.text("Bildstelle aufnehmen", en: "Sample image point")
+            : L10n.text("Verlauf zeichnen", en: "Draw gradient"))
+    }
+
+    final class Surface: NSView {
+        weak var develop: DevelopModel?
+        var samples = false
+        private var start: CGPoint?
+        override var isFlipped: Bool { true }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func resetCursorRects() {
+            addCursorRect(bounds, cursor: .crosshair)
+        }
+
+        private func position(_ event: NSEvent) -> CGPoint {
+            let p = convert(event.locationInWindow, from: nil)
+            return CGPoint(x: p.x / max(1, bounds.width), y: p.y / max(1, bounds.height))
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            if samples { develop?.sampleMask(at: position(event)) }
+            else { start = position(event) }
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            if let start { develop?.drawGradient(from: start, to: position(event)) }
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard let start else { return }
+            self.start = nil
+            develop?.drawGradient(from: start, to: position(event))
+            develop?.commit(L10n.text("Verlauf zeichnen", en: "Draw Gradient"))
+            develop?.drawingGradientID = nil
+        }
+    }
+}
+
 /// Paints into the brush mask being painted: a drag paints a stroke, with Option held
 /// it erases. A circle shows how wide the brush is.
 private struct BrushOverlay: View {
@@ -309,7 +368,8 @@ private struct BrushOverlay: View {
                         develop.continueStroke(to: share)
                     } else {
                         isStroking = true
-                        develop.beginStroke(at: share, erases: NSEvent.modifierFlags.contains(.option))
+                        develop.beginStroke(at: share, erases: NSEvent.modifierFlags.contains(.option),
+                                            straight: NSEvent.modifierFlags.contains(.shift))
                     }
                 }
                 .onEnded { _ in
