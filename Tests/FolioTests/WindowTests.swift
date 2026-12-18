@@ -271,6 +271,145 @@ import FolioRender
         return develop
     }
 
+    @Test func doubleClickResetsOnlyTheDevelopSlider() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
+        await model.pendingWrite?.value
+        var saved: [DevelopSettings] = []
+        develop.save = { _, settings in saved.append(settings) }
+        develop.apply("Details") {
+            $0.detail.sharpenAmount = 75
+            $0.detail.sharpenRadius = 1.8
+            $0.tone.vibrance = 35
+            $0.whiteBalance = .init(temperature: 7250, tint: 12)
+        }
+        let original = develop.settings
+        saved.removeAll()
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        develop.undoManager = undo
+
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        prefs.set(false, forKey: "develop.open.tone")
+        prefs.set(true, forKey: "develop.open.detail")
+        let content = NSHostingView(rootView: DevelopPanel().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 800),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = content
+        window.setFrameOrigin(NSPoint(x: -3000, y: -3000))
+        window.orderBack(nil)
+        defer { window.orderOut(nil); window.contentView = nil }
+        window.display()
+
+        func tracks(_ view: NSView) -> [NSSlider] {
+            if let slider = view as? NSSlider { return [slider] }
+            return view.subviews.flatMap { tracks($0) }
+        }
+        func track(_ name: String) throws -> NSSlider {
+            try #require(tracks(content).first { $0.accessibilityLabel() == name })
+        }
+        func mouse(_ type: NSEvent.EventType, on slider: NSSlider, at x: CGFloat = 0.5, count: Int = 1) throws {
+            let point = slider.convert(NSPoint(x: x * slider.bounds.width, y: slider.bounds.midY), to: nil)
+            let event = try #require(NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: count, clickCount: count, pressure: 1))
+            window.sendEvent(event)
+        }
+        func click(_ slider: NSSlider, count: Int = 2) throws {
+            for n in 1...count {
+                try mouse(.leftMouseDown, on: slider, count: n)
+                try mouse(.leftMouseUp, on: slider, count: n)
+            }
+        }
+        try await until { tracks(content).contains { $0.accessibilityLabel() == "Radius" } }
+        let sharpening = try track(L10n.text("Schärfen", en: "Sharpening"))
+        let radius = try track("Radius")
+        undo.beginUndoGrouping()
+        try click(sharpening)
+        undo.endUndoGrouping()
+        var expected = original
+        expected.detail.sharpenAmount = 0
+        #expect(develop.settings == expected)
+        #expect(saved == [expected])
+        try await until { !radius.isEnabled && sharpening.doubleValue == 0 }
+        // A second reset at the default must leave the undo stack alone.
+        try click(sharpening)
+        #expect(saved.count == 1)
+        undo.undo()
+        #expect(develop.settings == original)
+        #expect(!undo.canUndo)
+        undo.redo()
+        #expect(develop.settings == expected)
+        undo.undo()
+        develop.undoManager = nil
+        try await until { radius.isEnabled }
+        try click(radius)
+        #expect(develop.settings.detail.sharpenRadius == 1)
+        #expect(develop.settings.detail.sharpenAmount == 75)
+        try click(track(L10n.text("Dynamik", en: "Vibrance")))
+        #expect(develop.settings.tone.vibrance == 0)
+        try click(track(L10n.text("Temperatur", en: "Temperature")))
+        #expect(develop.whiteBalance.temperature == develop.source?.startingWhiteBalance.temperature)
+        #expect(develop.whiteBalance.tint == 12)
+        try click(track(L10n.text("Tönung", en: "Tint")))
+        #expect(develop.settings.whiteBalance == nil)
+        // A single track click still sets a value and saves it.
+        try click(sharpening, count: 1)
+        try await until {
+            (45...55).contains(develop.settings.detail.sharpenAmount) && saved.last == develop.settings
+        }
+
+        // Dragging updates the preview continuously, with one save on release.
+        let prior = saved.count
+        try mouse(.leftMouseDown, on: sharpening)
+        try mouse(.leftMouseDragged, on: sharpening, at: 0.75)
+        let dragged = develop.settings.detail.sharpenAmount
+        #expect(dragged > 65)
+        #expect(saved.count == prior)
+        try mouse(.leftMouseUp, on: sharpening, at: 0.75)
+        #expect(saved.count == prior + 1)
+        let right = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: "\u{F703}", charactersIgnoringModifiers: "\u{F703}", isARepeat: false, keyCode: 124))
+        sharpening.keyDown(with: right)
+        #expect(develop.settings.detail.sharpenAmount == dragged + 1)
+        #expect(saved.last == develop.settings)
+    }
+
+    @Test func sliderResetWithOfflineRawUsesRecordedCameraValues() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try await openDevelopStripes()
+        var detail = try #require(model.focusedDetail)
+        let smart = catalog.previews.smartURL(for: detail.uuid)
+        try FileManager.default.createDirectory(at: smart.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: catalog.previews.thumbnailURL(for: detail.uuid), to: smart)
+        detail.volumeUUID = UUID().uuidString
+        var edits = DevelopSettings()
+        edits.whiteBalance = .init(temperature: 7000, tint: 22, asShotTemperature: 4775.5, asShotTint: -4.25)
+        detail.editJSON = edits.json
+        let offline = DevelopModel()
+        offline.open(detail, previews: catalog.previews)
+        defer { offline.close() }
+        try await until { offline.status == .ready }
+        #expect(offline.usesSmartPreview)
+        let start = offline.startingWhiteBalance
+        #expect(start.temperature == 4775.5)
+        #expect(start.tint == -4.25)
+        offline.setWhiteBalance(temperature: start.temperature)
+        #expect(offline.whiteBalance.temperature == 4775.5)
+        #expect(offline.whiteBalance.tint == 22)
+        offline.setWhiteBalance(tint: start.tint)
+        #expect(offline.settings.isNeutral)
+        #expect(offline.whiteBalance == start)
+        offline.setWhiteBalance(tint: 8)
+        #expect(offline.whiteBalance.asShotTemperature == 4775.5)
+        #expect(offline.whiteBalance.asShotTint == -4.25)
+    }
+
     @Test func luminosityPreviewIsTemporaryAndEndsOnAdjustment() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let develop = try await openDevelopStripes()

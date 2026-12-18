@@ -270,8 +270,12 @@ D opens the develop view for the selected photo. Every change is only a setting 
 the catalog: the original stays as it is, and every step can be undone (⌘Z) or
 reset altogether.
 
-**Controls on the right.** A click on a heading opens or closes the section, a
-double-click on a control resets it.
+**Controls on the right.** Click a heading to open or close its section.
+In 0.10.0, double-click the label to reset a slider. In the development build
+after 0.10.0 you can also double-click the handle, track or displayed value.
+For example, resetting Sharpening leaves Radius unchanged. Temperature and
+Tint each return to their own starting value. Use **As Shot** to reset both.
+Press ⌘Z to undo a reset.
 
 | Section | Controls |
 | --- | --- |

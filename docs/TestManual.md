@@ -158,7 +158,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 393 of the 398
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 395 of the 400
 tests run by default. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
@@ -169,7 +169,7 @@ tests that read real files.
 | `FolioCatalogTests` | 143 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 80 | Every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 113 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 20 | Import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
+| `FolioTests` | 22 | Import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
 **DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -328,7 +328,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | --- | --- | --- |
 | ENT-1 | Open a RAW with D | Picture and histogram appear; for a RAW the white balance shows the camera's values, not 6,500 and 0 |
 | ENT-2 | Drag Exposure, Temperature, Shadows | The picture follows at once; the histogram follows |
-| ENT-3 | “As Shot”, double-click on a control | White balance and control jump back |
+| ENT-3 | After 0.10.0, adjust Sharpening and Radius. Double-click the Sharpening track, press ⌘Z, then double-click the Radius handle. Change Temperature and Tint, double-click the Temperature value, then use “As Shot”. | Sharpening returns to 0 with Radius unchanged. One Undo restores the previous sharpening. Radius resets to 1. Temperature resets independently of Tint. “As Shot” restores both. |
 | ENT-4 | Curve: set a point, drag it, drag it out of the field | The picture follows; the point disappears |
 | ENT-5 | HSL: saturation of one colour to −100 | Only this colour turns grey |
 | ENT-6 | R: drag the frame, choose an aspect ratio, straighten, “Rotate Left”, “Done” | The crop applies; a portrait lying on its side stands upright afterwards |

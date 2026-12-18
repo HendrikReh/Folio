@@ -774,7 +774,11 @@ Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
 - **Entwickeln.** `DevelopModel` hält die Einstellungen des gezeigten Fotos:
   `change` rendert einen Entwurf, während ein Regler bewegt wird, `commit`
   speichert und meldet den Schritt beim `UndoManager` des Fensters an, `apply` tut
-  beides in einem Schritt.
+  beides in einem Schritt. Nach 0.10.0 wartet `DevelopTrack` beim ersten
+  Klick auf die Reglerbahn ab, ob AppKit einen Doppelklick erkennt. Beim
+  Zurücksetzen speichert Folio den exakten Ausgangswert einmal, auch wenn
+  die Schrittweite beim Ziehen den Weißabgleich oder die Kanalgewichte
+  runden würde.
 - **Sprache.** Texte werden gelesen, wenn eine Ansicht gebaut wird. `FolioApp`
   gibt dem Fensterinhalt deshalb `.id(model.language)`; ein Wechsel der Sprache
   baut Ansichten und Menüs sofort neu.
