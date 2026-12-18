@@ -1266,6 +1266,7 @@ sample &lt;process id&gt; 3 -file ~/Desktop/folio-sample.txt</code></pre>
 <h2 data-alternate="Testhandbuch.html#11-freigabe-vor-einem-release" id="11-sign-off-before-a-release">11. Sign-off before a release</h2>
 <ul class="task-list">
 <li><label><input type="checkbox" /><code>swift build -c release</code> runs without errors.</label></li>
+<li><label><input type="checkbox" />Run <code>python3 scripts/release.py build</code>. Test the extracted app below. After publishing, download the Mac ZIP and <code>SHA256SUMS</code> from the release and run <code>shasum -a 256 -c SHA256SUMS</code> in the download folder.</label></li>
 <li><label><input type="checkbox" /><code>./scripts/check-local.sh</code> passes, with RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW…</code>.</label></li>
 <li><label><input type="checkbox" />The app starts with a new test catalog and with a copy of a catalog of the previous version. If the release brings a migration, a backup <code>…-pre-migration.sqlite</code> is written for the copy before the change.</label></li>
 <li><label><input type="checkbox" />From the check plan at least: IMP-1, IMP-2, SIC-1, SIC-2, ENT-1, ENT-2, ENT-11, EXP-1, BAK-1, SPR-1.</label></li>

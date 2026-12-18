@@ -8,10 +8,11 @@
       </svg></span></h1>
       <p>$summary</p>
       <div class="buttons">
-        <a class="cta main-action" href="#start">$start <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a class="cta main-action" href="$download_url"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> $download</a>
         <a class="cta" href="$manual"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg> $read</a>
       </div>
-      <div class="hint"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM1 20h22M8 17l-1 3m9-3 1 3"/></svg> macOS 15+ · Apple Silicon · Xcode 16+</div>
+      <div class="hint"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM1 20h22M8 17l-1 3m9-3 1 3"/></svg> macOS 15+ · Apple Silicon · ZIP</div>
+      <div class="download-links"><a href="#start">$install</a> · <a href="$checksum_url">$checksum</a></div>
     </div>
     <div class="art"><img src="assets/cover/folio-banner-transparent.webp" width="2172" height="724" fetchpriority="high" alt=""></div>
   </section>
@@ -44,23 +45,28 @@
     <div>
       <p class="label">$start</p>
       <h2>$setup</h2>
-      <p>$build</p>
-      <p>$try_sky <code>--branch v$version</code> $replace_with <code>--branch main</code>.</p>
+      <p><a href="$download_url">$download_zip</a> $unzip <code>Folio.app</code> $applications</p>
+      <p>$signing</p>
       <p>$try</p>
       <a class="more" href="$manual#$first_id">$steps →</a>
     </div>
-    <div class="terminal">
-      <div>
-        <svg aria-hidden="true"><use href="icons.svg#terminal"/></svg> Terminal
-        <button type="button" hidden data-success="$copied" data-error="$select">
-          <svg aria-hidden="true"><use href="icons.svg#copy"/></svg><span aria-live="polite">$copy</span>
-        </button>
-      </div>
-      <pre><code>git clone --branch v$version --depth 1 \
+    <div class="source">
+      <h3>$source</h3>
+      <p>$build</p>
+      <div class="terminal">
+        <div>
+          <svg aria-hidden="true"><use href="icons.svg#terminal"/></svg> Terminal
+          <button type="button" hidden data-success="$copied" data-error="$select">
+            <svg aria-hidden="true"><use href="icons.svg#copy"/></svg><span aria-live="polite">$copy</span>
+          </button>
+        </div>
+        <pre><code>git clone --branch v$version --depth 1 \
   $repo.git &&
 cd Folio &&
 FOLIO_CATALOG="$$(mktemp -d)/Demo.folio" \
   swift run -c release Folio</code></pre>
+      </div>
+      <p>$try_sky <code>--branch v$version</code> $replace_with <code>--branch main</code>.</p>
     </div>
   </div>
 </section>

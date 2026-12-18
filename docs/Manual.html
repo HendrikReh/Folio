@@ -81,11 +81,12 @@
 <li><strong>Language:</strong> German or English, switched in the settings (⌘,).</li>
 </ul>
 <h2 data-alternate="Handbuch.html#2-erste-schritte" id="2-first-steps">2. First steps</h2>
-<p>Folio comes as source code, not as a finished app. It needs macOS 15 or later, a Mac with Apple Silicon and Xcode 16 or later. In the project folder this command builds and starts the app:</p>
+<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip">Download Folio for Mac</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS">SHA-256 checksum</a></p>
+<p>You need Apple Silicon and macOS 15 or later. Unzip the download and drag <code>Folio.app</code> to Applications. The app is ad hoc signed and has no Apple notarization. macOS may block it on first launch.</p>
+<p>To build from source instead, install Xcode 16 or later and run this command in the project folder.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
-<p>Then:</p>
 <ol type="1">
-<li>Start Folio.</li>
+<li>Open Folio.</li>
 <li>Click <strong>+ Import</strong> at bottom left or press ⇧⌘I. In <strong>Add Photos or Folders</strong>, select one photo or hold ⌘ to select several. You can also select folders in the same dialog. Click <strong>Add</strong>. Folio includes subfolders only for folders you select.</li>
 <li>Photos appear in the grid during import. Progress appears at the bottom of the window.</li>
 </ol>

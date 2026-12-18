@@ -478,18 +478,16 @@ python3 Tests/branding-regression.py               # test the check and ZIP pack
 <li><strong>A preview looks wrong:</strong> the file is at <code>previews/&lt;level&gt;/ab/cd/&lt;UUID&gt;.heic</code> and can be opened directly. Embedded previews differ from camera to camera; see the <a href="TestManual.html#7-a-new-camera-a-new-file-format">Test Manual, section 7</a>.</li>
 </ul>
 <h2 data-alternate="Entwicklerhandbuch.html#13-ein-release-erstellen" id="13-making-a-release">13. Making a release</h2>
-<p>A release is an annotated tag on <code>main</code> and a release on GitHub with notes. It contains the source code, not a finished app.</p>
+<p>Starting with 0.10.1, every release includes <code>Folio-X.Y.Z-macOS-arm64.zip</code> and <code>SHA256SUMS</code>. Use a clean checkout on Apple Silicon with full Xcode and the GitHub CLI. Keep the release notes outside the checkout.</p>
 <ol type="1">
-<li><p>Work through the sign-off list in the <a href="TestManual.html#11-sign-off-before-a-release">Test Manual</a>.</p></li>
-<li><p>In <code>CHANGELOG.md</code>, insert a heading <code>## [x.y.z] – YYYY-MM-DD</code> below <code>## [Unveröffentlicht]</code> and add the links at the bottom.</p></li>
-<li><p>Change the version number in <code>AppInfo.version</code> (<code>Sources/FolioCore/AppInfo.swift</code>), in the README (badge and section “Status”) and in the documents under <code>docs/</code>, in both languages. <code>AppInfoTests</code> checks that every place names the newest version in the changelog.</p></li>
-<li><p><code>swift build -c release</code> and <code>./scripts/check-local.sh</code>.</p></li>
-<li><p>Commit, bring it onto <code>main</code>, tag, and push both:</p>
-<pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z: &lt;one sentence&gt;&quot;
-git push origin main
-git push origin vX.Y.Z</code></pre></li>
-<li><p>Create the release on GitHub, with the notes from the changelog, what to do after the update, and the known limits:</p>
-<pre class="bash"><code>gh release create vX.Y.Z --verify-tag --title &quot;Folio X.Y.Z&quot; --notes-file &lt;file&gt;</code></pre></li>
+<li><p>Update the German changelog, <code>AppInfo.version</code>, README badge, app and checksum links, and both languages of all manuals. Run <code>./scripts/check-local.sh</code> and follow the <a href="TestManual.html#11-sign-off-before-a-release">test checklist</a>.</p></li>
+<li><p>Run <code>python3 scripts/release.py build</code> for a local rehearsal. Unzip the archive in <code>.build/distribution/</code> and test the app with a disposable catalog. The script builds the pinned dependencies, embeds the icon, notices and Swift resources, signs ad hoc and verifies the extracted app.</p></li>
+<li><p>Merge to <code>main</code>, then tag the release commit and publish from that commit. Include changes, upgrade advice, test results and limitations in the notes.</p>
+<pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z&quot;
+git push origin vX.Y.Z
+python3 scripts/release.py publish vX.Y.Z --notes /path/to/notes.md</code></pre></li>
+<li><p>The script checks the remote tag and stages both assets before publication. The <strong>Folio Mac release</strong> workflow checks published releases, including those created on GitHub. It supplies missing files and stops on a mismatch. Check the run, download both files and run <code>shasum -a 256 -c SHA256SUMS</code>. A manual workflow run only builds and verifies the package.</p></li>
+<li><p>Rebuild the <a href="https://github.com/HendrikReh/Folio/tree/gh-pages">bilingual site</a> from this checkout and check both download buttons.</p></li>
 </ol>
 <p>Version numbers follow Semantic Versioning: fixes raise the third number, new features the second.</p>
 <h2 data-alternate="Entwicklerhandbuch.html#14-bekannte-lücken" id="14-known-gaps">14. Known gaps</h2>

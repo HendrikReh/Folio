@@ -1266,6 +1266,7 @@ sample &lt;Prozessnummer&gt; 3 -file ~/Desktop/folio-sample.txt</code></pre>
 <h2 data-alternate="TestManual.html#11-sign-off-before-a-release" id="11-freigabe-vor-einem-release">11. Freigabe vor einem Release</h2>
 <ul class="task-list">
 <li><label><input type="checkbox" /><code>swift build -c release</code> läuft ohne Fehler.</label></li>
+<li><label><input type="checkbox" />Mit <code>python3 scripts/release.py build</code> das Paket bauen. Für die folgenden Tests die entpackte App verwenden. Nach Veröffentlichung das Mac-ZIP und <code>SHA256SUMS</code> herunterladen und im Download-Ordner mit <code>shasum -a 256 -c SHA256SUMS</code> prüfen.</label></li>
 <li><label><input type="checkbox" /><code>./scripts/check-local.sh</code> besteht, mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW…</code>.</label></li>
 <li><label><input type="checkbox" />Die App startet mit einem neuen Testkatalog und mit der Kopie eines Katalogs der vorigen Version. Bringt das Release eine Migration mit, entsteht bei der Kopie vor der Umstellung ein Backup <code>…-pre-migration.sqlite</code>.</label></li>
 <li><label><input type="checkbox" />Aus dem Prüfplan mindestens: IMP-1, IMP-2, SIC-1, SIC-2, ENT-1, ENT-2, ENT-11, EXP-1, BAK-1, SPR-1.</label></li>

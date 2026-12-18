@@ -478,18 +478,16 @@ python3 Tests/branding-regression.py               # Grafikprüfung und ZIP-Erst
 <li><strong>Eine Vorschau sieht falsch aus:</strong> Die Datei liegt unter <code>previews/&lt;Stufe&gt;/ab/cd/&lt;UUID&gt;.heic</code> und lässt sich direkt öffnen. Eingebettete Vorschauen sind je Kamera verschieden; siehe <a href="Testhandbuch.html#7-neue-kamera-neues-dateiformat">Testhandbuch, Abschnitt 7</a>.</li>
 </ul>
 <h2 data-alternate="DeveloperGuide.html#13-making-a-release" id="13-ein-release-erstellen">13. Ein Release erstellen</h2>
-<p>Ein Release ist ein annotiertes Tag auf <code>main</code> und ein Release auf GitHub mit Notizen. Es enthält den Quelltext, keine fertige App.</p>
+<p>Seit 0.10.1 enthält jedes Release <code>Folio-X.Y.Z-macOS-arm64.zip</code> und <code>SHA256SUMS</code>. Verwende einen sauberen Checkout auf einem Mac mit Apple Silicon, vollständigem Xcode und der GitHub CLI. Lege die Release-Notizen außerhalb des Checkouts ab.</p>
 <ol type="1">
-<li><p>Die Freigabe-Liste im <a href="Testhandbuch.html#11-freigabe-vor-einem-release">Testhandbuch</a> abarbeiten.</p></li>
-<li><p>In <code>CHANGELOG.md</code> unter <code>## [Unveröffentlicht]</code> eine Überschrift <code>## [x.y.z] – JJJJ-MM-TT</code> einfügen und unten die Verweise ergänzen.</p></li>
-<li><p>Die Versionsnummer in <code>AppInfo.version</code> (<code>Sources/FolioCore/AppInfo.swift</code>), im README (Badge und Abschnitt „Status“) und in den Dokumenten unter <code>docs/</code> ändern, in beiden Sprachen. <code>AppInfoTests</code> prüft, dass alle Stellen die neueste Version des Changelogs nennen.</p></li>
-<li><p><code>swift build -c release</code> und <code>./scripts/check-local.sh</code>.</p></li>
-<li><p>Committen, auf <code>main</code> bringen, taggen und beides hochladen:</p>
-<pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z: &lt;ein Satz&gt;&quot;
-git push origin main
-git push origin vX.Y.Z</code></pre></li>
-<li><p>Das Release auf GitHub anlegen, mit den Notizen aus dem Changelog, was nach dem Update zu tun ist, und den bekannten Grenzen:</p>
-<pre class="bash"><code>gh release create vX.Y.Z --verify-tag --title &quot;Folio X.Y.Z&quot; --notes-file &lt;Datei&gt;</code></pre></li>
+<li><p>Aktualisiere das deutsche Changelog, <code>AppInfo.version</code>, das README-Badge, die Links zur App und zur Prüfsumme sowie alle Handbücher in beiden Sprachen. Führe <code>./scripts/check-local.sh</code> aus und arbeite die <a href="Testhandbuch.html#11-freigabe-vor-einem-release">Prüfliste</a> ab.</p></li>
+<li><p>Erstelle mit <code>python3 scripts/release.py build</code> ein lokales Testpaket. Entpacke das Archiv aus <code>.build/distribution/</code> und teste die App mit einem Wegwerfkatalog. Das Skript baut die festgelegten Abhängigkeiten, bindet das Icon, Lizenztexte und Swift-Ressourcen ein, signiert ad hoc und prüft die entpackte App.</p></li>
+<li><p>Führe die Änderungen in <code>main</code> zusammen. Markiere den Release-Commit und veröffentliche von diesem Stand aus. Nenne in den Notizen Änderungen, Hinweise zum Umstieg, Testergebnisse und Einschränkungen.</p>
+<pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z&quot;
+git push origin vX.Y.Z
+python3 scripts/release.py publish vX.Y.Z --notes /pfad/zu/notizen.md</code></pre></li>
+<li><p>Das Skript prüft das Tag auf GitHub und lädt vor der Veröffentlichung beide Dateien hoch. Der Workflow <strong>Folio Mac release</strong> prüft auch direkt auf GitHub veröffentlichte Releases. Er ergänzt fehlende Dateien und stoppt bei Abweichungen. Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie mit <code>shasum -a 256 -c SHA256SUMS</code>. Ein manueller Workflow-Lauf baut und prüft das Paket ohne Veröffentlichung.</p></li>
+<li><p>Erzeuge die <a href="https://github.com/HendrikReh/Folio/tree/gh-pages">zweisprachige Website</a> aus diesem Checkout neu und prüfe beide Download-Buttons.</p></li>
 </ol>
 <p>Die Versionsnummern folgen Semantic Versioning: Korrekturen erhöhen die dritte Stelle, neue Funktionen die zweite.</p>
 <h2 data-alternate="DeveloperGuide.html#14-known-gaps" id="14-bekannte-lücken">14. Bekannte Lücken</h2>

@@ -11,7 +11,9 @@ manuals live on `main`. Updates to the app branch do not trigger a deployment.
 Use Python 3 and Pandoc 3.8 or later. Run the following in a checkout of
 `gh-pages`, replacing `../Folio` with the path to the Folio app checkout.
 The builder reads the version from `AppInfo.swift`, renders the six manuals,
-and checks internal links including translated chapter anchors. It copies
+and checks internal links including translated chapter anchors. Each release
+needs a fresh build from the matching app checkout. The builder checks that
+both homepages and user manuals link to the matching Mac ZIP and SHA-256 file. It copies
 the public branding and license. It does not read the private photo library.
 
 ```sh

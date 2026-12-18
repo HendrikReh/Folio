@@ -81,11 +81,12 @@
 <li><strong>Sprache:</strong> Deutsch oder Englisch, umstellbar in den Einstellungen (⌘,).</li>
 </ul>
 <h2 data-alternate="Manual.html#2-first-steps" id="2-erste-schritte">2. Erste Schritte</h2>
-<p>Folio gibt es als Quelltext, nicht als fertige App. Gebraucht werden macOS 15 oder neuer, ein Mac mit Apple Silicon und Xcode 16 oder neuer. Im Projektordner baut und startet dieser Befehl die App:</p>
+<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip">Folio für Mac laden</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS">SHA-256-Prüfsumme</a></p>
+<p>Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die ZIP-Datei und ziehe <code>Folio.app</code> in den Ordner „Programme“. Die App ist ad hoc signiert und von Apple nicht notarisiert. macOS kann den ersten Start blockieren.</p>
+<p>Wenn du Folio selbst aus dem Quellcode bauen möchtest, installiere Xcode 16 oder neuer und führe im Projektordner diesen Befehl aus.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
-<p>Danach:</p>
 <ol type="1">
-<li>Folio starten.</li>
+<li>Folio öffnen.</li>
 <li>Unten links auf <strong>+ Import</strong> klicken oder ⇧⌘I drücken. Unter <strong>Fotos oder Ordner hinzufügen</strong> ein Foto auswählen oder mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch Ordner auswählen. Auf <strong>Hinzufügen</strong> klicken. Nur bei ausgewählten Ordnern liest Folio die Unterordner mit ein.</li>
 <li>Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster läuft der Fortschritt mit.</li>
 </ol>

@@ -83,7 +83,11 @@
 .front .main-action:hover { color: white; background: #54269e; border-color: #54269e; }
 .front .cta:active { transform: translateY(1px); box-shadow: none; }
 .front .hint { gap: 9px; color: #444762; font: 500 14px/1.5 FrontMono, monospace; min-height: 36px; }
-.front .hint code { font-size: inherit; overflow-wrap: anywhere; }
+.front .download-links { font-size: 15px; color: var(--link); }
+.front .download-links a, .setup p a { color: var(--purple); text-decoration: underline; text-underline-offset: .2em; }
+.source { min-width: 0; }
+.source h3 { font-size: 1.4rem; }
+.source .terminal { margin-top: 20px; }
 .front .hint .glyph { color: var(--link); }
 /* Show the camera on the right half of the 3:1 transparent banner. */
 .front .art {

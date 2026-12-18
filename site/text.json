@@ -17,7 +17,18 @@
     "Folio ist eine native Fotoverwaltung für macOS. Ordne, entwickle und exportiere deine Fotos. Die Originale bleiben in ihren Ordnern.",
     "Folio is a native photo manager for macOS. Organize, edit, and export photos without moving your originals."
   ],
-  "read": ["Zum Handbuch", "Read the manual"],
+  "download": ["Für Mac laden", "Download for Mac"],
+  "read": ["Handbuch", "Manual"],
+  "install": ["Installation", "Installation"],
+  "checksum": ["SHA-256-Prüfsumme", "SHA-256 checksum"],
+  "download_zip": ["Lade die ZIP-Datei herunter", "Download the ZIP"],
+  "unzip": ["und entpacke sie. Ziehe", "and unzip it. Drag"],
+  "applications": ["in den Ordner „Programme“ und öffne die App. Du brauchst dafür kein Xcode.", "to Applications and open it. You can run the app without Xcode."],
+  "signing": [
+    "Die App ist ad hoc signiert und von Apple nicht notarisiert. macOS kann den ersten Start blockieren.",
+    "The app is ad hoc signed and has no Apple notarization. macOS may block it on first launch."
+  ],
+  "source": ["Aus dem Quellcode bauen", "Build from source"],
   "organize": ["Fotos finden", "Find a photo"],
   "organize_text": [
     "Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern.",
@@ -40,8 +51,8 @@
   ],
   "setup": ["Folio ausprobieren", "Try Folio on your Mac"],
   "build": [
-    "Du brauchst einen Mac mit Apple Silicon, macOS 15 oder neuer und Xcode ab Version 16. Diese Befehle im Terminal bauen Folio aus dem Quellcode und öffnen einen temporären Katalog.",
-    "You’ll need Apple Silicon, macOS 15 or later, and Xcode 16 or later. Run these commands in Terminal to build Folio from source and open a temporary catalog."
+    "Mit Xcode 16 oder neuer kannst du Folio im Terminal bauen und mit einem temporären Katalog starten.",
+    "With Xcode 16 or later, run these commands in Terminal to build Folio and open a temporary catalog."
   ],
   "try_sky": [
     "Um die Himmelsauswahl auszuprobieren, ersetze im ersten Befehl",
@@ -49,8 +60,8 @@
   ],
   "replace_with": ["durch", "with"],
   "try": [
-    "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Auch ein temporärer Katalog verweist auf die ausgewählten Dateien.",
-    "Press ⇧⌘I to import copies of a few photos, individually or as a folder. Even a temporary catalog points to the files you select."
+    "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Der Katalog verweist auf die ausgewählten Dateien.",
+    "Press ⇧⌘I to import copies of a few photos, individually or as a folder. The catalog points to the files you select."
   ],
   "steps": ["Zur Anleitung", "Follow the first steps"],
   "copy": ["Kopieren", "Copy"],

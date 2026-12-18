@@ -97,6 +97,9 @@ def build(root, output):
     if not shutil.which("pandoc"):
         raise SystemExit("Install Pandoc 3.8 or later to render the Markdown manuals.")
     version = re.search(r'let version = "([\d.]+)"', read(root / "Sources/FolioCore/AppInfo.swift"))[1]
+    assets = f"{REPO}/releases/download/v{version}"
+    download = f"{assets}/Folio-{version}-macOS-arm64.zip"
+    checksum = f"{assets}/SHA256SUMS"
     layout = Template(read(SITE / "layout.html"))
     homepage = Template(read(SITE / "home.html"))
     text = json.loads(read(SITE / "text.json"))
@@ -113,7 +116,8 @@ def build(root, output):
 
     for i, lang in enumerate(("de", "en")):
         words = {key: pair[i] for key, pair in text.items()}
-        words.update(lang=lang, base=BASE, repo=REPO, version=version)
+        words.update(lang=lang, base=BASE, repo=REPO, version=version,
+                     download_url=download, checksum_url=checksum)
         words.update({key: pair[i] + ".html" for key, pair in MANUALS.items()})
         words["home"] = ("de.html", "index.html")[i]
         words["description"] = words["summary"]
@@ -143,6 +147,11 @@ def build(root, output):
                 page.update(title=title, description=f"{title} · {version}")
             html = layout.substitute(page).replace(f'<a lang="{lang}"', f'<a aria-current="page" lang="{lang}"')
             (output / words[key]).write_text(html, encoding="utf-8")
+    for name in ("de", "index", *MANUALS["manual"]):
+        links = References()
+        links.feed(read(output / f"{name}.html"))
+        if download not in links.urls or checksum not in links.urls:
+            raise ValueError(f"{name}.html needs the Mac ZIP and checksum for {version}")
     check_links(output)
     print(f"Built Folio {version} and verified local links in {output}")
 
