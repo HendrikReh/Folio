@@ -71,7 +71,10 @@ final class DevelopModel {
     var isCropping = false {
         didSet {
             guard oldValue != isCropping else { return }
-            if isCropping { paintingMaskID = nil }
+            if isCropping {
+                paintingMaskID = nil
+                maskPreviewID = nil
+            }
             render(draft: false)
         }
     }
@@ -87,6 +90,18 @@ final class DevelopModel {
     var curveChannel = DevelopSettings.CurveChannel.luma
     /// The brush mask that a drag over the picture paints into, nil while none does.
     var paintingMaskID: UUID?
+    /// Presentation only. The actual frame can lag the controls during rendering.
+    private(set) var displayingMask = false
+    var maskPreviewID: UUID? {
+        didSet {
+            guard maskPreviewID != oldValue else { return }
+            if maskPreviewID != nil {
+                paintingMaskID = nil
+                showsOriginal = false
+            }
+            render(draft: false)
+        }
+    }
     /// The width of the next stroke, as a share of the picture's long edge.
     var brushSize = 0.05
     /// The next stroke takes away instead of painting. Holding Option does the same.
@@ -178,6 +193,8 @@ final class DevelopModel {
         session = nil
         source = nil
         picture = nil
+        maskPreviewID = nil
+        displayingMask = false
         histogram = nil
         status = .empty
         usesSmartPreview = false
@@ -191,19 +208,20 @@ final class DevelopModel {
     // MARK: Changing settings
 
     /// Changes the settings and renders. `commit` makes the change a step of its own.
-    func change(_ mutate: (inout DevelopSettings) -> Void) {
+    func change(keepingMaskPreview: Bool = false, _ mutate: (inout DevelopSettings) -> Void) {
         var changed = settings
         mutate(&changed)
         if changed.crop?.isIdentity == true { changed.crop = nil }
         guard changed != settings else { return }
         settings = changed
+        if !keepingMaskPreview { maskPreviewID = nil }
         // An edit ends comparison, including when a key-up went to a slider.
         if showsOriginal { showsOriginal = false } else { render(draft: true) }
     }
 
     /// A change that is complete in itself: a button, a menu item.
-    func apply(_ name: String, _ mutate: (inout DevelopSettings) -> Void) {
-        change(mutate)
+    func apply(_ name: String, keepingMaskPreview: Bool = false, _ mutate: (inout DevelopSettings) -> Void) {
+        change(keepingMaskPreview: keepingMaskPreview, mutate)
         commit(name)
     }
 
@@ -310,6 +328,7 @@ final class DevelopModel {
         guard let assetId else { return }
         let current = settings
         settings = old
+        maskPreviewID = nil
         showsOriginal = false
         committed = old
         save?(assetId, old)
@@ -339,9 +358,11 @@ final class DevelopModel {
                 let options = RenderOptions(
                     maxPixelSize: self.canvasPixelSize, draft: request.draft,
                     wholeFrame: self.isCropping && !self.showsOriginal)
-                let frame = await session.frame(settings, options: options)
+                let preview = self.showsOriginal ? nil : self.maskPreviewID
+                let frame = await session.frame(settings, options: options, maskPreviewID: preview)
                 guard request.generation == self.generation else { continue }
                 if let frame {
+                    self.displayingMask = preview != nil
                     self.picture = frame.picture.image
                     self.histogram = frame.histogram
                     self.status = .ready

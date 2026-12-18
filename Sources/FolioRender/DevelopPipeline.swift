@@ -203,7 +203,8 @@ public enum DevelopPipeline {
 
     /// Everything after decoding.
     static func finish(
-        _ decoded: CIImage, source: RenderSource, settings: DevelopSettings, scale: Double, options: RenderOptions
+        _ decoded: CIImage, source: RenderSource, settings: DevelopSettings, scale: Double, options: RenderOptions,
+        maskPreviewID: UUID? = nil
     ) -> CIImage {
         var image = decoded
         if !source.isRaw {
@@ -214,10 +215,20 @@ public enum DevelopPipeline {
         }
         image = highlightsAndShadows(image, tone: settings.tone, scale: scale)
         image = graded(image, grade: ColorGrade(settings), draft: options.draft)
-        for mask in settings.masks where !mask.isNeutral {
-            image = local(image, mask: mask, source: source, draft: options.draft)
+        // Measure every selection on the same global grade, before any local edits.
+        let base = image
+        if let maskPreviewID, let mask = settings.masks.first(where: { $0.id == maskPreviewID }),
+            let weights = maskImage(for: mask, base: base, source: source)
+        {
+            // Show 50% coverage as display grey 128, even though we blend in linear light.
+            image = weights.applyingFilter("CISRGBToneCurveToLinear")
+        } else {
+            for mask in settings.masks where !mask.isNeutral {
+                guard let weights = maskImage(for: mask, base: base, source: source) else { continue }
+                image = local(image, mask: mask, weights: weights, draft: options.draft)
+            }
+            image = sharpened(image, detail: settings.detail, scale: scale)
         }
-        image = sharpened(image, detail: settings.detail, scale: scale)
         if let crop = settings.crop {
             // The frame as the picture's size and the scale give it. The decoder rounds
             // the size of a scaled-down picture up, and a crop measured on what it
@@ -314,9 +325,8 @@ public enum DevelopPipeline {
     // MARK: Stage 6: local adjustments
 
     private static func local(
-        _ input: CIImage, mask: DevelopSettings.LocalAdjustment, source: RenderSource, draft: Bool
+        _ input: CIImage, mask: DevelopSettings.LocalAdjustment, weights: CIImage, draft: Bool
     ) -> CIImage {
-        guard let maskImage = maskImage(for: mask, extent: input.extent, source: source) else { return input }
         var adjusted = input
         if mask.warmth != 0 {
             let filter = CIFilter.temperatureAndTint()
@@ -336,15 +346,51 @@ public enum DevelopPipeline {
         let blend = CIFilter.blendWithMask()
         blend.inputImage = adjusted
         blend.backgroundImage = input
-        blend.maskImage = maskImage
+        blend.maskImage = weights
         return blend.outputImage?.cropped(to: input.extent) ?? input
+    }
+
+    /// Rec. 709 luminance in the linear sRGB working space, mapped to a visible
+    /// grey before intersection. Clamp only the mask, preserving headroom in the photo.
+    static func luminosityMask(
+        _ base: CIImage, tones: DevelopSettings.LocalAdjustment.Tones, level: Int
+    ) -> CIImage {
+        let grey = CIFilter.colorMatrix()
+        grey.inputImage = base
+        let luminance = CIVector(x: 0.2126, y: 0.7152, z: 0.0722, w: 0)
+        grey.rVector = luminance
+        grey.gVector = luminance
+        grey.bVector = luminance
+        grey.aVector = CIVector(x: 0, y: 0, z: 0, w: 0)
+        grey.biasVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+        let lights = (grey.outputImage ?? base).applyingFilter("CIColorClamp")
+            .applyingFilter("CILinearToSRGBToneCurve")
+
+        // Repeated self-intersection squares the weight at each step. One
+        // power avoids growing a graph of duplicate multiply operations.
+        func narrow(_ selection: CIImage) -> CIImage {
+            guard level > 1 else { return selection }
+            return selection.applyingFilter("CIGammaAdjust", parameters: ["inputPower": 1 << (level - 1)])
+        }
+        switch tones {
+        case .lights: return narrow(lights)
+        case .darks: return narrow(lights.applyingFilter("CIColorInvert"))
+        case .midtones:
+            // Subtract lights, then darks, from a full selection.
+            let outsideLights = narrow(lights).applyingFilter("CIColorInvert")
+            let outsideDarks = narrow(lights.applyingFilter("CIColorInvert")).applyingFilter("CIColorInvert")
+            return outsideLights.applyingFilter("CIMultiplyCompositing", parameters: [
+                kCIInputBackgroundImageKey: outsideDarks
+            ])
+        }
     }
 
     /// White where the adjustment applies fully, black where it does not.
     /// The subject mask needs the picture's file; without a subject it is nil.
-    static func maskImage(
-        for mask: DevelopSettings.LocalAdjustment, extent: CGRect, source: RenderSource? = nil
+    private static func maskImage(
+        for mask: DevelopSettings.LocalAdjustment, base: CIImage, source: RenderSource
     ) -> CIImage? {
+        let extent = base.extent
         // The settings count from the top left, Core Image from the bottom left.
         func point(_ x: Double, _ y: Double) -> CGPoint {
             CGPoint(x: extent.minX + x * extent.width, y: extent.maxY - y * extent.height)
@@ -371,7 +417,7 @@ public enum DevelopPipeline {
                 .scaledBy(x: max(mask.x2 * extent.width, 1), y: max(mask.y2 * extent.height, 1))
             image = filter.outputImage?.transformed(by: transform)
         case .subject:
-            guard let source, let subject = SubjectMask.shared.mask(for: source.url),
+            guard let subject = SubjectMask.shared.mask(for: source.url),
                 subject.extent.width > 0, subject.extent.height > 0
             else { return nil }
             var scaled = subject.transformed(
@@ -387,6 +433,8 @@ public enum DevelopPipeline {
                 scaled = blur.outputImage ?? scaled
             }
             image = scaled
+        case .luminosity:
+            image = luminosityMask(base, tones: mask.tones, level: mask.level)
         case .brush:
             image = BrushMask.image(strokes: mask.strokes, feather: mask.feather, extent: extent)
         }

@@ -653,7 +653,7 @@ private struct MaskControls: View {
     var body: some View {
         let develop = model.develop
         let masks = develop.settings.masks
-        // Two rows of two: four in one row are cut off in a narrow panel.
+        // Keep the buttons usable even in a narrow panel.
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
             GridRow {
                 Button {
@@ -682,6 +682,15 @@ private struct MaskControls: View {
                     Label(L10n.text("Pinsel", en: "Brush"), systemImage: "paintbrush.pointed")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            }
+            GridRow {
+                Button {
+                    add(.luminosity)
+                } label: {
+                    Label(Self.title(for: .luminosity), systemImage: "circle.lefthalf.filled")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .gridCellColumns(2)
             }
         }
         .controlSize(.small)
@@ -730,12 +739,13 @@ private struct MaskControls: View {
 
     private func add(_ kind: DevelopSettings.LocalAdjustment.Kind) {
         var mask = DevelopSettings.LocalAdjustment(kind: kind)
-        // A new mask shows at once what it covers.
-        mask.exposure = kind == .linear ? -0.5 : 0.5
+        // A luminosity mask starts with a coverage preview and no adjustment.
+        if kind != .luminosity { mask.exposure = kind == .linear ? -0.5 : 0.5 }
         selected = mask.id
         model.develop.apply(L10n.text("Maske hinzufügen", en: "Add Mask")) { $0.masks.append(mask) }
         // A new brush mask covers nothing yet: the next drag over the picture paints.
         if kind == .brush { model.develop.paintingMaskID = mask.id }
+        if kind == .luminosity { model.develop.maskPreviewID = mask.id }
     }
 
     static func title(for kind: DevelopSettings.LocalAdjustment.Kind) -> String {
@@ -744,7 +754,60 @@ private struct MaskControls: View {
         case .radial: L10n.text("Radialer Verlauf", en: "Radial Gradient")
         case .subject: L10n.text("Motiv", en: "Subject")
         case .brush: L10n.text("Pinsel", en: "Brush")
+        case .luminosity: L10n.text("Luminanzmaske", en: "Luminosity Mask")
         }
+    }
+}
+
+private struct LuminosityControls: View {
+    @Environment(AppModel.self) private var model
+    let mask: DevelopSettings.LocalAdjustment
+
+    var body: some View {
+        let develop = model.develop
+        let range = L10n.text("Tonbereich", en: "Tonal Range")
+        let level = L10n.text("Stufe", en: "Level")
+        VStack(alignment: .leading, spacing: 6) {
+            Picker(range, selection: binding(\.tones, range)) {
+                Text(L10n.text("Lichter", en: "Lights")).tag(DevelopSettings.LocalAdjustment.Tones.lights)
+                Text(L10n.text("Mitteltöne", en: "Midtones")).tag(DevelopSettings.LocalAdjustment.Tones.midtones)
+                Text(L10n.text("Tiefen", en: "Darks")).tag(DevelopSettings.LocalAdjustment.Tones.darks)
+            }
+            .labelsHidden()
+            Picker(level, selection: binding(\.level, level)) {
+                ForEach(DevelopSettings.LocalAdjustment.luminosityLevels, id: \.self) { number in
+                    Text(number.formatted(.number.locale(L10n.locale))).tag(number)
+                }
+            }
+            Text(mask.tones == .midtones
+                ? L10n.text("Höhere Stufen erfassen mehr Mitteltöne.", en: "Higher levels include more midtones.")
+                : L10n.text("Höhere Stufen grenzen die Auswahl ein.", en: "Higher levels narrow the selection."))
+                .foregroundStyle(.secondary)
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle(L10n.text("Maske anzeigen", en: "Show Mask"), isOn: Binding(
+                get: { develop.maskPreviewID == mask.id },
+                set: { develop.maskPreviewID = $0 ? mask.id : nil }))
+                .help(L10n.text("Weiß wirkt voll, Grau anteilig, Schwarz gar nicht.",
+                                 en: "White applies the full effect, grey a partial effect and black none."))
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.small)
+        .onDisappear {
+            if develop.maskPreviewID == mask.id { develop.maskPreviewID = nil }
+        }
+    }
+
+    private func binding<Value>(
+        _ key: WritableKeyPath<DevelopSettings.LocalAdjustment, Value>, _ name: String
+    ) -> Binding<Value> {
+        Binding(get: { mask[keyPath: key] }, set: { value in
+            model.develop.apply(name, keepingMaskPreview: true) { settings in
+                if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
+                    settings.masks[index][keyPath: key] = value
+                }
+            }
+        })
     }
 }
 
@@ -753,6 +816,10 @@ private struct MaskEditor: View {
     let mask: DevelopSettings.LocalAdjustment
 
     var body: some View {
+        if mask.kind == .luminosity {
+            LuminosityControls(mask: mask)
+            Divider()
+        }
         slider(L10n.text("Belichtung", en: "Exposure"), mask.exposure, -4...4, step: 0.05, digits: 2) { $0.exposure = $1 }
         slider(L10n.text("Kontrast", en: "Contrast"), mask.contrast, -100...100) { $0.contrast = $1 }
         slider(L10n.text("Sättigung", en: "Saturation"), mask.saturation, -100...100) { $0.saturation = $1 }
@@ -778,6 +845,8 @@ private struct MaskEditor: View {
             )
             .font(.caption)
             .foregroundStyle(.secondary)
+        case .luminosity:
+            EmptyView()
         case .brush:
             BrushControls(mask: mask)
             slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, sign: false) { $0.feather = $1 }
@@ -787,7 +856,9 @@ private struct MaskEditor: View {
             isOn: Binding(
                 get: { mask.invert },
                 set: { value in
-                    model.develop.apply(L10n.text("Maske umkehren", en: "Invert Mask")) { settings in
+                    model.develop.apply(
+                        L10n.text("Maske umkehren", en: "Invert Mask"), keepingMaskPreview: true
+                    ) { settings in
                         if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
                             settings.masks[index].invert = value
                         }

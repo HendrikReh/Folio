@@ -12,6 +12,25 @@ import Testing
         #expect(DevelopSettings(json: "{}") == settings)
     }
 
+    @Test func luminositySettingsAreBoundedAndCompatibleWithOlderMasks() throws {
+        let settings = try #require(DevelopSettings(json: """
+            {"masks":[{"kind":"brush"},{"kind":"luminosity","tones":"midtones","level":999,"invert":true},
+                      {"kind":"luminosity","tones":"unknown","level":-3}]}
+            """))
+        try #require(settings.masks.count == 3)
+        #expect(settings.masks[0].kind == .brush)
+        #expect(settings.masks[1].kind == .luminosity)
+        #expect(settings.masks[1].tones == .midtones)
+        #expect(settings.masks[1].invert)
+        #expect(settings.masks[1].level == 5)
+        #expect(settings.masks[2].tones == .lights)
+        #expect(settings.masks[2].level == 1)
+        #expect(DevelopSettings(json: settings.json) == settings)
+        var legacy = DevelopSettings()
+        legacy.masks = [settings.masks[0]]
+        #expect(!legacy.json.contains("tones") && !legacy.json.contains("level"))
+    }
+
     @Test func everyControlSurvivesStoring() throws {
         var settings = DevelopSettings()
         settings.whiteBalance = .init(temperature: 5600, tint: 4, asShotTemperature: 5200, asShotTint: 1)

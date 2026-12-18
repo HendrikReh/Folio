@@ -93,6 +93,27 @@ extension ImporterTests {
         #expect(try properties(of: photos.appending(path: "IMG_0000.jpg"))[kCGImagePropertyPixelWidth] as? Int == 640)
     }
 
+    @Test func luminosityMaskReachesExportWithoutChangingTheSource() async throws {
+        try await importPhotos(1)
+        let id = try await assetId(named: "IMG_0000.jpg")
+        let original = photos.appending(path: "IMG_0000.jpg")
+        let before = try Data(contentsOf: original)
+        var mask = DevelopSettings.LocalAdjustment(kind: .luminosity)
+        mask.tones = .midtones
+        mask.level = 4
+        mask.exposure = -2
+        var edited = DevelopSettings()
+        edited.masks = [mask]
+        let settings = edited
+        try await catalog.dbPool.write { db in try Edit.save(db, assetId: id, settings: settings) }
+        var options = ExportOptions()
+        options.format = .tiff
+        let result = try await Exporter(catalog: catalog).run(assetIds: [id], options: options, to: exportFolder)
+        let output = try #require(result.files.first)
+        #expect(try brightness(of: output) < brightness(of: original) - 25)
+        #expect(try Data(contentsOf: original) == before)
+    }
+
     @Test func exportNamesFilesByTemplateAndNeverOverwrites() async throws {
         try await importPhotos(1)
         let id = try await assetId(named: "IMG_0000.jpg")
@@ -260,7 +281,14 @@ extension ImporterTests {
     @Test func anotherCatalogReadsRatingFlagAndSettingsBackFromTheSidecar() async throws {
         try await importPhotos(1)
         let id = try await assetId(named: "IMG_0000.jpg")
-        let settings = brighter()
+        var mask = DevelopSettings.LocalAdjustment(kind: .luminosity)
+        mask.tones = .darks
+        mask.level = 3
+        mask.invert = true
+        mask.warmth = 35
+        var edited = brighter()
+        edited.masks = [mask]
+        let settings = edited
         try await catalog.dbPool.write { db in
             try SidecarQueue.setEnabled(db, true)
             try Asset.setRating(db, assetIds: [id], rating: 3)

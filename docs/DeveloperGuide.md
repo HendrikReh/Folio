@@ -130,7 +130,7 @@ graph TD
 | --- | --- | --- |
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject mask, brush mask, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
+| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
@@ -599,6 +599,18 @@ instead of through ImageIO, which would treat it like a camera RAW.
 
 `DevelopSettings` is versioned JSON (`process_version`). Saving leaves out whatever
 matches the default, so an untouched photo stores almost nothing.
+
+**Luminosity masks (after 0.9.3).** The selection follows
+[Tony Kuyper’s tonal selections](https://goodlight.us/writing/luminositymasks/luminositymasks-5.html).
+`DevelopPipeline.finish` measures every mask on the same global grade, before
+local edits, sharpening and geometry. In the linear sRGB working space, take
+Rec. 709 luminance, clamp it to [0, 1] and apply the sRGB transfer function
+to obtain L. At level k, n = 2^(k − 1). Lights = L^n, Darks = (1 − L)^n and
+Midtones = (1 − Lights) × (1 − Darks). Invert the final weight if requested.
+Use these weights directly for blending. Only the `DevelopSession.frame`
+preview converts the weight back to linear grey for display, skips sharpening
+and uses the usual geometry. Store `tones` and `level` with the mask, keeping
+the preview ID transient. Check with `swift test --filter LuminosityMaskTests`.
 
 ## 7. Concurrency
 

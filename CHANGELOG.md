@@ -8,6 +8,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- Luminanzmasken unter „Entwickeln › Lokale Anpassungen“. Für Lichter,
+  Mitteltöne und Tiefen gibt es je fünf Stufen und eine Graustufenvorschau.
 - [Skript für Folio-Branding.zip](scripts/package-branding.py) zum Verpacken
   der neun Grafiken aus `Branding/`, des README-Banners und des passenden
   Vorschaubilds mit Kamera aus demselben Commit.

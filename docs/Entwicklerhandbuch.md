@@ -133,7 +133,7 @@ graph TD
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
-| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motivmaske, Pinselmaske, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
+| `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
@@ -635,6 +635,19 @@ ein Kamera-RAW behandeln würde.
 `DevelopSettings` ist versioniertes JSON (`process_version`). Beim Speichern
 bleibt weg, was dem Standard entspricht, sodass ein unberührtes Foto fast nichts
 speichert.
+
+**Luminanzmasken (nach 0.9.3).** Grundlage ist die
+[Tonwertauswahl von Tony Kuyper](https://goodlight.us/writing/luminositymasks/luminositymasks-5.html).
+`DevelopPipeline.finish` berechnet alle Masken am selben global korrigierten
+Bild vor lokalen Änderungen, Schärfen und Geometrie. Im linearen sRGB-Arbeitsraum
+die Luminanz nach Rec. 709 auf [0, 1] begrenzen und mit der sRGB-Kennlinie
+in L umrechnen. Auf Stufe k gilt n = 2^(k − 1). Lichter = L^n, Tiefen = (1 − L)^n
+und Mitteltöne = (1 − Lichter) × (1 − Tiefen). Bei Bedarf das Ergebnis umkehren.
+Die Gewichte gehen direkt in die Mischung ein. Nur die Vorschau von
+`DevelopSession.frame` rechnet sie für die Anzeige in lineare Grauwerte zurück,
+überspringt das Schärfen und verwendet die übliche Geometrie. `tones` und
+`level` stehen in der Maske, die Vorschau-ID bleibt im Arbeitsspeicher.
+Prüfung mit `swift test --filter LuminosityMaskTests`.
 
 ## 7. Nebenläufigkeit
 
