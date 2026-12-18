@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Testhandbuch</title>
-  <meta name="description" content="Folio – Testhandbuch · 0.9.3">
+  <meta name="description" content="Folio – Testhandbuch · 0.10.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Testhandbuch">
-  <meta property="og:description" content="Folio – Testhandbuch · 0.9.3">
+  <meta property="og:description" content="Folio – Testhandbuch · 0.10.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,7 +61,7 @@
       </details>
       <article><h1 id="folio--testhandbuch">Folio – Testhandbuch</h1>
 
-<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.9.3.</p>
+<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.10.0.</p>
 <p>Wie Folio bedient wird, steht im <a href="Handbuch.html">Handbuch</a>. Wie der Code aufgebaut ist, steht im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>.</p>
 <h2 data-alternate="TestManual.html#1-three-rules" id="1-drei-regeln">1. Drei Regeln</h2>
 <ol type="1">
@@ -177,9 +177,9 @@ swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
 </tbody>
 </table>
 <h2 data-alternate="TestManual.html#4-automated-tests" id="4-automatische-tests">4. Automatische Tests</h2>
-<p>Vor dem Push <code>./scripts/check-local.sh</code> ausführen. Im Entwicklungsstand nach 0.9.3 <a href="Entwicklerhandbuch.html#icon-und-logo-ändern">vergleicht das Skript zuerst die Grafiken</a> mit den eingecheckten Dateien. In temporären Git-Repositories testet es die Grafikprüfung selbst mit umgewandelten Zeilenenden, geänderten Grafiken und fehlenden oder zusätzlichen Ausgabedateien. Dann baut es Folio, startet die Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die Release-Tests aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.</p>
+<p>Vor dem Push <code>./scripts/check-local.sh</code> ausführen. Das Skript <a href="Entwicklerhandbuch.html#icon-und-logo-ändern">vergleicht zuerst die Grafiken</a> mit den eingecheckten Dateien. In temporären Git-Repositories testet es die Grafikprüfung selbst mit umgewandelten Zeilenenden, geänderten Grafiken und fehlenden oder zusätzlichen Ausgabedateien. Die ZIP-Tests prüfen, ob das Skript die eingecheckten Grafiken und das Banner verwendet, bei wiederholten Läufen bytegleiche Archive erzeugt und lokale Exporte behält. Bei Fehlern muss das bisherige Archiv erhalten bleiben. Dann baut das Skript Folio, startet die Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die Release-Tests aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.</p>
 <pre class="bash"><code>./scripts/check-branding.sh                                             # Grafiken im temporären Ordner erzeugen und vergleichen
-python3 Tests/branding-regression.py                                    # Grafikprüfung testen
+python3 Tests/branding-regression.py                                    # Grafikprüfung und ZIP-Erstellung testen
 swift test                                                               # alle Debug-Tests
 swift test --filter FolioImportTests                                     # ein Testziel
 swift build
@@ -187,7 +187,7 @@ python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
 swift test --filter RawSample                                            # nur die RAW-Tests
 swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # DNG schreiben und lesen</code></pre>
-<p>Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW4</code> laufen im Normalfall 357 der 362 Tests. Die fünf Lasttests brauchen <code>FOLIO_SCALE</code> (<a href="#8-tempo-messen">Abschnitt 8</a>). Ohne Beispiele entfallen weitere 23 Tests mit echten Dateien.</p>
+<p>Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW4</code> laufen im Normalfall 395 der 400 Tests. Die fünf Lasttests brauchen <code>FOLIO_SCALE</code> (<a href="#8-tempo-messen">Abschnitt 8</a>). Ohne Beispiele entfallen weitere 24 Tests mit echten Dateien.</p>
 <table>
 <thead>
 <tr>
@@ -199,34 +199,36 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tbody>
 <tr>
 <td><code>FolioCoreTests</code></td>
-<td>39</td>
+<td>42</td>
 <td>EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt</td>
 </tr>
 <tr>
 <td><code>FolioCatalogTests</code></td>
-<td>142</td>
+<td>143</td>
 <td>Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit <code>FOLIO_SCALE</code>: Lasttest mit einem erfundenen Katalog</td>
 </tr>
 <tr>
 <td><code>FolioRenderTests</code></td>
-<td>65</td>
+<td>80</td>
 <td>Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück</td>
 </tr>
 <tr>
 <td><code>FolioImportTests</code></td>
-<td>108</td>
+<td>113</td>
 <td>Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original</td>
 </tr>
 <tr>
 <td><code>FolioTests</code></td>
-<td>8</td>
-<td>Filterwechsel und Papierkorb, Raster und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports</td>
+<td>22</td>
+<td>Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports</td>
 </tr>
 </tbody>
 </table>
-<p><strong>DNG-Regressionstests (unveröffentlicht nach 0.9.3).</strong> Für <code>swift test --filter ImporterTests/dng</code> sind keine Kameradateien nötig. Die Tests entpacken Testbilder aus <code>Tests/Fixtures/DNG</code> und prüfen ungültige Bewertungen, abgelehnte 8-Bit-Dateien mit 16-Bit-Kontrollbildern, fehlende Streifen oder Kacheln, weit hinten liegende Verzeichnisse, TIFF-Endungen, kleine Bildgrößen mit Drehung, UTC-Versatz, Export ohne Metadaten, Originalnamen und die XMP-Pakethülle mit und ohne weitere Metadaten. Ein UTF-8-Stichwort prüft den IPTC-Feldtyp, die Byte-Reihenfolge und alle vier möglichen Fülllängen. Die Tests starten auch <code>folio-cli</code> mit einem temporären Katalog für teilweise und vollständige Fehlschläge und unerreichbare Dateien.</p>
+<p><strong>DNG-Regressionstests.</strong> Für <code>swift test --filter ImporterTests/dng</code> sind keine Kameradateien nötig. Die Tests entpacken Testbilder aus <code>Tests/Fixtures/DNG</code> und prüfen ungültige Bewertungen, abgelehnte 8-Bit-Dateien mit 16-Bit-Kontrollbildern, fehlende Streifen oder Kacheln, weit hinten liegende Verzeichnisse, TIFF-Endungen, kleine Bildgrößen mit Drehung, UTC-Versatz, Export ohne Metadaten, Originalnamen und die XMP-Pakethülle mit und ohne weitere Metadaten. Ein UTF-8-Stichwort prüft den IPTC-Feldtyp, die Byte-Reihenfolge und alle vier möglichen Fülllängen. Die Tests starten auch <code>folio-cli</code> mit einem temporären Katalog für teilweise und vollständige Fehlschläge und unerreichbare Dateien.</p>
+<p><code>swift test --filter ImporterTests/dngFloatingPoint</code> prüft, dass der Import Float16 mit Deflate und fehlendem Prädiktor oder Prädiktor 1 sowie Float24 und Float32 auslässt, auch bei intakter Vorschau oder TIFF-Endung. Ersetzen solche Dateien bereits katalogisierte Originale, darf keine Exportdatei entstehen. Float16 ohne Kompression und mit Deflate und Prädiktor 3 muss die erwarteten Grauwerte liefern und sich exportieren lassen.</p>
 <p><code>swift test --filter LinearDNGTests</code> prüft Kachelraster, JPEG-Abmessungen und Bildränder schmaler Bilder sowie ein kleines Panorama mit und ohne EXIF. Rote Miniaturen in den Importtests machen bei 102.399 und 102.400 Byte eine Verwechslung mit dem Hauptbild auch bei gleichen Maßen sichtbar. Die Tests prüfen auch fehlende Kacheldaten, die Katalogkorrektur mit und ohne Ausschnitt und den erneuten Export.</p>
 <p>Bei sehr kleinen DNGs prüfen die Rendertests die Maße des Hauptbilds, den Standardausschnitt und jedes Pixel einer erzeugten Testtafel. Dazu gehören 1 × 1 Pixel, ein Streifen mit 15 × 257 Pixeln über eine Kachelgrenze hinweg sowie Hoch- und Querformat mit 21 und 22 Pixeln an der kurzen Seite. Die Importtests schneiden das Testbild mit 32 × 22 Pixeln zu, drehen es und importieren die exportierten DNGs erneut. Sie prüfen die Maße im Katalog sowie Größe und Eckfarben der daraus exportierten 16-Bit-TIFFs.</p>
+<p>In 0.10.0 prüft <code>swift test --filter LinearDNGTests/whiteBalance</code> den Ausgangspunkt D65, den Anstieg von Rot minus Blau bei jedem Temperaturschritt aus EXP-18 sowie die Wirkung der Tönung und des Zurücksetzens. <code>swift test --filter ImporterTests/dngWhiteBalance</code> speichert für das ältere graue Panorama 5000 K mit Tönung 35 in einem vorübergehenden Katalog und vergleicht das wieder geöffnete DNG mit dem direkt entwickelten Bild.</p>
 <p><code>swift test --filter LinearDNGResizeTests</code> erzeugt graue und farbige DNGs. Geprüft werden alle vier Ränder bei ganzzahligen und gebrochenen Seitenlängen, Miniaturen und Panoramen, Ausschnitte, Vierteldrehungen, Ausrichten, Schärfen und lokale Korrekturen sowie die Größenbegrenzung des Zwischenbilds. Mit PureRAW-Beispielen vergleicht <code>swift test --filter PureRawSampleTests</code> auch Ecken und Ränder der bearbeiteten Bilder mit 1200 und 1024 Pixeln mit den erneut geöffneten DNGs.</p>
 <p>Die Tests arbeiten nur in temporären Ordnern:</p>
 <ul>
@@ -240,7 +242,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <ul>
 <li><strong>Die Oberfläche als Ganzes.</strong> <code>swift test</code> startet die App nicht. Raster, Lupe, Entwickeln-Ansicht, Menüs, Tastenkürzel und Einstellungen sind von Hand zu prüfen.</li>
 <li><strong>Die Karte.</strong> Sie braucht MapKit und eine Internetverbindung.</li>
-<li><strong>Die Dateidialoge</strong> von macOS: Ordner hinzufügen, Exportordner, Backup-Ordner, App für externe Entwickler.</li>
+<li><strong>Die Dateidialoge</strong> von macOS: Fotos und Ordner auswählen, Exportordner, Backup-Ordner, App für externe Entwickler.</li>
 <li><strong>Den Papierkorb von macOS.</strong> Geprüft ist nur das Verschieben in einen Testordner.</li>
 <li><strong>Einen echten externen Entwickler</strong> wie DxO PureRAW.</li>
 <li><strong>Die Erkennung des Motivs</strong> auf echten Fotos, das Finden der Gesichter und wie gut die Vorschläge für Personen sind. Die Tests geben Gesichter und Merkmale von Hand vor. An 40 RAW-Beispielen fand die Analyse auf 38 Fotos Gesichter; zwei Menschen auf einem Foto sahen sich dabei bis zu 87 % ähnlich.</li>
@@ -264,7 +266,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tbody>
 <tr>
 <td>IMP-1</td>
-<td>Ordner mit <strong>+</strong> oder ⇧⌘I hinzufügen</td>
+<td>Ordner mit <strong>+ Import</strong> oder ⇧⌘I hinzufügen</td>
 <td>Fotos erscheinen schon während des Imports im Raster; die Statuszeile zählt mit und nennt am Ende die Zahl der neuen Fotos</td>
 </tr>
 <tr>
@@ -296,6 +298,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>IMP-7</td>
 <td>Ein CR2 im Hochformat importieren, das mit abgeschalteter automatischer Bilddrehung aufgenommen wurde (unter den RAW-Beispielen 45497 und 01347), dazu das PureRAW-DNG davon; Raster, Lupe, 100 % und Entwickeln ansehen, dann als JPEG exportieren</td>
 <td>Überall und im Export aufrecht, dasselbe Bild ohne Sprung beim Wechsel der Ansicht</td>
+</tr>
+<tr>
+<td>IMP-8</td>
+<td>Mit ⇧⌘I <strong>Fotos oder Ordner hinzufügen</strong> öffnen. Erst ein JPEG importieren, dann mit ⌘ ein PNG und ein CR2 gemeinsam auswählen. Ein weiteres Foto unmarkiert lassen.</td>
+<td>Alle drei Dateien sind auswählbar und erscheinen mit Miniaturen. Das unmarkierte Foto bleibt außen vor.</td>
 </tr>
 </tbody>
 </table>
@@ -520,8 +527,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>ENT-3</td>
-<td>„Wie Aufnahme“, Doppelklick auf einen Regler</td>
-<td>Weißabgleich und Regler springen zurück</td>
+<td>Nach 0.10.0 Schärfen und Radius ändern. Auf die Reglerbahn von „Schärfen“ doppelklicken, ⌘Z drücken und auf den Griff von „Radius“ doppelklicken. Temperatur und Tönung ändern, auf den Temperaturwert doppelklicken und „Wie Aufnahme“ wählen.</td>
+<td>Schärfen springt auf 0, der Radius bleibt erhalten. Einmal Rückgängig stellt die Schärfe wieder her. Der Radius springt auf 1. Die Temperatur lässt sich unabhängig von der Tönung zurücksetzen. „Wie Aufnahme“ setzt beides zurück.</td>
 </tr>
 <tr>
 <td>ENT-4</td>
@@ -587,6 +594,36 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>ENT-16</td>
 <td>Nach dem Malen R: Ausschnitt ändern und drehen, „Fertig“</td>
 <td>Die bemalte Stelle bleibt auf demselben Teil des Motivs</td>
+</tr>
+<tr>
+<td>ENT-17</td>
+<td>Unter Lokale Anpassungen eine Luminanzmaske anlegen. Lichter, Tiefen und Mitteltöne von 1 bis 5 vergleichen. Umkehren ausprobieren.</td>
+<td>Die Grauvorschau grenzt mit steigender Stufe die hellen oder dunklen Stellen ein. Die Mitteltöne werden breiter. Umkehren tauscht Weiß und Schwarz.</td>
+</tr>
+<tr>
+<td>ENT-18</td>
+<td>Belichtung senken. Maske wählen und ein TIFF exportieren. Foto erneut öffnen.</td>
+<td>Der Regler bringt das Foto zurück. Das TIFF zeigt auch während der Vorschau das bearbeitete Foto. Beim Öffnen bleiben die Einstellungen erhalten, die Vorschau ist aus.</td>
+</tr>
+<tr>
+<td>ENT-19</td>
+<td>Schwarzweiß, S/W, Orange mit Blau vergleichen. Mischung sichern, Variante wählen und Mischung laden.</td>
+<td>Farben trennen sich anders. Graufelder bleiben gleich hell. Das Lesezeichen lädt nur die Mischung.</td>
+</tr>
+<tr>
+<td>ENT-20</td>
+<td>Im Schwarzweißbild Farbton und Pipette nutzen. Overlay und dann Quellfarbe verwenden wählen.</td>
+<td>Die Pipette zeigt das Farbbild. Das Overlay markiert den Farbton. Nur die Auswahl bekommt Farbe zurück.</td>
+</tr>
+<tr>
+<td>ENT-21</td>
+<td>Mit wenig Fluss und 50 % Deckkraft malen. Umschalt-Klick, auf Lichter beschränken und Schnittmenge mit Verlauf bilden.</td>
+<td>Die Deckung ist je Strich begrenzt. Weitere Striche verstärken sie. Die Gerade folgt beiden Einschränkungen.</td>
+</tr>
+<tr>
+<td>ENT-22</td>
+<td>Mischmodi mit der Maus prüfen und ohne Klick verlassen. Nach Drehung und Zuschnitt Maske als TIFF sichern.</td>
+<td>Der vorherige Modus gilt wieder. Das TIFF hat einen Graukanal mit 16 Bit und folgt dem Ausschnitt.</td>
 </tr>
 </tbody>
 </table>
@@ -784,9 +821,14 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>Eine Testtafel mit 32 × 21 und 32 × 22 Pixeln als DNG exportieren. Mit vertauschter Breite und Höhe wiederholen. Jedes DNG erneut in Folio importieren und in Originalgröße als 16-Bit-TIFF in sRGB exportieren. Die DNGs mit LibRaw 0.22.2 und beide Formate mit RawTherapee 5.13 prüfen. Für TIFF „Neutral“ ohne das Profil aus EXP-13 verwenden.</td>
 <td>Folio behält alle vier Größen bei. Beide Leseprogramme lehnen die zwei DNGs mit einer kurzen Seite von 21 Pixeln ab und öffnen die beiden mit 22 Pixeln. RawTherapee öffnet alle vier TIFFs in der gewünschten Größe mit übereinstimmenden Eckfarben.</td>
 </tr>
+<tr>
+<td>EXP-18</td>
+<td>Ein Folio-DNG mit einem grauen Feld wieder öffnen. Tönung auf 10 setzen und die Temperatur von 5000 über 5400, 5800 und 6100 auf 6500 K erhöhen. „Wie Aufnahme“ wählen, dann die Tönung ändern, als DNG exportieren und wieder öffnen.</td>
+<td>Das Grau wird mit jedem Schritt wärmer. „Wie Aufnahme“ stellt die Ausgangsfarben wieder her. Im wieder geöffneten Export wirkt die Tönung genau einmal.</td>
+</tr>
 </tbody>
 </table>
-<p>Für EXP-13 (unveröffentlicht nach 0.9.3) im Hauptordner des Repositorys diese Befehle ausführen. <code>dir</code> auf den absoluten Pfad eines neuen Ordners mit dem Folio-Export <code>input.dng</code> setzen. Ohne <code>-d</code> und <code>-s</code> beginnt RawTherapee mit neutralen Einstellungen und wendet weder Standardprofil noch Sidecar an.</p>
+<p>Für EXP-13 im Hauptordner des Repositorys diese Befehle ausführen. <code>dir</code> auf den absoluten Pfad eines neuen Ordners mit dem Folio-Export <code>input.dng</code> setzen. Ohne <code>-d</code> und <code>-s</code> beginnt RawTherapee mit neutralen Einstellungen und wendet weder Standardprofil noch Sidecar an.</p>
 <pre class="bash"><code>rawtherapee-cli -o &quot;$dir/neutral.tif&quot; -t -b16 -c &quot;$dir/input.dng&quot;
 rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
   -p &quot;$PWD/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3&quot; \
@@ -999,6 +1041,26 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 <td>Auswahl treffen, ⌘N drücken und Einstellungen öffnen. Nach Einfügen den Filter ändern, ⌘Z und ⇧⌘Z drücken</td>
 <td>Es bleibt ein Bibliotheksfenster. Nur die ursprüngliche Auswahl ändert sich</td>
 </tr>
+<tr>
+<td>UI-4</td>
+<td>Im Raster das letzte Foto eines Ordners wählen. Ordner zuklappen, Fenster auf 900 × 600 verkleinern, Lupe öffnen und in den Filmstreifen klicken. Beide Seitenleisten umschalten und neu starten</td>
+<td>Ordner bleibt aktiv. Raster und Filmstreifen folgen demselben Foto. Das Histogramm wechselt mit. Die Sichtbarkeit der Abschnitte und Leisten bleibt nach dem Neustart erhalten</td>
+</tr>
+<tr>
+<td>UI-5</td>
+<td>Beide Seitenleisten und Filmstreifen ziehen. Fenster neu öffnen, verkleinern und vergrößern</td>
+<td>Gewählte Größen kehren zurück. Der Filmstreifen bleibt einzeilig</td>
+</tr>
+<tr>
+<td>UI-6</td>
+<td>Auswahl mit Ausschnitt drehen, rückgängig machen, nach Farbe filtern, zoomen, einpassen und Lupenhintergrund wechseln</td>
+<td>Ausschnitt dreht sich mit. Rückgängig stellt jedes Foto wieder her. Farbe und Markierung sind unabhängig. Hintergrundwechsel erhält den Zoom</td>
+</tr>
+<tr>
+<td>UI-7</td>
+<td>Beide Histogrammwarnungen einzeln schalten. Aus Vorher Kurve, HSL und Schärfen ändern und exportieren</td>
+<td>Blaue und rote Warnungen bleiben auf die Anzeige beschränkt. Bild reagiert auf Änderungen. Export ist frei von Warnungen</td>
+</tr>
 </tbody>
 </table>
 <p>Die Menüs „Ablage“, „Bearbeiten“ und „Fenster“ liefert macOS. Sie folgen der Sprache des Systems, nicht der von Folio; das ist kein Fehler.</p>
@@ -1078,7 +1140,7 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 <li>Wo es diese Angabe nicht gibt, bleibt ein Hochformat liegen; gedreht wird im Freistellen-Werkzeug.</li>
 </ul>
 <h2 data-alternate="TestManual.html#8-measuring-speed" id="8-tempo-messen">8. Tempo messen</h2>
-<p>Die lokalen Prüfungen verwenden erzeugte Dateien und verfügbare RAW-Beispiele. In einem Worktree verweist <code>FOLIO_ASSETS</code> auf den Ordner <code>assets</code> des Hauptprojekts. Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur Anzeige der Bewertung <code>FOLIO_GRID_FIXTURE</code> auf den erzeugten Lastkatalog setzen und <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code> starten. In der Entwicklungsversion nach 0.9.3 importiert der Lasttest 66 erzeugte JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf einer frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder. Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte Bewertung zeigt. Anschließend wartet der Test auf Import, Entwicklung und angeforderte Vorschauen und prüft die Anzahlen. Pro Testfall gilt eine Minute als Obergrenze. Für die Aktualisierung des Rasters bleiben nach dem Speichern der Bewertungen weiterhin fünf Sekunden.</p>
+<p>Die lokalen Prüfungen verwenden erzeugte Dateien und verfügbare RAW-Beispiele. In einem Worktree verweist <code>FOLIO_ASSETS</code> auf den Ordner <code>assets</code> des Hauptprojekts. Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur Anzeige der Bewertung <code>FOLIO_GRID_FIXTURE</code> auf den erzeugten Lastkatalog setzen und <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code> starten. In 0.10.0 importiert der Lasttest 66 erzeugte JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf einer frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder. Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte Bewertung zeigt. Anschließend wartet der Test auf Import, Entwicklung und angeforderte Vorschauen und prüft die Anzahlen. Pro Testfall gilt eine Minute als Obergrenze. Für die Aktualisierung des Rasters bleiben nach dem Speichern der Bewertungen weiterhin fünf Sekunden.</p>
 <p><code>folio-cli import</code> misst seine Zeit selbst und nennt am Ende Dauer und Bilder je Sekunde. Gemessen wird mit dem Release-Build; der Debug-Build ist um ein Mehrfaches langsamer.</p>
 <pre class="bash"><code>swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Fotos/2016
 time swift run -c release folio-cli previews --catalog ~/Desktop/Test.folio --level standard

@@ -25,8 +25,8 @@
   ],
   "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
-    "Ändere Belichtung, Farben und Bildausschnitt. Folio speichert deine Einstellungen im Katalog.",
-    "Adjust exposure, color, and crop. Folio saves your settings in a local catalog."
+    "Passe Belichtung, Farben und Bildausschnitt an. Ein Doppelklick auf den Namen setzt einen Regler zurück. In der Entwicklungsversion geht das auch direkt am Regler oder am Zahlenwert.",
+    "Adjust exposure, color, and crop. Double-click a slider’s label to reset it. In the development build, you can also double-click the slider or its value."
   ],
   "offline": ["Offline arbeiten", "Offline previews"],
   "offline_text": [
@@ -44,8 +44,8 @@
     "You’ll need Apple Silicon, macOS 15 or later, and Xcode 16 or later. Run these commands in Terminal to build Folio from source and open a temporary catalog."
   ],
   "try": [
-    "Füge mit ⇧⌘I einen Ordner mit Kopien einiger Fotos hinzu. Auch ein temporärer Katalog verweist auf die ausgewählten Dateien.",
-    "Press ⇧⌘I to add a folder with copies of a few photos. Even a temporary catalog points to the files you select."
+    "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Auch ein temporärer Katalog verweist auf die ausgewählten Dateien.",
+    "Press ⇧⌘I to import copies of a few photos, individually or as a folder. Even a temporary catalog points to the files you select."
   ],
   "steps": ["Zur Anleitung", "Follow the first steps"],
   "copy": ["Kopieren", "Copy"],

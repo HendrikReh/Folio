@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Handbuch</title>
-  <meta name="description" content="Folio – Handbuch · 0.9.3">
+  <meta name="description" content="Folio – Handbuch · 0.10.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Handbuch">
-  <meta property="og:description" content="Folio – Handbuch · 0.9.3">
+  <meta property="og:description" content="Folio – Handbuch · 0.10.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -69,13 +69,14 @@
       </details>
       <article><h1 id="folio--handbuch">Folio – Handbuch</h1>
 
-<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.9.3.</p>
+<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.0.</p>
 <p>Wer Folio prüft oder am Code arbeitet, findet im <a href="Testhandbuch.html">Testhandbuch</a> und im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>, was hier fehlt.</p>
 <p>Die <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Lizenz des aktuellen Quellstands</a> erlaubt nur die nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir. Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.</p>
 <h2 data-alternate="Manual.html#1-the-essentials-first" id="1-das-wichtigste-vorab">1. Das Wichtigste vorab</h2>
 <ul>
 <li><strong>Originale bleiben unberührt.</strong> Folio kopiert und verschiebt beim Import nichts und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen stehen im Katalog. Die einzige Stelle, an der Folio Originale anfasst, ist der Befehl, abgelehnte Fotos in den Papierkorb von macOS zu legen, und der fragt vorher.</li>
 <li><strong>Der Katalog</strong> ist ein Paket <code>~/Pictures/Folio/Folio.folio</code>. Darin liegen die Datenbank, die Vorschauen und die Backups.</li>
+<li><strong>Umstieg von 0.9.3.</strong> Folio sichert die Datenbank vor der Umstellung. Öffne den aktualisierten Katalog und neue Bearbeitungen mit Folio 0.10.0 oder neuer.</li>
 <li><strong>Laufwerke dürfen fehlen.</strong> Folio merkt sich jedes Laufwerk an seiner Kennung, nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine Fotos im Katalog sichtbar und lassen sich sichten. Wofür das Original nötig ist, steht in <a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>.</li>
 <li><strong>Sprache:</strong> Deutsch oder Englisch, umstellbar in den Einstellungen (⌘,).</li>
 </ul>
@@ -85,20 +86,24 @@
 <p>Danach:</p>
 <ol type="1">
 <li>Folio starten.</li>
-<li>Mit der Schaltfläche <strong>+</strong> in der Symbolleiste oder mit ⇧⌘I einen Ordner mit Fotos hinzufügen. Folio liest ihn samt Unterordnern ein. Unten im Fenster läuft der Fortschritt mit.</li>
-<li>Die Fotos erscheinen schon während des Imports im Raster.</li>
+<li>Unten links auf <strong>+ Import</strong> klicken oder ⇧⌘I drücken. Unter <strong>Fotos oder Ordner hinzufügen</strong> ein Foto auswählen oder mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch Ordner auswählen. Auf <strong>Hinzufügen</strong> klicken. Nur bei ausgewählten Ordnern liest Folio die Unterordner mit ein.</li>
+<li>Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster läuft der Fortschritt mit.</li>
 </ol>
 <p>Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto (<code>IMG_0001.xmp</code> zu <code>IMG_0001.CR2</code>), übernimmt Folio daraus Stichwörter, Bewertung und, wenn sie von Folio stammt, Markierung und Entwicklung.</p>
 <p>Hochformate stellt Folio aufrecht. Ist an einer Canon die automatische Bilddrehung abgeschaltet, steht in der Datei „aufrecht“, auch wenn die Kamera hochkant war. Bei RAW-Dateien (CR2) und den DNGs, die DxO PureRAW daraus macht, sieht Folio dann in den Kameradaten nach, wie sie wirklich gehalten wurde.</p>
 <p>Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import geht genauso weiter.</p>
 <p>Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC, TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (<code>.jpg</code>, <code>.JPG</code>, <code>.jpeg</code>). Versteckte Dateien und Pakete überspringt der Import. DNG-Dateien aus DxO PureRAW und die DNG-Dateien, die Folio selbst exportiert, liest Folio wie jedes RAW (<a href="#8-entwickeln">Abschnitt 8</a> und <a href="#11-exportieren">Abschnitt 11</a>).</p>
-<p><strong>DNG-Import (unveröffentlicht nach 0.9.3).</strong> Folio erkennt DNGs auch an ihrem Inhalt, wenn sie auf <code>.tif</code> oder <code>.tiff</code> enden. Es prüft, ob die Streifen oder Kacheln des Hauptbilds vollständig vorliegen, auch wenn die Vorschau intakt aussieht. Der RAW-Decoder von macOS kann unkomprimierte lineare 8-Bit-DNGs weiß anzeigen. Folio meldet diese Dateien als nicht unterstützt. Wenn möglich, im ursprünglichen RAW-Entwickler ein lineares 16-Bit-DNG erzeugen. Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von 1 bis 5, auch in der Schreibweise <code>4.0</code>.</p>
+<p><strong>DNG-Import.</strong> Folio erkennt DNGs auch an ihrem Inhalt, wenn sie auf <code>.tif</code> oder <code>.tiff</code> enden. Es prüft, ob die Streifen oder Kacheln des Hauptbilds vollständig vorliegen, auch wenn die Vorschau intakt aussieht. Der RAW-Decoder von macOS kann unkomprimierte lineare 8-Bit-DNGs weiß anzeigen. Folio meldet diese Dateien als nicht unterstützt.</p>
+<p>Bei <strong>linearen DNGs mit Gleitkommawerten</strong> liest Folio Float16 unkomprimiert oder mit Deflate und Prädiktor 3. Ohne Vorhersage (Prädiktor fehlt oder hat den Wert 1) kann Deflate schwarze oder verzerrte Bilder liefern. Folio lehnt diese Kombination und Gleitkommadateien mit 24 oder 32 Bit ab, die macOS nicht entwickeln kann. Das gilt auch beim Export aus älteren Katalogen. Das Original aufbewahren und im ursprünglichen Programm eine Kopie als lineares DNG mit 16-Bit-Ganzzahlen oder als 16-Bit-TIFF speichern. Folios eigene DNG-Exporte verwenden 16-Bit-Ganzzahlen und sind davon unberührt.</p>
+<p>Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von 1 bis 5, auch in der Schreibweise <code>4.0</code>.</p>
 <h2 data-alternate="Manual.html#3-the-window" id="3-das-fenster">3. Das Fenster</h2>
+<p>Du klappst einen Abschnitt mit einem Klick auf die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest du ganze Leisten ein und aus. Ziehe am inneren Rand einer Seitenleiste oder an der Oberkante des Filmstreifens, um die Größe zu ändern. Die Miniaturen wachsen mit dem Filmstreifen. Die rechte Leiste in der Ansicht Entwickeln hat eine eigene Breite. Folio merkt sich die Größen und die geöffneten Bereiche. Bei wenig Platz begrenzt Folio die Größen vorübergehend, damit das Foto sichtbar bleibt.</p>
 <ul>
-<li><strong>Seitenleiste</strong> links: „Alle Fotos“, die Aufräum-Einträge „Abgelehnt“ und „Duplikate“, die Ordner, die Sammlungen, die Stichwörter und die benannten Personen. Ein Klick legt fest, was das Raster zeigt.</li>
-<li><strong>Filterleiste</strong> über dem Raster: Suchfeld und Menüs für Kamera, Objektiv, Stichwort, Bewertung und Markierung. Darunter die <strong>Zeitleiste</strong>.</li>
-<li><strong>Raster</strong> in der Mitte. Darüber legen sich bei Bedarf die Lupe, die Entwickeln-Ansicht oder die Karte.</li>
-<li><strong>Symbolleiste</strong> rechts oben: Umschalter Raster, Lupe, Entwickeln, Karte und die Schaltfläche <strong>+</strong>.</li>
+<li><strong>Bibliothek</strong> links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner, eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die Auswahl erhalten. Der Navigator zeigt das aktuelle Foto. Unten findest du Import und Export.</li>
+<li><strong>Raster</strong> in der Mitte. Mit dem Regler unten rechts änderst du die Größe der Miniaturen. Oben wechselst du zwischen Raster, Lupe, Entwickeln und Karte.</li>
+<li><strong>Fotodetails</strong> rechts im Raster und in der Lupe. Das Histogramm nutzt die gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.</li>
+<li><strong>Filterleiste</strong> unter dem Raster. Suche oder filtere nach Kamera, Objektiv, Stichwort, Bewertung und Markierung. Das Diagrammsymbol öffnet die Zeitleiste über dem Raster.</li>
+<li><strong>Filmstreifen</strong> unten. Scrolle durch die Fotos. Ein Klick wählt ein Foto aus, ein Doppelklick öffnet die Lupe. Das Filmsymbol unten links blendet den Streifen ein und aus.</li>
 <li><strong>Aktivität</strong> unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler bleibt der laufende Export bedienbar.</li>
 </ul>
 <p>Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet <strong>Filter</strong> die weiteren Optionen. Suche und Zurücksetzen bleiben in der Leiste. Über die Kalendertaste neben der Zeitleiste wählst du den ersten und letzten Monat mit der Tastatur.</p>
@@ -131,10 +136,14 @@
 </tbody>
 </table>
 <p>Groß- und Kleinschreibung, Umlaute und Akzente zählen nicht: <code>agypten</code> findet „Ägypten“. Esc leert das Feld.</p>
-<p><strong>Menüs.</strong> Kamera, Objektiv, Stichwort, Bewertung (ab so vielen Sternen) und Markierung. Alle Filter gelten gemeinsam. „Zurücksetzen“ hebt sie auf, der gewählte Ordner bleibt.</p>
-<p><strong>Zeitleiste.</strong> Zeigt die Aufnahmen pro Monat. Ein Klick wählt einen Monat, Ziehen einen Zeitraum, ein weiterer Klick hebt die Wahl auf. Die Schaltfläche ganz rechts in der Filterleiste blendet die Zeitleiste aus.</p>
+<p><strong>Menüs.</strong> Kamera, Objektiv, Stichwort, Bewertung (ab so vielen Sternen), Markierung und Farbmarkierung. Alle Filter gelten gemeinsam. „Zurücksetzen“ hebt sie auf, der gewählte Ordner bleibt.</p>
+<p><strong>Zeitleiste.</strong> Zeigt die Aufnahmen pro Monat. Ein Klick wählt einen Monat, Ziehen einen Zeitraum, ein weiterer Klick hebt die Wahl auf. Das Diagrammsymbol in der Filterleiste blendet die Zeitleiste ein und aus.</p>
 <h2 data-alternate="Manual.html#5-viewing-loupe-rating-flag" id="5-sichten-lupe-bewertung-markierung">5. Sichten: Lupe, Bewertung, Markierung</h2>
 <p><strong>Lupe.</strong> E, die Eingabetaste oder ein Doppelklick öffnen das Foto groß. Die Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und 100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.</p>
+<p>Du wechselst in der Lupe mit dem halb schwarzen Kreis zwischen schwarzem und weißem Hintergrund. Folio merkt sich die Wahl.</p>
+<p><strong>Zoom.</strong> Nutze die Lupensymbole oder + und −. Im Raster öffnet sich die Lupe. <strong>Einpassen</strong> (⌘0) hält das ganze Foto sichtbar, auch wenn du die Größe der Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben. Beim Freistellen und Malen bedienst du durch Ziehen das jeweilige Werkzeug.</p>
+<p><strong>Drehen.</strong> Die gebogenen Pfeile oben oder Foto › Links drehen und Rechts drehen rotieren das Foto um 90°. Der Ausschnitt dreht sich mit. Im Raster gilt das für die Auswahl, in der Lupe und beim Entwickeln für das angezeigte Bild. ⌘Z macht die Drehung rückgängig. Der Export übernimmt die Drehung. Das Original bleibt unverändert.</p>
+<p><strong>Farbmarkierungen.</strong> Wähle im Bereich Bewertung Rot, Blau, Gelb, Grün oder Cyan. Der durchgestrichene Kreis entfernt die Farbe. Dieselbe Auswahl findest du unter Foto › Farbmarkierung und im Kontextmenü des Rasters. Filtere nach Farbe oder speichere den Filter als Smart-Sammlung. Die Farbmarkierungen gehören zum Katalog und seinen Sicherungen. Folio schreibt sie weder in XMP noch in exportierte Dateien.</p>
 <p><strong>Bewerten.</strong> Die Tasten 1 bis 5 vergeben Sterne, 0 nimmt sie weg.</p>
 <p><strong>Markieren.</strong> P markiert als ausgewählt, X als abgelehnt, U entfernt die Markierung.</p>
 <p><strong>Titel und Beschreibung (T).</strong> T, „Foto › Titel und Beschreibung …“ oder die Sprechblase in der Infoleiste der Lupe öffnen zwei Felder: den Titel, eine Zeile, und die Beschreibung, die mehrere Zeilen haben darf. Die Eingabetaste im Titel oder ⌘ und Eingabetaste sichern. Haben mehrere Fotos verschiedene Texte, steht „Unterschiedlich“ im Feld; was du nicht änderst, bleibt bei jedem Foto, wie es ist, und ein Feld, das du leerst, löscht den Text bei allen. Die Lupe zeigt den Titel in der Infoleiste und die Beschreibung, wenn der Zeiger darauf ruht. Titel und Beschreibung, die schon in einer Datei oder ihrem Sidecar stehen (IPTC oder XMP, etwa aus Lightroom), übernimmt Folio beim Import, wo es selbst noch keine hat.</p>
@@ -168,7 +177,7 @@
 <h2 data-alternate="Manual.html#8-developing" id="8-entwickeln">8. Entwickeln</h2>
 <p>Unter <strong>Kurvenpunkte</strong> kannst du Punkte mit der Tastatur hinzufügen und entfernen sowie Eingang und Ausgang ändern. An den beiden Enden bleibt der Eingang fest. <strong>Ausschnitt in Prozent</strong> ändert den linken und oberen Rand, Breite und Höhe. Eine Größenänderung stellt das Seitenverhältnis auf Frei. ⌘Z und ⇧⌘Z gelten auch für Bewertung, Markierung, Einfügen und Zurücksetzen. Nach einem Filterwechsel wirkt jeder Schritt auf die ursprünglich gewählten Fotos.</p>
 <p>D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt sich zurücknehmen (⌘Z) oder ganz zurücksetzen.</p>
-<p><strong>Regler rechts.</strong> Ein Klick auf eine Überschrift klappt den Bereich auf oder zu, ein Doppelklick auf einen Regler setzt ihn zurück.</p>
+<p><strong>Regler rechts.</strong> Ein Klick auf eine Überschrift klappt den Bereich auf oder zu. In 0.10.0 setzt ein Doppelklick auf den Namen einen Regler zurück. Im Entwicklungsstand nach 0.10.0 kannst du auch auf den Griff, die Reglerbahn oder den Zahlenwert doppelklicken. Wenn du etwa „Schärfen“ zurücksetzt, bleibt der Radius unverändert. Temperatur und Tönung kehren einzeln zum jeweiligen Ausgangswert zurück. „Wie Aufnahme“ setzt beide zurück. Mit ⌘Z machst du das Zurücksetzen rückgängig.</p>
 <table>
 <thead>
 <tr>
@@ -190,6 +199,10 @@
 <td>Dynamik, Sättigung</td>
 </tr>
 <tr>
+<td>Schwarzweiß</td>
+<td>Filtervorgaben, Kanalmixer, Farbhelligkeit und Teiltonung</td>
+</tr>
+<tr>
 <td>Gradationskurve</td>
 <td>Für alle Kanäle oder Rot, Grün, Blau. Ziehen an der Kurve setzt einen Punkt und verschiebt ihn; aus dem Feld herausgezogen verschwindet er</td>
 </tr>
@@ -203,12 +216,20 @@
 </tr>
 <tr>
 <td>Lokale Anpassungen</td>
-<td>Verlauf, Radial, Motiv und Pinsel, siehe unten</td>
+<td>Verlauf, Radial, Motiv, Pinsel und Luminanzmaske, siehe unten</td>
 </tr>
 </tbody>
 </table>
 <p><strong>DNG aus DxO PureRAW.</strong> Diese Dateien sind schon entrauscht und nicht mehr in einzelne Farbpunkte des Sensors zerlegt (lineares DNG). Der Regler „Rauschen“ wirkt bei ihnen als eigener Filter, „Farbrauschen“ fehlt, weil Apples RAW-Decoder es für solche Dateien nicht anbietet. Meist braucht ein PureRAW-DNG keines von beiden.</p>
-<p>Über den Reglern steht das <strong>Histogramm</strong>. Die Dreiecke in seinen Ecken leuchten, wenn Tiefen oder Lichter beschnitten sind.</p>
+<p><strong>Beschnittwarnungen.</strong> Ein gefülltes Dreieck im Histogramm zeigt beschnittene Tonwerte an. Klicke links, um beschnittene Tiefen blau zu markieren, oder rechts, um beschnittene Lichter rot zu markieren. Ein weiterer Klick schaltet die jeweilige Warnung aus. Folio merkt sich beide Einstellungen. Die Warnungen prüfen einzelne RGB-Kanäle der angezeigten Vorschau. Treffen beide zu, hat Rot Vorrang. Im Raster erscheinen die Warnungen auf der aktuellen Miniatur. Der Export bleibt frei davon.</p>
+<p>Eine Änderung beendet den Vergleich <strong>Vorher</strong>, damit du die Bearbeitung siehst. HSL wirkt nur im gewählten Farbbereich. Erhöhe zuerst die Schärfe, um den Radius einzustellen. Zoome hinein, um feine Details zu beurteilen.</p>
+<p><strong>Schwarzweiß.</strong> Wähle <strong>S/W</strong> für ein Schwarzweißbild oder <strong>Farbe</strong>, um die Helligkeit bei erhaltener Farbe zu ändern. Mit <strong>Aus</strong> vergleichst du das Ergebnis mit dem Foto vor der Umwandlung.</p>
+<ol type="1">
+<li>Probiere bei einer Landschaft mit weißen Wolken <strong>Orange</strong>, um den blauen Himmel abzudunkeln. Vergleiche mit <strong>Blau</strong>, um die Zeichnung im Himmel zu beurteilen. <strong>Neutral</strong> nutzt die Luminanz. Cyan, Magenta und Gelb mitteln je zwei Kanäle. Der <strong>IR-Look</strong> simuliert helles Laub mit mehr Grün. Er kann kein Infrarotlicht zurückholen, das die Kamera nicht aufgenommen hat.</li>
+<li><strong>Stärke</strong> reicht von neutral bei 0 über die aktuelle Mischung bei 100 bis zu stärker getrennten Tonwerten darüber. Im <strong>Kanalmixer</strong> ergeben die Gewichte immer 100 %. Mit <strong>Helligkeit</strong> verschiebst du auch Grauwerte in Blendenstufen. Achte besonders bei negativen Gewichten auf die Warndreiecke.</li>
+<li>Unter <strong>Farben aufhellen oder abdunkeln</strong> stimmst du acht Farbbereiche ab. Beginne bei der <strong>Teiltonung</strong> mit Sepia, Kühl oder Kalt / warm. Stelle Stärke und Farbton für Tiefen und Lichter getrennt ein. Bei Stärke null entfällt der jeweilige Farbton.</li>
+<li><strong>Variante</strong> probiert eine andere Mischung. Vergleiche die Varianten mit Rückgängig und Wiederholen. Das Lesezeichen speichert nur die Mischung unter einem Namen auf diesem Mac. Für alle Einstellungen zusammen nimm eine Entwicklungsvorgabe. <strong>Zurücksetzen</strong> setzt diesen Mixer zurück.</li>
+</ol>
 <p><strong>Freistellen (R).</strong> Blendet den Rahmen ein: an den Griffen ziehen, ein Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit „Ausrichten“ den Horizont gerade stellen, in Vierteldrehungen drehen. Eingabetaste, Esc oder „Fertig“ schließen das Werkzeug. Hier drehst du auch ein Hochformat, das auf der Seite liegt, weil Folio in der Datei keine Angabe zur Lage findet: „Links drehen“ oder „Rechts drehen“, dann „Fertig“.</p>
 <p><strong>Lokale Anpassungen</strong> ändern nur einen Teil des Bildes, jeweils mit Belichtung, Kontrast, Sättigung und Wärme:</p>
 <ul>
@@ -217,6 +238,22 @@
 <li><em>Motiv:</em> Folio erkennt das Motiv im Vordergrund selbst. „Umkehren“ wirkt stattdessen auf den Hintergrund.</li>
 <li><em>Pinsel:</em> Du malst die Maske mit der Maus. Der Kreis zeigt die Größe, die Tasten [ und ] oder der Regler „Größe“ ändern sie, „Weiche Kante“ den Übergang. Mit gedrückter Wahltaste oder mit „Radieren“ nimmt der Pinsel Gemaltes wieder weg, „Leeren“ nimmt alles weg. Esc beendet das Malen, „Malen“ setzt es fort. Jeder Strich lässt sich mit ⌘Z zurücknehmen. Die Striche liegen auf dem Foto, nicht auf dem Ausschnitt: Ein späterer Ausschnitt oder eine Drehung verschiebt sie nicht.</li>
 </ul>
+<p><strong>Luminanzmaske.</strong> Um in einem hellen Himmel mehr Zeichnung sichtbar zu machen, öffne <strong>Lokale Anpassungen › Luminanzmaske</strong>. Zuerst siehst du die Auswahl in Graustufen. Bei Weiß wirkt die Anpassung voll, bei Schwarz gar nicht, bei Grau anteilig. Eine neue Maske lässt das Foto zunächst unverändert.</p>
+<ol type="1">
+<li>Wähle <strong>Lichter</strong> und probiere Stufe <strong>2</strong> oder <strong>3</strong>. Je höher die Stufe, desto stärker beschränkt sich die Auswahl auf die hellsten Stellen. <strong>Tiefen</strong> funktioniert entsprechend für dunkle Schatten. <strong>Mitteltöne</strong> wirkt anfangs sanft und erfasst bei höheren Stufen einen breiteren Bereich. <strong>Umkehren</strong> kehrt die Auswahl um.</li>
+<li>Senke die <strong>Belichtung</strong> etwas. Sobald du einen Regler bewegst, siehst du wieder das Foto. Mit <strong>Maske</strong> prüfst du die Auswahl erneut. Die Warnfarben für beschnittene Tonwerte bleiben in der Maskenvorschau aus.</li>
+<li>Prüfe auch andere helle Stellen. Die Maske folgt der Helligkeit im ganzen Bild. Globale Tonwertänderungen verschieben die Auswahl, lokale Anpassungen lassen sie unverändert. Beim Übertragen auf ein anderes Foto berechnet Folio die Auswahl für dieses Foto neu.</li>
+</ol>
+<p><strong>Auswahl nach Helligkeit oder Farbe.</strong> Wähle <strong>Foto</strong>, <strong>Maske</strong> oder <strong>Overlay</strong>. Magenta zeigt die ausgewählten Pixel. Bei Verlauf, Motiv und Pinsel schränkt <strong>Ton- oder Farbauswahl</strong> die Form weiter ein.</p>
+<ul>
+<li>Als <strong>Quelle</strong> dienen die globale Mischung, die Luminanz vor S/W, ein Farb- oder Komplementärkanal, Sättigung, Dynamik, Farbton, Kanten oder Struktur. Wähle <strong>Farbton</strong> und klicke mit der Pipette ins Farbbild. Stelle die Toleranz ein. Das geht auch bei einem Schwarzweißbild. <strong>Quellfarbe verwenden</strong> holt in der Auswahl die Farbe aus dem Bild vor den lokalen Änderungen zurück.</li>
+<li><strong>Stufen</strong> nutzt die fünf Stärken von oben. <strong>Zone</strong> wählt die Helligkeit um eine Mitte aus. Wähle eines von elf Feldern oder nimm die Helligkeit mit der Pipette auf und stelle die Breite ein. <strong>Bereich</strong> wählt zwischen zwei Grenzen aus. <strong>Übergang</strong> macht die Ränder weich. <strong>Maske verfeinern</strong> ändert Deckung und Weichzeichnung. Umkehren wirkt auf die gesamte Auswahl.</li>
+<li><strong>Mit Maske</strong> verbindet die Auswahl mit einer früheren Maske. Bilde die Schnittmenge, addiere, ziehe ab oder bilde die Differenz. Um nur helle Stellen eines Gesichts aufzuhellen, erstelle eine Motivmaske, blende ihre Wirkung mit dem Auge aus und bilde die Schnittmenge mit einer neuen Lichtermaske. Die Auswahl der ausgeblendeten Maske bleibt verfügbar. Löschen entfernt die Verknüpfung. Das Doppelfenster dupliziert eine Maske.</li>
+<li>Mit <strong>Im Foto ziehen</strong> legst du einen Verlauf fest. Bei Radial ziehst du vom Mittelpunkt zur Ecke des Rechtecks um die Ellipse. Probiere ein weiches Band oder einen gespiegelten Verlauf und verschiebe den Mittelpunkt. Für einen Verlauf in die Transparenz wähle unter <strong>Farbfläche</strong> Schwarz, Weiß oder eine Farbe.</li>
+<li>Beim Pinsel begrenzt <strong>Deckkraft</strong> jeden Strich. <strong>Fluss</strong> bestimmt den Farbauftrag innerhalb des Strichs, <strong>Härte</strong> den Rand. Umschalt-Klick verbindet mit dem letzten Punkt. Die nummerierten Plätze speichern Größe und Pinselspitze auf diesem Mac. Klicke auf einen leeren Platz zum Sichern, auf einen belegten zum Laden. Über das Menü überschreibst oder löschst du ihn.</li>
+<li>Unter <strong>Mischmodi vergleichen</strong> zeigt der Mauszeiger die Vorschau. Klicken übernimmt den Modus. Du kannst dir je Modus die Deckkraft merken lassen. <strong>Lokales Schwarzweiß</strong> bietet der Auswahl einen eigenen Mixer. Mit der <strong>lokalen Gradationskurve</strong> änderst du den Kontrast in der Maske. Nutze <strong>Quellfarbe verwenden</strong> für eine zweite Umwandlung in einem Schwarzweißbild.</li>
+</ul>
+<p><strong>Maske als TIFF sichern …</strong> schreibt die gedrehte und zugeschnittene Auswahl als eigene Graustufendatei mit 16 Bit. Ist das Original offline, begrenzt die Smart-Vorschau die Auflösung. Beim normalen Export erscheint das bearbeitete Foto. Folio speichert die Einstellungen bei der Entwicklung und auf Wunsch im XMP-Sidecar. Ältere Versionen können die neuen Masken und Mischungen übergehen oder falsch darstellen. Öffne sie mit derselben oder einer neueren Version.</p>
 <p><strong>Vergleichen.</strong> M oder die Taste <code>\</code> gedrückt halten zeigt das Foto, wie es kam.</p>
 <p><strong>Auf andere Fotos übertragen.</strong></p>
 <ul>
@@ -301,9 +338,9 @@
 </table>
 <p>Platzhalter im Dateinamen: <code>{name}</code> Originalname, <code>{date}</code> Datum, <code>{time}</code> Uhrzeit, <code>{seq}</code> laufende Nummer, <code>{rating}</code> Sterne. Beispiel: <code>{date}_{name}</code> ergibt <code>2025-03-02_IMG_0042.jpg</code>.</p>
 <p><strong>DNG</strong> ist zum Weiterbearbeiten in einem RAW-Entwickler gedacht. Geprüft ist das mit RawTherapee; Lightroom und Adobe Camera Raw lesen lineare DNGs ebenfalls, mit Folios Dateien ausprobiert ist das noch nicht. Folio schreibt das entwickelte Bild als lineares DNG: 16 Bit je Farbe, verlustfrei komprimiert, mit einer Vorschau im JPEG-Format. Weißabgleich, Belichtung, Ausschnitt und alle anderen Einstellungen sind darin schon angewandt; die Sensordaten der Kamera enthält die Datei nicht, sie ersetzt das RAW also nicht. Mit „Metadaten mitgeben“ kann die Datei Kamera, Aufnahmedaten, Stichwörter, Bewertung, Titel, Beschreibung und Personen enthalten.</p>
-<p><strong>Unveröffentlicht nach 0.9.3.</strong> Beim Import und Export eines DNG bleibt die Zeitverschiebung der Aufnahme gegenüber UTC erhalten. Mit Metadaten übernimmt Folio den bekannten Namen des Kamera-RAWs, auch beim erneuten Export eines DNG. Bei einer Smart-Vorschau entfällt der Name. Ohne Metadaten lässt Folio auch dieses Feld weg. Soll der Name des Originals auch im Dateinamen der Ausgabe verborgen bleiben, als Vorlage <code>{seq}</code> wählen. Auch sehr kleine RAW-Exporte zeigen den ganzen gewählten Ausschnitt oder das ganze Bild. Bei neu exportierten DNGs entfallen die Warnungen von ExifTool zur fehlenden XMP-Pakethülle und zum Feldtyp der IPTC-Daten.</p>
+<p>Beim Import und Export eines DNG bleibt die Zeitverschiebung der Aufnahme gegenüber UTC erhalten. Mit Metadaten übernimmt Folio den bekannten Namen des Kamera-RAWs, auch beim erneuten Export eines DNG. Bei einer Smart-Vorschau entfällt der Name. Ohne Metadaten lässt Folio auch dieses Feld weg. Soll der Name des Originals auch im Dateinamen der Ausgabe verborgen bleiben, als Vorlage <code>{seq}</code> wählen. Auch sehr kleine RAW-Exporte zeigen den ganzen gewählten Ausschnitt oder das ganze Bild. Bei neu exportierten DNGs entfallen die Warnungen von ExifTool zur fehlenden XMP-Pakethülle und zum Feldtyp der IPTC-Daten.</p>
 <p>Beim Verkleinern eines linearen DNGs, etwa aus DxO PureRAW, vermeidet Folio jetzt den dunklen, ein Pixel breiten Rand, der bei Größen wie 1024 × 683 auftreten konnte. Wenn ein älterer Export diesen Rand hat, exportiere das Original mit denselben Einstellungen erneut.</p>
-<p><strong>Kleine DNGs (unveröffentlicht nach 0.9.3).</strong> LibRaw und RawTherapee 5.13 zeigen neue schmale Exporte wie ein Hochformat mit 213 × 320 Pixeln ohne Zeilenversatz. Zeigt ein älterer Export dort Streifen, exportiere das Bild erneut aus Folio.</p>
+<p><strong>Kleine DNGs.</strong> LibRaw und RawTherapee 5.13 zeigen neue schmale Exporte wie ein Hochformat mit 213 × 320 Pixeln ohne Zeilenversatz. Zeigt ein älterer Export dort Streifen, exportiere das Bild erneut aus Folio.</p>
 <p>LibRaw 0.22.2 und RawTherapee 5.13 benötigen für DNGs <strong>mindestens 22 Pixel an jeder Seite</strong>. Ein DNG mit 32 × 22 Pixeln öffnen beide. Schon 32 × 21 oder 21 × 32 Pixel sind zu klein. Folio behält die gewünschten Maße bei und öffnet das DNG bis hinunter zu 1 × 1 Pixel.</p>
 <p>Wähle für RawTherapee in Folio <strong>TIFF</strong> und <strong>sRGB</strong> und behalte Ausschnitt und Exportgröße bei. Folio schreibt 16 Bit je Farbkanal. Hast du bereits ein so kleines DNG, öffne es in Folio und exportiere es in Originalgröße als TIFF. Wähle in RawTherapee <strong>Neutral</strong> und lass das DNG-Profil mit +0,5 EV weg. RawTherapee behielt im Test alle 102 Bildgrößen bei. LibRaw selbst kann diese TIFFs nicht lesen.</p>
 <p>Folio schreibt DNGs mit mindestens 100 KiB, damit macOS das Hauptbild erkennt. Auch ältere, kleinere Exporte öffnet Folio in voller Auflösung, ohne die Datei zu verändern. Hat ein früherer Export bereits nur die Miniatur gespeichert, exportiere das Bild erneut aus dem unversehrten Original.</p>
@@ -313,7 +350,8 @@
 <li>Was im entwickelten Bild heller als Weiß ist, ist abgeschnitten, wie bei TIFF.</li>
 <li>Eine DNG-Datei in voller Größe ist etwa dreimal so groß wie das RAW, bei 18 bis 24 Megapixeln 65 bis 100 MB: so groß wie die DNGs von DxO PureRAW und gut halb so groß wie ein TIFF. Ein Foto braucht rund zwei Sekunden.</li>
 </ul>
-<p><strong>RawTherapee 5.13.</strong> Mit dem Bearbeitungsprofil „Neutral“ erscheinen Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil aus Folios Entwicklungsstand nach 0.9.3 kannst du die Helligkeit vor der Bearbeitung an Folio angleichen.</p>
+<p><strong>Weißabgleich.</strong> Folio behält das D65-Profil. Wenn du ein Folio-DNG wieder öffnest, stellt „Wie Aufnahme“ die Farben des Exports wieder her. Den ursprünglichen Weißabgleich der Kamera änderst du am Kamera-RAW. Mit dem aktuellen Profil zeigte Adobes DNG SDK einen Farbstich. Ein Versuchsprofil mit zwei Weißpunkten (D50 und D65) beseitigte ihn. Dann hatte der Temperaturregler zwischen 5000 und 6500 K in Folio und im SDK aber kaum noch Wirkung. Lightroom und Adobe Camera Raw sind weiterhin ungeprüft.</p>
+<p><strong>RawTherapee 5.13.</strong> Mit dem Bearbeitungsprofil „Neutral“ erscheinen Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil aus Folio 0.10.0 kannst du die Helligkeit vor der Bearbeitung an Folio angleichen.</p>
 <ol type="1">
 <li>Speichere <a href="https://github.com/HendrikReh/Folio/blob/main/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3">Folio-Neutral-Plus-0.5.pp3</a> als <code>.pp3</code>-Datei. Wähle auf GitHub „Download raw file“.</li>
 <li>Öffne ein frisch exportiertes Folio-DNG und wähle unter „Bearbeitungsprofile“ <strong>Neutral</strong>. Lass die Taste zum Auffüllen fehlender Werte ausgeschaltet. Wähle über „Profil aus Datei laden“ die gespeicherte <code>.pp3</code>-Datei. Sie setzt die Belichtungskorrektur auf <strong>+0,5 EV</strong>, schaltet die automatische Belichtung und den Histogrammabgleich aus und wählt für die Ausgabe <code>RTv4_Rec2020</code>, damit kräftige Farben erhalten bleiben.</li>
@@ -479,6 +517,10 @@
 <td>Lupe: eingepasst oder 100 %</td>
 </tr>
 <tr>
+<td>+, −, ⌘0</td>
+<td>Vergrößern, verkleinern, einpassen</td>
+</tr>
+<tr>
 <td>0 bis 5</td>
 <td>Sterne</td>
 </tr>
@@ -528,7 +570,7 @@
 </tr>
 <tr>
 <td>⇧⌘I</td>
-<td>Ordner hinzufügen</td>
+<td>Fotos oder Ordner hinzufügen</td>
 </tr>
 <tr>
 <td>⇧⌘E</td>
@@ -544,7 +586,7 @@
 <h2 data-alternate="Manual.html#17-command-line" id="17-kommandozeile">17. Kommandozeile</h2>
 <p><code>caption</code>, <code>similar</code>, <code>people faces</code> und <code>people name</code> nehmen Dateinamen oder Foto-UUIDs an. Bei mehreren Treffern nennt Folio die Pfade und UUIDs und beendet den Befehl ohne Änderung. Wiederhole ihn mit der gewünschten UUID. Skripte sollten den Rückgabewert auch bei Teilerfolgen prüfen.</p>
 <p><code>folio-cli</code> erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder Skripte. Ohne <code>--catalog</code> arbeitet es mit dem Katalog <code>~/Pictures/Folio/Folio.folio</code>.</p>
-<p><strong>Unveröffentlicht nach 0.9.3.</strong> Die Befehle <code>import</code> und <code>export</code> arbeiten den Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale ohne Smart-Vorschau. Übersprungene unveränderte Dateien beim Import und erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg. Nummerierte DNGs ohne Metadaten des Originals schreibt <code>--format dng --no-metadata --name '{seq}'</code>.</p>
+<p>Die Befehle <code>import</code> und <code>export</code> arbeiten den Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale ohne Smart-Vorschau. Übersprungene unveränderte Dateien beim Import und erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg. Nummerierte DNGs ohne Metadaten des Originals schreibt <code>--format dng --no-metadata --name '{seq}'</code>.</p>
 <pre class="bash"><code>folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
