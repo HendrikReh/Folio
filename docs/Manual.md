@@ -4,7 +4,7 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.9.3.
+changed. This manual describes version 0.10.0.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
@@ -43,6 +43,8 @@ work requires separate permission.
   rejected photos to the macOS Trash, and it asks first.
 - **The catalog** is a package, `~/Pictures/Folio/Folio.folio`. It holds the
   database, the previews and the backups.
+- **Upgrading from 0.9.3.** Folio saves a backup before updating the database.
+  Open the updated catalog and its new edits with Folio 0.10.0 or later.
 - **Volumes may be missing.** Folio remembers every volume by its identifier, not
   by its name or path. If one is not connected, its photos stay visible in the
   catalog and can be viewed. What needs the original is listed in
@@ -62,16 +64,12 @@ swift run -c release Folio
 Then:
 
 1. Start Folio.
-2. Click **+ Import** at bottom left (**+** in 0.9.3) or press ⇧⌘I. In the development build after
-   0.9.3, **Add Photos or Folders** lets you select one photo or hold ⌘
+2. Click **+ Import** at bottom left or press ⇧⌘I. In
+   **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
    Click **Add**. Folio includes subfolders only for folders you select.
 3. Photos appear in the grid during import. Progress appears at the bottom
    of the window.
-
-In **0.9.3**, **Add Folder** only accepts folders. Individual photos appear
-greyed out even for supported formats. Select their containing folder to
-import all supported photos in it and its subfolders.
 
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
@@ -92,7 +90,7 @@ TIFF and PNG, whether the extension is written in upper or lower case (`.jpg`,
 from DxO PureRAW and the DNG files Folio exports itself like any RAW
 ([section 8](#8-developing) and [section 11](#11-exporting)).
 
-**DNG import (unreleased after 0.9.3).** Folio also recognises DNGs named
+**DNG import.** Folio also recognises DNGs named
 `.tif` or `.tiff`. It checks that the main image's strips or tiles are present
 even when the preview looks intact. Uncompressed 8-bit linear DNGs can appear
 white in the macOS decoder. Folio reports these files as unsupported.
@@ -110,7 +108,7 @@ including values written as `4.0`.
 
 ## 3. The window
 
-In the development build after 0.9.3, click a section heading to fold or
+Click a section heading to fold or
 expand it. The two sidebar buttons at the top hide or show entire panels.
 Drag the inside edge of either sidebar or the top edge of the filmstrip to
 resize it. The thumbnails grow with the strip. Develop has its own right panel
@@ -165,7 +163,7 @@ bar shows or hides the timeline.
 through the photos. Space, Z or a click switch between fitted and 100 %, dragging
 moves the part shown. G or Esc lead back to the grid.
 
-In the development build after 0.9.3, the half-black circle in Loupe switches
+The half-black circle in Loupe switches
 the background between black and white. Folio remembers this preference.
 
 **Zoom.** Use the magnifying glasses or + and −. From Grid this opens Loupe.
@@ -280,7 +278,7 @@ double-click on a control resets it.
 | White Balance | Temperature, Tint, “As Shot” |
 | Tone | Exposure, Contrast, Highlights, Shadows, Whites, Blacks |
 | Presence | Vibrance, Saturation |
-| Black & White | Filter presets, Channel Mixer, color brightness and Split Toning in the development build |
+| Black & White | Filter presets, Channel Mixer, color brightness and Split Toning |
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
@@ -302,7 +300,7 @@ Changing a control ends **Before** comparison so you can see your edits.
 HSL affects only the selected color range. Increase Sharpening before adjusting
 Radius. Zoom in to judge fine detail.
 
-**Black & White (development build after 0.9.3).** Choose **B&W** for a
+**Black & White.** Choose **B&W** for a
 monochrome print or **Color** to keep the colors while changing their brightness.
 **Off** lets you compare the mix with the photo before conversion.
 
@@ -343,7 +341,7 @@ Contrast, Saturation and Warmth:
   undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or
   turn does not move them.
 
-**Luminosity Mask** (development build after 0.9.3). To bring out detail in a
+**Luminosity Mask.** To bring out detail in a
 bright sky, open **Local Adjustments › Luminosity Mask**. The first view shows
 the selection in grey. White receives the full adjustment, black receives none
 and grey receives a share. A new mask leaves the photo unchanged.
@@ -359,7 +357,7 @@ and grey receives a share. A new mask leaves the photo unchanged.
    frame. Global tone changes update the selection. Local adjustments leave it
    in place. Copying settings to another photo recalculates it there.
 
-**Selecting by brightness or color (after 0.9.3).** Choose **Photo**, **Mask**
+**Selecting by brightness or color.** Choose **Photo**, **Mask**
 or **Overlay**. Magenta indicates selected pixels. On a gradient, subject or
 brush, turn on **Limit by Tone or Color** to restrict that shape further.
 
@@ -511,7 +509,7 @@ the file does not hold the camera's sensor data, so it does not replace the RAW.
 With “Include metadata”, the file can carry camera and capture data, keywords,
 rating, title, description and people.
 
-**Unreleased after 0.9.3.** Folio keeps the capture time's UTC offset on DNG
+Folio keeps the capture time's UTC offset on DNG
 import and export. With metadata enabled, it records the original camera RAW
 name when known, including on re-export from a DNG. A smart preview supplies no
 original name. Turning metadata off also omits that tag. Choose `{seq}` as the
@@ -524,7 +522,7 @@ When you reduce a linear DNG, for example from DxO PureRAW, Folio now avoids
 the dark one-pixel edge that could appear at sizes such as 1024 × 683. To fix
 an existing export, export again from the original with the same edits.
 
-**Small DNGs (unreleased after 0.9.3).** New narrow exports such as a
+**Small DNGs.** New narrow exports such as a
 213 × 320 portrait open without shifted rows in LibRaw and RawTherapee 5.13.
 For an older portrait that shows stripes there, export it again from Folio.
 
@@ -555,7 +553,7 @@ export again from the intact original.
   at 18 to 24 megapixels: as large as the DNGs of DxO PureRAW and a good half the
   size of a TIFF. One photo takes about two seconds.
 
-**White balance (development build after 0.9.3).** Folio keeps the D65
+**White balance.** Folio keeps the D65
 profile. When you reopen a Folio DNG, “As Shot” returns to the colours you
 exported. To change the original camera white balance, edit the camera RAW.
 Adobe’s DNG SDK showed a colour cast with the current profile. A trial
@@ -564,7 +562,7 @@ the temperature from 5000 to 6500 K then had little effect in Folio and
 the SDK. Lightroom and Adobe Camera Raw remain untested.
 
 **RawTherapee 5.13.** With the Neutral processing profile, Folio DNGs appear
-half a stop too dark. Folio's development build after 0.9.3 includes an
+half a stop too dark. Folio includes an
 optional partial profile to match the brightness before editing.
 
 1. Save [Folio-Neutral-Plus-0.5.pp3](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
@@ -742,7 +740,7 @@ The settings (⌘,) have three tabs.
 | ⇧⌘C, ⇧⌘V | Copy and paste develop settings |
 | ⌘Z, ⇧⌘Z | Undo or redo ratings, flags and develop changes |
 | ⌘F | Search field |
-| ⇧⌘I | Add photos or folders (folders only in 0.9.3) |
+| ⇧⌘I | Add photos or folders |
 | ⇧⌘E | Export |
 | ⌘, | Settings |
 
@@ -758,7 +756,7 @@ should check the exit code even if some files succeeded.
 `folio-cli` does the same jobs without a window, for instance for large imports or
 scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`.
 
-**Unreleased after 0.9.3.** The `import` and `export` commands finish the batch
+The `import` and `export` commands finish the batch
 and print a summary. They return status 1 if any file failed. An unreachable
 original without a smart preview also counts as a failed export for this status.
 Skipped unchanged imports and successful exports from smart previews count as

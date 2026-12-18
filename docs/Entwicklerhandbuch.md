@@ -5,7 +5,7 @@
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
-Version 0.9.3.
+Version 0.10.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
 im [Testhandbuch](Testhandbuch.md). Die dichteste Beschreibung des Codes ist
@@ -223,7 +223,7 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Nach dem Kopieren auf ein anderes Laufwerk sind frühere Backups per Pfad
   erreichbar. `CatalogRestore.swift` prüft Migrationsfolge, Schema, Integrität und
   Fremdschlüssel. Nur eine exklusive Paketsperre erlaubt das Einsetzen.
-  Im Entwicklungsstand nach 0.9.3 hält jede offene SQLite-Verbindung die
+  In 0.10.0 hält jede offene SQLite-Verbindung die
   gemeinsame Sperre. Ein Snapshot kann den Pool überdauern. Beim Schließen
   der letzten Verbindung wird die Sperre frei, auch wenn GRDB die Konfiguration
   noch hält. Die SQLite-Sicherung nimmt bestätigte WAL-Einträge mit.
@@ -277,7 +277,7 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 
 ## 5. Vom Ordner zum Bild: die Abläufe
 
-**Import.** Im Entwicklungsstand nach 0.9.3 übergibt die App die gesamte
+**Import.** In 0.10.0 übergibt die App die gesamte
 Auswahl aus dem Dateidialog an `Importer.addSelection`. Nur ausgewählte
 Ordner liest Folio rekursiv ein. Einzelne Dateien prüft `Scanner.file`.
 Überlappende Pfade zählen nur einmal. Die CLI nutzt weiterhin `addFolder`,
@@ -382,7 +382,7 @@ Beschreibung, Stichwörter mit Hierarchie, Bewertung, Personen), zusammen über
 `CGImageDestinationAddImageAndMetadata`. HEIC kennt keinen IPTC-Block; dort
 stehen die Stichwörter nur im XMP.
 
-**DNG lesen (unveröffentlicht nach 0.9.3).** `ImageReader` und `RenderSource`
+**DNG lesen.** `ImageReader` und `RenderSource`
 nutzen beide `DNGInput`. Es blendet die klassische TIFF-Datei in den Speicher
 ein, liest ausgewählte Felder mit einer Größenbegrenzung und sucht in IFD0
 nach `DNGVersion`, auch bei `.tif` und `.tiff`. Es findet das CFA- oder
@@ -408,7 +408,7 @@ eingeblendeten Daten mit DNG-Typangabe, damit Core Image das Hauptbild wählt.
 Unterhalb der Mindestgröße des RAW-Decoders von 1 % verkleinert
 `DevelopPipeline` das ganze Bild vor Masken und Geometrie ein zweites Mal.
 
-**Kleine entwickelte DNGs (unveröffentlicht nach 0.9.3).** Unter macOS
+**Kleine entwickelte DNGs.** Unter macOS
 27.0.1 wählen ImageIO und Core Image bei Dateien unter 100 KiB selbst mit
 RAW-Typangabe mitunter die 8-Bit-TIFF-Miniatur. Streifen und Kacheln gegen
 die ursprüngliche Dateilänge prüfen. Erst danach ergänzt `DNGInput` bei
@@ -469,7 +469,7 @@ eine gerade Tonkurve (`ProfileToneCurve`), `DefaultBlackRender` 1,
 `ColorimetricReference` 1 und als Kameramodell `Folio Linear Rec.2020`, das kein
 Programm mit einem Kameraprofil verwechselt.
 
-**Wiedergabe in anderen Programmen (unveröffentlicht nach 0.9.3).** Die
+**Wiedergabe in anderen Programmen.** Die
 Kodierung bleibt gleich. `LinearDNG.headroom` skaliert die linearen Werte
 mit `2^(-0.5)`. Weiß liegt damit bei 46340 von 65535. `BaselineExposure` (50730)
 gibt +0,5 EV vor. Ohne diesen Abstand machte Apples Lichterrekonstruktion
@@ -495,7 +495,7 @@ beim erneuten Import aus Cyan (0, 255, 255) den Wert (37, 251, 255).
   Farben. Mit `RTv4_Rec2020` als Ausgabeprofil sank die größte Abweichung
   auf derselben Skala von 116,9 auf 4,1.
 
-**Warum Folio D65 beibehält (unveröffentlicht nach 0.9.3).** Adobes DNG SDK
+**Warum Folio D65 beibehält.** Adobes DNG SDK
 1.7.1 warnt bei `ColorimetricReference` 1 vor `AsShotNeutral`, verwirft den
 Wert und verwendet D50. Bei acht Kamera-RAWs und vier daraus erzeugten DNGs
 aus DxO PureRAW 4 mit einer Exportgröße von 1024 Pixeln betrug die mittlere
@@ -525,7 +525,7 @@ Bei neun archivierten Testbildern und zwölf mit dem Exportcode von 0.9.3
 nachgestellten Exporten lieferten beide Lesevarianten dieselben Ergebnisse
 wie Folio, auch mit gespeichertem Weißabgleich.
 
-**Lineare DNGs verkleinern (unveröffentlicht nach 0.9.3).** Bei 1024 Pixeln
+**Lineare DNGs verkleinern.** Bei 1024 Pixeln
 an der langen Kante misst die kurze Kante eines 3:2-Bildes 682⅔ Pixel.
 Bei vier Dateien aus DxO PureRAW 4 ließ `CIRAWFilter` eine Spalte teilweise
 durchsichtig. Je nachdem, ob die Spalte vor oder nach der Umrechnung von
@@ -636,7 +636,7 @@ ein Kamera-RAW behandeln würde.
 bleibt weg, was dem Standard entspricht, sodass ein unberührtes Foto fast nichts
 speichert.
 
-**Luminanzmasken (nach 0.9.3).** Grundlage ist die
+**Luminanzmasken.** Grundlage ist die
 [Tonwertauswahl von Tony Kuyper](https://goodlight.us/writing/luminositymasks/luminositymasks-5.html).
 `DevelopPipeline.finish` berechnet alle Masken am selben global korrigierten
 Bild vor lokalen Änderungen, Schärfen und Geometrie. Im linearen sRGB-Arbeitsraum
@@ -649,7 +649,7 @@ Die Gewichte gehen direkt in die Mischung ein. Nur die Vorschau von
 `level` stehen in der Maske, die Vorschau-ID bleibt im Arbeitsspeicher.
 Prüfung mit `swift test --filter LuminosityMaskTests`.
 
-**Schwarzweiß und Auswahl (nach 0.9.3).** In
+**Schwarzweiß und Auswahl.** In
 [`TonalTools.swift`](../Sources/FolioCore/TonalTools.swift) speichern
 `monochrome` für das ganze Bild und `effect.mix` für die Maske dieselben
 Einstellungen. Standardwerte fehlen im JSON. Die acht Farbkorrekturen
@@ -738,13 +738,13 @@ Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
   zeigt.
 - **Das Raster** ist ein `NSCollectionView` in einem `NSViewRepresentable`
   (`ThumbnailGrid`). Es bleibt AppKit; ein SwiftUI-Raster hält bei 100.000
-  Einträgen nicht mit. Im Entwicklungsstand nach 0.9.3 nutzt der Filmstreifen
+  Einträgen nicht mit. In 0.10.0 nutzt der Filmstreifen
   dieselbe Ansicht in horizontaler Richtung. Beide teilen sich Rasterdaten,
   Auswahl und Miniaturenspeicher. `LibraryLayout.swift` und `PhotoInspector.swift`
   speichern die Sichtbarkeit der Abschnitte mit `@AppStorage`. Navigator und
   Histogramm folgen der aktuellen Miniatur. Die Pixel vor der Übergabe an
   `Histogram` in RGBA8 umwandeln.
-- **Leisten und Anzeige nach 0.9.3.** `ResizablePanel` speichert beim Loslassen
+- **Leisten und Anzeige in 0.10.0.** `ResizablePanel` speichert beim Loslassen
   die gewünschte Größe in Punkten. Bei wenig Platz nur die Anzeige begrenzen.
   `ClippingWarnings` markiert Anzeigekopien in Display P3. Originale und
   gespeicherte Vorschauen bleiben unverändert. Raster und Lupe nutzen
@@ -901,7 +901,7 @@ swift Branding/make-branding.swift /tmp/branding   # dazu PNG-Vorschauen und das
 python3 Tests/branding-regression.py               # Grafikprüfung und ZIP-Erstellung testen
 ```
 
-Im Entwicklungsstand nach 0.9.3 führt die [Grafikprüfung](../scripts/check-branding.sh)
+In 0.10.0 führt die [Grafikprüfung](../scripts/check-branding.sh)
 eine Kopie des Generators in einem leeren temporären Ordner aus. Sie vergleicht
 die Dateinamen und Inhalte bytegenau mit `Branding/` in `HEAD` und meldet auch
 lokale Änderungen an versionierten Grafiken. Bei beabsichtigten Änderungen
@@ -932,7 +932,7 @@ im Commit dagegen LF. Nur die erzeugte SVG-Datei mit LF darf die Prüfung besteh
 - Die README zeigt im hellen und dunklen Modus dasselbe [Banner](assets/folio-banner.png).
   Um das Banner zu ändern, ersetze die PNG-Datei direkt.
 
-Im Entwicklungsstand nach 0.9.3 zeichnet das Skript auch das
+In 0.10.0 zeichnet das Skript auch das
 [transparente Logo](../Branding/folio-logo-transparent.svg) mit einem Schriftzug,
 der sich dem Farbschema der Seite anpasst, die [sieben Kacheln allein](../Branding/folio-mark.svg)
 und das Favicon als [SVG](../Branding/favicon.svg) und [ICO](../Branding/favicon.ico)

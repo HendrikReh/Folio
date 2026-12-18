@@ -5,7 +5,7 @@
 For everyone who checks Folio: before a release, after a change or with a new
 camera. This manual describes how to set up a safe test environment, what the
 automated tests cover and what has to be checked by hand. It applies to
-version 0.9.3.
+version 0.10.0.
 
 How Folio is used is in the [Manual](Manual.md). How the code is laid out is in the
 [Developer Guide](DeveloperGuide.md).
@@ -135,7 +135,7 @@ State of the checks with real RAW files:
 
 ## 4. Automated tests
 
-Run `./scripts/check-local.sh` before pushing. In development after 0.9.3 it
+Run `./scripts/check-local.sh` before pushing. It
 first [checks the branding](DeveloperGuide.md#changing-the-icon-and-logo)
 against the committed files. It tests the check itself in temporary Git
 repositories with converted line endings, changed artwork and missing or extra
@@ -171,7 +171,7 @@ tests that read real files.
 | `FolioImportTests` | 113 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
 | `FolioTests` | 20 | Import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
 
-**DNG regressions (unreleased after 0.9.3).** Run
+**DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
 expand charts from `Tests/Fixtures/DNG` and check malformed ratings, 8-bit
 rejection with 16-bit controls, missing strips or tiles, late directories,
@@ -200,7 +200,7 @@ tests crop and turn the 32 × 22 fixture, reimport each exported DNG and
 check the catalog dimensions and the size and corner colours of the 16-bit
 TIFF exported from it.
 
-After 0.9.3, `swift test --filter LinearDNGTests/whiteBalance` checks the
+In 0.10.0, `swift test --filter LinearDNGTests/whiteBalance` checks the
 D65 starting point, the rise in red minus blue at each temperature in EXP-18
 and the effect of tint and reset. `swift test --filter ImporterTests/dngWhiteBalance`
 saves a 5000 K edit with tint 35 on the older grey panorama in a temporary
@@ -268,7 +268,7 @@ photos as described in sections 2 and 3.
 | IMP-5 | Compare the originals before and after the import (size, modification date) | Unchanged |
 | IMP-6 | Look at portrait and landscape photos | Thumbnails stand upright and are not squeezed |
 | IMP-7 | Import a portrait CR2 that was taken with automatic image rotation switched off (among the RAW samples 45497 and 01347), and the PureRAW DNG made of it; look at it in the grid, the loupe, at 100 % and in the develop view, then export it as JPEG | Upright everywhere and in the export, the same picture without a jump when the view changes |
-| IMP-8 | After 0.9.3, open **Add Photos or Folders** with ⇧⌘I. Select one JPEG, then use ⌘ to select a PNG and a CR2 together. Leave another photo unselected. | All three files are selectable and import with thumbnails. The unselected photo stays out. |
+| IMP-8 | Open **Add Photos or Folders** with ⇧⌘I. Select one JPEG, then use ⌘ to select a PNG and a CR2 together. Leave another photo unselected. | All three files are selectable and import with thumbnails. The unselected photo stays out. |
 
 ### Finding
 
@@ -397,7 +397,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-17 | Export a chart as DNG at 32 × 21 and 32 × 22 px. Repeat with width and height swapped. Reimport each DNG into Folio and export it as a 16-bit sRGB TIFF at original size. Check the DNGs with LibRaw 0.22.2 and both formats with RawTherapee 5.13. Use Neutral without the EXP-13 profile for TIFF. | Folio keeps all four sizes. Both external readers reject the two DNGs with a 21 px side and open the two with a 22 px side. RawTherapee opens all four TIFFs at the requested size with matching corners. |
 | EXP-18 | Reopen a Folio DNG with a grey patch. Set tint to 10 and increase temperature from 5000 through 5400, 5800 and 6100 to 6500 K. Choose “As Shot”, then change tint, export as DNG and reopen. | The grey warms at each step. “As Shot” restores the initial colours. The reopened export shows the tint once. |
 
-For EXP-13 (unreleased after 0.9.3), run these commands from the repository root.
+For EXP-13, run these commands from the repository root.
 Set `dir` to the absolute path of a fresh folder containing the Folio export
 `input.dng`. Omit `-d` and `-s` so RawTherapee starts from neutral settings
 without applying a default profile or a sidecar.
@@ -532,7 +532,7 @@ worktree, set `FOLIO_ASSETS` to the main checkout's `assets` directory.
 Run the scale tests separately in release mode. To measure rating updates, set
 `FOLIO_GRID_FIXTURE` to the generated scale catalog and run
 `swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid`.
-In the development build after 0.9.3, the scale run imports 66 generated JPEGs
+In 0.10.0, the scale run imports 66 generated JPEGs
 at 80 × 60 pixels, then repeats the test at 3200 × 2400 pixels on a fresh copy
 of the catalog. The normal local checks use only the small images. The reported
 time ends when the offscreen grid cell shows the final rating. The test then

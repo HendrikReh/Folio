@@ -1,7 +1,7 @@
 # ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.9.3-9B5DE5" alt="Version 0.9.3"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.10.0-9B5DE5" alt="Version 0.10.0"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -41,9 +41,8 @@ catalog="$demo/Demo.folio"
 FOLIO_CATALOG="$catalog" swift run Folio
 ```
 
-Press ⇧⌘I or click **+ Import** (**+** in 0.9.3). In the development build after 0.9.3, **Add Photos
-or Folders** lets you select individual photos, folders or both. Version
-0.9.3 offers **Add Folder** only. Use **copies** of a few photos for this
+Press ⇧⌘I or click **+ Import**. In **Add Photos or Folders**, select
+individual photos, folders or both. Use **copies** of a few photos for this
 test. Selecting a folder includes its subfolders. Open a photo in the loupe,
 give it a star rating, then quit the app. Run `stats` to check the photo
 count in the same catalog.
@@ -72,22 +71,22 @@ depends on the camera and macOS support.
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
   search over file name, folder, camera, lens, keywords, names of people, title and
-  description. In the development build after 0.9.3, drag the panel edges and
+  description. Drag the panel edges and
   filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
   out, fit the picture to the window and switch the loupe background between
   black and white. The histogram switches show clipped shadows and highlights.
 - **Organising.** Stars and flags, collections and smart collections, keywords in a
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
-  a description per photo, stacks. The development build adds red, blue,
+  a description per photo, stacks. Use red, blue,
   yellow, green and cyan catalog labels for filtering and smart collections.
-- **Cleaning up.** In the development build, Folio checks the complete files
+- **Cleaning up.** Folio checks the complete files
   before rejecting duplicate copies. Groups with different edits, captions, color labels or
   people stay available for review. Moving rejected photos to the macOS Trash
   is a separate action that requires confirmation.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
-  linear, radial, subject and brush masks. The development build after 0.9.3
-  adds a global and local [black-and-white mixer](docs/Manual.md) with color
+  linear, radial, subject and brush masks. Use the global or local
+  [black-and-white mixer](docs/Manual.md) with color
   filters and split toning. Sample a tonal zone or hue, constrain a brush
   or gradient by luminosity, combine selections, preview blends and save a
   mask as a 16-bit grayscale TIFF. Save presets, copy settings between
@@ -113,7 +112,7 @@ depends on the camera and macOS support.
 - **Command line.** `folio-cli` for import, previews, thumbnails, export, sidecars,
   backups, analysis, people and captions.
 
-**DNG changes pending after 0.9.3.** Folio recognises DNGs named `.tif` or
+**DNG support in 0.10.0.** Folio recognises DNGs named `.tif` or
 `.tiff`, checks the main image's strips or tiles and reports unsupported
 uncompressed 8-bit LinearRaw files. For floating-point LinearRaw, Folio
 rejects 24- and 32-bit samples and Float16 Deflate with a missing Predictor
@@ -136,13 +135,15 @@ output names.
 
 ## Status
 
-The latest tagged release is [0.9.3](CHANGELOG.md). The development build adds
+[Version 0.10.0](CHANGELOG.md) adds black-and-white conversion, luminosity masks,
 a single library window, an adaptive filter bar, keyboard controls for the
 timeline, tone curve and crop, and a shared Activity popover. Undo and redo
 keep the original targets of ratings, flags, paste and reset. Trash waits for
 the current search results.
 
-The development build tracks backups per catalog and keeps failed XMP writes
+When opening a 0.9.3 catalog, Folio backs up the database before upgrading it.
+Use 0.10.0 or later to reopen new mixes and masks.
+Folio tracks backups per catalog and keeps failed XMP writes
 queued for retry. Keep [catalog backups](docs/Manual.md#14-backups-and-restoring)
 even with sidecars enabled. Names alone cannot restore face regions after a crop.
 
@@ -219,7 +220,7 @@ Use `--picked`, `--min-rating` or `--search` to narrow an export, smart preview
 job or thumbnail rebuild. Use `--all` for the whole catalog. For large jobs,
 `swift run -c release folio-cli` builds an optimised executable.
 
-In the development build, `caption`, `similar`, `people faces` and `people name`
+`caption`, `similar`, `people faces` and `people name`
 accept a filename or asset UUID. If a name is ambiguous, retry with one of
 the UUIDs listed alongside the matching paths. Scripts should check the exit
 status even when some files succeeded. See the [CLI examples](docs/Manual.md#17-command-line)
