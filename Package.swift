@@ -14,7 +14,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "FolioCore"),
-        .target(name: "FolioRender", dependencies: ["FolioCore"]),
+        .target(name: "FolioRender", dependencies: ["FolioCore"], resources: [.copy("SkyModel")]),
         .target(
             name: "FolioCatalog",
             dependencies: ["FolioCore", .product(name: "GRDB", package: "GRDB.swift")]

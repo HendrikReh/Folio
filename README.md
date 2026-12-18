@@ -142,6 +142,14 @@ output names.
 
 ## Status
 
+**Development build after 0.10.1.** In **Develop › Local Adjustments**, choose
+**Select Sky** beside **Subject**. Check the magenta overlay, then lower
+**Exposure** to recover cloud detail or use **Invert** to adjust the foreground.
+Folio runs the [sky model](https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing/tree/1f7811b32b64ddc957269defff84bc87a3f0b74f)
+on your Mac and recalculates the selection for each photo. See the
+[manual](docs/Manual.md#8-developing) for examples and limitations.
+The model is included under its [MIT license](Sources/FolioRender/SkyModel/LICENSE.txt).
+
 [Version 0.10.1](CHANGELOG.md) fixes individual slider resets in
 [Develop](docs/Manual.md#8-developing). Double-click the handle, track, label or
 value to reset one setting. For example, resetting **Sharpening** keeps the
@@ -153,7 +161,7 @@ edit if available. Choose **As Shot** to reset both. Catalogs from 0.10.0
 open without a migration.
 
 When opening a 0.9.3 catalog, Folio backs up the database before upgrading it.
-Use 0.10.0 or later to reopen new mixes and masks.
+Use 0.10.0 or later for luminosity masks and the development build for sky masks.
 Folio tracks backups per catalog and keeps failed XMP writes
 queued for retry. Keep [catalog backups](docs/Manual.md#14-backups-and-restoring)
 even with sidecars enabled. Names alone cannot restore face regions after a crop.
@@ -242,7 +250,7 @@ for imports, captions, face analysis and other commands.
 | Module | Content |
 | --- | --- |
 | `FolioCore` | File formats, EXIF dates, preview cache, develop settings, language, version |
-| `FolioRender` | Develop pipeline on Core Image, histogram, subject mask, linear DNG |
+| `FolioRender` | Develop pipeline on Core Image, histogram, local masks, linear DNG |
 | `FolioCatalog` | Database schema, migrations, queries, backups |
 | `FolioImport` | Import, previews, export, sidecars, external developers, image analysis |
 | `Folio` | SwiftUI app with an AppKit grid and loupe |

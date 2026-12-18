@@ -168,9 +168,9 @@ public final class DevelopSession: @unchecked Sendable {
                 .flatMap { engine.intermediate($0) }
         }
         guard let decoded else { return nil }
-        let graph = DevelopPipeline.finish(
+        guard let graph = try? DevelopPipeline.finish(
             decoded, source: source, settings: settings, scale: scale, options: options, maskPreviewID: maskPreviewID,
-            maskDisplay: maskDisplay)
+            maskDisplay: maskDisplay) else { return nil }
         guard let picture = engine.render(graph) else { return nil }
         return Frame(picture: picture, histogram: histogram ? Histogram(picture) : nil)
     }

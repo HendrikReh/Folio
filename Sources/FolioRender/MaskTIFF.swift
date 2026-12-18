@@ -14,7 +14,7 @@ extension RenderEngine {
             settings.masks.contains(where: { $0.id == id }),
             let decoded = DevelopPipeline.decode(source: source, settings: settings, scale: 1, draft: false)
         else { throw MaskWriteError() }
-        let graph = DevelopPipeline.finish(
+        let graph = try DevelopPipeline.finish(
             decoded, source: source, settings: settings, scale: 1, options: RenderOptions(),
             maskPreviewID: id, maskDisplay: .grayscale)
         let weights = graph.applyingFilter("CILinearToSRGBToneCurve")

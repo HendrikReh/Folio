@@ -5,6 +5,7 @@
 Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
 liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.1.
+Neue Funktionen im Entwicklungsstand sind gekennzeichnet.
 
 Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
 und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
@@ -302,7 +303,7 @@ Bearbeitung gespeichert wurden. **Wie Aufnahme** setzt beide Regler zurück.
 | Gradationskurve | Für alle Kanäle oder Rot, Grün, Blau. Ziehen an der Kurve setzt einen Punkt und verschiebt ihn; aus dem Feld herausgezogen verschwindet er |
 | Farbe (HSL) | Farbton, Sättigung und Luminanz für acht Farben |
 | Details | Schärfen mit Radius, Rauschen, Farbrauschen |
-| Lokale Anpassungen | Verlauf, Radial, Motiv, Pinsel und Luminanzmaske, siehe unten |
+| Lokale Anpassungen | Verlauf, Radial, Motiv, Himmel (Entwicklungsstand), Pinsel und Luminanzmaske, siehe unten |
 
 **DNG aus DxO PureRAW.** Diese Dateien sind schon entrauscht und nicht mehr in
 einzelne Farbpunkte des Sensors zerlegt (lineares DNG). Der Regler „Rauschen“
@@ -358,6 +359,12 @@ Kontrast, Sättigung und Wärme:
 - *Radial:* eine Ellipse mit weicher Kante.
 - *Motiv:* Folio erkennt das Motiv im Vordergrund selbst. „Umkehren“ wirkt
   stattdessen auf den Hintergrund.
+- *Himmel* (Entwicklungsstand nach 0.10.1) erkennt den Himmel auf deinem Mac.
+  Prüfe das magentafarbene **Overlay** am Horizont. Anfangs stehen alle
+  Korrekturen auf null. Senke die **Belichtung** etwas, um Details in den
+  Wolken hervorzuheben. **Weiche Kante** glättet den Übergang. **Umkehren**
+  wählt den Rest des Fotos aus. **Maske** zeigt die Auswahl in Graustufen,
+  **Foto** das Ergebnis.
 - *Pinsel:* Du malst die Maske mit der Maus. Der Kreis zeigt die Größe, die Tasten
   [ und ] oder der Regler „Größe“ ändern sie, „Weiche Kante“ den Übergang. Mit
   gedrückter Wahltaste oder mit „Radieren“ nimmt der Pinsel Gemaltes wieder weg,
@@ -365,6 +372,15 @@ Kontrast, Sättigung und Wärme:
   Strich lässt sich mit ⌘Z zurücknehmen. Die Striche liegen auf dem Foto, nicht
   auf dem Ausschnitt: Ein späterer Ausschnitt oder eine Drehung verschiebt sie
   nicht.
+
+**Himmelsauswahl prüfen.** Achte auf feine Äste, Spiegelungen und offene
+Wasserflächen, besonders wenn der Horizont außerhalb des Bildes liegt.
+Erkennt Folio keinen Himmel, legt es keine Maske an. Du kannst den Bereich
+mit dem **Pinsel** auswählen. Beim Einfügen von Einstellungen sucht Folio
+den Himmel auf jedem Foto neu. Wo es keinen erkennt, bleibt die Himmelsmaske
+auch mit **Umkehren** wirkungslos. Hast du mit einer Smart-Vorschau gearbeitet,
+prüfe die Auswahl noch einmal am Original. Öffne diese Bearbeitungen mit dem
+Entwicklungsstand. Version 0.10.1 kann eine Himmelsmaske als Verlauf deuten.
 
 **Luminanzmaske.** Um in einem hellen Himmel
 mehr Zeichnung sichtbar zu machen, öffne **Lokale Anpassungen › Luminanzmaske**.
@@ -386,7 +402,7 @@ unverändert.
    Folio die Auswahl für dieses Foto neu.
 
 **Auswahl nach Helligkeit oder Farbe.** Wähle **Foto**, **Maske**
-oder **Overlay**. Magenta zeigt die ausgewählten Pixel. Bei Verlauf, Motiv und
+oder **Overlay**. Magenta zeigt die ausgewählten Pixel. Bei Verlauf, Motiv, Himmel und
 Pinsel schränkt **Ton- oder Farbauswahl** die Form weiter ein.
 
 - Als **Quelle** dienen die globale Mischung, die Luminanz vor S/W, ein Farb-
