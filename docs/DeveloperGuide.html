@@ -486,10 +486,13 @@ python3 Tests/branding-regression.py               # test the check and ZIP pack
 <pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z&quot;
 git push origin vX.Y.Z
 python3 scripts/release.py publish vX.Y.Z --notes /path/to/notes.md</code></pre></li>
-<li><p>The script checks the remote tag and stages both assets before publication. The <strong>Folio Mac release</strong> workflow checks published releases, including those created on GitHub. It supplies missing files and stops on a mismatch. Check the run, download both files and run <code>shasum -a 256 -c SHA256SUMS</code>. A manual workflow run only builds and verifies the package.</p></li>
+<li><p>The script checks the remote tag and stages both assets before publication. The <strong>Folio Mac release</strong> workflow checks published releases, including those created on GitHub. It has read access only and requires a notarized app and matching checksum. For missing assets run <code>python3 scripts/release.py ensure vX.Y.Z</code> locally from the clean release tag. Check the run, download both files and run <code>shasum -a 256 -c SHA256SUMS</code>. A manual workflow run only builds and verifies the package.</p></li>
 <li><p>Rebuild the <a href="https://github.com/HendrikReh/Folio/tree/gh-pages">bilingual site</a> from this checkout and check both download buttons.</p></li>
 </ol>
 <p>Version numbers follow Semantic Versioning: fixes raise the third number, new features the second.</p>
+<h3 id="configure-developer-id-once">Configure Developer ID once</h3>
+<p>Install the Developer ID Application certificate with its private key in the login Keychain. Create an app-specific password for notarization. Run <code>python3 scripts/configure_macos.py</code> from Folio and enter your Apple Account email and that password. With multiple teams, pass your Team ID as the first argument. The validated profile <code>HendrikReh-Notary</code> stays in Keychain. Only the Team ID goes into <code>~/.config/hendrikreh/macos-team-id</code>. This one-time setup applies to Folio, Fireshark, NeonDojo and Hopper Investigations on this Mac. Keep the private key and password off GitHub.</p>
+<p>Rehearsals stay ad hoc. Publication and repair require a configured Mac, a timestamped hardened runtime signature, Apple acceptance and a stapled ticket. The script extracts the final ZIP, checks it with Gatekeeper and then computes SHA-256. A failure stops the upload. GitHub only verifies published downloads. Always use the local publish command so the app and checksum are present at publication.</p>
 <h2 data-alternate="Entwicklerhandbuch.html#14-bekannte-lücken" id="14-known-gaps">14. Known gaps</h2>
 <p>So that nobody takes them for done:</p>
 <ul>

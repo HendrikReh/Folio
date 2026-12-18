@@ -486,10 +486,13 @@ python3 Tests/branding-regression.py               # Grafikprüfung und ZIP-Erst
 <pre class="bash"><code>git tag -a vX.Y.Z -m &quot;Folio X.Y.Z&quot;
 git push origin vX.Y.Z
 python3 scripts/release.py publish vX.Y.Z --notes /pfad/zu/notizen.md</code></pre></li>
-<li><p>Das Skript prüft das Tag auf GitHub und lädt vor der Veröffentlichung beide Dateien hoch. Der Workflow <strong>Folio Mac release</strong> prüft auch direkt auf GitHub veröffentlichte Releases. Er ergänzt fehlende Dateien und stoppt bei Abweichungen. Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie mit <code>shasum -a 256 -c SHA256SUMS</code>. Ein manueller Workflow-Lauf baut und prüft das Paket ohne Veröffentlichung.</p></li>
+<li><p>Das Skript prüft das Tag auf GitHub und lädt vor der Veröffentlichung beide Dateien hoch. Der Workflow <strong>Folio Mac release</strong> prüft auch direkt auf GitHub veröffentlichte Releases. Er hat nur Lesezugriff und verlangt eine beglaubigte App samt passender Prüfsumme. Ergänze fehlende Dateien lokal vom sauberen Release-Tag mit <code>python3 scripts/release.py ensure vX.Y.Z</code>. Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie mit <code>shasum -a 256 -c SHA256SUMS</code>. Ein manueller Workflow-Lauf baut und prüft das Paket ohne Veröffentlichung.</p></li>
 <li><p>Erzeuge die <a href="https://github.com/HendrikReh/Folio/tree/gh-pages">zweisprachige Website</a> aus diesem Checkout neu und prüfe beide Download-Buttons.</p></li>
 </ol>
 <p>Die Versionsnummern folgen Semantic Versioning: Korrekturen erhöhen die dritte Stelle, neue Funktionen die zweite.</p>
+<h3 id="developer-id-einmalig-einrichten">Developer ID einmalig einrichten</h3>
+<p>Installiere das Zertifikat „Developer ID Application“ samt privatem Schlüssel im Anmeldeschlüsselbund. Erstelle ein anwendungsspezifisches Passwort für die Beglaubigung. Führe in Folio <code>python3 scripts/configure_macos.py</code> aus und gib deine Apple-Account-Adresse und das Passwort ein. Bei mehreren Teams gib die Team-ID als erstes Argument an. Das geprüfte Profil <code>HendrikReh-Notary</code> bleibt im Schlüsselbund. In <code>~/.config/hendrikreh/macos-team-id</code> steht nur die Team-ID. Diese Einrichtung gilt auf dem Mac für Folio, Fireshark, NeonDojo und Hopper Investigations. Halte den privaten Schlüssel und das Passwort von GitHub fern.</p>
+<p>Testpakete bleiben ad hoc signiert. Veröffentlichung und Ergänzung erfordern einen eingerichteten Mac, Hardened Runtime, Zeitstempel, Apples Freigabe und ein angeheftetes Ticket. Das Skript entpackt das fertige ZIP, prüft es mit Gatekeeper und berechnet danach SHA-256. Fehler stoppen den Upload. GitHub prüft die veröffentlichten Downloads. Veröffentliche immer mit dem lokalen Befehl, damit App und Prüfsumme ab der Veröffentlichung bereitstehen.</p>
 <h2 data-alternate="DeveloperGuide.html#14-known-gaps" id="14-bekannte-lücken">14. Bekannte Lücken</h2>
 <p>Damit niemand sie für erledigt hält:</p>
 <ul>

@@ -25,8 +25,8 @@
   "unzip": ["und entpacke sie. Ziehe", "and unzip it. Drag"],
   "applications": ["in den Ordner „Programme“ und öffne die App. Du brauchst dafür kein Xcode.", "to Applications and open it. You can run the app without Xcode."],
   "signing": [
-    "Die App ist ad hoc signiert und von Apple nicht notarisiert. macOS kann den ersten Start blockieren.",
-    "The app is ad hoc signed and has no Apple notarization. macOS may block it on first launch."
+    "Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.",
+    "The Mac app is signed with Developer ID and notarized by Apple."
   ],
   "source": ["Aus dem Quellcode bauen", "Build from source"],
   "organize": ["Fotos finden", "Find a photo"],
