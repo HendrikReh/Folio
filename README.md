@@ -1,7 +1,7 @@
 # ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.10.0-9B5DE5" alt="Version 0.10.0"></a>
+  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.10.1"><img src="https://img.shields.io/badge/Version-0.10.1-9B5DE5" alt="Version 0.10.1"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -9,14 +9,19 @@
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-English%20%7C%20Deutsch-F6C453" alt="Documentation in English and German"></a>
 </p>
 
-Folio is a native macOS photo manager for large RAW libraries. It keeps the
-originals in their existing folders, records edits in a local catalog and can use
-smart previews while an external drive is disconnected. It was designed around
-a personal library of about 100,000 Canon and Sony RAW files.
+Folio is a native RAW photo manager and editor for macOS. Find a frame in a
+large library, develop it in color or black and white, and use luminosity masks
+to adjust just the highlights, midtones or shadows. Export a finished image
+or a 16-bit linear DNG for further editing.
 
-[Folio website](https://hendrikreh.github.io/Folio/) ·
-[First steps](docs/Manual.md#2-first-steps) · [Handbuch](docs/Handbuch.md) ·
-[Command line](docs/Manual.md#17-command-line) · [Changelog](CHANGELOG.md)
+Your originals stay in their folders. Folio saves edits in a local catalog,
+and smart previews let you keep working when a drive is disconnected. Folio
+was designed around a library of about 100,000 Canon and Sony RAW files.
+
+[Website](https://hendrikreh.github.io/Folio/) ·
+[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1) ·
+[First steps](docs/Manual.md#2-first-steps) · [Manual](docs/Manual.md) ·
+[Handbuch](docs/Handbuch.md) · [Command line](docs/Manual.md#17-command-line)
 
 ## License
 
@@ -33,7 +38,9 @@ before building. The app needs the SwiftUI macros that ship with Xcode.
 
 ## Try Folio with a temporary catalog
 
-Start in the repository root. Keep this terminal open for the CLI examples.
+Download the [0.10.1 source](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1)
+or clone the repository. Open Terminal in the project folder and keep the same
+shell open for the CLI examples.
 
 ```bash
 demo="$(mktemp -d)"
@@ -86,13 +93,11 @@ depends on the camera and macOS support.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
   linear, radial, subject and brush masks. Use the global or local
-  [black-and-white mixer](docs/Manual.md) with color
+  [black-and-white mixer](docs/Manual.md#8-developing) with color
   filters and split toning. Sample a tonal zone or hue, constrain a brush
   or gradient by luminosity, combine selections, preview blends and save a
   mask as a 16-bit grayscale TIFF. Save presets, copy settings between
-  photos and undo edits. The originals stay unchanged. In the development
-  build after 0.10.0, double-click a slider, its label or its value to reset
-  that control. Press ⌘Z to undo the reset.
+  photos and undo edits. The originals stay unchanged.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW.
   Folio collects the results and stacks them with the originals.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar
@@ -114,7 +119,7 @@ depends on the camera and macOS support.
 - **Command line.** `folio-cli` for import, previews, thumbnails, export, sidecars,
   backups, analysis, people and captions.
 
-**DNG support in 0.10.0.** Folio recognises DNGs named `.tif` or
+**DNG support.** Folio recognises DNGs named `.tif` or
 `.tiff`, checks the main image's strips or tiles and reports unsupported
 uncompressed 8-bit LinearRaw files. For floating-point LinearRaw, Folio
 rejects 24- and 32-bit samples and Float16 Deflate with a missing Predictor
@@ -137,11 +142,15 @@ output names.
 
 ## Status
 
-[Version 0.10.0](CHANGELOG.md) adds black-and-white conversion, luminosity masks,
-a single library window, an adaptive filter bar, keyboard controls for the
-timeline, tone curve and crop, and a shared Activity popover. Undo and redo
-keep the original targets of ratings, flags, paste and reset. Trash waits for
-the current search results.
+[Version 0.10.1](CHANGELOG.md) fixes individual slider resets in
+[Develop](docs/Manual.md#8-developing). Double-click the handle, track, label or
+value to reset one setting. For example, resetting **Sharpening** keeps the
+**Radius** you chose. Press ⌘Z to undo the reset.
+
+**Temperature** and **Tint** each return to their own starting value. When
+the original RAW is offline, Folio uses the camera values recorded with the
+edit if available. Choose **As Shot** to reset both. Catalogs from 0.10.0
+open without a migration.
 
 When opening a 0.9.3 catalog, Folio backs up the database before upgrading it.
 Use 0.10.0 or later to reopen new mixes and masks.

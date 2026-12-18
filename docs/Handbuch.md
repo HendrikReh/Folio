@@ -4,7 +4,7 @@
 
 Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
-liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.0.
+liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.1.
 
 Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
 und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
@@ -285,12 +285,13 @@ Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt läss
 sich zurücknehmen (⌘Z) oder ganz zurücksetzen.
 
 **Regler rechts.** Ein Klick auf eine Überschrift klappt den Bereich auf oder zu.
-In 0.10.0 setzt ein Doppelklick auf den Namen einen Regler zurück. Im
-Entwicklungsstand nach 0.10.0 kannst du auch auf den Griff, die Reglerbahn
-oder den Zahlenwert doppelklicken. Wenn du etwa „Schärfen“ zurücksetzt,
-bleibt der Radius unverändert. Temperatur und Tönung kehren einzeln zum
-jeweiligen Ausgangswert zurück. „Wie Aufnahme“ setzt beide zurück.
-Mit ⌘Z machst du das Zurücksetzen rückgängig.
+Ein Doppelklick auf den Griff, die Reglerbahn, den Namen oder den Zahlenwert
+setzt nur diesen Regler zurück. Wenn du etwa **Schärfen** zurücksetzt, bleibt
+der **Radius** unverändert. Mit ⌘Z machst du das Zurücksetzen rückgängig.
+
+**Temperatur** und **Tönung** kehren einzeln zu ihrem Ausgangswert zurück.
+Bei einer Smart-Vorschau nutzt Folio die Kamerawerte, sofern sie mit der
+Bearbeitung gespeichert wurden. **Wie Aufnahme** setzt beide Regler zurück.
 
 | Bereich | Regler |
 | --- | --- |
@@ -598,9 +599,8 @@ im SDK aber kaum noch Wirkung. Lightroom und Adobe Camera Raw sind weiterhin
 ungeprüft.
 
 **RawTherapee 5.13.** Mit dem Bearbeitungsprofil „Neutral“ erscheinen
-Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil aus
-Folio 0.10.0 kannst du die Helligkeit vor der
-Bearbeitung an Folio angleichen.
+Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil
+kannst du die Helligkeit vor der Bearbeitung an Folio angleichen.
 
 1. Speichere [Folio-Neutral-Plus-0.5.pp3](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3)
    als `.pp3`-Datei. Wähle auf GitHub „Download raw file“.

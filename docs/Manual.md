@@ -4,7 +4,7 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.10.0.
+changed. This manual describes version 0.10.1.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
@@ -271,11 +271,13 @@ the catalog: the original stays as it is, and every step can be undone (⌘Z) or
 reset altogether.
 
 **Controls on the right.** Click a heading to open or close its section.
-In 0.10.0, double-click the label to reset a slider. In the development build
-after 0.10.0 you can also double-click the handle, track or displayed value.
-For example, resetting Sharpening leaves Radius unchanged. Temperature and
-Tint each return to their own starting value. Use **As Shot** to reset both.
-Press ⌘Z to undo a reset.
+Double-click the handle, track, label or displayed value to reset just that
+slider. For example, resetting **Sharpening** leaves **Radius** unchanged.
+Press ⌘Z to undo the reset.
+
+**Temperature** and **Tint** each return to their own starting value. When
+working from a smart preview, Folio uses the camera values saved with the
+edit if available. Choose **As Shot** to reset both together.
 
 | Section | Controls |
 | --- | --- |
