@@ -57,8 +57,7 @@ work requires separate permission.
 **[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS)
 
 You need Apple Silicon and macOS 15 or later. Unzip the download and drag
-`Folio.app` to Applications. The app is ad hoc signed and has no Apple
-notarization. macOS may block it on first launch.
+`Folio.app` to Applications. The Mac app is signed with Developer ID and notarized by Apple.
 
 To build from source instead, install Xcode 16 or later and run this command
 in the project folder.

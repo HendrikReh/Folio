@@ -58,9 +58,7 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 **[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS)
 
 Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die
-ZIP-Datei und ziehe `Folio.app` in den Ordner „Programme“. Die App ist
-ad hoc signiert und von Apple nicht notarisiert. macOS kann den ersten Start
-blockieren.
+ZIP-Datei und ziehe `Folio.app` in den Ordner „Programme“. Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.
 
 Wenn du Folio selbst aus dem Quellcode bauen möchtest, installiere Xcode 16
 oder neuer und führe im Projektordner diesen Befehl aus.

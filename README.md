@@ -25,8 +25,8 @@ was designed around a library of about 100,000 Canon and Sony RAW files.
 Folio runs on **Apple Silicon with macOS 15 or later**. Unzip the download,
 drag `Folio.app` to Applications and open it. Press ⇧⌘I to add your first photos.
 
-The app is ad hoc signed and has no Apple notarization. macOS may block it on
-first launch. You only need Xcode if you [build from source](#requirements).
+The Mac app is signed with Developer ID and notarized by Apple.
+You only need Xcode if you [build from source](#requirements).
 
 [Website](https://hendrikreh.github.io/Folio/) ·
 [First steps](docs/Manual.md#2-first-steps) · [Manual](docs/Manual.md) ·
