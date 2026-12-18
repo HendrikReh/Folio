@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Entwicklerhandbuch</title>
-  <meta name="description" content="Folio – Entwicklerhandbuch · 0.10.0">
+  <meta name="description" content="Folio – Entwicklerhandbuch · 0.10.1">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/DeveloperGuide.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Entwicklerhandbuch">
-  <meta property="og:description" content="Folio – Entwicklerhandbuch · 0.10.0">
+  <meta property="og:description" content="Folio – Entwicklerhandbuch · 0.10.1">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -64,7 +64,7 @@
       </details>
       <article><h1 id="folio--entwicklerhandbuch">Folio – Entwicklerhandbuch</h1>
 
-<p>Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe: ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für Version 0.10.0.</p>
+<p>Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe: ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für Version 0.10.1.</p>
 <p>Wie Folio bedient wird, steht im <a href="Handbuch.html">Handbuch</a>. Wie geprüft wird, steht im <a href="Testhandbuch.html">Testhandbuch</a>. Die dichteste Beschreibung des Codes ist <a href="https://github.com/HendrikReh/Folio/blob/main/AGENTS.md"><code>AGENTS.md</code></a> im Projektordner, auf Englisch und für Coding-Agenten geschrieben; dieses Handbuch ordnet denselben Stoff für Menschen. Weichen beide voneinander ab, ist das ein Fehler, der behoben wird, sobald er auffällt.</p>
 <h2 data-alternate="DeveloperGuide.html#1-what-folio-is-built-on" id="1-worauf-folio-gebaut-ist">1. Worauf Folio gebaut ist</h2>
 <p>Folio ist eine native Fotoverwaltung für macOS, geschrieben in Swift 6 als SwiftPM-Paket, für macOS 15 und neuer auf Apple Silicon. Es ist für einen Bestand von etwa 100.000 RAW-Dateien gedacht. Vier Entscheidungen prägen den Code:</p>
@@ -372,7 +372,7 @@ CHANGELOG.md            Änderungen je Version</code></pre>
 <li><strong>Die Lupe</strong> (<code>LoupeView</code>) ist ein vergrößerndes <code>NSScrollView</code>, das sich über das Raster legt; das Raster lebt darunter weiter und behält seine Position. Ihr Dokument hat immer die Größe des vollen Bildes, sodass Vergrößerung 1 immer 100 % heißt, gleich welche Stufe geladen ist: Miniatur, Standard-Vorschau, 1:1-Vorschau.</li>
 <li><strong>Befehle.</strong> Raster und Lupe machen aus Tasten, Klicks und Menüpunkten einen <code>PhotoCommand</code>, den <code>AppModel.perform</code> ausführt: im Raster für die Auswahl, in der Lupe für das gezeigte Foto.</li>
 <li><strong>Tasten ohne ⌘</strong> (0 bis 5, P, X, U, K, T, Entf) werden im <code>keyDown</code> der Ansichten behandelt und sind absichtlich keine Tastenkürzel von Menüpunkten. Sonst verschluckten die Menüs Ziffern, die jemand ins Suchfeld tippt.</li>
-<li><strong>Entwickeln.</strong> <code>DevelopModel</code> hält die Einstellungen des gezeigten Fotos: <code>change</code> rendert einen Entwurf, während ein Regler bewegt wird, <code>commit</code> speichert und meldet den Schritt beim <code>UndoManager</code> des Fensters an, <code>apply</code> tut beides in einem Schritt. Nach 0.10.0 wartet <code>DevelopTrack</code> beim ersten Klick auf die Reglerbahn ab, ob AppKit einen Doppelklick erkennt. Beim Zurücksetzen speichert Folio den exakten Ausgangswert einmal, auch wenn die Schrittweite beim Ziehen den Weißabgleich oder die Kanalgewichte runden würde.</li>
+<li><strong>Entwickeln.</strong> <code>DevelopModel</code> hält die Einstellungen des gezeigten Fotos: <code>change</code> rendert einen Entwurf, während ein Regler bewegt wird, <code>commit</code> speichert und meldet den Schritt beim <code>UndoManager</code> des Fensters an, <code>apply</code> tut beides in einem Schritt. In 0.10.1 wartet <code>DevelopTrack</code> beim ersten Klick auf die Reglerbahn ab, ob AppKit einen Doppelklick erkennt. Beim Zurücksetzen speichert Folio den exakten Ausgangswert einmal, auch wenn die Schrittweite beim Ziehen den Weißabgleich oder die Kanalgewichte runden würde.</li>
 <li><strong>Sprache.</strong> Texte werden gelesen, wenn eine Ansicht gebaut wird. <code>FolioApp</code> gibt dem Fensterinhalt deshalb <code>.id(model.language)</code>; ein Wechsel der Sprache baut Ansichten und Menüs sofort neu.</li>
 <li><strong>Beenden.</strong> <code>AppDelegate</code> hält das Beenden auf, solange ein fälliges Backup geschrieben wird.</li>
 </ul>

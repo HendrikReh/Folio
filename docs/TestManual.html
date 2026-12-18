@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Test Manual</title>
-  <meta name="description" content="Folio – Test Manual · 0.10.0">
+  <meta name="description" content="Folio – Test Manual · 0.10.1">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Test Manual">
-  <meta property="og:description" content="Folio – Test Manual · 0.10.0">
+  <meta property="og:description" content="Folio – Test Manual · 0.10.1">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/TestManual.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,7 +61,7 @@
       </details>
       <article><h1 id="folio--test-manual">Folio – Test Manual</h1>
 
-<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.10.0.</p>
+<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.10.1.</p>
 <p>How Folio is used is in the <a href="Manual.html">Manual</a>. How the code is laid out is in the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <h2 data-alternate="Testhandbuch.html#1-drei-regeln" id="1-three-rules">1. Three rules</h2>
 <ol type="1">
@@ -527,7 +527,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>ENT-3</td>
-<td>After 0.10.0, adjust Sharpening and Radius. Double-click the Sharpening track, press ⌘Z, then double-click the Radius handle. Change Temperature and Tint, double-click the Temperature value, then use “As Shot”.</td>
+<td>Adjust Sharpening and Radius. Double-click the Sharpening track, press ⌘Z, then double-click the Radius handle. Change Temperature and Tint, double-click the Temperature value, then use “As Shot”.</td>
 <td>Sharpening returns to 0 with Radius unchanged. One Undo restores the previous sharpening. Radius resets to 1. Temperature resets independently of Tint. “As Shot” restores both.</td>
 </tr>
 <tr>

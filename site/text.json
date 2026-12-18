@@ -25,8 +25,8 @@
   ],
   "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
-    "Passe Belichtung, Farben und Bildausschnitt an. Ein Doppelklick auf den Namen setzt einen Regler zurück. In der Entwicklungsversion geht das auch direkt am Regler oder am Zahlenwert.",
-    "Adjust exposure, color, and crop. Double-click a slider’s label to reset it. In the development build, you can also double-click the slider or its value."
+    "Passe Belichtung und Farben an. Ein Doppelklick auf den Regler, seinen Namen oder den Zahlenwert setzt nur diese Einstellung zurück.",
+    "Adjust exposure and color. Double-click a slider, its label or its value to reset just that setting."
   ],
   "offline": ["Offline arbeiten", "Offline previews"],
   "offline_text": [

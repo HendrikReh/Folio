@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Testhandbuch</title>
-  <meta name="description" content="Folio – Testhandbuch · 0.10.0">
+  <meta name="description" content="Folio – Testhandbuch · 0.10.1">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Testhandbuch">
-  <meta property="og:description" content="Folio – Testhandbuch · 0.10.0">
+  <meta property="og:description" content="Folio – Testhandbuch · 0.10.1">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,7 +61,7 @@
       </details>
       <article><h1 id="folio--testhandbuch">Folio – Testhandbuch</h1>
 
-<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.10.0.</p>
+<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.10.1.</p>
 <p>Wie Folio bedient wird, steht im <a href="Handbuch.html">Handbuch</a>. Wie der Code aufgebaut ist, steht im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>.</p>
 <h2 data-alternate="TestManual.html#1-three-rules" id="1-drei-regeln">1. Drei Regeln</h2>
 <ol type="1">
@@ -527,7 +527,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>ENT-3</td>
-<td>Nach 0.10.0 Schärfen und Radius ändern. Auf die Reglerbahn von „Schärfen“ doppelklicken, ⌘Z drücken und auf den Griff von „Radius“ doppelklicken. Temperatur und Tönung ändern, auf den Temperaturwert doppelklicken und „Wie Aufnahme“ wählen.</td>
+<td>Schärfen und Radius ändern. Auf die Reglerbahn von „Schärfen“ doppelklicken, ⌘Z drücken und auf den Griff von „Radius“ doppelklicken. Temperatur und Tönung ändern, auf den Temperaturwert doppelklicken und „Wie Aufnahme“ wählen.</td>
 <td>Schärfen springt auf 0, der Radius bleibt erhalten. Einmal Rückgängig stellt die Schärfe wieder her. Der Radius springt auf 1. Die Temperatur lässt sich unabhängig von der Tönung zurücksetzen. „Wie Aufnahme“ setzt beides zurück.</td>
 </tr>
 <tr>
