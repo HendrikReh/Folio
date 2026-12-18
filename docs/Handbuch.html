@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Handbuch</title>
-  <meta name="description" content="Folio – Handbuch · 0.10.0">
+  <meta name="description" content="Folio – Handbuch · 0.10.1">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Handbuch">
-  <meta property="og:description" content="Folio – Handbuch · 0.10.0">
+  <meta property="og:description" content="Folio – Handbuch · 0.10.1">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -69,7 +69,7 @@
       </details>
       <article><h1 id="folio--handbuch">Folio – Handbuch</h1>
 
-<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.0.</p>
+<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.1.</p>
 <p>Wer Folio prüft oder am Code arbeitet, findet im <a href="Testhandbuch.html">Testhandbuch</a> und im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>, was hier fehlt.</p>
 <p>Die <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Lizenz des aktuellen Quellstands</a> erlaubt nur die nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir. Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.</p>
 <h2 data-alternate="Manual.html#1-the-essentials-first" id="1-das-wichtigste-vorab">1. Das Wichtigste vorab</h2>
@@ -177,7 +177,8 @@
 <h2 data-alternate="Manual.html#8-developing" id="8-entwickeln">8. Entwickeln</h2>
 <p>Unter <strong>Kurvenpunkte</strong> kannst du Punkte mit der Tastatur hinzufügen und entfernen sowie Eingang und Ausgang ändern. An den beiden Enden bleibt der Eingang fest. <strong>Ausschnitt in Prozent</strong> ändert den linken und oberen Rand, Breite und Höhe. Eine Größenänderung stellt das Seitenverhältnis auf Frei. ⌘Z und ⇧⌘Z gelten auch für Bewertung, Markierung, Einfügen und Zurücksetzen. Nach einem Filterwechsel wirkt jeder Schritt auf die ursprünglich gewählten Fotos.</p>
 <p>D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt sich zurücknehmen (⌘Z) oder ganz zurücksetzen.</p>
-<p><strong>Regler rechts.</strong> Ein Klick auf eine Überschrift klappt den Bereich auf oder zu. In 0.10.0 setzt ein Doppelklick auf den Namen einen Regler zurück. Im Entwicklungsstand nach 0.10.0 kannst du auch auf den Griff, die Reglerbahn oder den Zahlenwert doppelklicken. Wenn du etwa „Schärfen“ zurücksetzt, bleibt der Radius unverändert. Temperatur und Tönung kehren einzeln zum jeweiligen Ausgangswert zurück. „Wie Aufnahme“ setzt beide zurück. Mit ⌘Z machst du das Zurücksetzen rückgängig.</p>
+<p><strong>Regler rechts.</strong> Ein Klick auf eine Überschrift klappt den Bereich auf oder zu. Ein Doppelklick auf den Griff, die Reglerbahn, den Namen oder den Zahlenwert setzt nur diesen Regler zurück. Wenn du etwa <strong>Schärfen</strong> zurücksetzt, bleibt der <strong>Radius</strong> unverändert. Mit ⌘Z machst du das Zurücksetzen rückgängig.</p>
+<p><strong>Temperatur</strong> und <strong>Tönung</strong> kehren einzeln zu ihrem Ausgangswert zurück. Bei einer Smart-Vorschau nutzt Folio die Kamerawerte, sofern sie mit der Bearbeitung gespeichert wurden. <strong>Wie Aufnahme</strong> setzt beide Regler zurück.</p>
 <table>
 <thead>
 <tr>
@@ -351,7 +352,7 @@
 <li>Eine DNG-Datei in voller Größe ist etwa dreimal so groß wie das RAW, bei 18 bis 24 Megapixeln 65 bis 100 MB: so groß wie die DNGs von DxO PureRAW und gut halb so groß wie ein TIFF. Ein Foto braucht rund zwei Sekunden.</li>
 </ul>
 <p><strong>Weißabgleich.</strong> Folio behält das D65-Profil. Wenn du ein Folio-DNG wieder öffnest, stellt „Wie Aufnahme“ die Farben des Exports wieder her. Den ursprünglichen Weißabgleich der Kamera änderst du am Kamera-RAW. Mit dem aktuellen Profil zeigte Adobes DNG SDK einen Farbstich. Ein Versuchsprofil mit zwei Weißpunkten (D50 und D65) beseitigte ihn. Dann hatte der Temperaturregler zwischen 5000 und 6500 K in Folio und im SDK aber kaum noch Wirkung. Lightroom und Adobe Camera Raw sind weiterhin ungeprüft.</p>
-<p><strong>RawTherapee 5.13.</strong> Mit dem Bearbeitungsprofil „Neutral“ erscheinen Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil aus Folio 0.10.0 kannst du die Helligkeit vor der Bearbeitung an Folio angleichen.</p>
+<p><strong>RawTherapee 5.13.</strong> Mit dem Bearbeitungsprofil „Neutral“ erscheinen Folio-DNGs eine halbe Blende zu dunkel. Mit dem optionalen Teilprofil kannst du die Helligkeit vor der Bearbeitung an Folio angleichen.</p>
 <ol type="1">
 <li>Speichere <a href="https://github.com/HendrikReh/Folio/blob/main/profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3">Folio-Neutral-Plus-0.5.pp3</a> als <code>.pp3</code>-Datei. Wähle auf GitHub „Download raw file“.</li>
 <li>Öffne ein frisch exportiertes Folio-DNG und wähle unter „Bearbeitungsprofile“ <strong>Neutral</strong>. Lass die Taste zum Auffüllen fehlender Werte ausgeschaltet. Wähle über „Profil aus Datei laden“ die gespeicherte <code>.pp3</code>-Datei. Sie setzt die Belichtungskorrektur auf <strong>+0,5 EV</strong>, schaltet die automatische Belichtung und den Histogrammabgleich aus und wählt für die Ausgabe <code>RTv4_Rec2020</code>, damit kräftige Farben erhalten bleiben.</li>

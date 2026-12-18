@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Developer Guide</title>
-  <meta name="description" content="Folio – Developer Guide · 0.10.0">
+  <meta name="description" content="Folio – Developer Guide · 0.10.1">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/DeveloperGuide.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/DeveloperGuide.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Entwicklerhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Developer Guide">
-  <meta property="og:description" content="Folio – Developer Guide · 0.10.0">
+  <meta property="og:description" content="Folio – Developer Guide · 0.10.1">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/DeveloperGuide.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -64,7 +64,7 @@
       </details>
       <article><h1 id="folio--developer-guide">Folio – Developer Guide</h1>
 
-<p>For everyone who works on Folio's code. This guide explains how it is built, the rules that the code does not show by itself, and the usual recipes: a field in the catalog, a filter, a control, a text, a release. It applies to version 0.10.0.</p>
+<p>For everyone who works on Folio's code. This guide explains how it is built, the rules that the code does not show by itself, and the usual recipes: a field in the catalog, a filter, a control, a text, a release. It applies to version 0.10.1.</p>
 <p>How Folio is used is in the <a href="Manual.html">Manual</a>. How it is checked is in the <a href="TestManual.html">Test Manual</a>. The densest description of the code is <a href="https://github.com/HendrikReh/Folio/blob/main/AGENTS.md"><code>AGENTS.md</code></a> in the project folder, in English and written for coding agents; this guide orders the same material for people. Where the two differ, that is a mistake, and it is fixed as soon as someone notices it.</p>
 <h2 data-alternate="Entwicklerhandbuch.html#1-worauf-folio-gebaut-ist" id="1-what-folio-is-built-on">1. What Folio is built on</h2>
 <p>Folio is a native photo manager for macOS, written in Swift 6 as a SwiftPM package, for macOS 15 and later on Apple Silicon. It is meant for a library of about 100,000 RAW files. Four decisions shape the code:</p>
@@ -372,7 +372,7 @@ CHANGELOG.md            changes per version</code></pre>
 <li><strong>The loupe</strong> (<code>LoupeView</code>) is a magnifying <code>NSScrollView</code> that lies over the grid; the grid lives on underneath and keeps its position. Its document always has the size of the full image, so magnification 1 always means 100 %, whichever stage is loaded: thumbnail, standard preview, 1:1 preview.</li>
 <li><strong>Commands.</strong> The grid and the loupe turn keys, clicks and menu items into a <code>PhotoCommand</code>, which <code>AppModel.perform</code> carries out: in the grid on the selection, in the loupe on the photo shown.</li>
 <li><strong>Keys without ⌘</strong> (0 to 5, P, X, U, K, T, Delete) are handled in the views' <code>keyDown</code> and are deliberately not keyboard shortcuts of menu items. Otherwise the menus would swallow digits that someone types into the search field.</li>
-<li><strong>Developing.</strong> <code>DevelopModel</code> holds the settings of the photo shown: <code>change</code> renders a draft while a control is moved, <code>commit</code> saves and registers the step with the window's <code>UndoManager</code>, <code>apply</code> does both in one step. After 0.10.0, <code>DevelopTrack</code> uses an AppKit double-click recognizer to defer the first track click. A reset commits the exact starting value once, bypassing drag rounding for camera white balance and mixer weights.</li>
+<li><strong>Developing.</strong> <code>DevelopModel</code> holds the settings of the photo shown: <code>change</code> renders a draft while a control is moved, <code>commit</code> saves and registers the step with the window's <code>UndoManager</code>, <code>apply</code> does both in one step. In 0.10.1, <code>DevelopTrack</code> uses an AppKit double-click recognizer to defer the first track click. A reset commits the exact starting value once, bypassing drag rounding for camera white balance and mixer weights.</li>
 <li><strong>Language.</strong> Texts are read when a view is built. <code>FolioApp</code> therefore gives the window's content <code>.id(model.language)</code>; switching the language rebuilds views and menus at once.</li>
 <li><strong>Quitting.</strong> <code>AppDelegate</code> holds quitting back while a backup that is due is being written.</li>
 </ul>
