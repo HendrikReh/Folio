@@ -366,8 +366,10 @@ import FolioRender
         let prior = saved.count
         try mouse(.leftMouseDown, on: sharpening)
         try mouse(.leftMouseDragged, on: sharpening, at: 0.75)
+        // AppKit can release the pending click and drag on the next run loop.
+        // Require a live change before sending mouse-up.
+        try await until { develop.settings.detail.sharpenAmount > 65 }
         let dragged = develop.settings.detail.sharpenAmount
-        #expect(dragged > 65)
         #expect(saved.count == prior)
         try mouse(.leftMouseUp, on: sharpening, at: 0.75)
         #expect(saved.count == prior + 1)

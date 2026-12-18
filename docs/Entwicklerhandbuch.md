@@ -5,7 +5,7 @@
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
-Version 0.10.0.
+Version 0.10.1.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
 im [Testhandbuch](Testhandbuch.md). Die dichteste Beschreibung des Codes ist
@@ -774,7 +774,7 @@ Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
 - **Entwickeln.** `DevelopModel` hält die Einstellungen des gezeigten Fotos:
   `change` rendert einen Entwurf, während ein Regler bewegt wird, `commit`
   speichert und meldet den Schritt beim `UndoManager` des Fensters an, `apply` tut
-  beides in einem Schritt. Nach 0.10.0 wartet `DevelopTrack` beim ersten
+  beides in einem Schritt. In 0.10.1 wartet `DevelopTrack` beim ersten
   Klick auf die Reglerbahn ab, ob AppKit einen Doppelklick erkennt. Beim
   Zurücksetzen speichert Folio den exakten Ausgangswert einmal, auch wenn
   die Schrittweite beim Ziehen den Weißabgleich oder die Kanalgewichte

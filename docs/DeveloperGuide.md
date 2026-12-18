@@ -4,7 +4,7 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It applies to version 0.10.0.
+catalog, a filter, a control, a text, a release. It applies to version 0.10.1.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). The densest description of the code is
@@ -724,7 +724,7 @@ and previews. `XMPList` encodes lists for export and sidecars.
   menus would swallow digits that someone types into the search field.
 - **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
   renders a draft while a control is moved, `commit` saves and registers the step
-  with the window's `UndoManager`, `apply` does both in one step. After 0.10.0,
+  with the window's `UndoManager`, `apply` does both in one step. In 0.10.1,
   `DevelopTrack` uses an AppKit double-click recognizer to defer the first
   track click. A reset commits the exact starting value once, bypassing
   drag rounding for camera white balance and mixer weights.

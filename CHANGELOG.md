@@ -6,12 +6,15 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.10.1] – 2026-12-18
+
 ### Behoben
 
 - In „Entwickeln“ setzt ein Doppelklick auf den Regler, seinen Namen oder
   den Zahlenwert die jeweilige Einstellung zurück. ⌘Z stellt den Wert vor
   dem Doppelklick wieder her. Temperatur und Tönung lassen sich einzeln
-  auf die Aufnahmewerte zurücksetzen.
+  auf die Aufnahmewerte zurücksetzen. Bei einer Smart-Vorschau ohne
+  erreichbares Original nutzt Folio die gespeicherten Kamerawerte.
 
 ## [0.10.0] – 2026-12-18
 
@@ -388,7 +391,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.10.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.1
 [0.10.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.0
 [0.9.3]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.3
 [0.9.2]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.2

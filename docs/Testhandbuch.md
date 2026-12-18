@@ -5,7 +5,7 @@
 Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
 neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
 was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
-Version 0.10.0.
+Version 0.10.1.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie der Code aufgebaut
 ist, steht im [Entwicklerhandbuch](Entwicklerhandbuch.md).
@@ -338,7 +338,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | --- | --- | --- |
 | ENT-1 | RAW mit D öffnen | Bild und Histogramm erscheinen; bei einem RAW zeigt der Weißabgleich die Werte der Kamera, nicht 6.500 und 0 |
 | ENT-2 | Belichtung, Temperatur, Tiefen ziehen | Das Bild folgt sofort; das Histogramm folgt |
-| ENT-3 | Nach 0.10.0 Schärfen und Radius ändern. Auf die Reglerbahn von „Schärfen“ doppelklicken, ⌘Z drücken und auf den Griff von „Radius“ doppelklicken. Temperatur und Tönung ändern, auf den Temperaturwert doppelklicken und „Wie Aufnahme“ wählen. | Schärfen springt auf 0, der Radius bleibt erhalten. Einmal Rückgängig stellt die Schärfe wieder her. Der Radius springt auf 1. Die Temperatur lässt sich unabhängig von der Tönung zurücksetzen. „Wie Aufnahme“ setzt beides zurück. |
+| ENT-3 | Schärfen und Radius ändern. Auf die Reglerbahn von „Schärfen“ doppelklicken, ⌘Z drücken und auf den Griff von „Radius“ doppelklicken. Temperatur und Tönung ändern, auf den Temperaturwert doppelklicken und „Wie Aufnahme“ wählen. | Schärfen springt auf 0, der Radius bleibt erhalten. Einmal Rückgängig stellt die Schärfe wieder her. Der Radius springt auf 1. Die Temperatur lässt sich unabhängig von der Tönung zurücksetzen. „Wie Aufnahme“ setzt beides zurück. |
 | ENT-4 | Kurve: Punkt setzen, ziehen, aus dem Feld ziehen | Bild folgt; der Punkt verschwindet |
 | ENT-5 | HSL: Sättigung einer Farbe auf −100 | Nur diese Farbe wird grau |
 | ENT-6 | R: Rahmen ziehen, Seitenverhältnis wählen, ausrichten, „Links drehen“, „Fertig“ | Der Ausschnitt gilt; ein liegendes Hochformat steht danach aufrecht |

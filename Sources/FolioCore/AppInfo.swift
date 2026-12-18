@@ -3,7 +3,7 @@
 public enum AppInfo {
     public static let name = "Folio"
     /// The last release. A test compares it with the changelog and the README.
-    public static let version = "0.10.0"
+    public static let version = "0.10.1"
     public static let copyright = "© 2026 Hendrik Reh"
 
     /// The key in a bundle's Info.plist that names the commit it was built from.

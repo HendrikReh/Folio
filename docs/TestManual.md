@@ -5,7 +5,7 @@
 For everyone who checks Folio: before a release, after a change or with a new
 camera. This manual describes how to set up a safe test environment, what the
 automated tests cover and what has to be checked by hand. It applies to
-version 0.10.0.
+version 0.10.1.
 
 How Folio is used is in the [Manual](Manual.md). How the code is laid out is in the
 [Developer Guide](DeveloperGuide.md).
@@ -328,7 +328,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | --- | --- | --- |
 | ENT-1 | Open a RAW with D | Picture and histogram appear; for a RAW the white balance shows the camera's values, not 6,500 and 0 |
 | ENT-2 | Drag Exposure, Temperature, Shadows | The picture follows at once; the histogram follows |
-| ENT-3 | After 0.10.0, adjust Sharpening and Radius. Double-click the Sharpening track, press ⌘Z, then double-click the Radius handle. Change Temperature and Tint, double-click the Temperature value, then use “As Shot”. | Sharpening returns to 0 with Radius unchanged. One Undo restores the previous sharpening. Radius resets to 1. Temperature resets independently of Tint. “As Shot” restores both. |
+| ENT-3 | Adjust Sharpening and Radius. Double-click the Sharpening track, press ⌘Z, then double-click the Radius handle. Change Temperature and Tint, double-click the Temperature value, then use “As Shot”. | Sharpening returns to 0 with Radius unchanged. One Undo restores the previous sharpening. Radius resets to 1. Temperature resets independently of Tint. “As Shot” restores both. |
 | ENT-4 | Curve: set a point, drag it, drag it out of the field | The picture follows; the point disappears |
 | ENT-5 | HSL: saturation of one colour to −100 | Only this colour turns grey |
 | ENT-6 | R: drag the frame, choose an aspect ratio, straighten, “Rotate Left”, “Done” | The crop applies; a portrait lying on its side stands upright afterwards |
