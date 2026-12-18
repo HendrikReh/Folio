@@ -11,6 +11,11 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+
+sys.dont_write_bytecode = True
+import ci_macos
+import macos_release as mac
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "HendrikReh/Folio"
@@ -99,7 +104,7 @@ def resource_directory(bundle):
     return mac if mac.is_dir() else bundle
 
 
-def verify(archive, version, commit):
+def verify(archive, version, commit, team=None):
     """Check the archive as downloaded, including resources used only at runtime."""
     with tempfile.TemporaryDirectory() as folder:
         run("ditto", "-x", "-k", archive, folder)
@@ -113,7 +118,10 @@ def verify(archive, version, commit):
         require(os.access(exe, os.X_OK) and output("lipo", exe, "-archs") == "arm64", "Expected arm64 Folio")
         for line in output("otool", "-L", exe).splitlines()[1:]:
             require(line.strip().startswith(("/System/Library/", "/usr/lib/")), f"Non-system dependency: {line}")
-        run("codesign", "--verify", "--deep", "--strict", app)
+        if team:
+            mac.verify(app, team)
+        else:
+            run("codesign", "--verify", "--deep", "--strict", app)
         sky = resource_directory(resources / "Folio_FolioRender.bundle") / "SkyModel"
         for source, packaged in [(ICON, resources / ICON.name), (ROOT / "LICENSE", resources / "LICENSE.txt"),
                                  (SKY / "Sky.mlmodel", sky / "Sky.mlmodel"),
@@ -123,7 +131,7 @@ def verify(archive, version, commit):
                 and (resources / "GRDB-LICENSE.txt").is_file(), "Missing GRDB resources")
 
 
-def build(archive, version, commit):
+def build(archive, version, commit, team=None, credentials=None):
     command = ["swift", "build", "--disable-automatic-resolution", "-c", "release",
                "--product", "Folio", "--scratch-path", str(BUILD)]
     # SwiftPM loads dependency manifests and may run plugins.
@@ -132,8 +140,9 @@ def build(archive, version, commit):
     product = Path(subprocess.check_output([*command, "--show-bin-path"], text=True, env=env).strip())
     with tempfile.TemporaryDirectory() as folder:
         app = bundle(product, Path(folder), version, commit)
-        run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--noqtn", "--keepParent", app, archive)
-    verify(archive, version, commit)
+        with ci_macos.hosted_keychain(team, credentials):
+            mac.app_zip(app, archive, team)
+    verify(archive, version, commit, team)
 
 
 def check_tag(tag, version, commit):
@@ -144,6 +153,8 @@ def check_tag(tag, version, commit):
 
 
 def release(mode, tag, notes):
+    credentials = ci_macos.take_credentials()
+    team = None if mode == "build" else mac.team_id()
     version = app_version()
     commit = output("git", "rev-parse", "HEAD")
     filename = f"Folio-{version}-macOS-arm64.zip"
@@ -153,7 +164,7 @@ def release(mode, tag, notes):
         archive = Path(folder) / filename
         digest = archive.with_name("SHA256SUMS")
         if mode == "build":
-            build(archive, version, commit)
+            build(archive, version, commit, team, credentials)
             digest.write_text(checksum(archive))
             for path in (archive, digest):
                 path.replace(destination / path.name)
@@ -162,15 +173,16 @@ def release(mode, tag, notes):
 
         check_tag(tag, version, commit)
         if mode == "publish":
-            build(archive, version, commit)
+            build(archive, version, commit, team, credentials)
             digest.write_text(checksum(archive))
             check_tag(tag, version, commit)
             base = f"https://github.com/{REPO}/releases/download/{tag}"
+            signing = ("Signed with Developer ID and notarized by Apple." if team else
+                       "This build is ad hoc signed and has no Apple notarization. macOS may block it on first launch.")
             intro = (f"**[Download Folio {version} for Mac]({base}/{filename})** · "
                      f"[SHA-256 checksum]({base}/SHA256SUMS)\n\n"
                      "Requires Apple Silicon and macOS 15 or later. Unzip the download and drag "
-                     "`Folio.app` to Applications. This build is ad hoc signed and has no Apple "
-                     "notarization. macOS may block it on first launch.\n\n")
+                     f"`Folio.app` to Applications. {signing}\n\n")
             # gh stages both files on a draft before publishing it.
             run("gh", "release", "create", tag, "--repo", REPO, "--verify-tag",
                 "--title", f"Folio {version}", "--notes-file", "-", archive, digest,
@@ -184,9 +196,9 @@ def release(mode, tag, notes):
         for path in present:
             run("gh", "release", "download", tag, "--repo", REPO, "--pattern", path.name, "--dir", folder)
         if archive in present:
-            verify(archive, version, commit)
+            verify(archive, version, commit, team)
         else:
-            build(archive, version, commit)
+            build(archive, version, commit, team, credentials)
         if digest in present:
             require(digest.read_text() == checksum(archive), "Existing SHA256SUMS disagrees with ZIP")
         else:

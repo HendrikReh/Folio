@@ -1020,6 +1020,38 @@ GitHub CLI. Keep the release notes outside the checkout.
 Version numbers follow Semantic Versioning: fixes raise the third number, new
 features the second.
 
+### Configure Developer ID once
+
+Use your own Apple Developer Program team. Install one valid Developer ID
+Application certificate with its private key in the login Keychain. Create an
+app-specific password for notarization. With the GitHub CLI signed in as an
+administrator, run the following from Folio, replacing the example values.
+
+```bash
+python3 scripts/configure_macos.py TEAMID1234 --apple-id you@example.com --github-p12 /private/path/DeveloperID.p12
+```
+
+For local signing only, run `python3 scripts/configure_macos.py` and enter
+your email when prompted. The command detects the only signing team,
+asks for the notary password and stores the validated profile
+`HendrikReh-Notary` in Keychain. Only the Team ID goes into
+`~/.config/hendrikreh/macos-team-id`. This activates local release signing
+for Folio, Fireshark, NeonDojo and Hopper Investigations on this Mac.
+
+The optional GitHub step needs a password-protected export of that identity
+outside the checkout. It prompts for the export password and an app-specific
+password for GitHub. It creates a missing `macos-signing` environment in
+Folio and Fireshark. If one already exists, restrict it to selected tags
+`v*` only. Limit tag creation to trusted maintainers. The command sets the
+repository variable `MACOS_TEAM_ID` and four environment secrets in both
+repositories. Keep keys, exports and passwords out of Git and build logs.
+
+Rehearsals stay ad hoc. Configured releases require a timestamped hardened
+runtime signature, Apple acceptance and a stapled ticket. The final ZIP is
+extracted and checked with Gatekeeper before computing SHA-256. A failure
+stops publication or completion. Recheck both workflows after rotating keys.
+With no setup, releases keep their ad hoc signature and warning.
+
 ## 14. Known gaps
 
 So that nobody takes them for done:
