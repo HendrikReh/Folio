@@ -56,6 +56,15 @@ prior SOFA context is relevant, or the work produces reusable guidance.
 - Briefly mention useful SOFA activity or whether the work produced
   knowledge worth contributing.
 
+## Mac releases
+
+Every release from 0.10.1 onward ships the Mac app and `SHA256SUMS`. Follow the
+[release guide](docs/DeveloperGuide.md#13-making-a-release). Use
+`python3 scripts/release.py build` for local checks and
+`python3 scripts/release.py publish vX.Y.Z --notes /path/to/notes.md` from the
+clean tagged commit to publish. Verify the public ZIP and checksum, then rebuild
+both site languages on `gh-pages`. Keep the app download links and version in sync.
+
 ## Commands
 
 Run [the local checks](scripts/check-local.sh) before pushing. The script checks

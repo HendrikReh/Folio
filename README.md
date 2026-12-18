@@ -18,8 +18,17 @@ Your originals stay in their folders. Folio saves edits in a local catalog,
 and smart previews let you keep working when a drive is disconnected. Folio
 was designed around a library of about 100,000 Canon and Sony RAW files.
 
+**[Download Folio 0.10.1 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip)** ·
+[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS) ·
+[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1)
+
+Folio runs on **Apple Silicon with macOS 15 or later**. Unzip the download,
+drag `Folio.app` to Applications and open it. Press ⇧⌘I to add your first photos.
+
+The app is ad hoc signed and has no Apple notarization. macOS may block it on
+first launch. You only need Xcode if you [build from source](#requirements).
+
 [Website](https://hendrikreh.github.io/Folio/) ·
-[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1) ·
 [First steps](docs/Manual.md#2-first-steps) · [Manual](docs/Manual.md) ·
 [Handbuch](docs/Handbuch.md) · [Command line](docs/Manual.md#17-command-line)
 
@@ -209,7 +218,8 @@ Run [the local checks](scripts/check-local.sh) on your Mac before pushing.
 The script checks the branding, builds with the pinned dependencies, runs the
 debug tests, checks the CLI with Python 3 and a temporary catalog, then runs the
 release tests. It stops at the first failure. Pushes and pull requests no longer
-start a CI job.
+start a CI job. For each [Mac release](docs/DeveloperGuide.md#13-making-a-release),
+the release workflow verifies the app ZIP and checksum on GitHub.
 
 ```bash
 ./scripts/check-local.sh

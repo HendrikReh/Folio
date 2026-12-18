@@ -658,6 +658,10 @@ steht, ist bekannt und kein Fehler.
 ## 11. Freigabe vor einem Release
 
 - [ ] `swift build -c release` läuft ohne Fehler.
+- [ ] Mit `python3 scripts/release.py build` das Paket bauen. Für die folgenden
+      Tests die entpackte App verwenden. Nach Veröffentlichung das Mac-ZIP und
+      `SHA256SUMS` herunterladen und im Download-Ordner mit
+      `shasum -a 256 -c SHA256SUMS` prüfen.
 - [ ] `./scripts/check-local.sh` besteht, mit RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in
       `assets/PureRAW…`.
 - [ ] Die App startet mit einem neuen Testkatalog und mit der Kopie eines Katalogs

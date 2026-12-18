@@ -8,6 +8,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- Das Release-Skript baut und prüft die Mac-App und liefert das ZIP mit
+  SHA-256-Prüfsumme aus. GitHub prüft die Dateien bei jeder Veröffentlichung.
 - Unter „Entwickeln › Lokale Anpassungen“ wählt „Himmel“ den Himmel auf
   dem Mac aus. Das magentafarbene Overlay zeigt die Auswahl vor der ersten
   Korrektur. Beim Einfügen von Einstellungen ermittelt Folio die Auswahl
@@ -15,6 +17,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   bei umgekehrter Himmelsmaske unverändert.
 
 ## [0.10.1] – 2026-12-18
+
+### Hinzugefügt
+
+- Folio ist als fertige Mac-App für Apple Silicon ab macOS 15 verfügbar.
 
 ### Behoben
 

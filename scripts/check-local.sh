@@ -22,6 +22,7 @@ fi
 set -x
 ./scripts/check-branding.sh
 python3 Tests/branding-regression.py
+python3 Tests/release-regression.py
 swift build --disable-automatic-resolution
 swift test --disable-automatic-resolution
 python3 Tests/cli-regression.py .build/debug/folio-cli

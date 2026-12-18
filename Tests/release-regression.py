@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Exercise the release commands without creating a tag or contacting GitHub."""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import release
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.commit = "a" * 40
+        self.remote = self.commit
+        self.name = "Folio-1.2.3-macOS-arm64.zip"
+        self.zip = b"test archive"
+        self.sha = (hashlib.sha256(self.zip).hexdigest() + "  " + self.name + "\n").encode()
+        self.assets = {}
+        self.writes = []
+        self.builds = 0
+        self.notes = self.root / "notes.md"
+        self.notes.write_text("Test release notes")
+        for key, value in dict(ROOT=self.root, app_version=lambda: "1.2.3", output=self.output,
+                               run=self.run_command, build=self.build, verify=self.verify).items():
+            mock = patch.object(release, key, value)
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def output(self, *args):
+        if args[:2] == ("git", "rev-parse"):
+            return self.commit
+        if args[:2] == ("git", "status"):
+            return ""
+        if args[:2] == ("gh", "api"):
+            return self.remote
+        self.assertEqual(args[:3], ("gh", "release", "view"))
+        return json.dumps({"assets": [{"name": name} for name in self.assets]})
+
+    def run_command(self, *args, **kwargs):
+        self.assertEqual(args[:2], ("gh", "release"))
+        self.assertEqual(args[3], "v1.2.3")
+        if args[2] == "download":
+            name = args[args.index("--pattern") + 1]
+            (Path(args[-1]) / name).write_bytes(self.assets[name])
+            return
+        if args[2] == "create":
+            self.assertIn("--verify-tag", args)
+            self.assertIn(self.name.encode(), kwargs["input"])
+            self.assertIn(self.notes.read_bytes(), kwargs["input"])
+        else:
+            self.assertEqual(args[2], "upload")
+        self.assertNotIn("--clobber", args)
+        files = [a for a in args if isinstance(a, Path)]
+        self.writes.append([file.name for file in files])
+        for file in files:
+            self.assertNotIn(file.name, self.assets)
+            self.assets[file.name] = file.read_bytes()
+
+    def build(self, path, version, commit):
+        self.builds += 1
+        path.write_bytes(self.zip)
+
+    def verify(self, path, version, commit):
+        self.assertEqual(path.read_bytes(), self.zip)
+
+    def test_local_rehearsal_never_publishes(self):
+        release.release("build", None, None)
+        self.assertEqual((self.root / ".build/distribution/SHA256SUMS").read_bytes(), self.sha)
+        self.assertEqual(self.writes, [])
+
+    def test_publish_includes_both_files_and_notes(self):
+        release.release("publish", "v1.2.3", self.notes)
+        self.assertEqual(self.assets, {self.name: self.zip, "SHA256SUMS": self.sha})
+        self.assertEqual(len(self.writes), 1)
+
+    def test_missing_and_complete_releases(self):
+        release.release("ensure", "v1.2.3", None)
+        release.release("ensure", "v1.2.3", None)
+        self.assertEqual(self.writes, [[self.name, "SHA256SUMS"]])
+        self.assertEqual(self.builds, 1)
+
+    def test_existing_zip_gets_its_own_checksum(self):
+        self.assets[self.name] = self.zip
+        release.release("ensure", "v1.2.3", None)
+        self.assertEqual(self.writes, [["SHA256SUMS"]])
+        self.assertEqual(self.assets["SHA256SUMS"], self.sha)
+        self.assertEqual(self.builds, 0)
+
+    def test_conflicting_checksum_stops_upload(self):
+        self.assets["SHA256SUMS"] = b"wrong"
+        with self.assertRaisesRegex(SystemExit, "disagrees"):
+            release.release("ensure", "v1.2.3", None)
+        self.assertEqual(self.writes, [])
+
+    def test_wrong_version_or_remote_commit_stops_before_build(self):
+        with self.assertRaisesRegex(SystemExit, "AppInfo"):
+            release.release("publish", "v1.2.2", self.notes)
+        self.remote = "b" * 40
+        with self.assertRaisesRegex(SystemExit, "HEAD"):
+            release.release("ensure", "v1.2.3", None)
+        self.assertEqual(self.builds, 0)
+        self.assertEqual(self.writes, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

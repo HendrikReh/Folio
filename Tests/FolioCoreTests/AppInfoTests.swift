@@ -27,4 +27,12 @@ struct AppInfoTests {
     @Test func theBadgeShowsTheVersion() throws {
         #expect(try text("README.md").contains("badge/Version-\(AppInfo.version)-"))
     }
+
+    @Test(arguments: ["README.md", "docs/Manual.md", "docs/Handbuch.md"])
+    func theDownloadMatchesTheRelease(_ path: String) throws {
+        let doc = try text(path)
+        let base = "https://github.com/HendrikReh/Folio/releases/download/v\(AppInfo.version)"
+        #expect(doc.contains("](\(base)/Folio-\(AppInfo.version)-macOS-arm64.zip)"))
+        #expect(doc.contains("](\(base)/SHA256SUMS)"))
+    }
 }

@@ -54,17 +54,20 @@ work requires separate permission.
 
 ## 2. First steps
 
-Folio comes as source code, not as a finished app. It needs macOS 15 or later, a
-Mac with Apple Silicon and Xcode 16 or later. In the project folder this command
-builds and starts the app:
+**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS)
+
+You need Apple Silicon and macOS 15 or later. Unzip the download and drag
+`Folio.app` to Applications. The app is ad hoc signed and has no Apple
+notarization. macOS may block it on first launch.
+
+To build from source instead, install Xcode 16 or later and run this command
+in the project folder.
 
 ```bash
 swift run -c release Folio
 ```
 
-Then:
-
-1. Start Folio.
+1. Open Folio.
 2. Click **+ Import** at bottom left or press ⇧⌘I. In
    **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.

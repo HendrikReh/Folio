@@ -989,32 +989,33 @@ running app, with a throwaway catalog.
 
 ## 13. Making a release
 
-A release is an annotated tag on `main` and a release on GitHub with notes. It
-contains the source code, not a finished app.
+Starting with 0.10.1, every release includes `Folio-X.Y.Z-macOS-arm64.zip` and
+`SHA256SUMS`. Use a clean checkout on Apple Silicon with full Xcode and the
+GitHub CLI. Keep the release notes outside the checkout.
 
-1. Work through the sign-off list in the
-   [Test Manual](TestManual.md#11-sign-off-before-a-release).
-2. In `CHANGELOG.md`, insert a heading `## [x.y.z] – YYYY-MM-DD` below
-   `## [Unveröffentlicht]` and add the links at the bottom.
-3. Change the version number in `AppInfo.version` (`Sources/FolioCore/AppInfo.swift`),
-   in the README (badge and section “Status”) and in the documents under `docs/`,
-   in both languages. `AppInfoTests` checks that every place names the newest
-   version in the changelog.
-4. `swift build -c release` and `./scripts/check-local.sh`.
-5. Commit, bring it onto `main`, tag, and push both:
+1. Update the German changelog, `AppInfo.version`, README badge, app and
+   checksum links, and both languages of all manuals. Run
+   `./scripts/check-local.sh` and follow the [test checklist](TestManual.md#11-sign-off-before-a-release).
+2. Run `python3 scripts/release.py build` for a local rehearsal. Unzip the
+   archive in `.build/distribution/` and test the app with a disposable catalog.
+   The script builds the pinned dependencies, embeds the icon, notices and
+   Swift resources, signs ad hoc and verifies the extracted app.
+3. Merge to `main`, then tag the release commit and publish from that commit.
+   Include changes, upgrade advice, test results and limitations in the notes.
 
    ```bash
-   git tag -a vX.Y.Z -m "Folio X.Y.Z: <one sentence>"
-   git push origin main
+   git tag -a vX.Y.Z -m "Folio X.Y.Z"
    git push origin vX.Y.Z
+   python3 scripts/release.py publish vX.Y.Z --notes /path/to/notes.md
    ```
 
-6. Create the release on GitHub, with the notes from the changelog, what to do after
-   the update, and the known limits:
-
-   ```bash
-   gh release create vX.Y.Z --verify-tag --title "Folio X.Y.Z" --notes-file <file>
-   ```
+4. The script checks the remote tag and stages both assets before publication.
+   The **Folio Mac release** workflow checks published releases, including
+   those created on GitHub. It supplies missing files and stops on a mismatch.
+   Check the run, download both files and run `shasum -a 256 -c SHA256SUMS`.
+   A manual workflow run only builds and verifies the package.
+5. Rebuild the [bilingual site](https://github.com/HendrikReh/Folio/tree/gh-pages)
+   from this checkout and check both download buttons.
 
 Version numbers follow Semantic Versioning: fixes raise the third number, new
 features the second.

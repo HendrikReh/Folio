@@ -645,6 +645,9 @@ What is in “Limits of this version” in the
 ## 11. Sign-off before a release
 
 - [ ] `swift build -c release` runs without errors.
+- [ ] Run `python3 scripts/release.py build`. Test the extracted app below.
+      After publishing, download the Mac ZIP and `SHA256SUMS` from the release
+      and run `shasum -a 256 -c SHA256SUMS` in the download folder.
 - [ ] `./scripts/check-local.sh` passes, with RAW samples in `assets/RAW` and PureRAW DNGs in
       `assets/PureRAW…`.
 - [ ] The app starts with a new test catalog and with a copy of a catalog of the

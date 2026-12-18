@@ -1054,32 +1054,37 @@ laufenden App angesehen, mit einem Wegwerf-Katalog.
 
 ## 13. Ein Release erstellen
 
-Ein Release ist ein annotiertes Tag auf `main` und ein Release auf GitHub mit
-Notizen. Es enthält den Quelltext, keine fertige App.
+Seit 0.10.1 enthält jedes Release `Folio-X.Y.Z-macOS-arm64.zip` und
+`SHA256SUMS`. Verwende einen sauberen Checkout auf einem Mac mit Apple Silicon,
+vollständigem Xcode und der GitHub CLI. Lege die Release-Notizen außerhalb des
+Checkouts ab.
 
-1. Die Freigabe-Liste im [Testhandbuch](Testhandbuch.md#11-freigabe-vor-einem-release)
-   abarbeiten.
-2. In `CHANGELOG.md` unter `## [Unveröffentlicht]` eine Überschrift
-   `## [x.y.z] – JJJJ-MM-TT` einfügen und unten die Verweise ergänzen.
-3. Die Versionsnummer in `AppInfo.version` (`Sources/FolioCore/AppInfo.swift`), im
-   README (Badge und Abschnitt „Status“) und in den Dokumenten unter `docs/` ändern,
-   in beiden Sprachen. `AppInfoTests` prüft, dass alle Stellen die neueste Version
-   des Changelogs nennen.
-4. `swift build -c release` und `./scripts/check-local.sh`.
-5. Committen, auf `main` bringen, taggen und beides hochladen:
+1. Aktualisiere das deutsche Changelog, `AppInfo.version`, das README-Badge,
+   die Links zur App und zur Prüfsumme sowie alle Handbücher in beiden Sprachen.
+   Führe `./scripts/check-local.sh` aus und arbeite die [Prüfliste](Testhandbuch.md#11-freigabe-vor-einem-release) ab.
+2. Erstelle mit `python3 scripts/release.py build` ein lokales Testpaket.
+   Entpacke das Archiv aus `.build/distribution/` und teste die App mit einem
+   Wegwerfkatalog. Das Skript baut die festgelegten Abhängigkeiten, bindet das
+   Icon, Lizenztexte und Swift-Ressourcen ein, signiert ad hoc und prüft die
+   entpackte App.
+3. Führe die Änderungen in `main` zusammen. Markiere den Release-Commit und
+   veröffentliche von diesem Stand aus. Nenne in den Notizen Änderungen,
+   Hinweise zum Umstieg, Testergebnisse und Einschränkungen.
 
    ```bash
-   git tag -a vX.Y.Z -m "Folio X.Y.Z: <ein Satz>"
-   git push origin main
+   git tag -a vX.Y.Z -m "Folio X.Y.Z"
    git push origin vX.Y.Z
+   python3 scripts/release.py publish vX.Y.Z --notes /pfad/zu/notizen.md
    ```
 
-6. Das Release auf GitHub anlegen, mit den Notizen aus dem Changelog, was nach dem
-   Update zu tun ist, und den bekannten Grenzen:
-
-   ```bash
-   gh release create vX.Y.Z --verify-tag --title "Folio X.Y.Z" --notes-file <Datei>
-   ```
+4. Das Skript prüft das Tag auf GitHub und lädt vor der Veröffentlichung beide
+   Dateien hoch. Der Workflow **Folio Mac release** prüft auch direkt auf GitHub
+   veröffentlichte Releases. Er ergänzt fehlende Dateien und stoppt bei
+   Abweichungen. Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie
+   mit `shasum -a 256 -c SHA256SUMS`. Ein manueller Workflow-Lauf baut und prüft
+   das Paket ohne Veröffentlichung.
+5. Erzeuge die [zweisprachige Website](https://github.com/HendrikReh/Folio/tree/gh-pages)
+   aus diesem Checkout neu und prüfe beide Download-Buttons.
 
 Die Versionsnummern folgen Semantic Versioning: Korrekturen erhöhen die dritte
 Stelle, neue Funktionen die zweite.
