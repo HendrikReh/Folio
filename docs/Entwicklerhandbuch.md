@@ -1079,8 +1079,10 @@ Checkouts ab.
 
 4. Das Skript prüft das Tag auf GitHub und lädt vor der Veröffentlichung beide
    Dateien hoch. Der Workflow **Folio Mac release** prüft auch direkt auf GitHub
-   veröffentlichte Releases. Er ergänzt fehlende Dateien und stoppt bei
-   Abweichungen. Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie
+   veröffentlichte Releases. Er hat nur Lesezugriff und verlangt eine
+   beglaubigte App samt passender Prüfsumme. Ergänze fehlende Dateien lokal
+   vom sauberen Release-Tag mit `python3 scripts/release.py ensure vX.Y.Z`.
+   Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie
    mit `shasum -a 256 -c SHA256SUMS`. Ein manueller Workflow-Lauf baut und prüft
    das Paket ohne Veröffentlichung.
 5. Erzeuge die [zweisprachige Website](https://github.com/HendrikReh/Folio/tree/gh-pages)
@@ -1091,37 +1093,23 @@ Stelle, neue Funktionen die zweite.
 
 ### Developer ID einmalig einrichten
 
-Verwende dein eigenes Team im Apple Developer Program. Installiere genau ein
-gültiges Zertifikat „Developer ID Application“ samt privatem Schlüssel im
-Anmeldeschlüsselbund. Erstelle ein anwendungsspezifisches Passwort für die
-Beglaubigung. Melde dich in der GitHub CLI als Administrator an und ersetze
-im folgenden Befehl aus dem Folio-Verzeichnis die Beispielwerte.
+Installiere das Zertifikat „Developer ID Application“ samt privatem Schlüssel
+im Anmeldeschlüsselbund. Erstelle ein anwendungsspezifisches Passwort für die
+Beglaubigung. Führe in Folio `python3 scripts/configure_macos.py` aus und gib
+deine Apple-Account-Adresse und das Passwort ein. Bei mehreren Teams gib
+die Team-ID als erstes Argument an. Das geprüfte Profil `HendrikReh-Notary`
+bleibt im Schlüsselbund. In `~/.config/hendrikreh/macos-team-id` steht nur
+die Team-ID. Diese Einrichtung gilt auf dem Mac für Folio, Fireshark,
+NeonDojo und Hopper Investigations. Halte den privaten Schlüssel und
+das Passwort von GitHub fern.
 
-```bash
-python3 scripts/configure_macos.py TEAMID1234 --apple-id you@example.com --github-p12 /private/path/DeveloperID.p12
-```
-
-Führe für die lokale Einrichtung `python3 scripts/configure_macos.py` aus und
-gib deine E-Mail-Adresse ein. Das Skript erkennt das einzige Team, fragt
-das Passwort ab und speichert das geprüfte Profil
-`HendrikReh-Notary` im Schlüsselbund. In `~/.config/hendrikreh/macos-team-id`
-steht nur die Team-ID. Sie aktiviert lokale Release-Signaturen für Folio,
-Fireshark, NeonDojo und Hopper Investigations auf diesem Mac.
-
-Für GitHub exportierst du die Identität mit Passwort außerhalb des Checkouts.
-Der Befehl fragt das Exportpasswort und ein anwendungsspezifisches Passwort
-für GitHub ab. Er legt die Umgebung `macos-signing` in Folio und Fireshark
-an, wenn sie fehlt. Beschränke bestehende Umgebungen auf Tags `v*` und
-erlaube nur vertrauenswürdigen Personen, Tags zu erstellen. Der Befehl setzt
-die Repository-Variable `MACOS_TEAM_ID` und vier Geheimnisse je Umgebung.
-Halte Schlüssel, Exporte und Passwörter aus Git und Build-Protokollen heraus.
-
-Testpakete bleiben ad hoc signiert. Eingerichtete Releases erfordern Hardened
-Runtime, einen Zeitstempel, die Freigabe durch Apple und ein angeheftetes
-Ticket. Vor der SHA-256-Berechnung prüft Gatekeeper die aus dem fertigen ZIP
-entpackte App. Fehler stoppen die Veröffentlichung oder Ergänzung. Prüfe nach
-einem Schlüsselwechsel beide Workflows. Ohne Einrichtung bleiben die
-Ad-hoc-Signatur und der Warnhinweis erhalten.
+Testpakete bleiben ad hoc signiert. Veröffentlichung und Ergänzung
+erfordern einen eingerichteten Mac, Hardened Runtime, Zeitstempel,
+Apples Freigabe und ein angeheftetes Ticket. Das Skript entpackt das
+fertige ZIP, prüft es mit Gatekeeper und berechnet danach SHA-256.
+Fehler stoppen den Upload. GitHub prüft die veröffentlichten Downloads.
+Veröffentliche immer mit dem lokalen Befehl, damit App und Prüfsumme
+ab der Veröffentlichung bereitstehen.
 
 ## 14. Bekannte Lücken
 

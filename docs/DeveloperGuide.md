@@ -1011,7 +1011,9 @@ GitHub CLI. Keep the release notes outside the checkout.
 
 4. The script checks the remote tag and stages both assets before publication.
    The **Folio Mac release** workflow checks published releases, including
-   those created on GitHub. It supplies missing files and stops on a mismatch.
+   those created on GitHub. It has read access only and requires a notarized
+   app and matching checksum. For missing assets run
+   `python3 scripts/release.py ensure vX.Y.Z` locally from the clean release tag.
    Check the run, download both files and run `shasum -a 256 -c SHA256SUMS`.
    A manual workflow run only builds and verifies the package.
 5. Rebuild the [bilingual site](https://github.com/HendrikReh/Folio/tree/gh-pages)
@@ -1022,35 +1024,21 @@ features the second.
 
 ### Configure Developer ID once
 
-Use your own Apple Developer Program team. Install one valid Developer ID
-Application certificate with its private key in the login Keychain. Create an
-app-specific password for notarization. With the GitHub CLI signed in as an
-administrator, run the following from Folio, replacing the example values.
+Install the Developer ID Application certificate with its private key in
+the login Keychain. Create an app-specific password for notarization.
+Run `python3 scripts/configure_macos.py` from Folio and enter your Apple
+Account email and that password. With multiple teams, pass your Team ID
+as the first argument. The validated profile `HendrikReh-Notary` stays in
+Keychain. Only the Team ID goes into `~/.config/hendrikreh/macos-team-id`.
+This one-time setup applies to Folio, Fireshark, NeonDojo and Hopper
+Investigations on this Mac. Keep the private key and password off GitHub.
 
-```bash
-python3 scripts/configure_macos.py TEAMID1234 --apple-id you@example.com --github-p12 /private/path/DeveloperID.p12
-```
-
-For local signing only, run `python3 scripts/configure_macos.py` and enter
-your email when prompted. The command detects the only signing team,
-asks for the notary password and stores the validated profile
-`HendrikReh-Notary` in Keychain. Only the Team ID goes into
-`~/.config/hendrikreh/macos-team-id`. This activates local release signing
-for Folio, Fireshark, NeonDojo and Hopper Investigations on this Mac.
-
-The optional GitHub step needs a password-protected export of that identity
-outside the checkout. It prompts for the export password and an app-specific
-password for GitHub. It creates a missing `macos-signing` environment in
-Folio and Fireshark. If one already exists, restrict it to selected tags
-`v*` only. Limit tag creation to trusted maintainers. The command sets the
-repository variable `MACOS_TEAM_ID` and four environment secrets in both
-repositories. Keep keys, exports and passwords out of Git and build logs.
-
-Rehearsals stay ad hoc. Configured releases require a timestamped hardened
-runtime signature, Apple acceptance and a stapled ticket. The final ZIP is
-extracted and checked with Gatekeeper before computing SHA-256. A failure
-stops publication or completion. Recheck both workflows after rotating keys.
-With no setup, releases keep their ad hoc signature and warning.
+Rehearsals stay ad hoc. Publication and repair require a configured Mac,
+a timestamped hardened runtime signature, Apple acceptance and a stapled
+ticket. The script extracts the final ZIP, checks it with Gatekeeper and
+then computes SHA-256. A failure stops the upload. GitHub only verifies
+published downloads. Always use the local publish command so the app
+and checksum are present at publication.
 
 ## 14. Known gaps
 
