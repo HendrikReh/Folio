@@ -8,6 +8,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- Der Release-Mac signiert die App mit Developer ID, lässt sie von Apple
+  beglaubigen und prüft das fertige Paket mit Gatekeeper.
+
 - Das Release-Skript baut und prüft die Mac-App und liefert das ZIP mit
   SHA-256-Prüfsumme aus. GitHub prüft die Dateien bei jeder Veröffentlichung.
 - Unter „Entwickeln › Lokale Anpassungen“ wählt „Himmel“ den Himmel auf

@@ -1079,8 +1079,10 @@ Checkouts ab.
 
 4. Das Skript prüft das Tag auf GitHub und lädt vor der Veröffentlichung beide
    Dateien hoch. Der Workflow **Folio Mac release** prüft auch direkt auf GitHub
-   veröffentlichte Releases. Er ergänzt fehlende Dateien und stoppt bei
-   Abweichungen. Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie
+   veröffentlichte Releases. Er hat nur Lesezugriff und verlangt eine
+   beglaubigte App samt passender Prüfsumme. Ergänze fehlende Dateien lokal
+   vom sauberen Release-Tag mit `python3 scripts/release.py ensure vX.Y.Z`.
+   Kontrolliere den Lauf, lade beide Dateien herunter und prüfe sie
    mit `shasum -a 256 -c SHA256SUMS`. Ein manueller Workflow-Lauf baut und prüft
    das Paket ohne Veröffentlichung.
 5. Erzeuge die [zweisprachige Website](https://github.com/HendrikReh/Folio/tree/gh-pages)
@@ -1088,6 +1090,26 @@ Checkouts ab.
 
 Die Versionsnummern folgen Semantic Versioning: Korrekturen erhöhen die dritte
 Stelle, neue Funktionen die zweite.
+
+### Developer ID einmalig einrichten
+
+Installiere das Zertifikat „Developer ID Application“ samt privatem Schlüssel
+im Anmeldeschlüsselbund. Erstelle ein anwendungsspezifisches Passwort für die
+Beglaubigung. Führe in Folio `python3 scripts/configure_macos.py` aus und gib
+deine Apple-Account-Adresse und das Passwort ein. Bei mehreren Teams gib
+die Team-ID als erstes Argument an. Das geprüfte Profil `HendrikReh-Notary`
+bleibt im Schlüsselbund. In `~/.config/hendrikreh/macos-team-id` steht nur
+die Team-ID. Diese Einrichtung gilt auf dem Mac für Folio, Fireshark,
+NeonDojo und Hopper Investigations. Halte den privaten Schlüssel und
+das Passwort von GitHub fern.
+
+Testpakete bleiben ad hoc signiert. Veröffentlichung und Ergänzung
+erfordern einen eingerichteten Mac, Hardened Runtime, Zeitstempel,
+Apples Freigabe und ein angeheftetes Ticket. Das Skript entpackt das
+fertige ZIP, prüft es mit Gatekeeper und berechnet danach SHA-256.
+Fehler stoppen den Upload. GitHub prüft die veröffentlichten Downloads.
+Veröffentliche immer mit dem lokalen Befehl, damit App und Prüfsumme
+ab der Veröffentlichung bereitstehen.
 
 ## 14. Bekannte Lücken
 

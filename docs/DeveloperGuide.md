@@ -1011,7 +1011,9 @@ GitHub CLI. Keep the release notes outside the checkout.
 
 4. The script checks the remote tag and stages both assets before publication.
    The **Folio Mac release** workflow checks published releases, including
-   those created on GitHub. It supplies missing files and stops on a mismatch.
+   those created on GitHub. It has read access only and requires a notarized
+   app and matching checksum. For missing assets run
+   `python3 scripts/release.py ensure vX.Y.Z` locally from the clean release tag.
    Check the run, download both files and run `shasum -a 256 -c SHA256SUMS`.
    A manual workflow run only builds and verifies the package.
 5. Rebuild the [bilingual site](https://github.com/HendrikReh/Folio/tree/gh-pages)
@@ -1019,6 +1021,24 @@ GitHub CLI. Keep the release notes outside the checkout.
 
 Version numbers follow Semantic Versioning: fixes raise the third number, new
 features the second.
+
+### Configure Developer ID once
+
+Install the Developer ID Application certificate with its private key in
+the login Keychain. Create an app-specific password for notarization.
+Run `python3 scripts/configure_macos.py` from Folio and enter your Apple
+Account email and that password. With multiple teams, pass your Team ID
+as the first argument. The validated profile `HendrikReh-Notary` stays in
+Keychain. Only the Team ID goes into `~/.config/hendrikreh/macos-team-id`.
+This one-time setup applies to Folio, Fireshark, NeonDojo and Hopper
+Investigations on this Mac. Keep the private key and password off GitHub.
+
+Rehearsals stay ad hoc. Publication and repair require a configured Mac,
+a timestamped hardened runtime signature, Apple acceptance and a stapled
+ticket. The script extracts the final ZIP, checks it with Gatekeeper and
+then computes SHA-256. A failure stops the upload. GitHub only verifies
+published downloads. Always use the local publish command so the app
+and checksum are present at publication.
 
 ## 14. Known gaps
 

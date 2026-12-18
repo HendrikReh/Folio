@@ -12,9 +12,7 @@ jobs:
   mac-app:
     # Xcode 26.6 crashes during optimized Swift compilation of Folio.
     runs-on: xcode-27
-    timeout-minutes: 30
-    permissions:
-      contents: write
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,9 +28,9 @@ jobs:
       - name: Build and verify without publishing
         if: github.event_name == 'workflow_dispatch'
         run: python3 scripts/release.py build
-      - name: Verify published assets and upload any missing files
+      - name: Verify the signed download and checksum without publishing
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: python3 scripts/release.py ensure "$RELEASE_TAG"
+        run: python3 scripts/release.py verify "$RELEASE_TAG"

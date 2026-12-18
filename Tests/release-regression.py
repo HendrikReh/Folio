@@ -24,6 +24,9 @@ class ReleaseTests(unittest.TestCase):
         self.name = "Folio-1.2.3-macOS-arm64.zip"
         self.zip = b"test archive"
         self.sha = (hashlib.sha256(self.zip).hexdigest() + "  " + self.name + "\n").encode()
+        config = patch.object(release.mac, "team_id", return_value="AB12345678")
+        self.team = config.start()
+        self.addCleanup(config.stop)
         self.assets = {}
         self.writes = []
         self.builds = 0
@@ -54,7 +57,8 @@ class ReleaseTests(unittest.TestCase):
             return
         if args[2] == "create":
             self.assertIn("--verify-tag", args)
-            self.assertIn(self.name.encode(), kwargs["input"])
+            self.intro = kwargs["input"]
+            self.assertIn(self.name.encode(), self.intro)
             self.assertIn(self.notes.read_bytes(), kwargs["input"])
         else:
             self.assertEqual(args[2], "upload")
@@ -65,14 +69,18 @@ class ReleaseTests(unittest.TestCase):
             self.assertNotIn(file.name, self.assets)
             self.assets[file.name] = file.read_bytes()
 
-    def build(self, path, version, commit):
+    def build(self, path, version, commit, team):
+        if team is not None:
+            self.assertEqual(team, self.team.return_value)
         self.builds += 1
         path.write_bytes(self.zip)
 
-    def verify(self, path, version, commit):
+    def verify(self, path, version, commit, team):
+        self.assertEqual(team, self.team.return_value)
         self.assertEqual(path.read_bytes(), self.zip)
 
     def test_local_rehearsal_never_publishes(self):
+        self.team.return_value = None
         release.release("build", None, None)
         self.assertEqual((self.root / ".build/distribution/SHA256SUMS").read_bytes(), self.sha)
         self.assertEqual(self.writes, [])
@@ -81,6 +89,32 @@ class ReleaseTests(unittest.TestCase):
         release.release("publish", "v1.2.3", self.notes)
         self.assertEqual(self.assets, {self.name: self.zip, "SHA256SUMS": self.sha})
         self.assertEqual(len(self.writes), 1)
+        self.assertNotIn(b"ad hoc", self.intro)
+
+    def test_hosted_verification_cannot_build_or_publish(self):
+        self.team.return_value = None
+        for mode in ("publish", "ensure", "verify"):
+            with self.assertRaises(SystemExit):
+                release.release(mode, "v1.2.3", self.notes)
+        self.assets = {self.name: self.zip, "SHA256SUMS": self.sha}
+        release.release("verify", "v1.2.3", None)
+        self.assertEqual(self.writes, [])
+        self.assertEqual(self.builds, 0)
+
+    def test_signed_publish_and_recheck(self):
+        self.team.return_value = "AB12345678"
+        release.release("publish", "v1.2.3", self.notes)
+        self.assertIn(b"notarized by Apple", self.intro)
+        self.assertNotIn(b"ad hoc", self.intro)
+        release.release("ensure", "v1.2.3", None)
+        self.assertEqual(self.builds, 1)
+
+    def test_signing_failure_prevents_upload(self):
+        self.team.return_value = "AB12345678"
+        with patch.object(release, "build", side_effect=SystemExit("Rejected")):
+            with self.assertRaises(SystemExit):
+                release.release("publish", "v1.2.3", self.notes)
+        self.assertEqual(self.writes, [])
 
     def test_missing_and_complete_releases(self):
         release.release("ensure", "v1.2.3", None)
