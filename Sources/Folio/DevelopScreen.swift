@@ -59,9 +59,11 @@ private struct DevelopCanvas: View {
                     let size = CGSize(width: fit.width * develop.zoom, height: fit.height * develop.zoom)
                     let offset = boundedOffset(size: size, space: space, delta: translation)
                     ZStack {
-                        DisplayPhoto(image: picture)
+                        DisplayPhoto(image: picture, showWarnings: !develop.displayingMask)
                             .frame(width: size.width, height: size.height)
-                            .accessibilityLabel(L10n.text("Entwickeltes Foto", en: "Developed photo"))
+                            .accessibilityLabel(develop.displayingMask
+                                ? L10n.text("Maskenvorschau", en: "Mask preview")
+                                : L10n.text("Entwickeltes Foto", en: "Developed photo"))
                         if develop.isCropping, !develop.showsOriginal {
                             CropOverlay(size: size).frame(width: size.width, height: size.height)
                         } else if develop.paintingMask != nil, !develop.showsOriginal {

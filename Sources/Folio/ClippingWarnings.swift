@@ -67,6 +67,7 @@ struct ClippingWarnings: Equatable, Sendable {
 struct DisplayPhoto: View {
     private var preferences = ClippingPreferences()
     let image: CGImage
+    var showWarnings = true
     @State private var marked: (source: CGImage, options: ClippingWarnings, result: CGImage)?
 
     private struct Key: Equatable {
@@ -75,7 +76,7 @@ struct DisplayPhoto: View {
     }
 
     var body: some View {
-        let options = preferences.warnings
+        let options = showWarnings ? preferences.warnings : ClippingWarnings()
         let shown = marked.flatMap { $0.source === image && $0.options == options ? $0.result : nil }
         Image(decorative: shown ?? image, scale: 1)
             .resizable()

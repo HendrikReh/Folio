@@ -164,6 +164,7 @@ Module dependencies run one way: `FolioCore` ← (`FolioCatalog`, `FolioRender`)
 
 ## Working changes after 0.9.3
 
+- Derive all luminosity masks from the same globally graded frame before local adjustments. Keep the display-only mask ID in Develop, out of saved settings and exports. Check coverage and geometry with `swift test --filter LuminosityMaskTests`.
 - Keep the shared `CatalogLock` alive through the last SQLite connection, including snapshot readers. GRDB can retain its configuration after close. Test both immediate restore and refusal while a connection is open in [BackupTests](Tests/FolioCatalogTests/BackupTests.swift).
 - `LibraryWindow` owns the single library window's filter, selection, observed detail and result generation. Share `GridSnapshot.order` between model and AppKit. Gate Trash on current search and generation, recheck rejection and preserve inaccessible originals. `Duplicates.rejectVerified` checks whole originals and metadata before the catalog updates verified groups.
 - `LibraryChange` captures prior values in the transaction. Preserve IDs across undo and redo. Render and terminate after pending saves complete. Import and external collection both call `finishImport`. Keep `OutputJob` and `SidecarJob` independent in `ActivityBar`.

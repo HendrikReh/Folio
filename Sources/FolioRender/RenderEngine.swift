@@ -145,15 +145,20 @@ public final class DevelopSession: @unchecked Sendable {
     }
 
     /// The picture with `settings`, in Display P3.
-    public func frame(_ settings: DevelopSettings, options: RenderOptions, histogram: Bool = true) async -> Frame? {
+    public func frame(
+        _ settings: DevelopSettings, options: RenderOptions, histogram: Bool = true, maskPreviewID: UUID? = nil
+    ) async -> Frame? {
         await withCheckedContinuation { continuation in
             queue.async {
-                continuation.resume(returning: self.render(settings, options: options, histogram: histogram))
+                continuation.resume(returning: self.render(
+                    settings, options: options, histogram: histogram, maskPreviewID: maskPreviewID))
             }
         }
     }
 
-    private func render(_ settings: DevelopSettings, options: RenderOptions, histogram: Bool) -> Frame? {
+    private func render(
+        _ settings: DevelopSettings, options: RenderOptions, histogram: Bool, maskPreviewID: UUID?
+    ) -> Frame? {
         let scale = DevelopPipeline.scale(source: source, settings: settings, options: options)
         let key = DevelopPipeline.DecodeKey(source: source, settings: settings, scale: scale, draft: options.draft)
         if key != decodeKey || decoded == nil {
@@ -162,7 +167,8 @@ public final class DevelopSession: @unchecked Sendable {
                 .flatMap { engine.intermediate($0) }
         }
         guard let decoded else { return nil }
-        let graph = DevelopPipeline.finish(decoded, source: source, settings: settings, scale: scale, options: options)
+        let graph = DevelopPipeline.finish(
+            decoded, source: source, settings: settings, scale: scale, options: options, maskPreviewID: maskPreviewID)
         guard let picture = engine.render(graph) else { return nil }
         return Frame(picture: picture, histogram: histogram ? Histogram(picture) : nil)
     }

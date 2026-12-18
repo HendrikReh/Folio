@@ -245,8 +245,7 @@ import FolioRender
         #expect(bins.blue[16...36].reduce(0, +) == 96)
     }
 
-    @Test func developUpdatesPictureForCurveColorAndSharpening() async throws {
-        defer { try? FileManager.default.removeItem(at: root) }
+    private func openDevelopStripes() async throws -> DevelopModel {
         let url = root.appending(path: "patches.png")
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let context = try #require(CGContext(data: nil, width: 256, height: 128, bitsPerComponent: 8,
@@ -269,6 +268,35 @@ import FolioRender
         model.showDevelop()
         let develop = model.develop
         try await until { develop.picture != nil }
+        return develop
+    }
+
+    @Test func luminosityPreviewIsTemporaryAndEndsOnAdjustment() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
+        let mask = DevelopSettings.LocalAdjustment(kind: .luminosity)
+        develop.apply("Add") { $0.masks = [mask] }
+        let saved = develop.settings
+        develop.showsOriginal = true
+        develop.maskPreviewID = mask.id
+        try await until { develop.displayingMask }
+        #expect(!develop.showsOriginal)
+        #expect(develop.settings == saved)
+        develop.apply("Level", keepingMaskPreview: true) { $0.masks[0].level = 3 }
+        #expect(develop.maskPreviewID == mask.id)
+        develop.change { $0.masks[0].exposure = -1 }
+        develop.commit()
+        try await until { !develop.displayingMask }
+        #expect(develop.maskPreviewID == nil)
+        develop.maskPreviewID = mask.id
+        develop.apply("Remove") { $0.masks.removeAll() }
+        #expect(develop.maskPreviewID == nil)
+        await model.pendingWrite?.value
+    }
+
+    @Test func developUpdatesPictureForCurveColorAndSharpening() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
         let initial = try #require(develop.picture)
         let pixels = try #require(initial.dataProvider?.data as Data?)
         func edit(_ name: String, _ apply: (inout DevelopSettings) -> Void) async throws {

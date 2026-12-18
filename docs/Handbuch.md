@@ -297,7 +297,7 @@ ein Doppelklick auf einen Regler setzt ihn zurück.
 | Gradationskurve | Für alle Kanäle oder Rot, Grün, Blau. Ziehen an der Kurve setzt einen Punkt und verschiebt ihn; aus dem Feld herausgezogen verschwindet er |
 | Farbe (HSL) | Farbton, Sättigung und Luminanz für acht Farben |
 | Details | Schärfen mit Radius, Rauschen, Farbrauschen |
-| Lokale Anpassungen | Verlauf, Radial, Motiv und Pinsel, siehe unten |
+| Lokale Anpassungen | Verlauf, Radial, Motiv, Pinsel und Luminanzmaske, siehe unten |
 
 **DNG aus DxO PureRAW.** Diese Dateien sind schon entrauscht und nicht mehr in
 einzelne Farbpunkte des Sensors zerlegt (lineares DNG). Der Regler „Rauschen“
@@ -338,6 +338,28 @@ Kontrast, Sättigung und Wärme:
   Strich lässt sich mit ⌘Z zurücknehmen. Die Striche liegen auf dem Foto, nicht
   auf dem Ausschnitt: Ein späterer Ausschnitt oder eine Drehung verschiebt sie
   nicht.
+
+**Luminanzmaske** (Entwicklungsstand nach 0.9.3). Um in einem hellen Himmel
+mehr Zeichnung sichtbar zu machen, öffne **Lokale Anpassungen › Luminanzmaske**.
+Zuerst siehst du die Auswahl in Graustufen. Bei Weiß wirkt die Anpassung voll,
+bei Schwarz gar nicht, bei Grau anteilig. Eine neue Maske lässt das Foto zunächst
+unverändert.
+
+1. Wähle **Lichter** und probiere Stufe **2** oder **3**. Je höher die Stufe,
+   desto stärker beschränkt sich die Auswahl auf die hellsten Stellen.
+   **Tiefen** funktioniert entsprechend für dunkle Schatten. **Mitteltöne**
+   wirkt anfangs sanft und erfasst bei höheren Stufen einen breiteren Bereich.
+   **Umkehren** kehrt die Auswahl um.
+2. Senke die **Belichtung** etwas. Sobald du einen Regler bewegst, siehst du
+   wieder das Foto. Mit **Maske anzeigen** prüfst du die Auswahl erneut.
+   Die Warnfarben für beschnittene Tonwerte bleiben in der Maskenvorschau aus.
+3. Prüfe auch andere helle Stellen. Die Maske folgt der Helligkeit im ganzen
+   Bild. Globale Tonwertänderungen verschieben die Auswahl, lokale Anpassungen
+   lassen sie unverändert. Beim Übertragen auf ein anderes Foto berechnet
+   Folio die Auswahl für dieses Foto neu.
+
+Der Export zeigt nur das bearbeitete Foto. Folio speichert die Maske mit den
+Entwicklungseinstellungen. Ältere Versionen kennen keine Luminanzmasken.
 
 **Vergleichen.** M oder die Taste `\` gedrückt halten zeigt das Foto, wie es kam.
 

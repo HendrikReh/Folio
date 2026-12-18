@@ -283,7 +283,7 @@ double-click on a control resets it.
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
-| Local Adjustments | Gradient, Radial, Subject and Brush, see below |
+| Local Adjustments | Gradient, Radial, Subject, Brush and Luminosity Mask, see below |
 
 **DNG from DxO PureRAW.** These files are denoised already and no longer split into
 the single colour points of the sensor (linear DNG). The “Noise” control works on
@@ -321,6 +321,25 @@ Contrast, Saturation and Warmth:
   of it away. Esc stops painting, “Paint” takes it up again. Every stroke can be
   undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or
   turn does not move them.
+
+**Luminosity Mask** (development build after 0.9.3). To bring out detail in a
+bright sky, open **Local Adjustments › Luminosity Mask**. The first view shows
+the selection in grey. White receives the full adjustment, black receives none
+and grey receives a share. A new mask leaves the photo unchanged.
+
+1. Choose **Lights** and try level **2** or **3**. Higher levels progressively
+   isolate the brightest tones. **Darks** works the same way for deep shadows.
+   **Midtones** starts with a gentle effect and covers a wider range at higher
+   levels. **Invert** reverses the selection.
+2. Lower **Exposure** slightly. Moving a slider returns to the photo. Use
+   **Show Mask** to check the selection again. Clipping colours stay hidden
+   while you view the mask.
+3. Check other bright areas too. The mask follows brightness everywhere in the
+   frame. Global tone changes update the selection. Local adjustments leave it
+   in place. Copying settings to another photo recalculates it there.
+
+Only the adjusted photo appears in exports. Folio saves the mask settings
+with your edits. Older versions do not understand luminosity masks.
 
 **Comparing.** Holding M or the `\` key down shows the photo as it came.
 

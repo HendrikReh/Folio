@@ -511,7 +511,22 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     /// mask is what its `strokes` paint, in the same coordinates.
     public struct LocalAdjustment: Codable, Sendable, Equatable, Identifiable {
         public enum Kind: String, Codable, Sendable, CaseIterable {
-            case linear, radial, subject, brush
+            case linear, radial, subject, brush, luminosity
+        }
+
+        public enum Tones: String, Codable, Sendable, CaseIterable {
+            case lights, midtones, darks
+        }
+
+        public static let luminosityLevels = 1...5
+        public var tones = Tones.lights
+        /// Each step intersects the previous lights and darks with themselves.
+        public var level = 1 {
+            didSet { level = Self.bounded(level) }
+        }
+
+        private static func bounded(_ value: Int) -> Int {
+            min(max(value, luminosityLevels.lowerBound), luminosityLevels.upperBound)
         }
 
         public var id = UUID()
@@ -539,7 +554,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
                 (x1, y1, x2, y2) = (0.5, 0.0, 0.5, 0.5)
             case .radial:
                 (x1, y1, x2, y2) = (0.5, 0.5, 0.3, 0.3)
-            case .subject, .brush:
+            case .subject, .brush, .luminosity:
                 break
             }
         }
@@ -551,13 +566,15 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, kind, invert, x1, y1, x2, y2, feather, exposure, contrast, saturation, warmth, strokes
+            case id, kind, tones, level, invert, x1, y1, x2, y2, feather, exposure, contrast, saturation, warmth, strokes
         }
 
         public func encode(to encoder: any Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
             try c.encode(id, forKey: .id)
             try c.encode(kind, forKey: .kind)
+            try c.put(tones, .tones, unless: .lights)
+            try c.put(level, .level, unless: 1)
             try c.encode(invert, forKey: .invert)
             try c.encode(x1, forKey: .x1)
             try c.encode(y1, forKey: .y1)
@@ -575,6 +592,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = c.value(.id, default: UUID())
             kind = c.value(.kind, default: .linear)
+            tones = c.value(.tones, default: .lights)
+            level = Self.bounded(c.value(.level, default: 1))
             invert = c.value(.invert, default: false)
             x1 = c.value(.x1, default: 0.5)
             y1 = c.value(.y1, default: 0)
