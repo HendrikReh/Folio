@@ -163,7 +163,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Normalfall 393 der 398 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+Normalfall 395 der 400 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
@@ -173,7 +173,7 @@ mit echten Dateien.
 | `FolioCatalogTests` | 143 | Schema und Migrationen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 80 | Jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 113 | Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
-| `FolioTests` | 20 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
+| `FolioTests` | 22 | Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports |
 
 **DNG-Regressionstests.** Für
 `swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
@@ -338,7 +338,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | --- | --- | --- |
 | ENT-1 | RAW mit D öffnen | Bild und Histogramm erscheinen; bei einem RAW zeigt der Weißabgleich die Werte der Kamera, nicht 6.500 und 0 |
 | ENT-2 | Belichtung, Temperatur, Tiefen ziehen | Das Bild folgt sofort; das Histogramm folgt |
-| ENT-3 | „Wie Aufnahme“, Doppelklick auf einen Regler | Weißabgleich und Regler springen zurück |
+| ENT-3 | Nach 0.10.0 Schärfen und Radius ändern. Auf die Reglerbahn von „Schärfen“ doppelklicken, ⌘Z drücken und auf den Griff von „Radius“ doppelklicken. Temperatur und Tönung ändern, auf den Temperaturwert doppelklicken und „Wie Aufnahme“ wählen. | Schärfen springt auf 0, der Radius bleibt erhalten. Einmal Rückgängig stellt die Schärfe wieder her. Der Radius springt auf 1. Die Temperatur lässt sich unabhängig von der Tönung zurücksetzen. „Wie Aufnahme“ setzt beides zurück. |
 | ENT-4 | Kurve: Punkt setzen, ziehen, aus dem Feld ziehen | Bild folgt; der Punkt verschwindet |
 | ENT-5 | HSL: Sättigung einer Farbe auf −100 | Nur diese Farbe wird grau |
 | ENT-6 | R: Rahmen ziehen, Seitenverhältnis wählen, ausrichten, „Links drehen“, „Fertig“ | Der Ausschnitt gilt; ein liegendes Hochformat steht danach aufrecht |

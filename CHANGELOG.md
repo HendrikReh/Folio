@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- In „Entwickeln“ setzt ein Doppelklick auf den Regler, seinen Namen oder
+  den Zahlenwert die jeweilige Einstellung zurück. ⌘Z stellt den Wert vor
+  dem Doppelklick wieder her. Temperatur und Tönung lassen sich einzeln
+  auf die Aufnahmewerte zurücksetzen.
+
 ## [0.10.0] – 2026-12-18
 
 Folio entwickelt Fotos in Schwarzweiß und grenzt lokale Korrekturen nach

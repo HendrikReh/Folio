@@ -724,7 +724,10 @@ and previews. `XMPList` encodes lists for export and sidecars.
   menus would swallow digits that someone types into the search field.
 - **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
   renders a draft while a control is moved, `commit` saves and registers the step
-  with the window's `UndoManager`, `apply` does both in one step.
+  with the window's `UndoManager`, `apply` does both in one step. After 0.10.0,
+  `DevelopTrack` uses an AppKit double-click recognizer to defer the first
+  track click. A reset commits the exact starting value once, bypassing
+  drag rounding for camera white balance and mixer weights.
 - **Language.** Texts are read when a view is built. `FolioApp` therefore gives the
   window's content `.id(model.language)`; switching the language rebuilds views and
   menus at once.

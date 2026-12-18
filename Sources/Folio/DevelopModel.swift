@@ -176,10 +176,17 @@ final class DevelopModel {
         return (settings.crop ?? DevelopSettings.Crop()).frameSize(for: source.size)
     }
 
-    /// The white balance the controls show: the one set, else the camera's.
+    /// Keep the recorded camera values for this session even after both
+    /// white balance sliders have been reset and the override is gone.
+    private var previewWhiteBalance: DevelopSettings.WhiteBalance?
+
+    var startingWhiteBalance: DevelopSettings.WhiteBalance {
+        previewWhiteBalance ?? source?.startingWhiteBalance
+            ?? .init(temperature: DevelopSettings.WhiteBalance.daylight, tint: 0)
+    }
+
     var whiteBalance: DevelopSettings.WhiteBalance {
-        settings.whiteBalance ?? source?.startingWhiteBalance
-            ?? DevelopSettings.WhiteBalance(temperature: DevelopSettings.WhiteBalance.daylight, tint: 0)
+        settings.whiteBalance ?? startingWhiteBalance
     }
 
     // MARK: Opening and closing
@@ -216,6 +223,10 @@ final class DevelopModel {
             }
             self.source = source
             self.usesSmartPreview = found.1
+            if source.isStandIn, let balance = self.settings.whiteBalance,
+               let temperature = balance.asShotTemperature, let tint = balance.asShotTint {
+                self.previewWhiteBalance = .init(temperature: temperature, tint: tint)
+            }
             self.session = DevelopSession(source: source)
             self.render(draft: false)
         }
@@ -240,6 +251,7 @@ final class DevelopModel {
         histogram = nil
         status = .empty
         usesSmartPreview = false
+        previewWhiteBalance = nil
         isCropping = false
         showsOriginal = false
         paintingMaskID = nil
@@ -296,16 +308,17 @@ final class DevelopModel {
     /// Changes the white balance. The first change of a RAW notes what the camera had
     /// set, so a smart preview can follow it later.
     func setWhiteBalance(temperature: Double? = nil, tint: Double? = nil) {
-        let shown = whiteBalance
+        let start = startingWhiteBalance
         change { settings in
-            var balance = settings.whiteBalance ?? shown
-            if settings.whiteBalance == nil, let asShot = source?.asShot {
+            var balance = settings.whiteBalance ?? start
+            if settings.whiteBalance == nil, let asShot = source?.asShot ?? previewWhiteBalance {
                 balance.asShotTemperature = asShot.temperature
                 balance.asShotTint = asShot.tint
             }
             if let temperature { balance.temperature = temperature }
             if let tint { balance.tint = tint }
-            settings.whiteBalance = balance
+            // Resetting the last modified component restores As Shot.
+            settings.whiteBalance = balance.temperature == start.temperature && balance.tint == start.tint ? nil : balance
         }
     }
 

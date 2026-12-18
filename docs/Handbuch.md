@@ -284,8 +284,13 @@ D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur
 Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt
 sich zurücknehmen (⌘Z) oder ganz zurücksetzen.
 
-**Regler rechts.** Ein Klick auf eine Überschrift klappt den Bereich auf oder zu,
-ein Doppelklick auf einen Regler setzt ihn zurück.
+**Regler rechts.** Ein Klick auf eine Überschrift klappt den Bereich auf oder zu.
+In 0.10.0 setzt ein Doppelklick auf den Namen einen Regler zurück. Im
+Entwicklungsstand nach 0.10.0 kannst du auch auf den Griff, die Reglerbahn
+oder den Zahlenwert doppelklicken. Wenn du etwa „Schärfen“ zurücksetzt,
+bleibt der Radius unverändert. Temperatur und Tönung kehren einzeln zum
+jeweiligen Ausgangswert zurück. „Wie Aufnahme“ setzt beide zurück.
+Mit ⌘Z machst du das Zurücksetzen rückgängig.
 
 | Bereich | Regler |
 | --- | --- |

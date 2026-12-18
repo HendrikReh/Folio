@@ -90,7 +90,9 @@ depends on the camera and macOS support.
   filters and split toning. Sample a tonal zone or hue, constrain a brush
   or gradient by luminosity, combine selections, preview blends and save a
   mask as a 16-bit grayscale TIFF. Save presets, copy settings between
-  photos and undo edits. The originals stay unchanged.
+  photos and undo edits. The originals stay unchanged. In the development
+  build after 0.10.0, double-click a slider, its label or its value to reset
+  that control. Press ⌘Z to undo the reset.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW.
   Folio collects the results and stacks them with the originals.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar

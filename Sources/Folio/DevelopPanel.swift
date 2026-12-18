@@ -1,3 +1,4 @@
+import AppKit
 import FolioCatalog
 import FolioCore
 import FolioRender
@@ -61,8 +62,7 @@ struct DevelopPanel: View {
     }
 }
 
-/// One control: its name, a slider and the value. A double-click on the name sets
-/// the control back.
+/// The name, track and displayed value share the same reset action.
 struct DevelopSlider: View {
     @Environment(AppModel.self) private var model
     let title: String
@@ -84,26 +84,25 @@ struct DevelopSlider: View {
                 .lineLimit(1)
                 .frame(width: tint == nil ? 84 : 69, alignment: .leading)
                 .contentShape(Rectangle())
-                .onTapGesture(count: 2) {
-                    set(neutral)
-                    model.develop.commit(title)
-                }
-                .help(L10n.text("Doppelklick setzt den Regler zurück", en: "Double-click resets the control"))
-            Slider(
-                value: Binding(get: { value }, set: { set(($0 / step).rounded() * step) }),
-                in: range,
-                onEditingChanged: { editing in
-                    if !editing { model.develop.commit(title) }
-                }
-            )
-            .controlSize(.small)
-            .accessibilityLabel(title)
+                .onTapGesture(count: 2, perform: reset)
+            DevelopTrack(title: title, value: value, range: range, step: step, set: set,
+                         commit: { model.develop.commit(title) }, reset: reset)
+                .id(model.develop.assetId)
             Text(formatted)
                 .monospacedDigit()
                 .foregroundStyle(value == neutral ? .secondary : .primary)
                 .frame(width: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2, perform: reset)
         }
         .font(.callout)
+        .help(L10n.text("Doppelklick setzt den Regler zurück", en: "Double-click resets the control"))
+    }
+
+    private func reset() {
+        guard value != neutral else { return }
+        set(neutral)
+        model.develop.commit(title)
     }
 
     private var formatted: String {
@@ -115,13 +114,105 @@ struct DevelopSlider: View {
     }
 }
 
+/// Keep native slider tracking for drags, keyboard input and VoiceOver. AppKit
+/// withholds the first track click until it knows whether the user clicked twice.
+/// This keeps the intermediate track position out of the picture and Undo.
+private struct DevelopTrack: NSViewRepresentable {
+    let title: String
+    let value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let set: (Double) -> Void
+    let commit: () -> Void
+    let reset: () -> Void
+
+    func makeNSView(context: Context) -> Track {
+        let slider = Track()
+        slider.controlSize = .small
+        slider.isContinuous = true
+        slider.target = slider
+        slider.action = #selector(Track.changed)
+        let click = NSClickGestureRecognizer(target: slider, action: #selector(Track.doubleClicked))
+        click.numberOfClicksRequired = 2
+        click.delaysPrimaryMouseButtonEvents = true
+        slider.addGestureRecognizer(click)
+        return slider
+    }
+
+    func updateNSView(_ slider: Track, context: Context) {
+        slider.control = self
+        slider.isEnabled = context.environment.isEnabled
+        slider.setAccessibilityLabel(title)
+        slider.minValue = range.lowerBound
+        slider.maxValue = range.upperBound
+        slider.doubleValue = value
+    }
+
+    static func dismantleNSView(_ slider: Track, coordinator: ()) {
+        // A pending click must not edit a new photo when the old panel closes.
+        slider.control = nil
+    }
+
+    final class Track: NSSlider {
+        var control: DevelopTrack?
+        private var lastPoint: NSPoint?
+
+        @objc func doubleClicked() {
+            if isEnabled { control?.reset() }
+        }
+
+        // Let the native cell calculate handle offsets and track positions.
+        // Consume the events AppKit delivers after resolving the click gesture,
+        // keeping all changes in a drag together until the button comes up.
+        override func mouseDown(with event: NSEvent) {
+            let point = convert(event.locationInWindow, from: nil)
+            guard isEnabled, cell?.startTracking(at: point, in: self) == true else { return }
+            lastPoint = point
+            changed()
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            let point = convert(event.locationInWindow, from: nil)
+            guard let lastPoint,
+                  cell?.continueTracking(last: lastPoint, current: point, in: self) == true else { return }
+            self.lastPoint = point
+            changed()
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard let lastPoint else { return }
+            let point = convert(event.locationInWindow, from: nil)
+            cell?.stopTracking(last: lastPoint, current: point, in: self, mouseIsUp: true)
+            self.lastPoint = nil
+            control?.commit()
+        }
+
+        override func keyDown(with event: NSEvent) {
+            guard isEnabled, let control, event.hasNoCommandModifiers, (123...126).contains(event.keyCode) else {
+                super.keyDown(with: event)
+                return
+            }
+            let increase = event.keyCode == 124 || event.keyCode == 126
+            doubleValue += increase ? control.step : -control.step
+            changed()
+        }
+
+        @objc func changed() {
+            guard isEnabled, let control else { return }
+            let step = control.step
+            control.set((doubleValue / step).rounded() * step)
+            if lastPoint == nil { control.commit() }
+        }
+    }
+}
+
 private struct WhiteBalanceControls: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let develop = model.develop
         let balance = develop.whiteBalance
-        let start = develop.source?.startingWhiteBalance ?? balance
+        let start = develop.startingWhiteBalance
         DevelopSlider(
             title: L10n.text("Temperatur", en: "Temperature"), value: balance.temperature,
             range: DevelopSettings.WhiteBalance.temperatureRange, step: 50, neutral: start.temperature,
