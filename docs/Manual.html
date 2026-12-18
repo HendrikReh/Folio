@@ -69,7 +69,7 @@
       </details>
       <article><h1 id="folio--manual">Folio – Manual</h1>
 
-<p>Folio manages a large library of photos on the Mac: viewing, rating, tagging, developing and exporting. The originals stay where they are and are never changed. This manual describes version 0.10.1.</p>
+<p>Folio manages a large library of photos on the Mac: viewing, rating, tagging, developing and exporting. The originals stay where they are and are never changed. This manual describes version 0.10.1 and marks features added in the development build.</p>
 <p>Anyone who tests Folio or works on the code finds what is missing here in the <a href="TestManual.html">Test Manual</a> and the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <p>The <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">license for the current source tree</a> allows noncommercial use only. You keep your rights in your photos. Using Folio for paid client work requires separate permission.</p>
 <h2 data-alternate="Handbuch.html#1-das-wichtigste-vorab" id="1-the-essentials-first">1. The essentials first</h2>
@@ -217,7 +217,7 @@
 </tr>
 <tr>
 <td>Local Adjustments</td>
-<td>Gradient, Radial, Subject, Brush and Luminosity Mask, see below</td>
+<td>Gradient, Radial, Subject, Select Sky (development build), Brush and Luminosity Mask, see below</td>
 </tr>
 </tbody>
 </table>
@@ -237,15 +237,17 @@
 <li><em>Gradient:</em> runs from one point (full effect) to a second one (none), for example for a sky that is too bright.</li>
 <li><em>Radial:</em> an ellipse with a soft edge.</li>
 <li><em>Subject:</em> Folio finds the subject in the foreground by itself. “Invert” makes it work on the background instead.</li>
+<li><em>Select Sky</em> (development build after 0.10.1) finds the sky on your Mac. Check the magenta <strong>Overlay</strong> along the horizon. The new mask starts with all adjustments at zero. Try lowering <strong>Exposure</strong> to bring out cloud detail. <strong>Feather</strong> softens the edge. <strong>Invert</strong> selects the rest of the photo. Use <strong>Mask</strong> for a grayscale view or <strong>Photo</strong> to see the result.</li>
 <li><em>Brush:</em> you paint the mask with the mouse. The circle shows the size; the keys [ and ] or the “Size” control change it, “Feather” the transition. With Option held down or with “Erase”, the brush takes paint away again; “Clear” takes all of it away. Esc stops painting, “Paint” takes it up again. Every stroke can be undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or turn does not move them.</li>
 </ul>
+<p><strong>Checking a sky selection.</strong> Inspect fine branches, reflections and open water, especially when the horizon is out of frame. If Folio finds no sky, it adds no mask. You can still paint the area with <strong>Brush</strong>. When you paste settings, Folio finds the sky separately in each photo. A sky mask has no effect where no sky is detected, even with <strong>Invert</strong> on. If you worked on a smart preview, check the selection again with the original connected. Use the development build to reopen these edits. Version 0.10.1 can interpret a sky mask as a gradient.</p>
 <p><strong>Luminosity Mask.</strong> To bring out detail in a bright sky, open <strong>Local Adjustments › Luminosity Mask</strong>. The first view shows the selection in grey. White receives the full adjustment, black receives none and grey receives a share. A new mask leaves the photo unchanged.</p>
 <ol type="1">
 <li>Choose <strong>Lights</strong> and try level <strong>2</strong> or <strong>3</strong>. Higher levels progressively isolate the brightest tones. <strong>Darks</strong> works the same way for deep shadows. <strong>Midtones</strong> starts with a gentle effect and covers a wider range at higher levels. <strong>Invert</strong> reverses the selection.</li>
 <li>Lower <strong>Exposure</strong> slightly. Moving a slider returns to the photo. Use <strong>Mask</strong> to check the selection again. Clipping colours stay hidden while you view the mask.</li>
 <li>Check other bright areas too. The mask follows brightness everywhere in the frame. Global tone changes update the selection. Local adjustments leave it in place. Copying settings to another photo recalculates it there.</li>
 </ol>
-<p><strong>Selecting by brightness or color.</strong> Choose <strong>Photo</strong>, <strong>Mask</strong> or <strong>Overlay</strong>. Magenta indicates selected pixels. On a gradient, subject or brush, turn on <strong>Limit by Tone or Color</strong> to restrict that shape further.</p>
+<p><strong>Selecting by brightness or color.</strong> Choose <strong>Photo</strong>, <strong>Mask</strong> or <strong>Overlay</strong>. Magenta indicates selected pixels. On a gradient, subject, sky or brush, turn on <strong>Limit by Tone or Color</strong> to restrict that shape further.</p>
 <ul>
 <li><strong>Source</strong> can follow the finished global mix, the luminance before B&amp;W, a primary or complementary channel, saturation, vibrance, hue, edges or texture. Choose <strong>Hue</strong> and use the eyedropper on the color image. Set the tolerance. This works even if the global mix is monochrome. <strong>Use Source Color</strong> brings color back inside the selection, starting from the photo before local edits.</li>
 <li><strong>Levels</strong> uses the five strengths above. <strong>Zone</strong> isolates a brightness around a center. Pick one of eleven swatches or sample the source in the photo with the eyedropper, then adjust Width. <strong>Range</strong> selects between two limits. <strong>Falloff</strong> softens the transition outside them. <strong>Refine Mask</strong> changes coverage and blur. Inverting applies to the complete selection.</li>

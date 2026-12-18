@@ -69,7 +69,7 @@
       </details>
       <article><h1 id="folio--handbuch">Folio – Handbuch</h1>
 
-<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.1.</p>
+<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.1. Neue Funktionen im Entwicklungsstand sind gekennzeichnet.</p>
 <p>Wer Folio prüft oder am Code arbeitet, findet im <a href="Testhandbuch.html">Testhandbuch</a> und im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>, was hier fehlt.</p>
 <p>Die <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Lizenz des aktuellen Quellstands</a> erlaubt nur die nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir. Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.</p>
 <h2 data-alternate="Manual.html#1-the-essentials-first" id="1-das-wichtigste-vorab">1. Das Wichtigste vorab</h2>
@@ -217,7 +217,7 @@
 </tr>
 <tr>
 <td>Lokale Anpassungen</td>
-<td>Verlauf, Radial, Motiv, Pinsel und Luminanzmaske, siehe unten</td>
+<td>Verlauf, Radial, Motiv, Himmel (Entwicklungsstand), Pinsel und Luminanzmaske, siehe unten</td>
 </tr>
 </tbody>
 </table>
@@ -237,15 +237,17 @@
 <li><em>Verlauf:</em> läuft von einem Punkt (volle Wirkung) zu einem zweiten (keine), etwa für einen zu hellen Himmel.</li>
 <li><em>Radial:</em> eine Ellipse mit weicher Kante.</li>
 <li><em>Motiv:</em> Folio erkennt das Motiv im Vordergrund selbst. „Umkehren“ wirkt stattdessen auf den Hintergrund.</li>
+<li><em>Himmel</em> (Entwicklungsstand nach 0.10.1) erkennt den Himmel auf deinem Mac. Prüfe das magentafarbene <strong>Overlay</strong> am Horizont. Anfangs stehen alle Korrekturen auf null. Senke die <strong>Belichtung</strong> etwas, um Details in den Wolken hervorzuheben. <strong>Weiche Kante</strong> glättet den Übergang. <strong>Umkehren</strong> wählt den Rest des Fotos aus. <strong>Maske</strong> zeigt die Auswahl in Graustufen, <strong>Foto</strong> das Ergebnis.</li>
 <li><em>Pinsel:</em> Du malst die Maske mit der Maus. Der Kreis zeigt die Größe, die Tasten [ und ] oder der Regler „Größe“ ändern sie, „Weiche Kante“ den Übergang. Mit gedrückter Wahltaste oder mit „Radieren“ nimmt der Pinsel Gemaltes wieder weg, „Leeren“ nimmt alles weg. Esc beendet das Malen, „Malen“ setzt es fort. Jeder Strich lässt sich mit ⌘Z zurücknehmen. Die Striche liegen auf dem Foto, nicht auf dem Ausschnitt: Ein späterer Ausschnitt oder eine Drehung verschiebt sie nicht.</li>
 </ul>
+<p><strong>Himmelsauswahl prüfen.</strong> Achte auf feine Äste, Spiegelungen und offene Wasserflächen, besonders wenn der Horizont außerhalb des Bildes liegt. Erkennt Folio keinen Himmel, legt es keine Maske an. Du kannst den Bereich mit dem <strong>Pinsel</strong> auswählen. Beim Einfügen von Einstellungen sucht Folio den Himmel auf jedem Foto neu. Wo es keinen erkennt, bleibt die Himmelsmaske auch mit <strong>Umkehren</strong> wirkungslos. Hast du mit einer Smart-Vorschau gearbeitet, prüfe die Auswahl noch einmal am Original. Öffne diese Bearbeitungen mit dem Entwicklungsstand. Version 0.10.1 kann eine Himmelsmaske als Verlauf deuten.</p>
 <p><strong>Luminanzmaske.</strong> Um in einem hellen Himmel mehr Zeichnung sichtbar zu machen, öffne <strong>Lokale Anpassungen › Luminanzmaske</strong>. Zuerst siehst du die Auswahl in Graustufen. Bei Weiß wirkt die Anpassung voll, bei Schwarz gar nicht, bei Grau anteilig. Eine neue Maske lässt das Foto zunächst unverändert.</p>
 <ol type="1">
 <li>Wähle <strong>Lichter</strong> und probiere Stufe <strong>2</strong> oder <strong>3</strong>. Je höher die Stufe, desto stärker beschränkt sich die Auswahl auf die hellsten Stellen. <strong>Tiefen</strong> funktioniert entsprechend für dunkle Schatten. <strong>Mitteltöne</strong> wirkt anfangs sanft und erfasst bei höheren Stufen einen breiteren Bereich. <strong>Umkehren</strong> kehrt die Auswahl um.</li>
 <li>Senke die <strong>Belichtung</strong> etwas. Sobald du einen Regler bewegst, siehst du wieder das Foto. Mit <strong>Maske</strong> prüfst du die Auswahl erneut. Die Warnfarben für beschnittene Tonwerte bleiben in der Maskenvorschau aus.</li>
 <li>Prüfe auch andere helle Stellen. Die Maske folgt der Helligkeit im ganzen Bild. Globale Tonwertänderungen verschieben die Auswahl, lokale Anpassungen lassen sie unverändert. Beim Übertragen auf ein anderes Foto berechnet Folio die Auswahl für dieses Foto neu.</li>
 </ol>
-<p><strong>Auswahl nach Helligkeit oder Farbe.</strong> Wähle <strong>Foto</strong>, <strong>Maske</strong> oder <strong>Overlay</strong>. Magenta zeigt die ausgewählten Pixel. Bei Verlauf, Motiv und Pinsel schränkt <strong>Ton- oder Farbauswahl</strong> die Form weiter ein.</p>
+<p><strong>Auswahl nach Helligkeit oder Farbe.</strong> Wähle <strong>Foto</strong>, <strong>Maske</strong> oder <strong>Overlay</strong>. Magenta zeigt die ausgewählten Pixel. Bei Verlauf, Motiv, Himmel und Pinsel schränkt <strong>Ton- oder Farbauswahl</strong> die Form weiter ein.</p>
 <ul>
 <li>Als <strong>Quelle</strong> dienen die globale Mischung, die Luminanz vor S/W, ein Farb- oder Komplementärkanal, Sättigung, Dynamik, Farbton, Kanten oder Struktur. Wähle <strong>Farbton</strong> und klicke mit der Pipette ins Farbbild. Stelle die Toleranz ein. Das geht auch bei einem Schwarzweißbild. <strong>Quellfarbe verwenden</strong> holt in der Auswahl die Farbe aus dem Bild vor den lokalen Änderungen zurück.</li>
 <li><strong>Stufen</strong> nutzt die fünf Stärken von oben. <strong>Zone</strong> wählt die Helligkeit um eine Mitte aus. Wähle eines von elf Feldern oder nimm die Helligkeit mit der Pipette auf und stelle die Breite ein. <strong>Bereich</strong> wählt zwischen zwei Grenzen aus. <strong>Übergang</strong> macht die Ränder weich. <strong>Maske verfeinern</strong> ändert Deckung und Weichzeichnung. Umkehren wirkt auf die gesamte Auswahl.</li>
