@@ -707,6 +707,10 @@ struct HistogramView: View {
     private var preferences = ClippingPreferences()
     let histogram: Histogram?
 
+    init(histogram: Histogram?) {
+        self.histogram = histogram
+    }
+
     var body: some View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: 0.13)))

@@ -67,8 +67,13 @@ struct ClippingWarnings: Equatable, Sendable {
 struct DisplayPhoto: View {
     private var preferences = ClippingPreferences()
     let image: CGImage
-    var showWarnings = true
+    let showWarnings: Bool
     @State private var marked: (source: CGImage, options: ClippingWarnings, result: CGImage)?
+
+    init(image: CGImage, showWarnings: Bool = true) {
+        self.image = image
+        self.showWarnings = showWarnings
+    }
 
     private struct Key: Equatable {
         let image: ObjectIdentifier
