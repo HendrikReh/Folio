@@ -294,6 +294,7 @@ ein Doppelklick auf einen Regler setzt ihn zurück.
 | Weißabgleich | Temperatur, Tönung, „Wie Aufnahme“ |
 | Tonwerte | Belichtung, Kontrast, Lichter, Tiefen, Weiß, Schwarz |
 | Präsenz | Dynamik, Sättigung |
+| Schwarzweiß | Filtervorgaben, Kanalmixer, Farbhelligkeit und Teiltonung im Entwicklungsstand |
 | Gradationskurve | Für alle Kanäle oder Rot, Grün, Blau. Ziehen an der Kurve setzt einen Punkt und verschiebt ihn; aus dem Feld herausgezogen verschwindet er |
 | Farbe (HSL) | Farbton, Sättigung und Luminanz für acht Farben |
 | Details | Schärfen mit Radius, Rauschen, Farbrauschen |
@@ -315,6 +316,28 @@ erscheinen die Warnungen auf der aktuellen Miniatur. Der Export bleibt frei davo
 Eine Änderung beendet den Vergleich **Vorher**, damit du die Bearbeitung siehst.
 HSL wirkt nur im gewählten Farbbereich. Erhöhe zuerst die Schärfe, um den Radius
 einzustellen. Zoome hinein, um feine Details zu beurteilen.
+
+**Schwarzweiß (Entwicklungsstand nach 0.9.3).** Wähle **S/W** für ein
+Schwarzweißbild oder **Farbe**, um die Helligkeit bei erhaltener Farbe zu
+ändern. Mit **Aus** vergleichst du das Ergebnis mit dem Foto vor der Umwandlung.
+
+1. Probiere bei einer Landschaft mit weißen Wolken **Orange**, um den blauen
+   Himmel abzudunkeln. Vergleiche mit **Blau**, um die Zeichnung im Himmel zu
+   beurteilen. **Neutral** nutzt die Luminanz. Cyan, Magenta und Gelb mitteln je
+   zwei Kanäle. Der **IR-Look** simuliert helles Laub mit mehr Grün. Er kann
+   kein Infrarotlicht zurückholen, das die Kamera nicht aufgenommen hat.
+2. **Stärke** reicht von neutral bei 0 über die aktuelle Mischung bei 100 bis
+   zu stärker getrennten Tonwerten darüber. Im **Kanalmixer** ergeben die
+   Gewichte immer 100 %. Mit **Helligkeit** verschiebst du auch Grauwerte in
+   Blendenstufen. Achte besonders bei negativen Gewichten auf die Warndreiecke.
+3. Unter **Farben aufhellen oder abdunkeln** stimmst du acht Farbbereiche ab.
+   Beginne bei der **Teiltonung** mit Sepia, Kühl oder Kalt / warm. Stelle
+   Stärke und Farbton für Tiefen und Lichter getrennt ein. Bei Stärke null
+   entfällt der jeweilige Farbton.
+4. **Variante** probiert eine andere Mischung. Vergleiche die Varianten mit
+   Rückgängig und Wiederholen. Das Lesezeichen speichert nur die Mischung
+   unter einem Namen auf diesem Mac. Für alle Einstellungen zusammen nimm
+   eine Entwicklungsvorgabe. **Zurücksetzen** setzt diesen Mixer zurück.
 
 **Freistellen (R).** Blendet den Rahmen ein: an den Griffen ziehen, ein
 Seitenverhältnis wählen (Frei, Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), mit
@@ -351,15 +374,55 @@ unverändert.
    wirkt anfangs sanft und erfasst bei höheren Stufen einen breiteren Bereich.
    **Umkehren** kehrt die Auswahl um.
 2. Senke die **Belichtung** etwas. Sobald du einen Regler bewegst, siehst du
-   wieder das Foto. Mit **Maske anzeigen** prüfst du die Auswahl erneut.
+   wieder das Foto. Mit **Maske** prüfst du die Auswahl erneut.
    Die Warnfarben für beschnittene Tonwerte bleiben in der Maskenvorschau aus.
 3. Prüfe auch andere helle Stellen. Die Maske folgt der Helligkeit im ganzen
    Bild. Globale Tonwertänderungen verschieben die Auswahl, lokale Anpassungen
    lassen sie unverändert. Beim Übertragen auf ein anderes Foto berechnet
    Folio die Auswahl für dieses Foto neu.
 
-Der Export zeigt nur das bearbeitete Foto. Folio speichert die Maske mit den
-Entwicklungseinstellungen. Ältere Versionen kennen keine Luminanzmasken.
+**Auswahl nach Helligkeit oder Farbe (nach 0.9.3).** Wähle **Foto**, **Maske**
+oder **Overlay**. Magenta zeigt die ausgewählten Pixel. Bei Verlauf, Motiv und
+Pinsel schränkt **Ton- oder Farbauswahl** die Form weiter ein.
+
+- Als **Quelle** dienen die globale Mischung, die Luminanz vor S/W, ein Farb-
+  oder Komplementärkanal, Sättigung, Dynamik, Farbton, Kanten oder Struktur.
+  Wähle **Farbton** und klicke mit der Pipette ins Farbbild. Stelle die Toleranz
+  ein. Das geht auch bei einem Schwarzweißbild. **Quellfarbe verwenden** holt
+  in der Auswahl die Farbe aus dem Bild vor den lokalen Änderungen zurück.
+- **Stufen** nutzt die fünf Stärken von oben. **Zone** wählt die Helligkeit
+  um eine Mitte aus. Wähle eines von elf Feldern oder nimm die Helligkeit mit
+  der Pipette auf und stelle die Breite ein. **Bereich** wählt zwischen zwei
+  Grenzen aus. **Übergang** macht die Ränder weich. **Maske verfeinern** ändert
+  Deckung und Weichzeichnung. Umkehren wirkt auf die gesamte Auswahl.
+- **Mit Maske** verbindet die Auswahl mit einer früheren Maske. Bilde die
+  Schnittmenge, addiere, ziehe ab oder bilde die Differenz. Um nur helle
+  Stellen eines Gesichts aufzuhellen, erstelle eine Motivmaske, blende ihre
+  Wirkung mit dem Auge aus und bilde die Schnittmenge mit einer neuen
+  Lichtermaske. Die Auswahl der ausgeblendeten Maske bleibt verfügbar.
+  Löschen entfernt die Verknüpfung. Das Doppelfenster dupliziert eine Maske.
+- Mit **Im Foto ziehen** legst du einen Verlauf fest. Bei Radial ziehst du vom
+  Mittelpunkt zur Ecke des Rechtecks um die Ellipse. Probiere ein weiches Band
+  oder einen gespiegelten Verlauf und verschiebe den Mittelpunkt. Für einen
+  Verlauf in die Transparenz wähle unter **Farbfläche** Schwarz, Weiß oder eine Farbe.
+- Beim Pinsel begrenzt **Deckkraft** jeden Strich. **Fluss** bestimmt den
+  Farbauftrag innerhalb des Strichs, **Härte** den Rand. Umschalt-Klick verbindet
+  mit dem letzten Punkt. Die nummerierten Plätze speichern Größe und Pinselspitze
+  auf diesem Mac. Klicke auf einen leeren Platz zum Sichern, auf einen belegten
+  zum Laden. Über das Menü überschreibst oder löschst du ihn.
+- Unter **Mischmodi vergleichen** zeigt der Mauszeiger die Vorschau. Klicken
+  übernimmt den Modus. Du kannst dir je Modus die Deckkraft merken lassen.
+  **Lokales Schwarzweiß** bietet der Auswahl einen eigenen Mixer. Mit der
+  **lokalen Gradationskurve** änderst du den Kontrast in der Maske. Nutze
+  **Quellfarbe verwenden** für eine zweite Umwandlung in einem Schwarzweißbild.
+
+**Maske als TIFF sichern …** schreibt die gedrehte und zugeschnittene Auswahl
+als eigene Graustufendatei mit 16 Bit. Ist das Original offline, begrenzt die
+Smart-Vorschau die Auflösung. Beim normalen Export erscheint das bearbeitete
+Foto. Folio speichert die Einstellungen bei der Entwicklung und auf Wunsch
+im XMP-Sidecar. Ältere Versionen können die neuen Masken und Mischungen
+übergehen oder falsch darstellen. Öffne sie mit derselben oder einer neueren
+Version.
 
 **Vergleichen.** M oder die Taste `\` gedrückt halten zeigt das Foto, wie es kam.
 

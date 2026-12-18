@@ -8,6 +8,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- Schwarzweißmixer für das ganze Foto und einzelne Masken, mit Farbfiltern,
+  gespeicherten Mischungen, Farbhelligkeit und Teiltonung.
+- Auswahl nach Zone, Tonwertbereich, Farbton, Sättigung und Struktur. Pipette,
+  Overlay, verknüpfte Masken, Mischmodi, Farbverläufe, Pinselvorgaben und
+  Ausgabe einer Maske als Graustufen-TIFF mit 16 Bit.
 - Luminanzmasken unter „Entwickeln › Lokale Anpassungen“. Für Lichter,
   Mitteltöne und Tiefen gibt es je fünf Stufen und eine Graustufenvorschau.
 - [Skript für Folio-Branding.zip](scripts/package-branding.py) zum Verpacken

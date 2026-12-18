@@ -13,6 +13,7 @@ struct DevelopPanel: View {
     @AppStorage("develop.open.curve") private var showsCurve = false
     @AppStorage("develop.open.hsl") private var showsHSL = false
     @AppStorage("develop.open.detail") private var showsDetail = false
+    @AppStorage("develop.open.monochrome") private var showsMonochrome = false
     @AppStorage("develop.open.masks") private var showsMasks = false
 
     var body: some View {
@@ -30,6 +31,9 @@ struct DevelopPanel: View {
                 section(L10n.text("Weißabgleich", en: "White Balance"), isOpen: $showsWhiteBalance) { WhiteBalanceControls() }
                 section(L10n.text("Tonwerte", en: "Tone"), isOpen: $showsTone) { ToneControls() }
                 section(L10n.text("Präsenz", en: "Presence"), isOpen: $showsPresence) { PresenceControls() }
+                section(L10n.text("Schwarzweiß", en: "Black & White"), isOpen: $showsMonochrome) {
+                    MixerControls(maskID: nil, mix: develop.settings.monochrome)
+                }
                 section(L10n.text("Gradationskurve", en: "Tone Curve"), isOpen: $showsCurve) { CurveControls() }
                 section(L10n.text("Farbe (HSL)", en: "Color (HSL)"), isOpen: $showsHSL) { HSLControls() }
                 section(L10n.text("Details", en: "Detail"), isOpen: $showsDetail) { DetailControls() }
@@ -213,7 +217,7 @@ private struct DetailControls: View {
     }
 }
 
-private struct HSLControls: View {
+struct HSLControls: View {
     @Environment(AppModel.self) private var model
 
     private enum Part: String, CaseIterable, Identifiable {
@@ -301,6 +305,27 @@ private struct HSLControls: View {
 private struct CurveControls: View {
     @Environment(AppModel.self) private var model
 
+    var maskID: UUID? = nil
+
+    private var curves: DevelopSettings.Curves {
+        let settings = model.develop.settings
+        guard let maskID else { return settings.curve }
+        return settings.masks.first { $0.id == maskID }?.effect.curve ?? .init()
+    }
+
+    private func setPoints(_ points: [DevelopSettings.CurvePoint], _ channel: DevelopSettings.CurveChannel,
+                           commit name: String? = nil) {
+        model.develop.change { settings in
+            if let maskID {
+                guard let i = settings.masks.firstIndex(where: { $0.id == maskID }) else { return }
+                settings.masks[i].effect.curve[channel] = points
+            } else {
+                settings.curve[channel] = points
+            }
+        }
+        if let name { model.develop.commit(name) }
+    }
+
     /// The point being dragged.
     @State private var dragged: Int?
 
@@ -318,7 +343,7 @@ private struct CurveControls: View {
         .labelsHidden()
 
         let channel = develop.curveChannel
-        let points = Self.points(of: develop.settings, channel)
+        let points = Self.points(of: curves, channel)
         GeometryReader { geometry in
             let side = geometry.size.width
             Canvas { context, size in
@@ -372,7 +397,7 @@ private struct CurveControls: View {
                         Button(L10n.text("Entfernen", en: "Remove")) {
                             var updated = points
                             updated.remove(at: i)
-                            develop.apply(label) { $0.curve[channel] = updated }
+                            setPoints(updated, channel, commit: label)
                         }.accessibilityLabel(L10n.text("\(label) entfernen", en: "Remove \(label)"))
                     }
                 }
@@ -383,14 +408,14 @@ private struct CurveControls: View {
                                    value: points[i].x, bounds: lo...hi) { value in
                         var updated = points
                         updated[i].x = value
-                        develop.apply(label) { $0.curve[channel] = updated }
+                        setPoints(updated, channel, commit: label)
                     }
                 }
                 PercentControl(name: L10n.text("\(label) Ausgang", en: "\(label) output"),
                                value: points[i].y) { value in
                     var updated = points
                     updated[i].y = value
-                    develop.apply(label) { $0.curve[channel] = updated }
+                    setPoints(updated, channel, commit: label)
                 }
             }
             if let i = points.indices.dropLast().max(by: {
@@ -400,21 +425,21 @@ private struct CurveControls: View {
                     var updated = points
                     updated.insert(.init(x: (points[i].x + points[i + 1].x) / 2,
                                          y: (points[i].y + points[i + 1].y) / 2), at: i + 1)
-                    develop.apply(L10n.text("Punkt hinzufügen", en: "Add Point")) { $0.curve[channel] = updated }
+                    setPoints(updated, channel, commit: L10n.text("Punkt hinzufügen", en: "Add Point"))
                 }
             }
         }
         Button(L10n.text("Kurve zurücksetzen", en: "Reset Curve")) {
-            develop.apply(L10n.text("Kurve zurücksetzen", en: "Reset Curve")) { $0.curve[channel] = [] }
+            setPoints([], channel, commit: L10n.text("Kurve zurücksetzen", en: "Reset Curve"))
         }
         .controlSize(.small)
-        .disabled(develop.settings.curve[channel].isEmpty)
+        .disabled(curves[channel].isEmpty)
     }
 
     private static func points(
-        of settings: DevelopSettings, _ channel: DevelopSettings.CurveChannel
+        of curves: DevelopSettings.Curves, _ channel: DevelopSettings.CurveChannel
     ) -> [DevelopSettings.CurvePoint] {
-        let stored = settings.curve[channel]
+        let stored = curves[channel]
         return stored.count >= 2 ? stored.sorted { $0.x < $1.x } : DevelopSettings.Curves.straight
     }
 
@@ -428,8 +453,7 @@ private struct CurveControls: View {
     }
 
     private func drag(to location: CGPoint, side: Double, channel: DevelopSettings.CurveChannel) {
-        let develop = model.develop
-        var points = Self.points(of: develop.settings, channel)
+        var points = Self.points(of: curves, channel)
         let x = min(max(location.x / side, 0), 1)
         let y = min(max(1 - location.y / side, 0), 1)
 
@@ -457,7 +481,7 @@ private struct CurveControls: View {
             let upper = points[index + 1].x - 0.02
             points[index] = .init(x: min(max(x, lower), max(lower, upper)), y: y)
         }
-        develop.change { $0.curve[channel] = points }
+        setPoints(points, channel)
     }
 
     private func endDrag(at location: CGPoint, side: Double, channel: DevelopSettings.CurveChannel) {
@@ -468,11 +492,11 @@ private struct CurveControls: View {
         }
         // A point dragged well out of the box is taken off the curve.
         guard let index = dragged else { return }
-        var points = Self.points(of: develop.settings, channel)
+        var points = Self.points(of: curves, channel)
         let outside = location.x < -24 || location.x > side + 24 || location.y < -24 || location.y > side + 24
         if outside, index > 0, index < points.count - 1 {
             points.remove(at: index)
-            develop.change { $0.curve[channel] = points }
+            setPoints(points, channel)
         }
     }
 
@@ -646,7 +670,7 @@ struct HistogramView: View {
 }
 
 /// Local adjustments: gradients that change one part of the picture.
-private struct MaskControls: View {
+struct MaskControls: View {
     @Environment(AppModel.self) private var model
     @State private var selected: UUID?
 
@@ -700,6 +724,8 @@ private struct MaskControls: View {
                 HStack {
                     Button {
                         selected = selected == mask.id ? nil : mask.id
+                        if develop.paintingMaskID != selected { develop.paintingMaskID = nil }
+                        if develop.maskPreviewID != selected { develop.preview(nil) }
                     } label: {
                         Label(
                             "\(index + 1) · \(Self.title(for: mask.kind))",
@@ -708,9 +734,34 @@ private struct MaskControls: View {
                     .buttonStyle(.plain)
                     Spacer()
                     Button {
+                        develop.apply(L10n.text("Maske umschalten", en: "Toggle Mask")) { settings in
+                            if let i = settings.masks.firstIndex(where: { $0.id == mask.id }) {
+                                settings.masks[i].effect.enabled.toggle()
+                            }
+                        }
+                    } label: {
+                        Image(systemName: mask.effect.enabled ? "eye" : "eye.slash")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(L10n.text("Anpassung ein- oder ausblenden", en: "Show or hide adjustment"))
+                    Button {
+                        var copy = mask
+                        copy.id = UUID()
+                        selected = copy.id
+                        develop.paintingMaskID = nil
+                        develop.apply(L10n.text("Maske duplizieren", en: "Duplicate Mask")) { $0.masks.append(copy) }
+                    } label: {
+                        Image(systemName: "plus.square.on.square")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(L10n.text("Maske duplizieren", en: "Duplicate mask"))
+                    Button {
                         if develop.paintingMaskID == mask.id { develop.paintingMaskID = nil }
                         develop.apply(L10n.text("Maske löschen", en: "Delete Mask")) { settings in
                             settings.masks.removeAll { $0.id == mask.id }
+                            for i in settings.masks.indices where settings.masks[i].selection.other == mask.id {
+                                settings.masks[i].selection.other = nil
+                            }
                         }
                     } label: {
                         Image(systemName: "trash")
@@ -742,10 +793,11 @@ private struct MaskControls: View {
         // A luminosity mask starts with a coverage preview and no adjustment.
         if kind != .luminosity { mask.exposure = kind == .linear ? -0.5 : 0.5 }
         selected = mask.id
+        model.develop.paintingMaskID = nil
         model.develop.apply(L10n.text("Maske hinzufügen", en: "Add Mask")) { $0.masks.append(mask) }
         // A new brush mask covers nothing yet: the next drag over the picture paints.
         if kind == .brush { model.develop.paintingMaskID = mask.id }
-        if kind == .luminosity { model.develop.maskPreviewID = mask.id }
+        if kind == .luminosity { model.develop.preview(mask.id) }
     }
 
     static func title(for kind: DevelopSettings.LocalAdjustment.Kind) -> String {
@@ -759,66 +811,16 @@ private struct MaskControls: View {
     }
 }
 
-private struct LuminosityControls: View {
-    @Environment(AppModel.self) private var model
-    let mask: DevelopSettings.LocalAdjustment
-
-    var body: some View {
-        let develop = model.develop
-        let range = L10n.text("Tonbereich", en: "Tonal Range")
-        let level = L10n.text("Stufe", en: "Level")
-        VStack(alignment: .leading, spacing: 6) {
-            Picker(range, selection: binding(\.tones, range)) {
-                Text(L10n.text("Lichter", en: "Lights")).tag(DevelopSettings.LocalAdjustment.Tones.lights)
-                Text(L10n.text("Mitteltöne", en: "Midtones")).tag(DevelopSettings.LocalAdjustment.Tones.midtones)
-                Text(L10n.text("Tiefen", en: "Darks")).tag(DevelopSettings.LocalAdjustment.Tones.darks)
-            }
-            .labelsHidden()
-            Picker(level, selection: binding(\.level, level)) {
-                ForEach(DevelopSettings.LocalAdjustment.luminosityLevels, id: \.self) { number in
-                    Text(number.formatted(.number.locale(L10n.locale))).tag(number)
-                }
-            }
-            Text(mask.tones == .midtones
-                ? L10n.text("Höhere Stufen erfassen mehr Mitteltöne.", en: "Higher levels include more midtones.")
-                : L10n.text("Höhere Stufen grenzen die Auswahl ein.", en: "Higher levels narrow the selection."))
-                .foregroundStyle(.secondary)
-                .font(.caption)
-                .fixedSize(horizontal: false, vertical: true)
-            Toggle(L10n.text("Maske anzeigen", en: "Show Mask"), isOn: Binding(
-                get: { develop.maskPreviewID == mask.id },
-                set: { develop.maskPreviewID = $0 ? mask.id : nil }))
-                .help(L10n.text("Weiß wirkt voll, Grau anteilig, Schwarz gar nicht.",
-                                 en: "White applies the full effect, grey a partial effect and black none."))
-        }
-        .pickerStyle(.segmented)
-        .controlSize(.small)
-        .onDisappear {
-            if develop.maskPreviewID == mask.id { develop.maskPreviewID = nil }
-        }
-    }
-
-    private func binding<Value>(
-        _ key: WritableKeyPath<DevelopSettings.LocalAdjustment, Value>, _ name: String
-    ) -> Binding<Value> {
-        Binding(get: { mask[keyPath: key] }, set: { value in
-            model.develop.apply(name, keepingMaskPreview: true) { settings in
-                if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
-                    settings.masks[index][keyPath: key] = value
-                }
-            }
-        })
-    }
-}
-
 private struct MaskEditor: View {
     @Environment(AppModel.self) private var model
     let mask: DevelopSettings.LocalAdjustment
 
     var body: some View {
-        if mask.kind == .luminosity {
-            LuminosityControls(mask: mask)
-            Divider()
+        SelectionControls(mask: mask)
+        Divider()
+        MaskEffectControls(mask: mask)
+        DisclosureGroup(L10n.text("Lokale Gradationskurve", en: "Local Tone Curve")) {
+            CurveControls(maskID: mask.id)
         }
         slider(L10n.text("Belichtung", en: "Exposure"), mask.exposure, -4...4, step: 0.05, digits: 2) { $0.exposure = $1 }
         slider(L10n.text("Kontrast", en: "Contrast"), mask.contrast, -100...100) { $0.contrast = $1 }
@@ -827,16 +829,16 @@ private struct MaskEditor: View {
         Divider()
         switch mask.kind {
         case .linear:
-            slider(L10n.text("Anfang X", en: "Start X"), mask.x1 * 100, 0...100, neutral: 50, sign: false) { $0.x1 = $1 / 100 }
-            slider(L10n.text("Anfang Y", en: "Start Y"), mask.y1 * 100, 0...100, neutral: 0, sign: false) { $0.y1 = $1 / 100 }
-            slider(L10n.text("Ende X", en: "End X"), mask.x2 * 100, 0...100, neutral: 50, sign: false) { $0.x2 = $1 / 100 }
-            slider(L10n.text("Ende Y", en: "End Y"), mask.y2 * 100, 0...100, neutral: 50, sign: false) { $0.y2 = $1 / 100 }
+            slider(L10n.text("Anfang X", en: "Start X"), mask.x1 * 100, 0...100, neutral: 50, geometry: true) { $0.x1 = $1 / 100 }
+            slider(L10n.text("Anfang Y", en: "Start Y"), mask.y1 * 100, 0...100, neutral: 0, geometry: true) { $0.y1 = $1 / 100 }
+            slider(L10n.text("Ende X", en: "End X"), mask.x2 * 100, 0...100, neutral: 50, geometry: true) { $0.x2 = $1 / 100 }
+            slider(L10n.text("Ende Y", en: "End Y"), mask.y2 * 100, 0...100, neutral: 50, geometry: true) { $0.y2 = $1 / 100 }
         case .radial:
-            slider(L10n.text("Mitte X", en: "Center X"), mask.x1 * 100, 0...100, neutral: 50, sign: false) { $0.x1 = $1 / 100 }
-            slider(L10n.text("Mitte Y", en: "Center Y"), mask.y1 * 100, 0...100, neutral: 50, sign: false) { $0.y1 = $1 / 100 }
-            slider(L10n.text("Breite", en: "Width"), mask.x2 * 100, 2...100, neutral: 30, sign: false) { $0.x2 = $1 / 100 }
-            slider(L10n.text("Höhe", en: "Height"), mask.y2 * 100, 2...100, neutral: 30, sign: false) { $0.y2 = $1 / 100 }
-            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, sign: false) { $0.feather = $1 }
+            slider(L10n.text("Mitte X", en: "Center X"), mask.x1 * 100, 0...100, neutral: 50, geometry: true) { $0.x1 = $1 / 100 }
+            slider(L10n.text("Mitte Y", en: "Center Y"), mask.y1 * 100, 0...100, neutral: 50, geometry: true) { $0.y1 = $1 / 100 }
+            slider(L10n.text("Breite", en: "Width"), mask.x2 * 100, 2...100, neutral: 30, geometry: true) { $0.x2 = $1 / 100 }
+            slider(L10n.text("Höhe", en: "Height"), mask.y2 * 100, 2...100, neutral: 30, geometry: true) { $0.y2 = $1 / 100 }
+            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
         case .subject:
             Text(
                 L10n.text(
@@ -849,34 +851,19 @@ private struct MaskEditor: View {
             EmptyView()
         case .brush:
             BrushControls(mask: mask)
-            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, sign: false) { $0.feather = $1 }
+            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
         }
-        Toggle(
-            L10n.text("Umkehren", en: "Invert"),
-            isOn: Binding(
-                get: { mask.invert },
-                set: { value in
-                    model.develop.apply(
-                        L10n.text("Maske umkehren", en: "Invert Mask"), keepingMaskPreview: true
-                    ) { settings in
-                        if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
-                            settings.masks[index].invert = value
-                        }
-                    }
-                })
-        )
-        .controlSize(.small)
     }
 
     private func slider(
         _ title: String, _ value: Double, _ range: ClosedRange<Double>, step: Double = 1, neutral: Double = 0,
-        digits: Int = 0, sign: Bool = true, _ set: @escaping (inout DevelopSettings.LocalAdjustment, Double) -> Void
+        digits: Int = 0, geometry: Bool = false, _ set: @escaping (inout DevelopSettings.LocalAdjustment, Double) -> Void
     ) -> some View {
         DevelopSlider(
             title: title, value: value, range: range, step: step, neutral: neutral, fractionDigits: digits,
-            showsSign: sign
+            showsSign: !geometry
         ) { newValue in
-            model.develop.change { settings in
+            model.develop.change(keepingMaskPreview: geometry) { settings in
                 if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
                     set(&settings.masks[index], newValue)
                 }
@@ -917,7 +904,7 @@ private struct BrushControls: View {
             .help(L10n.text("Nimmt Gemaltes weg; Wahltaste gedrückt halten tut dasselbe", en: "Takes paint away; holding Option does the same"))
             Spacer()
             Button(L10n.text("Leeren", en: "Clear")) {
-                develop.apply(L10n.text("Pinselmaske leeren", en: "Clear Brush Mask")) { settings in
+                develop.apply(L10n.text("Pinselmaske leeren", en: "Clear Brush Mask"), keepingMaskPreview: true) { settings in
                     if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
                         settings.masks[index].strokes = []
                     }
@@ -930,10 +917,11 @@ private struct BrushControls: View {
             title: L10n.text("Größe", en: "Size"), value: develop.brushSize * 100, range: 0.5...40, step: 0.5,
             neutral: 5, fractionDigits: 1, showsSign: false
         ) { develop.brushSize = $0 / 100 }
+        BrushDynamics()
         Text(
             L10n.text(
-                "Größe in Prozent der langen Bildkante; [ und ] ändern sie beim Malen.",
-                en: "Size in percent of the picture's long edge; [ and ] change it while painting.")
+                "Größe in Prozent der langen Bildkante. [ und ] ändern sie. ⇧ verbindet zwei Punkte.",
+                en: "Size as a percentage of the long edge. [ and ] resize. Shift connects two points.")
         )
         .font(.caption)
         .foregroundStyle(.secondary)

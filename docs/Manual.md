@@ -280,6 +280,7 @@ double-click on a control resets it.
 | White Balance | Temperature, Tint, “As Shot” |
 | Tone | Exposure, Contrast, Highlights, Shadows, Whites, Blacks |
 | Presence | Vibrance, Saturation |
+| Black & White | Filter presets, Channel Mixer, color brightness and Split Toning in the development build |
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
@@ -300,6 +301,26 @@ thumbnail. The overlays stay out of exports.
 Changing a control ends **Before** comparison so you can see your edits.
 HSL affects only the selected color range. Increase Sharpening before adjusting
 Radius. Zoom in to judge fine detail.
+
+**Black & White (development build after 0.9.3).** Choose **B&W** for a
+monochrome print or **Color** to keep the colors while changing their brightness.
+**Off** lets you compare the mix with the photo before conversion.
+
+1. For a landscape with white clouds, try **Orange** to darken blue skies.
+   Compare **Blue** to see how much detail it reveals in the sky. **Neutral**
+   uses the photo’s luminance. Cyan, Magenta and Yellow average two channels.
+   **IR Look** simulates bright foliage with extra green. It cannot recover
+   infrared light that the camera did not record.
+2. **Strength** moves from neutral at 0 through the current mix at 100 and
+   exaggerates the separation above 100. In **Channel Mixer** the three
+   weights always total 100%. Change **Brightness** in stops to move grays too.
+   Watch the histogram triangles for clipping, especially with negative weights.
+3. **Lighten or Darken Colors** fine-tunes eight color ranges. In **Split
+   Toning**, start with Sepia, Cool or Cool / Warm. Set the shadow and highlight
+   strengths and hues separately. A strength of zero removes that tint.
+4. **Shuffle** tries a new mix. Use Undo and Redo to compare variations. The
+   bookmark saves just the mix under a name on this Mac. Use a Develop preset
+   to include the rest of the photo's adjustments. **Reset** resets this mixer.
 
 **Crop (R).** Shows the frame: drag the handles, choose an aspect ratio (Free,
 Original, 1 : 1, 3 : 2, 4 : 3, 5 : 4, 16 : 9), level the horizon with “Straighten”,
@@ -332,14 +353,51 @@ and grey receives a share. A new mask leaves the photo unchanged.
    **Midtones** starts with a gentle effect and covers a wider range at higher
    levels. **Invert** reverses the selection.
 2. Lower **Exposure** slightly. Moving a slider returns to the photo. Use
-   **Show Mask** to check the selection again. Clipping colours stay hidden
+   **Mask** to check the selection again. Clipping colours stay hidden
    while you view the mask.
 3. Check other bright areas too. The mask follows brightness everywhere in the
    frame. Global tone changes update the selection. Local adjustments leave it
    in place. Copying settings to another photo recalculates it there.
 
-Only the adjusted photo appears in exports. Folio saves the mask settings
-with your edits. Older versions do not understand luminosity masks.
+**Selecting by brightness or color (after 0.9.3).** Choose **Photo**, **Mask**
+or **Overlay**. Magenta indicates selected pixels. On a gradient, subject or
+brush, turn on **Limit by Tone or Color** to restrict that shape further.
+
+- **Source** can follow the finished global mix, the luminance before B&W,
+  a primary or complementary channel, saturation, vibrance, hue, edges or texture.
+  Choose **Hue** and use the eyedropper on the color image. Set the tolerance.
+  This works even if the global mix is monochrome. **Use Source Color** brings
+  color back inside the selection, starting from the photo before local edits.
+- **Levels** uses the five strengths above. **Zone** isolates a brightness
+  around a center. Pick one of eleven swatches or sample the source in the photo
+  with the eyedropper, then adjust Width. **Range** selects between two limits.
+  **Falloff** softens the transition outside them. **Refine Mask** changes
+  coverage and blur. Inverting applies to the complete selection.
+- **With Mask** links to an earlier mask. Intersect, add, subtract or take
+  the difference. To dodge only the bright part of a face, make a Subject mask,
+  hide its adjustment with the eye, then intersect a Lights mask with it.
+  The eye keeps the selection available. Deleting the earlier mask removes
+  its link. The double-square button duplicates a mask.
+- **Draw on Photo** places a gradient with one drag. For Radial, drag from
+  the center to a corner of the ellipse's bounding box. Try a soft band or a
+  reflected gradient and adjust the midpoint. For a fade to transparent,
+  enable **Color Fill** and pick black, white or another color.
+- For the brush, **Opacity** limits each stroke. **Flow** builds up within it.
+  **Hardness** controls the edge. Shift-click connects to the last point.
+  The numbered slots save size and tip settings on this Mac. Click an empty
+  slot to save, a filled one to recall, or use its menu to overwrite or delete.
+- Under **Compare Blends**, hover to preview a blend and click to apply it.
+  You can remember the current opacity for that mode. **Local Black & White**
+  gives this selection its own mixer. **Local Tone Curve** shapes contrast
+  inside the mask. Choose **Use Source Color** for a second
+  conversion of a region in an already monochrome image.
+
+**Save Mask as TIFF…** writes the cropped, rotated coverage as a separate
+16-bit grayscale file. With an offline original the smart preview limits the
+resolution. Ordinary exports always show the adjusted photo. Folio stores
+the settings with the edits, including in its XMP sidecar if enabled. Older
+versions may ignore or misinterpret new masks and mixes. Use the same or a
+newer version when reopening these edits.
 
 **Comparing.** Holding M or the `\` key down shows the photo as it came.
 

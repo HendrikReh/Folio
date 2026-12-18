@@ -612,6 +612,32 @@ preview converts the weight back to linear grey for display, skips sharpening
 and uses the usual geometry. Store `tones` and `level` with the mask, keeping
 the preview ID transient. Check with `swift test --filter LuminosityMaskTests`.
 
+**Black & white and selection tools (after 0.9.3).** In
+[`TonalTools.swift`](../Sources/FolioCore/TonalTools.swift), the global
+`monochrome` and local `effect.mix` store the same settings. Defaults are
+omitted from JSON. The eight color corrections run through the existing
+grade before the channel mix. In linear sRGB the channel weights sum to
+100%. Strength interpolates from the neutral mix, then brightness applies
+an independent gain. Split toning leaves black and white fixed.
+
+Keep two frames before local edits. Luminosity follows the global mix.
+Color channels, hue and chroma use the original global grade. Saturation
+measures RGB spread in encoded sRGB. Vibrance favors intermediate spread.
+Zones use smooth falloff. Range limits have independent positions and a
+shared falloff. A spatial selection multiplies the tonal weight. A second
+mask can be combined by UUID with the first. Only earlier masks are
+eligible, including those with hidden adjustments. The renderer evaluates
+the chain once in order. Intersection multiplies weights. Addition takes
+the complement of the product of complements. Subtraction multiplies by
+the inverse. Difference takes the absolute difference.
+
+`DevelopModel` keeps sampling, overlay and hover state out of the catalog.
+Brush tip properties are stored per stroke. Opacity caps a whole stroke,
+flow accumulates at evenly spaced dabs and hardness sets the solid radius.
+Keep the 2048 px brush raster bound. `RenderEngine.writeMask` writes
+single-channel 16-bit coverage with photo geometry. This is separate from
+the normal photo exporter. Use `PictureWork.run` from async code.
+
 ## 7. Concurrency
 
 These rules came out of bugs, and the code does not show them by itself.

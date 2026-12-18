@@ -649,6 +649,35 @@ Die Gewichte gehen direkt in die Mischung ein. Nur die Vorschau von
 `level` stehen in der Maske, die Vorschau-ID bleibt im Arbeitsspeicher.
 Prüfung mit `swift test --filter LuminosityMaskTests`.
 
+**Schwarzweiß und Auswahl (nach 0.9.3).** In
+[`TonalTools.swift`](../Sources/FolioCore/TonalTools.swift) speichern
+`monochrome` für das ganze Bild und `effect.mix` für die Maske dieselben
+Einstellungen. Standardwerte fehlen im JSON. Die acht Farbkorrekturen
+laufen vor dem Kanalmixer durch die vorhandene Farbtabelle. Die Gewichte im
+linearen sRGB ergeben 100 %. Die Stärke interpoliert von der neutralen
+Mischung aus, die Helligkeit verstärkt unabhängig davon. Die Teiltonung
+lässt Schwarz und Weiß unverändert.
+
+Vor lokalen Anpassungen bleiben zwei Bilder verfügbar. Luminanz folgt der
+globalen Mischung. Farbkanäle, Farbton und Buntheit nutzen das global
+korrigierte Farbbild. Sättigung misst den Abstand zwischen größtem und
+kleinstem Kanalwert im kodierten sRGB. Dynamik betont mittlere Abstände.
+Zonen fallen weich ab. Die beiden Grenzen eines Bereichs teilen sich die
+Übergangsbreite. Räumliche Masken multiplizieren die Tonwertauswahl.
+Über die UUID lässt sich eine frühere Maske einrechnen, auch bei
+ausgeblendeter Wirkung. Die Pipeline berechnet die Kette in einem Durchgang.
+Die Schnittmenge multipliziert Gewichte. Addieren kehrt das Produkt der
+Gegenwerte um. Abziehen multipliziert mit dem Gegenwert. Die Differenz
+ist der Betrag des Unterschieds.
+
+`DevelopModel` hält Pipette, Overlay und Mischvorschau aus dem Katalog
+heraus. Jeder Strich speichert seine Pinselspitze. Deckkraft begrenzt den
+ganzen Strich, Fluss summiert sich in gleichmäßigen Abständen und Härte
+bestimmt den festen Radius. Die Pinselmaske bleibt auf 2048 px begrenzt.
+`RenderEngine.writeMask` schreibt die Deckung mit der Geometrie des Fotos
+in einen Graukanal mit 16 Bit. Dieser Weg bleibt vom Fotoexport getrennt.
+Aus asynchronem Code über `PictureWork.run` aufrufen.
+
 ## 7. Nebenläufigkeit
 
 Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.

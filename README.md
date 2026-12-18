@@ -87,8 +87,10 @@ depends on the camera and macOS support.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
   linear, radial, subject and brush masks. The development build after 0.9.3
-  adds luminosity masks. Preview Lights, Midtones or Darks at five levels,
-  then adjust the selected tones. Save presets, copy settings between
+  adds a global and local [black-and-white mixer](docs/Manual.md) with color
+  filters and split toning. Sample a tonal zone or hue, constrain a brush
+  or gradient by luminosity, combine selections, preview blends and save a
+  mask as a 16-bit grayscale TIFF. Save presets, copy settings between
   photos and undo edits. The originals stay unchanged.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW.
   Folio collects the results and stacks them with the originals.

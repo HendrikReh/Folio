@@ -146,18 +146,19 @@ public final class DevelopSession: @unchecked Sendable {
 
     /// The picture with `settings`, in Display P3.
     public func frame(
-        _ settings: DevelopSettings, options: RenderOptions, histogram: Bool = true, maskPreviewID: UUID? = nil
+        _ settings: DevelopSettings, options: RenderOptions, histogram: Bool = true, maskPreviewID: UUID? = nil,
+        maskDisplay: MaskDisplay = .grayscale
     ) async -> Frame? {
         await withCheckedContinuation { continuation in
             queue.async {
                 continuation.resume(returning: self.render(
-                    settings, options: options, histogram: histogram, maskPreviewID: maskPreviewID))
+                    settings, options: options, histogram: histogram, maskPreviewID: maskPreviewID, maskDisplay: maskDisplay))
             }
         }
     }
 
     private func render(
-        _ settings: DevelopSettings, options: RenderOptions, histogram: Bool, maskPreviewID: UUID?
+        _ settings: DevelopSettings, options: RenderOptions, histogram: Bool, maskPreviewID: UUID?, maskDisplay: MaskDisplay
     ) -> Frame? {
         let scale = DevelopPipeline.scale(source: source, settings: settings, options: options)
         let key = DevelopPipeline.DecodeKey(source: source, settings: settings, scale: scale, draft: options.draft)
@@ -168,7 +169,8 @@ public final class DevelopSession: @unchecked Sendable {
         }
         guard let decoded else { return nil }
         let graph = DevelopPipeline.finish(
-            decoded, source: source, settings: settings, scale: scale, options: options, maskPreviewID: maskPreviewID)
+            decoded, source: source, settings: settings, scale: scale, options: options, maskPreviewID: maskPreviewID,
+            maskDisplay: maskDisplay)
         guard let picture = engine.render(graph) else { return nil }
         return Frame(picture: picture, histogram: histogram ? Histogram(picture) : nil)
     }

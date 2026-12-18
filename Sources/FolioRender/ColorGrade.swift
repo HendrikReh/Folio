@@ -29,7 +29,7 @@ struct ColorGrade: Equatable, Sendable {
         hsl = settings.hsl
     }
 
-    /// The grade of a local adjustment: contrast and saturation only.
+    /// Initial values of a local grade, before its optional curve.
     init(contrast: Double, saturation: Double) {
         self.contrast = contrast / 100
         self.saturation = saturation / 100

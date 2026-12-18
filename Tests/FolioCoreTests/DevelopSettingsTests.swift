@@ -31,6 +31,50 @@ import Testing
         #expect(!legacy.json.contains("tones") && !legacy.json.contains("level"))
     }
 
+    @Test func monochromeMixerBalancesAtExtremesAndRoundTrips() throws {
+        var settings = DevelopSettings()
+        settings.monochrome.mode = .monochrome
+        for channel in [DevelopSettings.CurveChannel.red, .green, .blue] {
+            for target in [-200.0, -20.0, 0.0, 100.0, 210.0] {
+                settings.monochrome.balance(channel, to: target)
+                let mix = settings.monochrome
+                #expect(abs(mix.red + mix.green + mix.blue - 100) < 0.0001)
+                #expect([mix.red, mix.green, mix.blue].allSatisfy { (-100...200).contains($0) })
+            }
+        }
+        settings.monochrome.randomize()
+        settings.monochrome.colors[.blue].luminance = -60
+        settings.monochrome.shadowTint = 20
+        var brush = DevelopSettings.LocalAdjustment(kind: .brush)
+        brush.selection.source = .red
+        brush.selection.constrain = true
+        brush.effect.blend = .softLight
+        brush.effect.opacity = 67
+        brush.strokes = [.init(points: [.init(x: 0.3, y: 0.5)])]
+        brush.strokes[0].tip.hardness = 17
+        brush.strokes[0].tip.flow = 12
+        brush.strokes[0].tip.opacity = 45
+        var zone = DevelopSettings.LocalAdjustment(kind: .luminosity)
+        zone.selection.shape = .zone
+        zone.selection.other = brush.id
+        zone.selection.combine = .subtract
+        zone.effect.mix = settings.monochrome
+        zone.effect.curve.red = [.init(x: 0, y: 0.1), .init(x: 1, y: 1)]
+        zone.effect.fill = .init(red: 0.25, green: 0.5, blue: 1)
+        settings.masks = [brush, zone]
+        #expect(try #require(DevelopSettings(json: settings.json)) == settings)
+    }
+
+    @Test func olderMasksAndMissingMixerFieldsKeepTheirDefaults() throws {
+        let json = #"{"masks":[{"kind":"brush","strokes":[{"points":[0.2,0.3]}]}],"monochrome":{"green":"invalid"}}"#
+        let settings = try #require(DevelopSettings(json: json))
+        #expect(settings.monochrome == .init())
+        let old = try #require(settings.masks.first)
+        #expect(old.selection == .init() && old.effect == .init())
+        #expect(old.strokes.first?.tip == .init())
+        for key in ["selection", "tip", "effect", "monochrome"] { #expect(!settings.json.contains(key)) }
+    }
+
     @Test func everyControlSurvivesStoring() throws {
         var settings = DevelopSettings()
         settings.whiteBalance = .init(temperature: 5600, tint: 4, asShotTemperature: 5200, asShotTint: 1)

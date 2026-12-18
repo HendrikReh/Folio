@@ -294,6 +294,34 @@ import FolioRender
         await model.pendingWrite?.value
     }
 
+    @Test func tonalSamplingAndBlendAuditionStayInDevelop() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let d = try await openDevelopStripes()
+        var mask = DevelopSettings.LocalAdjustment(kind: .luminosity)
+        mask.selection.source = .hue
+        d.apply("Add") { $0.monochrome.mode = .monochrome; $0.masks = [mask] }
+        d.preview(mask.id, as: .sample)
+        try await until { d.sampleReady }
+        d.sampleMask(at: .init(x: 0.5, y: 0.5))
+        let hue = d.settings.masks[0].selection.hue
+        #expect(hue < 6 || hue > 354)
+        #expect(d.maskDisplay == .overlay)
+        d.apply("Luminance") { $0.masks[0].selection.source = .luminance }
+        d.preview(mask.id, as: .sample)
+        try await until { d.sampleReady }
+        d.sampleMask(at: .init(x: 0.25, y: 0.75))
+        #expect(d.settings.masks[0].selection.shape == .zone)
+        #expect((25...56).contains(d.settings.masks[0].selection.center))
+        let saved = d.settings
+        d.audition = (mask.id, .multiply, 65)
+        try await until { !d.displayingMask }
+        #expect(d.settings == saved)
+        d.audition = nil
+        try await until { d.displayingMask }
+        #expect(d.settings == saved)
+        await model.pendingWrite?.value
+    }
+
     @Test func developUpdatesPictureForCurveColorAndSharpening() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let develop = try await openDevelopStripes()
