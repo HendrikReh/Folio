@@ -8,10 +8,10 @@ catalog, a filter, a control, a text, a release. It covers version 0.10.1
 and identifies changes in the development build.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
-[Test Manual](TestManual.md). The densest description of the code is
-[`AGENTS.md`](../AGENTS.md) in the project folder, in English and written for coding
-agents; this guide orders the same material for people. Where the two differ, that
-is a mistake, and it is fixed as soon as someone notices it.
+[Test Manual](TestManual.md). Concise rules and navigation pointers for coding
+agents live in [`AGENTS.md`](../AGENTS.md) in the project folder; this guide is
+the authoritative reference for architecture, flows and recipes. Where the two
+differ, that is a mistake, and it is fixed as soon as someone notices it.
 
 ## Contents
 
@@ -842,8 +842,8 @@ Add an `AsyncParsableCommand` in the relevant domain file and register it in
 `FolioCLI.swift`. Use `Asset.resolve` for filename or UUID lookup in the same
 transaction. Run `python3 Tests/cli-regression.py` after `swift build`.
 `SelectionOptions` chooses the photos (`--search`, `--min-rating`, `--picked`,
-`--all`). Output goes through `L10n.text`. The command belongs in the list of
-commands in `AGENTS.md`, in the README and in the manual.
+`--all`). Output goes through `L10n.text`. The command belongs in the README and
+in the manual.
 
 ### A command in the app
 

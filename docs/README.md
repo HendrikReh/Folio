@@ -20,15 +20,15 @@ Außerhalb dieses Ordners:
   mit dem Quellcode, den Katalogdaten und den zugehörigen Tests.
 - [README](../README.md): Überblick, Stand, Bauen und Starten, auf Englisch.
 - [Changelog](../CHANGELOG.md): was sich von Version zu Version ändert, auf Deutsch.
-- [AGENTS.md](../AGENTS.md): Hinweise für Coding-Agenten, auf Englisch. Die
-  dichteste Beschreibung des Codes.
+- [AGENTS.md](../AGENTS.md): kompakte Hinweise und Regeln für Coding-Agenten, auf
+  Englisch, mit Verweisen in die Handbücher.
 
 ### Was wohin gehört
 
 - Ändert sich, was der Anwender sieht oder tut, gehört das ins Handbuch.
 - Kommt eine Funktion dazu, bekommt der Prüfplan im Testhandbuch ihre Punkte.
-- Ändert sich eine Regel oder der Aufbau, gehört das ins Entwicklerhandbuch und in
-  `AGENTS.md`.
+- Ändert sich eine Regel oder der Aufbau, gehört das ins Entwicklerhandbuch;
+  projektweite Regeln für Agenten gehören zusätzlich in `AGENTS.md`.
 - Jede Änderung an einem Handbuch kommt im selben Commit in beide Sprachen.
   `DocumentationTests` prüft, dass beide Fassungen gleich gegliedert sind.
 - Jede Änderung, die ein Release erreicht, steht im Changelog.
@@ -50,15 +50,15 @@ Outside this folder:
   code, catalog data and tests that explain them.
 - [README](../README.md): overview, status, building and running, in English.
 - [Changelog](../CHANGELOG.md): what changes from version to version, in German.
-- [AGENTS.md](../AGENTS.md): guidance for coding agents, in English. The densest
-  description of the code.
+- [AGENTS.md](../AGENTS.md): concise guidance and rules for coding agents, in
+  English, with pointers into the manuals.
 
 ### What goes where
 
 - When what the user sees or does changes, it goes into the manual.
 - When a feature is added, the check plan in the test manual gets its checks.
-- When a rule or the structure changes, it goes into the developer guide and into
-  `AGENTS.md`.
+- When a rule or the structure changes, it goes into the developer guide;
+  repo-wide rules for agents also go into `AGENTS.md`.
 - Every change to a manual goes into both languages in the same commit.
   `DocumentationTests` checks that both versions have the same structure.
 - Every change that reaches a release is in the changelog.
