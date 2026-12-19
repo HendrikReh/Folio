@@ -8,10 +8,10 @@ ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
 Version 0.10.1 und kennzeichnet Änderungen im Entwicklungsstand.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
-im [Testhandbuch](Testhandbuch.md). Die dichteste Beschreibung des Codes ist
-[`AGENTS.md`](../AGENTS.md) im Projektordner, auf Englisch und für Coding-Agenten
-geschrieben; dieses Handbuch ordnet denselben Stoff für Menschen. Weichen beide
-voneinander ab, ist das ein Fehler, der behoben wird, sobald er auffällt.
+im [Testhandbuch](Testhandbuch.md). Kompakte Regeln und Einstiegspunkte für
+Coding-Agenten stehen in [`AGENTS.md`](../AGENTS.md) im Projektordner; dieses
+Handbuch ist die maßgebliche Referenz für Aufbau, Abläufe und Handgriffe. Weichen
+beide voneinander ab, ist das ein Fehler, der behoben wird, sobald er auffällt.
 
 ## Inhalt
 
@@ -898,7 +898,7 @@ Einen `AsyncParsableCommand` in der passenden Themendatei ergänzen und in
 `FolioCLI.swift` eintragen. Dateinamen oder UUIDs in derselben Transaktion über
 `Asset.resolve` auflösen. Nach `swift build` mit `python3 Tests/cli-regression.py` prüfen. Die Auswahl von Fotos nimmt `SelectionOptions` (`--search`,
 `--min-rating`, `--picked`, `--all`). Ausgaben gehen durch `L10n.text`. Der Befehl
-gehört in die Befehlsliste in `AGENTS.md`, im README und im Handbuch.
+gehört ins README und ins Handbuch.
 
 ### Ein Befehl in der App
 
