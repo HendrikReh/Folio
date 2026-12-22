@@ -3,6 +3,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 import GRDB
+import Synchronization
 import Testing
 import FolioCatalog
 import FolioCore
@@ -809,6 +810,74 @@ import FolioRender
         let data = try #require(image?.tiffRepresentation)
         let color = try #require(NSBitmapImageRep(data: data)?.colorAt(x: 10, y: 10)?.usingColorSpace(.deviceRGB))
         return color.redComponent
+    }
+
+    @Test func theSidebarFollowsTheCatalog() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        model.observeCatalog()
+        try await until { model.folders.map(\.assetCount) == [2] && model.cleanup.rejectedCount == 2 }
+        #expect(model.presets.isEmpty)
+
+        try await catalog.dbPool.write { [ids] db in
+            _ = try Folder.findOrCreate(db, volumeId: try #require(try Int64.fetchOne(db, sql: "SELECT id FROM volume")), path: "Later")
+            try Keyword.assign(db, paths: [["Places", "Iceland"]], to: ids)
+            try DevelopPreset.save(db, name: "Soft", settings: DevelopSettings())
+        }
+        try await until { model.folders.count == 2 && model.presets.map(\.name) == ["Soft"] }
+        try await until { model.keywords.contains { $0.name == "Iceland" } }
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func presetsThatCannotBeReadAreReported() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await catalog.dbPool.write { db in try db.drop(table: "developPreset") }
+        model.observeCatalog()
+        try await until { model.errorMessage?.contains("developPreset") == true }
+    }
+
+    @Test func equalResultsAreReportedOnce() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fetches = Mutex(0)
+        var seen: [Int] = []
+        model.observe(\.peopleTask, { db in
+            fetches.withLock { $0 += 1 }
+            return try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM asset WHERE rating > 0") ?? 0
+        }) { seen.append($1) }
+        try await until { seen == [0] }
+
+        // Written, but the number stays the same.
+        let before = fetches.withLock { $0 }
+        try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = rating") }
+        try await until { fetches.withLock { $0 } > before }
+        try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = 3") }
+        try await until { seen.last == 2 }
+        #expect(seen == [0, 2])
+    }
+
+    @Test func aNewObservationEndsTheOneBefore() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let count: @Sendable (Database) throws -> Int = { try Int.fetchOne($0, sql: "SELECT SUM(rating) FROM asset") ?? 0 }
+        var old: [Int] = [], new: [Int] = []
+        model.observe(\.peopleTask, count) { old.append($1) }
+        try await until { old == [0] }
+        model.observe(\.peopleTask, count) { new.append($1) }
+        try await until { new == [0] }
+
+        try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = 3") }
+        try await until { new == [0, 6] }
+        #expect(old == [0])
+        #expect(model.errorMessage == nil)
+    }
+
+    /// An observation keeps a database reader, so none may outlive the model.
+    @Test func aModelIsFreedWhileItFollowsTheCatalog() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        var other: AppModel? = AppModel(catalog: catalog)
+        other?.observeCatalog()
+        try await until { other?.folders.isEmpty == false && other?.library.isCurrent == true }
+        weak let released = other
+        other = nil
+        try await until { released == nil }
     }
 
     @Test func aThumbnailNobodyWaitsForIsNotDecoded() async throws {

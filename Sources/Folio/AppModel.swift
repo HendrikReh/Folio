@@ -454,18 +454,8 @@ final class AppModel {
         let url = Self.catalogURL
         do {
             catalog = try await Task.detached(priority: .userInitiated) { try Catalog(url: url) }.value
-            observeItems()
-            observeFolders()
-            observeCollections()
-            observeKeywords()
-            observePeople()
-            observeCleanup()
-            observeDevelopers()
-            observeHandoffs()
+            observeCatalog()
             registerPureRAW()
-            observeTimeline()
-            observeFacets()
-            observePresets()
             // Resume edits before analysis can read stale previews.
             finishImport()
             startOutputWork()
@@ -897,25 +887,13 @@ final class AppModel {
     /// Opens the keyword sheet for the selection in the grid or the photo in the loupe.
     func openKeywordEditor() {
         let ids = commandTargets
-        guard let catalog, !ids.isEmpty else { return }
+        guard catalog != nil, !ids.isEmpty else { return }
         keywordEditorTargets = ids
         keywordDraft = ""
         targetKeywords = []
         showsKeywordEditor = true
 
-        targetKeywordsTask?.cancel()
-        targetKeywordsTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking { db in try KeywordSummary.fetch(db, assetIds: ids) }
-                .removeDuplicates()
-            do {
-                for try await keywords in observation.values(in: catalog.dbPool) {
-                    self?.targetKeywords = keywords
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.targetKeywordsTask, { db in try KeywordSummary.fetch(db, assetIds: ids) }) { $0.targetKeywords = $1 }
     }
 
     func keywordEditorDidClose() {
@@ -1325,36 +1303,49 @@ final class AppModel {
         }
     }
 
-    private func observeFolders() {
+    /// Follows everything the window shows of the catalog.
+    func observeCatalog() {
+        observeItems()
+        observeFolders()
+        observeCollections()
+        observeKeywords()
+        observePeople()
+        observeCleanup()
+        observeDevelopers()
+        observeHandoffs()
+        observeTimeline()
+        observeFacets()
+        observePresets()
+    }
+
+    /// Follows one query of the catalog and hands every new result to `onChange`. An
+    /// earlier observation in `task` ends. Results that are equal to the one before are
+    /// left out; an error ends the observation and is shown.
+    func observe<Value: Sendable & Equatable>(
+        _ task: ReferenceWritableKeyPath<AppModel, Task<Void, Never>?>,
+        _ fetch: @escaping @Sendable (Database) throws -> Value,
+        onChange: @escaping @MainActor (AppModel, Value) -> Void
+    ) {
         guard let catalog else { return }
-        foldersTask?.cancel()
-        foldersTask = Task { [weak self] in
-            let observation = ValueObservation.tracking(FolderSummary.fetchSummaries)
+        self[keyPath: task]?.cancel()
+        self[keyPath: task] = Task { [weak self] in
             do {
-                for try await folders in observation.values(in: catalog.dbPool) {
-                    self?.folders = folders
+                for try await value in ValueObservation.tracking(fetch).removeDuplicates().values(in: catalog.dbPool) {
+                    guard !Task.isCancelled, let self else { return }
+                    onChange(self, value)
                 }
             } catch {
-                self?.errorMessage = error.localizedDescription
+                if !Task.isCancelled { self?.errorMessage = error.localizedDescription }
             }
         }
     }
 
+    private func observeFolders() {
+        observe(\.foldersTask, FolderSummary.fetchSummaries) { $0.folders = $1 }
+    }
+
     private func observeCollections() {
-        guard let catalog else { return }
-        collectionsTask?.cancel()
-        collectionsTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking(CollectionSummary.fetchSummaries)
-                .removeDuplicates()
-            do {
-                for try await collections in observation.values(in: catalog.dbPool) {
-                    self?.collectionsDidChange(collections)
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.collectionsTask, CollectionSummary.fetchSummaries) { $0.collectionsDidChange($1) }
     }
 
     private func collectionsDidChange(_ newCollections: [CollectionSummary]) {
@@ -1369,85 +1360,26 @@ final class AppModel {
     }
 
     private func observeKeywords() {
-        guard let catalog else { return }
-        keywordsTask?.cancel()
-        keywordsTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking(KeywordSummary.fetchSummaries)
-                .removeDuplicates()
-            do {
-                for try await keywords in observation.values(in: catalog.dbPool) {
-                    self?.keywordsDidChange(keywords)
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.keywordsTask, KeywordSummary.fetchSummaries) { $0.keywordsDidChange($1) }
     }
 
     private func observeCleanup() {
-        guard let catalog else { return }
-        cleanupTask?.cancel()
-        cleanupTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking(CleanupSummary.fetch)
-                .removeDuplicates()
-            do {
-                for try await summary in observation.values(in: catalog.dbPool) {
-                    self?.cleanup = summary
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.cleanupTask, CleanupSummary.fetch) { $0.cleanup = $1 }
     }
 
     private func observeDevelopers() {
-        guard let catalog else { return }
-        developersTask?.cancel()
-        developersTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking(ExternalDeveloper.fetchAll)
-                .removeDuplicates()
-            do {
-                for try await developers in observation.values(in: catalog.dbPool) {
-                    self?.developers = developers
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.developersTask, ExternalDeveloper.fetchAll) { $0.developers = $1 }
     }
 
     private func observePresets() {
-        guard let catalog else { return }
-        let observation = ValueObservation.tracking { db in try DevelopPreset.fetchAll(db) }
-        presetsTask = Task { [weak self] in
-            do {
-                for try await presets in observation.values(in: catalog.dbPool) {
-                    self?.presets = presets
-                }
-            } catch {}
-        }
+        observe(\.presetsTask, DevelopPreset.fetchAll) { $0.presets = $1 }
     }
 
     private func observeHandoffs() {
-        guard let catalog else { return }
-        handoffsTask?.cancel()
-        handoffsTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking(HandoffSummary.fetch)
-                .removeDuplicates()
-            do {
-                for try await summary in observation.values(in: catalog.dbPool) {
-                    guard let self else { return }
-                    let hadOpen = self.handoffs.open > 0
-                    self.handoffs = summary
-                    self.handoffsDidChange(hadOpen: hadOpen)
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
+        observe(\.handoffsTask, HandoffSummary.fetch) { model, summary in
+            let hadOpen = model.handoffs.open > 0
+            model.handoffs = summary
+            model.handoffsDidChange(hadOpen: hadOpen)
         }
     }
 
@@ -1488,40 +1420,12 @@ final class AppModel {
     }
 
     private func observeTimeline() {
-        guard let catalog else { return }
         let filter = filter
-
-        timelineTask?.cancel()
-        timelineTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking { db in try TimelineBucket.fetchTimeline(db, filter: filter) }
-                .removeDuplicates()
-            do {
-                for try await timeline in observation.values(in: catalog.dbPool) {
-                    self?.timeline = timeline
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.timelineTask, { db in try TimelineBucket.fetchTimeline(db, filter: filter) }) { $0.timeline = $1 }
     }
 
     private func observeFacets() {
-        guard let catalog else { return }
         let scope = filter.scope
-
-        facetsTask?.cancel()
-        facetsTask = Task { [weak self] in
-            let observation = ValueObservation
-                .tracking { db in try FilterFacets.fetch(db, scope: scope) }
-                .removeDuplicates()
-            do {
-                for try await facets in observation.values(in: catalog.dbPool) {
-                    self?.facets = facets
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.facetsTask, { db in try FilterFacets.fetch(db, scope: scope) }) { $0.facets = $1 }
     }
 }

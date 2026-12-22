@@ -7,18 +7,7 @@ import GRDB
 /// sheet of faces that might show a person.
 extension AppModel {
     func observePeople() {
-        guard let catalog else { return }
-        peopleTask?.cancel()
-        peopleTask = Task { [weak self] in
-            let observation = ValueObservation.tracking(PersonSummary.fetchAll).removeDuplicates()
-            do {
-                for try await people in observation.values(in: catalog.dbPool) {
-                    self?.peopleDidChange(people)
-                }
-            } catch {
-                self?.errorMessage = error.localizedDescription
-            }
-        }
+        observe(\.peopleTask, PersonSummary.fetchAll) { $0.peopleDidChange($1) }
     }
 
     private func peopleDidChange(_ newPeople: [PersonSummary]) {

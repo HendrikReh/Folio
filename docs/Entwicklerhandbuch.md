@@ -726,7 +726,10 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   wiederholt es bei jedem Zeichnen, auf dem Thread, der zeichnet.
 - **`AppModel` ist `@MainActor` und `@Observable`.** Seitenleiste und Raster folgen
   der Datenbank über `ValueObservation` von GRDB, sodass die Oberfläche mitläuft,
-  während ein Import schreibt.
+  während ein Import schreibt. `AppModel.observe` startet eine solche Beobachtung:
+  Es beendet die vorherige, lässt gleiche Ergebnisse aus und zeigt Fehler an. Nur
+  das Raster, das fokussierte Foto und die Sidecars haben eine eigene, weil sie je
+  Ergebnis mehr tun. `deinit` muss alle diese Tasks abbrechen.
 - **Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.** Der
   Vorschau-Generator, das Neuerstellen der Miniaturen, die Smart-Vorschauen und
   die Analyse arbeiten in Gruppen von höchstens vier, Export und Entwickeln ein
