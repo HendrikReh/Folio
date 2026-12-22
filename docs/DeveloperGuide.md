@@ -252,7 +252,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   build), and the time grows with every face named. `PhotoAnalysis.similar` and
   `People.guess`, which have one reference, compare pair by pair; that is faster
   there. `People.defaultMinimumSimilarity` (0.8) is
-  where the loupe starts guessing. `People.adopt` takes over the people a file or
+  where the loupe starts guessing. `AppModel.loadFocusedFaces` asks for guesses only
+  while the loupe is open: each one reads every named face. `People.adopt` takes over the people a file or
   a sidecar names: whoever is named on the photo already stays, a region on an
   unnamed face (IoU above 0.4) gives that face the name, else a face without a
   feature print is added. When the analysis finds it later, `People.keep` gives it
