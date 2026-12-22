@@ -130,6 +130,32 @@ extension ImporterTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: exportFolder.path).count == 2)
     }
 
+    /// `freeURL` finds a free name, but another program can take it before the export
+    /// is done. That file stays, and nothing of the export is left beside it.
+    @Test(arguments: ExportOptions.Format.allCases)
+    func anExportWhoseNameIsTakenMeanwhileLeavesNothingBehind(format: ExportOptions.Format) async throws {
+        try await importPhotos(1)
+        let id = try await assetId(named: "IMG_0000.jpg")
+        let file = try #require(try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: [id]) }.first)
+        let original = photos.appending(path: "IMG_0000.jpg")
+        try FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        let taken = exportFolder.appending(path: "IMG_0000.\(format.fileExtension)")
+        try Data("other".utf8).write(to: taken)
+        var chosen = ExportOptions()
+        chosen.format = format
+        let options = chosen
+
+        await #expect(throws: CocoaError.self) {
+            try await PictureWork.run {
+                try Exporter.export(
+                    file, keywords: FileKeywords(), from: original, isStandIn: false, options: options, to: taken)
+            }
+        }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exportFolder.path) == [taken.lastPathComponent])
+        #expect(try Data(contentsOf: taken) == Data("other".utf8))
+    }
+
     @Test func aNameTemplateCannotLeadOutOfTheFolder() {
         let file = AssetFile(
             assetId: 1, uuid: "u", volumeUUID: "v", folderPath: "", fileName: "a.jpg", captureTime: nil, rating: 3,
@@ -211,6 +237,25 @@ extension ImporterTests {
         #expect(nothing.offline == 1)
         let unreachable = try await SmartPreviewGenerator(catalog: catalog, volumeRoot: { _ in nil }).run(assetIds: [id])
         #expect(unreachable.offline == 1)
+    }
+
+    @Test func aSmartPreviewThatCannotTakeItsPlaceLeavesNothingBehind() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        let original = photos.appending(path: "a.jpg")
+        let folder = root.appending(path: "Smart", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let destination = folder.appending(path: "a.heic")
+        try Data("old".utf8).write(to: destination)
+        // A locked file cannot be replaced.
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: destination.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: destination.path) }
+
+        await #expect(throws: (any Error).self) {
+            try await PictureWork.run { try SmartPreviewGenerator.write(original, to: destination) }
+        }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["a.heic"])
+        #expect(try Data(contentsOf: destination) == Data("old".utf8))
     }
 
     // MARK: Sidecars
