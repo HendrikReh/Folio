@@ -19,6 +19,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   für jedes Foto neu. Erkennt Folio keinen Himmel, bleibt das Foto auch
   bei umgekehrter Himmelsmaske unverändert.
 
+### Behoben
+
+- Die Lupe bereitet die Vorschau eines Nachbarfotos auch dann vor, wenn das
+  Laufwerk des anderen Nachbarfotos nicht angeschlossen ist.
+
 ## [0.10.1] – 2026-12-18
 
 ### Hinzugefügt

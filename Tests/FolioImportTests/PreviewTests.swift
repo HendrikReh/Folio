@@ -259,6 +259,44 @@ extension ImporterTests {
         #expect(try await waiting() == 0)
     }
 
+    /// The catalog decides which of the two comes first, so each takes its turn offline.
+    @Test(arguments: ["a.jpg", "b.jpg"])
+    func aNeighbourOnAnOfflineVolumeDoesNotHoldUpTheOther(offline: String) async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        try await catalog.dbPool.write { db in
+            let volumeId = try Volume.findOrCreate(db, uuid: "OFFLINE", name: "Offline")
+            let folderId = try Folder.findOrCreate(db, volumeId: volumeId, path: "Fotos")
+            try db.execute(sql: "UPDATE file SET folderId = ? WHERE name = ?", arguments: [folderId, offline])
+        }
+        let gone = try await photo(offline)
+        let reachable = try await photo(offline == "a.jpg" ? "b.jpg" : "a.jpg")
+
+        await generator().ensure(.standard, assetIds: [gone.id, reachable.id])
+
+        #expect(catalog.previews.has(.standard, for: reachable.uuid))
+        #expect(!catalog.previews.has(.standard, for: gone.uuid))
+    }
+
+    @Test func cancellingLeavesTheRemainingNeighboursOut() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let neighbours = [try await photo("a.jpg"), try await photo("b.jpg")]
+        let generator = PreviewGenerator(
+            catalog: catalog,
+            volumeRoot: { uuid in
+                // The user moves on while the first neighbour is being made.
+                withUnsafeCurrentTask { $0?.cancel() }
+                return VolumeLocator.rootURL(forVolumeUUID: uuid)
+            })
+
+        await Task { await generator.ensure(.standard, assetIds: neighbours.map(\.id)) }.value
+
+        #expect(neighbours.filter { catalog.previews.has(.standard, for: $0.uuid) }.count == 1)
+    }
+
     @Test func theLoupeReadsBackWhatItStored() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", width: 3000)
         let original = photos.appending(path: "a.jpg")

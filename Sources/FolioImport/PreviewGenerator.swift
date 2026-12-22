@@ -202,7 +202,9 @@ public struct PreviewGenerator: Sendable {
             try PreviewRequest.locate(db, assetIds: assetIds, level: level)
         }
         for request in requests ?? [] {
-            guard !Task.isCancelled, let root = volumeRoot(request.volumeUUID) else { return }
+            guard !Task.isCancelled else { return }
+            // The other photos can lie on a volume that is connected.
+            guard let root = volumeRoot(request.volumeUUID) else { continue }
             let previews = catalog.previews
             _ = await PictureWork.run { Self.make(request, root: root, previews: previews) }
         }
