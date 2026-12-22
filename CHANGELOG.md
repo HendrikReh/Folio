@@ -78,6 +78,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   „unbekannt“.
 - Beim Abholen externer Ergebnisse zählt Folio alle Dateien, die es nicht lesen
   kann. Bisher hörte die Zählung bei 50 Fehlern auf.
+- Startet gerade ein anderes Programm, etwa ein externer Entwickler, meldet Folio
+  nicht mehr fälschlich, dass bereits Sidecars geschrieben werden oder der Katalog
+  geöffnet ist.
 
 ## [0.10.1] – 2026-12-18
 

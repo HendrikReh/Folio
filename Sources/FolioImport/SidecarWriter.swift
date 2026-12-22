@@ -56,7 +56,12 @@ public struct SidecarWriter: Sendable {
             if errno == EWOULDBLOCK { throw SidecarWriterError.busy }
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-        defer { Darwin.close(lock) }
+        // Closing alone is not enough: a program being started holds a copy of the
+        // descriptor until `O_CLOEXEC` closes it, and with it the lock.
+        defer {
+            flock(lock, LOCK_UN)
+            Darwin.close(lock)
+        }
 
         var roots = VolumeRoots(locate: volumeRoot)
         var cursor: Int64 = 0

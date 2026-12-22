@@ -1,5 +1,7 @@
+import Darwin
 import Foundation
 import GRDB
+import Synchronization
 import Testing
 
 @testable import FolioCatalog
@@ -85,6 +87,41 @@ import Testing
         #expect(try await writer.run().written == 1)
         #expect(try await pending().isEmpty)
         #expect(Sidecar.content(for: root.appending(path: "1.jpg")).title == "Second")
+    }
+
+    /// A program that is being started holds a copy of every open descriptor until
+    /// `O_CLOEXEC` closes it. `dup` makes the same copy, but for as long as the test needs.
+    private func copyOfOpenDescriptor(for file: URL) throws -> Int32 {
+        var wanted = stat()
+        try #require(stat(file.path, &wanted) == 0)
+        let open = (0..<getdtablesize()).first { descriptor in
+            var found = stat()
+            return fstat(descriptor, &found) == 0 && found.st_dev == wanted.st_dev && found.st_ino == wanted.st_ino
+        }
+        let copy = fcntl(try #require(open), F_DUPFD_CLOEXEC, 0)
+        try #require(copy >= 0)
+        return copy
+    }
+
+    @Test func aProgramBeingStartedDoesNotKeepTheLockOfAFinishedRun() async throws {
+        let ids = try await queue(1)
+        let lock = catalog.url.appending(path: ".sidecar-writer.lock")
+        let copy = Mutex<Int32?>(nil)
+        let first = SidecarWriter(catalog: catalog) { [root] _ in
+            do {
+                let descriptor = try copyOfOpenDescriptor(for: lock)
+                copy.withLock { $0 = descriptor }
+            } catch {
+                Issue.record(error)
+            }
+            return root
+        }
+        #expect(try await first.run().written == 1)
+        let descriptor = try #require(copy.withLock { $0 })
+        defer { close(descriptor) }
+
+        try await catalog.dbPool.write { db in try Asset.setTitle(db, assetIds: ids, title: "Second") }
+        #expect(try await writer.run().written == 1)
     }
 
     @Test func disablingDuringVolumeLookupStopsTheBatch() async throws {

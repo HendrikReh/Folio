@@ -231,6 +231,11 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   der letzten Verbindung wird die Sperre frei, auch wenn GRDB die Konfiguration
   noch hält. Die SQLite-Sicherung nimmt bestätigte WAL-Einträge mit.
   Beschädigte Dateisätze bleiben getrennt unter `recovery-…` erhalten.
+- **Eine Dateisperre vor `close` mit `flock(…, LOCK_UN)` freigeben.** Ein Programm,
+  das gerade startet, hält eine Kopie jedes offenen Deskriptors, bis `O_CLOEXEC` sie
+  schließt, und so lange bleibt die Sperre bestehen. Mit `close` allein konnten der
+  nächste Sidecar-Durchgang oder eine Wiederherstellung auf eine Sperre treffen, die
+  niemand mehr hält.
 - **Titel und Beschreibung** (`Captions.swift`, seit 0.9.3) sind Spalten von
   `asset`. `Asset.setTitle` macht den Titel einzeilig, `setCaption` behält die
   Zeilen der Beschreibung; leer heißt `NULL`. `Asset.adoptCaptions` füllt beim
