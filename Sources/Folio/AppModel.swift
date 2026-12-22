@@ -66,6 +66,9 @@ struct PreviewOrder: Equatable {
 final class AppModel {
     private(set) var isOpeningCatalog = false
     private(set) var catalog: Catalog?
+    /// Where the presets are kept that every catalog shares. Without it, the catalog's
+    /// own are used.
+    @ObservationIgnored private(set) var shared: SharedSettings?
     private(set) var folders: [FolderSummary] = []
     private(set) var collections: [CollectionSummary] = []
     /// Every keyword of the catalog with the number of photos that carry it.
@@ -438,9 +441,10 @@ final class AppModel {
         set { library.lastFocusedIndex = newValue }
     }
 
-    init(catalog supplied: Catalog? = nil) {
+    init(catalog supplied: Catalog? = nil, shared: SharedSettings? = nil) {
         L10n.language = language
         catalog = supplied
+        self.shared = shared
         if supplied != nil { observeItems() }
         else { AppModel.current = self }
         develop.save = { [weak self] assetId, settings in
@@ -454,7 +458,9 @@ final class AppModel {
         defer { isOpeningCatalog = false }
         let url = Self.catalogURL
         do {
-            catalog = try await Task.detached(priority: .userInitiated) { try Catalog(url: url) }.value
+            let opened = try await Task.detached(priority: .userInitiated) { try Catalog(url: url) }.value
+            await openSharedSettings(for: opened)
+            catalog = opened
             observeCatalog()
             registerPureRAW()
             // Resume edits before analysis can read stale previews.
@@ -466,6 +472,24 @@ final class AppModel {
             errorMessage = L10n.text(
                 "Katalog konnte nicht geöffnet werden: \(error.localizedDescription)",
                 en: "Could not open the catalog: \(error.localizedDescription)"
+            )
+        }
+    }
+
+    /// Without the shared list Folio goes on with the copy in the catalog. What changes
+    /// there is added to the list once it can be opened again.
+    private func openSharedSettings(for catalog: Catalog) async {
+        guard let url = Self.sharedSettingsURL() else { return }
+        do {
+            shared = try await Task.detached(priority: .userInitiated) {
+                let shared = try SharedSettings(url: url)
+                try shared.join(catalog)
+                return shared
+            }.value
+        } catch {
+            errorMessage = L10n.text(
+                "Die gemeinsamen Vorgaben konnten nicht geöffnet werden. Folio verwendet die Vorgaben, die im Katalog liegen: \(error.localizedDescription)",
+                en: "Could not open the shared presets. Folio uses the ones kept in the catalog: \(error.localizedDescription)"
             )
         }
     }
@@ -516,6 +540,15 @@ final class AppModel {
             return URL(fileURLWithPath: path, isDirectory: true)
         }
         return Catalog.defaultURL
+    }
+
+    /// The file named by `FOLIO_SHARED`, else the one for all catalogs of this Mac. Nil
+    /// for a catalog named by `FOLIO_CATALOG`: a trial must not touch the real presets.
+    static func sharedSettingsURL(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL? {
+        if let path = environment["FOLIO_SHARED"], !path.isEmpty { return URL(filePath: path) }
+        return environment["FOLIO_CATALOG", default: ""].isEmpty ? SharedSettings.defaultURL : nil
     }
 
     /// Clears everything the filter bar and the timeline set. The folder or collection
@@ -1164,11 +1197,16 @@ final class AppModel {
 
     func writeCatalog(_ change: @escaping @Sendable (Database) throws -> Void) {
         guard let catalog else { return }
+        enqueueWrite { try await catalog.dbPool.write { db in try change(db) } }
+    }
+
+    /// Runs a write once the ones before it are done. Quitting waits for it.
+    func enqueueWrite(_ write: @escaping @Sendable () async throws -> Void) {
         let previous = pendingWrite
         pendingWrite = Task { [weak self] in
             await previous?.value
             do {
-                try await catalog.dbPool.write { db in try change(db) }
+                try await write()
             } catch {
                 self?.reportFailedWrite(error)
             }
@@ -1320,19 +1358,20 @@ final class AppModel {
         observePresets()
     }
 
-    /// Follows one query of the catalog and hands every new result to `onChange`. An
-    /// earlier observation in `task` ends. Results that are equal to the one before are
-    /// left out; an error ends the observation and is shown.
+    /// Follows one query of the catalog, or of `source`, and hands every new result to
+    /// `onChange`. An earlier observation in `task` ends. Results that are equal to the
+    /// one before are left out; an error ends the observation and is shown.
     func observe<Value: Sendable & Equatable>(
         _ task: ReferenceWritableKeyPath<AppModel, Task<Void, Never>?>,
+        in source: (any DatabaseReader)? = nil,
         _ fetch: @escaping @Sendable (Database) throws -> Value,
         onChange: @escaping @MainActor (AppModel, Value) -> Void
     ) {
-        guard let catalog else { return }
+        guard let source = source ?? catalog?.dbPool else { return }
         self[keyPath: task]?.cancel()
         self[keyPath: task] = Task { [weak self] in
             do {
-                for try await value in ValueObservation.tracking(fetch).removeDuplicates().values(in: catalog.dbPool) {
+                for try await value in ValueObservation.tracking(fetch).removeDuplicates().values(in: source) {
                     guard !Task.isCancelled, let self else { return }
                     onChange(self, value)
                 }
@@ -1374,7 +1413,7 @@ final class AppModel {
     }
 
     private func observePresets() {
-        observe(\.presetsTask, DevelopPreset.fetchAll) { $0.presets = $1 }
+        observe(\.presetsTask, in: shared?.database, DevelopPreset.fetchAll) { $0.presets = $1 }
     }
 
     private func observeHandoffs() {

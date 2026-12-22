@@ -90,6 +90,7 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/Testfo
 | --- | --- |
 | `FOLIO_CATALOG` | Pfad des Katalogs für diesen Start der App. Die Kommandozeile nimmt stattdessen `--catalog` |
 | `FOLIO_LANGUAGE` | `de` oder `en`, für App und Kommandozeile. Ohne sie gilt in der App die Wahl aus den Einstellungen, sonst die Systemsprache |
+| `FOLIO_SHARED` | Datei mit den Vorgaben, die sich alle Kataloge teilen, für diesen Start der App. Ohne sie nutzt ein mit `FOLIO_CATALOG` genannter Katalog nur seine eigenen Vorgaben, damit ein Versuch die echten nicht berührt |
 
 Zeigt `xcode-select` auf die separaten Kommandozeilen-Werkzeuge, sucht das Skript
 `Xcode.app` zuerst in `/Applications` und dann in `Applications` auf dem externen
@@ -135,7 +136,7 @@ graph TD
 | Modul | Aufgabe | Wichtige Dateien |
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile` |
+| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
@@ -283,10 +284,21 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   abweicht. Das ist die Arbeitsliste von `EditRenderer`.
 - **Monate der Zeitleiste sind Ortszeit.** Das SQL rechnet mit `localtime`, die
   Swift-Seite mit `TimelineBucket.calendar`. Beide müssen zusammenpassen.
-- **Einstellungen an zwei Orten.** Was die Kommandozeile auch wissen muss, steht
+- **Vorgaben teilen sich alle Kataloge** (`SharedSettings.swift`). Die Liste ist eine
+  eigene SQLite-Datei, `~/Library/Application Support/Folio/Shared.sqlite`. Jeder
+  Katalog hält in `developPreset` eine Kopie. So enthalten seine Backups die Vorgaben,
+  ein früheres Folio findet sie, und eine verlorene oder beschädigte Liste kommt
+  zurück. Die Einstellung `presets.copy` hält die Kennung der Liste und eine Prüfsumme der Kopie.
+  `SharedSettings.join` läuft, wenn die App einen Katalog öffnet: Passt die Kopie noch,
+  gilt die Liste. Sonst stammen die Vorgaben aus einem früheren Folio, von einem anderen
+  Mac oder aus einem Backup und kommen hinzu. `Catalog.init` löscht den Vermerk nach
+  einer Wiederherstellung. Vorgaben nur über `AppModel.writePresets` ändern, das beide
+  Orte nachführt.
+- **Einstellungen an drei Orten.** Was die Kommandozeile auch wissen muss, steht
   im Katalog (`setting`, `externalDeveloper`: externe Entwickler, Sidecar-Schalter,
   Bildanalyse-Schalter). Was nur die App angeht, steht in `UserDefaults` (Sprache,
-  Vorschau-Grenzen, Backup-Zeitplan, Export-Vorgaben, aufgeklappte Bereiche).
+  Vorschau-Grenzen, Backup-Zeitplan, Export-Vorgaben, aufgeklappte Bereiche). Die
+  Entwicklungsvorgaben stehen in der gemeinsamen Liste.
 
 ## 5. Vom Ordner zum Bild: die Abläufe
 

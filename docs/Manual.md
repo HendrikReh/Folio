@@ -440,7 +440,9 @@ the right resets this section only. ⌘Z brings the settings back.
 - “Copy” (⇧⌘C) and “Paste” (⇧⌘V) carry the settings over to the photo shown or the
   selected photos. The crop is not carried over.
 - *Presets* are named settings: “Save as Preset …” and “Apply Preset” in the
-  “Develop” menu, or the “Presets” menu above the controls.
+  “Develop” menu, or the “Presets” menu above the controls. They apply to every
+  catalog on this Mac. Folio takes over the presets of a catalog when you open it. If
+  two have the same name but different settings, it keeps both and numbers one of them.
 - “Reset Develop Settings” puts the photos back to how they were taken.
 
 Developed photos carry a sign ◐ in the grid. Thumbnail and preview follow the
@@ -709,7 +711,7 @@ exit status. An edit made during a write stays queued for the next pass.
 ## 14. Backups and restoring
 
 A backup is a copy of the catalog database: ratings, keywords, collections and
-develop settings. Photos and previews are not part of it.
+develop settings. Photos and previews are not part of it. A copy of your presets is.
 
 Settings › Safekeeping:
 
@@ -730,6 +732,7 @@ itself.
 quits, and at the next start works with the catalog of that time. What has been
 rated, tagged, developed or imported since then is missing. The previous catalog
 stays as a file with the backups, including its latest committed changes.
+Presets saved since then stay, and those the backup has in addition come back.
 Close other instances and CLI jobs first. Folio checks that the database has
 a supported Folio schema before installing it.
 

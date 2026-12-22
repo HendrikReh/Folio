@@ -91,19 +91,33 @@ extension AppModel {
     func savePreset(named name: String) {
         if viewMode == .develop {
             let settings = develop.settings
-            writeCatalog { db in try DevelopPreset.save(db, name: name, settings: settings) }
+            writePresets { _, presets in
+                try await presets.write { db in _ = try DevelopPreset.save(db, name: name, settings: settings) }
+            }
             return
         }
         guard let id = focusedID else { return }
-        writeCatalog { db in
-            let settings = try Edit.settings(db, assetId: id) ?? DevelopSettings()
-            try DevelopPreset.save(db, name: name, settings: settings)
+        writePresets { catalog, presets in
+            let settings = try await catalog.dbPool.read { db in try Edit.settings(db, assetId: id) }
+            try await presets.write { db in
+                _ = try DevelopPreset.save(db, name: name, settings: settings ?? DevelopSettings())
+            }
         }
     }
 
     func deletePreset(_ preset: DevelopPreset) {
         guard let id = preset.id else { return }
-        writeCatalog { db in try DevelopPreset.remove(db, id: id) }
+        writePresets { _, presets in try await presets.write { db in try DevelopPreset.remove(db, id: id) } }
+    }
+
+    /// Changes the presets where they are kept, then the catalog's copy of them.
+    private func writePresets(_ change: @escaping @Sendable (Catalog, any DatabaseWriter) async throws -> Void) {
+        guard let catalog else { return }
+        let shared = shared
+        enqueueWrite {
+            try await change(catalog, shared?.database ?? catalog.dbPool)
+            try await Task.detached { try shared?.copy(to: catalog) }.value
+        }
     }
 
     // MARK: Previews of developed photos
