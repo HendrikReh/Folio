@@ -152,13 +152,16 @@ extension AppModel {
 
     /// Enters an installed PureRAW the first time a catalog is opened.
     func registerPureRAW() {
+        writeDevelopers { catalog in _ = try await PureRAW.registerIfNeeded(in: catalog) }
+    }
+
+    /// Changes the developers in the catalog, then the list all catalogs share.
+    private func writeDevelopers(_ change: @escaping @Sendable (Catalog) async throws -> Void) {
         guard let catalog else { return }
-        Task { [weak self] in
-            do {
-                try await PureRAW.registerIfNeeded(in: catalog)
-            } catch {
-                self?.reportFailedWrite(error)
-            }
+        let shared = shared
+        enqueueWrite {
+            try await change(catalog)
+            try await Task.detached { try shared?.syncDevelopers(with: catalog) }.value
         }
     }
 
@@ -174,18 +177,20 @@ extension AppModel {
         )
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let name = url.deletingPathExtension().lastPathComponent
-        writeCatalog { db in
-            var developer = ExternalDeveloper(name: name, appPath: url.path)
-            try developer.insert(db)
+        writeDevelopers { catalog in
+            try await catalog.dbPool.write { db in
+                var developer = ExternalDeveloper(name: name, appPath: url.path)
+                try developer.insert(db)
+            }
         }
     }
 
     func save(_ developer: ExternalDeveloper) {
-        writeCatalog { db in try developer.update(db) }
+        writeDevelopers { catalog in try await catalog.dbPool.write { db in try developer.update(db) } }
     }
 
     func removeDeveloper(_ developer: ExternalDeveloper) {
-        writeCatalog { db in _ = try developer.delete(db) }
+        writeDevelopers { catalog in try await catalog.dbPool.write { db in _ = try developer.delete(db) } }
     }
 
     /// Asks for the folder the developer writes everything to.

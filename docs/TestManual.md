@@ -75,12 +75,11 @@ Keep in mind:
   are not kept in the catalog but in the macOS user defaults. They apply to every
   catalog, the real one too. Whoever changes them for a test sets them back
   afterwards.
-- The catalog itself, on the other hand, holds the external developers, the
-  sidecar switch and the image analysis switch. In a new test catalog they are in
-  their initial state.
-- The presets are shared by all catalogs, but a catalog named by `FOLIO_CATALOG` uses
-  only its own. To test sharing, also set `FOLIO_SHARED` to a file of your own, for
-  example `FOLIO_SHARED=~/Desktop/Shared.sqlite`.
+- The catalog itself, on the other hand, holds the sidecar switch and the image
+  analysis switch. In a new test catalog they are in their initial state.
+- Presets and external developers are shared by all catalogs, but a catalog named by
+  `FOLIO_CATALOG` uses only its own. To test sharing, also set `FOLIO_SHARED` to a
+  file of your own, for example `FOLIO_SHARED=~/Desktop/Shared.sqlite`.
 - Photos on an external volume: when Folio starts from the Terminal, it has the
   Terminal's permissions. A copy of the app built on its own does not. With such a
   copy the loading spinner in the develop view stayed, because every access to a
@@ -161,7 +160,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 454 of the 459
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 470 of the 475
 tests run by default in the development build. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
@@ -169,10 +168,10 @@ tests that read real files.
 | Test target | Tests | What is checked |
 | --- | --- | --- |
 | `FolioCoreTests` | 51 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, looking up each volume once, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 154 | Schema and migrations, where an original lives, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, also while a program is starting, presets shared by all catalogs, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
+| `FolioCatalogTests` | 169 | Schema and migrations, where an original lives, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 83 | Sky detection, inversion, crop and mask TIFF, every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 130 | Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 41 | Error counts in the summaries of all runs in both languages, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets kept in the shared list |
+| `FolioTests` | 42 | Error counts in the summaries of all runs in both languages, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list |
 
 **DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -362,6 +361,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXT-2 | “Photo › Edit In” for a RAW | The program opens the original |
 | EXT-3 | Let the program write its result | Folio collects it by itself, stacks it with the original and puts it on top |
 | EXT-4 | “Photo › Edit In” for the result | The original is handed over, not the result |
+| EXT-5 | With the same `FOLIO_SHARED` file for every start: add an app and change its result folder in a first catalog, quit, start with a second one. Remove the app there, quit, start with the first | The second catalog lists the app with that folder. Back in the first it is gone |
 
 ### Map, similar photos, people
 

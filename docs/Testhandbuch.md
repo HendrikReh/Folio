@@ -77,12 +77,12 @@ Zu beachten:
   Export-Vorgaben) liegen nicht im Katalog, sondern in den Benutzereinstellungen
   von macOS. Sie gelten für jeden Katalog, auch für den echten. Wer sie für einen
   Test ändert, stellt sie danach zurück.
-- Im Katalog selbst liegen dagegen die externen Entwickler, der Schalter für
-  Sidecars und der Schalter für die Bildanalyse. Sie sind in einem neuen
-  Testkatalog im Anfangszustand.
-- Die Vorgaben teilen sich alle Kataloge, aber ein mit `FOLIO_CATALOG` genannter
-  Katalog nutzt nur seine eigenen. Wer das Teilen testet, setzt auch `FOLIO_SHARED`
-  auf eine eigene Datei, zum Beispiel `FOLIO_SHARED=~/Desktop/Shared.sqlite`.
+- Im Katalog selbst liegen dagegen der Schalter für Sidecars und der Schalter für
+  die Bildanalyse. Sie sind in einem neuen Testkatalog im Anfangszustand.
+- Vorgaben und externe Entwickler teilen sich alle Kataloge, aber ein mit
+  `FOLIO_CATALOG` genannter Katalog nutzt nur seine eigenen. Wer das Teilen testet,
+  setzt auch `FOLIO_SHARED` auf eine eigene Datei, zum Beispiel
+  `FOLIO_SHARED=~/Desktop/Shared.sqlite`.
 - Fotos auf einem externen Laufwerk: Startet Folio aus dem Terminal, hat es die
   Rechte des Terminals. Eine eigens gebaute Kopie der App hat sie nicht. Bei einer
   solchen Kopie blieb in der Entwickeln-Ansicht das Ladesymbol stehen, weil jeder
@@ -166,17 +166,17 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Entwicklungsstand im Normalfall 454 der 459 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+Entwicklungsstand im Normalfall 470 der 475 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
 | `FolioCoreTests` | 51 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, Lesen alter Stände, Ausschnitt, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, jedes Laufwerk nur einmal suchen, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
-| `FolioCatalogTests` | 154 | Schema und Migrationen, wo ein Original liegt, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
+| `FolioCatalogTests` | 169 | Schema und Migrationen, wo ein Original liegt, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben und externe Entwickler für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 83 | Himmelserkennung, Umkehren, Zuschnitt und Masken-TIFF, jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 130 | Fehler zählen und die ersten Meldungen behalten, Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch während ein Programm startet, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
-| `FolioTests` | 41 | Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben in der gemeinsamen Liste |
+| `FolioTests` | 42 | Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste |
 
 **DNG-Regressionstests.** Für
 `swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
@@ -372,6 +372,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXT-2 | „Foto › Bearbeiten in“ für ein RAW | Das Programm öffnet das Original |
 | EXT-3 | Das Programm sein Ergebnis schreiben lassen | Folio holt es von selbst ab, stapelt es mit dem Original und legt es oben auf |
 | EXT-4 | „Foto › Bearbeiten in“ für das Ergebnis | Übergeben wird das Original, nicht das Ergebnis |
+| EXT-5 | Mit derselben Datei `FOLIO_SHARED` für alle Starts: im ersten Katalog eine App hinzufügen und ihren Ergebnisordner ändern, beenden, mit einem zweiten Katalog starten. Die App dort entfernen, beenden, mit dem ersten starten | Der zweite Katalog zeigt die App mit diesem Ordner. Zurück im ersten ist sie weg |
 
 ### Karte, ähnliche Fotos, Personen
 

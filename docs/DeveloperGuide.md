@@ -86,7 +86,7 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/TestPh
 | --- | --- |
 | `FOLIO_CATALOG` | Path of the catalog for this start of the app. The command line takes `--catalog` instead |
 | `FOLIO_LANGUAGE` | `de` or `en`, for the app and the command line. Without it, the app goes by the choice in the settings, otherwise by the system language |
-| `FOLIO_SHARED` | File with the presets shared by all catalogs, for this start of the app. Without it, a catalog named by `FOLIO_CATALOG` uses only its own presets, so a trial leaves the real ones alone |
+| `FOLIO_SHARED` | File with the presets and external developers shared by all catalogs, for this start of the app or of `folio-cli external`. Without it, a catalog named by `FOLIO_CATALOG` uses only its own, so a trial leaves the real ones alone |
 
 If `xcode-select` points to the standalone command line tools, the script looks
 for `Xcode.app` in `/Applications` and then in `Applications` on the external
@@ -281,11 +281,21 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   not, the presets came from an earlier Folio, another Mac or a backup and are
   added. `Catalog.init` deletes the mark after a restore. Change presets only
   through `AppModel.writePresets`, which updates both.
+- **So are external developers** (`SharedDevelopers.swift`), but here the catalog's
+  table is not a mere copy: `externalHandoff` refers to its rows, and `folio-cli`
+  reads it. `SharedSettings.syncDevelopers` compares three states: the list, the
+  catalog's rows, and what both held at the last sync (setting
+  `externalDevelopers.copy`, which also says which row belongs to which entry). A
+  change on one side goes to the other; changes on both sides leave two developers.
+  Rows are updated in place and never deleted while a hand-over refers to them,
+  because the delete would cascade. Change developers only through
+  `AppModel.writeDevelopers`. `folio-cli external` syncs too, but only a catalog the
+  app has brought together with this list before, so trial catalogs stay on their own.
 - **Settings in three places.** What the command line must know too is in the catalog
-  (`setting`, `externalDeveloper`: external developers, the sidecar switch, the
-  image analysis switch). What concerns only the app is in `UserDefaults`
-  (language, preview limits, backup schedule, export options, expanded sections).
-  The presets are in the shared list.
+  (`setting`: the sidecar switch, the image analysis switch; `externalDeveloper`).
+  What concerns only the app is in `UserDefaults` (language, preview limits, backup
+  schedule, export options, expanded sections).
+  Presets and external developers are in the shared list.
 
 ## 5. From folder to picture: the flows
 

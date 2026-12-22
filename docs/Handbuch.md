@@ -487,7 +487,10 @@ Ergebnis wieder einsammeln.
 1. **Einrichten:** Einstellungen › Externe Entwickler › „App hinzufügen …“. Dort
    steht auch, wo das Programm seine Ergebnisse ablegt (Unterordner beim Original,
    neben dem Original oder ein fester Ordner) und welche Dateitypen zählen. Ein
-   installiertes DxO PureRAW trägt Folio selbst ein.
+   installiertes DxO PureRAW trägt Folio selbst ein. Die Liste gilt für alle
+   Kataloge auf diesem Mac; ein anderer Katalog übernimmt Änderungen, wenn Folio ihn
+   öffnet. Wartet er noch auf Ergebnisse eines entfernten Entwicklers, behält er ihn
+   bis dahin.
 2. **Übergeben:** „Foto › Bearbeiten in“ oder das Kontextmenü im Raster. Folio
    übergibt immer das Original, auch wenn eine entwickelte Fassung ausgewählt ist.
 3. **Abholen:** Solange Übergaben offen sind, beobachtet Folio die Ergebnisordner
@@ -754,7 +757,7 @@ null. Änderungen während des Schreibens bleiben für den nächsten Durchgang v
 
 Ein Backup ist eine Kopie der Katalog-Datenbank: Bewertungen, Stichwörter,
 Sammlungen und Entwicklungen. Fotos und Vorschauen gehören nicht dazu, eine Kopie
-deiner Vorgaben schon.
+deiner Vorgaben und externen Entwickler schon.
 
 Einstellungen › Sichern:
 
@@ -779,6 +782,7 @@ fehlt dann. Der bisherige Katalog bleibt mit den zuletzt gespeicherten Änderung
 bei den Backups liegen. Beende vorher andere Instanzen und CLI-Aufträge. Folio
 prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat.
 Seither gesicherte Vorgaben bleiben, und was das Backup zusätzlich hat, kommt zurück.
+Die externen Entwickler bleiben, wie sie jetzt sind.
 
 ## 15. Einstellungen
 

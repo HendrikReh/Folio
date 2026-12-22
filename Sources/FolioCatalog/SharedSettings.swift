@@ -3,15 +3,16 @@ import FolioCore
 import Foundation
 import GRDB
 
-/// What belongs to this Mac rather than to one catalog: so far the develop presets.
+/// What belongs to this Mac rather than to one catalog: the develop presets and the
+/// external developers, see `SharedDevelopers.swift`.
 ///
-/// Every catalog keeps a copy of the list in its own `developPreset` table. The copy
-/// goes into the catalog's backups, travels with the catalog to another Mac, serves
-/// Folio 0.10.1 and earlier, and brings the list back if this file is lost.
+/// Every catalog keeps a copy of the list in its own tables. The copy goes into the
+/// catalog's backups, travels with the catalog to another Mac, serves Folio 0.10.1 and
+/// earlier, and brings the list back if this file is lost.
 public final class SharedSettings: Sendable {
     public let database: DatabaseQueue
     /// Tells this list from the one of another Mac, or from one that was lost.
-    private let id: String
+    let id: String
 
     /// The setting in which a catalog notes which list its copy came from, and what it held.
     static let copyKey = "presets.copy"
@@ -61,6 +62,17 @@ public final class SharedSettings: Sendable {
             }
             try CatalogSetting.set(db, key: "id", value: UUID().uuidString)
         }
+        migrator.registerMigration("v2-developers") { db in
+            // As `externalDeveloper` in the catalog, but with an id that is the same everywhere.
+            try db.create(table: "developer") { t in
+                t.primaryKey("uuid", .text)
+                t.column("name", .text).notNull()
+                t.column("appPath", .text).notNull()
+                t.column("outputKind", .text).notNull()
+                t.column("outputPath", .text).notNull()
+                t.column("resultTypes", .text).notNull()
+            }
+        }
         try migrator.migrate(database)
         return database
     }
@@ -75,8 +87,8 @@ public final class SharedSettings: Sendable {
         try FileManager.default.moveItem(at: url, to: URL(filePath: url.path + suffix))
     }
 
-    /// Brings the list and a catalog together when the catalog is opened. If the catalog
-    /// holds just what this list put there, the list counts and replaces the copy.
+    /// Brings the list and a catalog together when the catalog is opened. If the catalog's
+    /// presets are just what this list put there, the list counts and replaces the copy.
     /// Otherwise its presets came from elsewhere (an earlier Folio, another Mac, a
     /// backup), and those the list lacks are added to it.
     public func join(_ catalog: Catalog) throws {
@@ -89,6 +101,7 @@ public final class SharedSettings: Sendable {
             }
         }
         try copy(to: catalog)
+        try syncDevelopers(with: catalog)
     }
 
     /// Makes the catalog's presets the same as the list.

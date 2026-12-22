@@ -1004,6 +1004,35 @@ import FolioRender
         #expect(model.errorMessage == nil && second.errorMessage == nil)
     }
 
+    @Test func developersChangedInTheSettingsReachTheOtherCatalog() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shared = try SharedSettings(url: root.appending(path: "Shared.sqlite"))
+        let other = try Catalog(url: root.appending(path: "Other.folio"))
+        try await catalog.dbPool.write { db in
+            for name in ["First", "Second"] {
+                var developer = ExternalDeveloper(name: name, appPath: "/Applications/\(name).app")
+                try developer.insert(db)
+            }
+        }
+        try shared.join(catalog)
+        try shared.join(other)
+        let model = AppModel(catalog: catalog, shared: shared)
+        model.observeCatalog()
+        try await until { model.developers.map(\.name) == ["First", "Second"] }
+
+        var changed = model.developers[0]
+        changed.outputPath = "Developed"
+        model.save(changed)
+        model.removeDeveloper(model.developers[1])
+        await model.pendingWrite?.value
+        try await until { model.developers == [changed] }
+
+        try shared.join(other)
+        let there = try await other.dbPool.read(ExternalDeveloper.fetchAll)
+        #expect(there.map(\.name) == ["First"] && there.first?.outputPath == "Developed")
+        #expect(model.errorMessage == nil)
+    }
+
     @Test func aTrialCatalogLeavesTheSharedPresetsAlone() {
         #expect(AppModel.sharedSettingsURL([:]) == SharedSettings.defaultURL)
         #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": ""]) == SharedSettings.defaultURL)
