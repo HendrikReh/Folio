@@ -689,6 +689,8 @@ These rules came out of bugs, and the code does not show them by itself.
   below the limit of `PictureWork`, and the loupe does not wait behind a run in
   the background. `PictureWork.forEach` does this for a list of photos: it reports
   each result as soon as it is there and starts nothing more once cancelled.
+  `PictureWork.map` gives back all results in the order of the photos. Use one of
+  the two instead of a task group of your own.
 
 Import feeds at most four files at once from each batch of 64 through
 `PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,

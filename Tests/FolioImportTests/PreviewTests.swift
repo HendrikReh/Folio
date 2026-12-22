@@ -220,6 +220,25 @@ extension ImporterTests {
         #expect(try await generator.run().created == 1)
     }
 
+    @Test func cancellingARunStartsNoMorePreviewsAndKeepsTheList() async throws {
+        for index in 0..<6 { try makeJPEG(named: "\(index).jpg", date: "2016:08:14 10:00:0\(index)") }
+        _ = try await importing(.standard).addFolder(photos)
+        let generator = PreviewGenerator(
+            catalog: catalog,
+            volumeRoot: { uuid in
+                // The batch is read and nothing of it is made yet.
+                withUnsafeCurrentTask { $0?.cancel() }
+                return VolumeLocator.rootURL(forVolumeUUID: uuid)
+            }, freeBytes: { _ in .max })
+
+        let run = Task { try await generator.run() }
+        await #expect(throws: CancellationError.self) { try await run.value }
+
+        #expect(try await waiting() == 6)
+        #expect(catalog.previews.usage(of: .standard).fileCount == 0)
+        #expect(try await self.generator().run().created == 6)
+    }
+
     @Test func aChangedFileLosesItsOldPreviews() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", width: 3000)
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")

@@ -81,6 +81,16 @@ public enum PictureWork {
         if started < items.count { throw CancellationError() }
     }
 
+    /// Like `forEach`, but gives back all results at once, in the order of the items.
+    public static func map<Item: Sendable, T: Sendable>(
+        _ items: [Item], limit: Int = backgroundLimit, qos: DispatchQoS.QoSClass = .utility,
+        _ work: @escaping @Sendable (Item) -> T
+    ) async throws -> [T] {
+        var results = [T?](repeating: nil, count: items.count)
+        try await forEach(items, limit: limit, qos: qos, work) { index, result in results[index] = result }
+        return results.compactMap { $0 }
+    }
+
     /// Lets `limit` callers through and the others wait in turn, suspended rather than
     /// blocked, so waiting costs no thread.
     private final class Gate: Sendable {
