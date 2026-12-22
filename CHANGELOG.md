@@ -19,6 +19,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   für jedes Foto neu. Erkennt Folio keinen Himmel, bleibt das Foto auch
   bei umgekehrter Himmelsmaske unverändert.
 
+### Geändert
+
+- Folio erstellt bis zu vier Smart-Vorschauen gleichzeitig statt eine nach
+  der anderen.
+
 ### Behoben
 
 - Die Lupe bereitet die Vorschau eines Nachbarfotos auch dann vor, wenn das

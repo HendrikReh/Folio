@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import GRDB
 import ImageIO
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
@@ -237,6 +238,45 @@ extension ImporterTests {
         #expect(nothing.offline == 1)
         let unreachable = try await SmartPreviewGenerator(catalog: catalog, volumeRoot: { _ in nil }).run(assetIds: [id])
         #expect(unreachable.offline == 1)
+    }
+
+    @Test func smartPreviewsCountEveryPhotoAndNameFailuresInTheirOrder() async throws {
+        try await importPhotos(8)
+        var ids: [Int64] = []
+        for index in 0..<8 { ids.append(try await assetId(named: "IMG_000\(index).jpg")) }
+        let broken = [1, 4, 6]
+        for index in broken {
+            try Data("not a picture".utf8).write(to: photos.appending(path: "IMG_000\(index).jpg"))
+        }
+        let reports = Mutex<[SmartPreviewResult]>([])
+
+        let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: ids) { progress in
+            reports.withLock { $0.append(progress) }
+        }
+
+        #expect(result.created == 5)
+        #expect(result.failed == 3)
+        #expect(result.failures.count == 3)
+        for (message, index) in zip(result.failures, broken) {
+            #expect(message.contains("IMG_000\(index).jpg"), "\(message)")
+        }
+        // One report for each photo and one at the end.
+        #expect(reports.withLock { $0.map { $0.created + $0.failed } } == [1, 2, 3, 4, 5, 6, 7, 8, 8])
+    }
+
+    @Test func cancellingSmartPreviewsLeavesTheRestOut() async throws {
+        try await importPhotos(12)
+        let ids = try await catalog.dbPool.read { db in try Int64.fetchAll(db, sql: "SELECT id FROM asset") }
+        let generator = SmartPreviewGenerator(catalog: catalog)
+
+        let run = Task {
+            try await generator.run(assetIds: ids) { _ in withUnsafeCurrentTask { $0?.cancel() } }
+        }
+
+        await #expect(throws: CancellationError.self) { try await run.value }
+        // Those under way are finished, and nothing half done is left.
+        let made = catalog.previews.smartUsage().fileCount
+        #expect(made >= 1 && made <= PictureWork.backgroundLimit)
     }
 
     @Test func aSmartPreviewThatCannotTakeItsPlaceLeavesNothingBehind() async throws {
