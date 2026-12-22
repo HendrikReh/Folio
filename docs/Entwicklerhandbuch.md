@@ -791,6 +791,14 @@ Sidecars.
   teilen. Der Filmstreifen hat zwei davon, einen für das Raster (anfangs aus) und
   einen für Lupe und Entwickeln. Knöpfe in diesen Leisten nutzen `BarButtonStyle`.
   Jede Leiste bei 900 × 600 auf Deutsch prüfen.
+- **Zeilen der Bibliothek brauchen eigene Kennungen.** Alle Abschnitte teilen sich
+  eine `List`, und jede Tabelle des Katalogs zählt ab 1. Jedes `ForEach` bekommt
+  deshalb die `SidebarSelection` der Zeile als Kennung (`sidebarRow`), sonst
+  verdrängt eine Sammlung den Ordner mit derselben Nummer. Anzahlen zeigt
+  `countBadge`, denn `badge(_: Int)` gliedert Ziffern nach der Region des Macs.
+- **Das Raster bleibt hinter Lupe, Entwickeln und Karte bestehen** und behält so
+  seine Position. Für Bedienungshilfen ist es dort verborgen. Das gilt auch für
+  jede neue Ansicht.
 - **Leisten und Anzeige in 0.10.0.** `ResizablePanel` speichert beim Loslassen
   die gewünschte Größe in Punkten. Bei wenig Platz nur die Anzeige begrenzen.
   `ClippingWarnings` markiert Anzeigekopien in Display P3. Originale und
@@ -849,7 +857,8 @@ Sidecars.
    `L10n.text("Ordner", en: "Folders")`, Deutsch zuerst. Das gilt für Oberfläche,
    Ausgaben der Kommandozeile und Fehlerbeschreibungen. Kein blankes
    Zeichenketten-Literal, das der Anwender zu sehen bekommt.
-2. **Zahlen und Daten** werden mit `L10n.locale` formatiert.
+2. **Zahlen und Daten** werden mit `L10n.locale` formatiert, Anzahlen in der App mit
+   `Texts.number`, `Texts.position` oder `Texts.photoCount`.
 3. **Bezeichner und Kommentare sind Englisch**, das README auch, weil es die
    Seite auf GitHub ist. Die Handbücher gibt es auf Deutsch und auf Englisch
    (`Handbuch.md` und `Manual.md`, `Testhandbuch.md` und `TestManual.md`,

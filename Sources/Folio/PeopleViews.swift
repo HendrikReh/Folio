@@ -12,9 +12,9 @@ struct PeopleSection: View {
     var body: some View {
         if !model.people.isEmpty {
             LibrarySection(title: L10n.text("Personen", en: "People"), expanded: $isExpanded) {
-                ForEach(model.people) { person in
+                ForEach(model.people, id: \.sidebarRow) { person in
                     Label(person.name, systemImage: "person.crop.circle")
-                        .badge(person.photoCount)
+                        .countBadge(person.photoCount)
                         .tag(SidebarSelection.person(person.id))
                         .listRowSeparator(.hidden)
                         .contextMenu {

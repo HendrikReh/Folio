@@ -59,6 +59,15 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Behoben
 
+- In der Bibliothek verdrängen sich Ordner, Sammlungen und Personen nicht mehr
+  gegenseitig. Bisher konnte eine Sammlung in der Zeile eines Ordners stehen
+  oder ein Ordner in der Zeile einer Sammlung.
+- VoiceOver findet die Fotos des Rasters nicht mehr hinter Lupe, Entwickeln
+  und Karte.
+- Folio gliedert die Anzahl der Fotos überall nach der gewählten Sprache:
+  „2.081 Fotos“ auf Deutsch, „2,081 photos“ auf Englisch.
+- In schmalen Fenstern öffnen sich die Filter nach unten und verdecken die
+  Ansichtswahl nicht mehr.
 - Die Lupe bereitet die Vorschau eines Nachbarfotos auch dann vor, wenn das
   Laufwerk des anderen Nachbarfotos nicht angeschlossen ist.
 - Scheitert ein Export oder eine Smart-Vorschau beim letzten Schritt, bleibt

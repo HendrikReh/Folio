@@ -80,7 +80,7 @@ private struct LoupeInfoBar: View {
                     .help(stackHelp(detail))
             }
             if room != .small, let position = model.focusedPosition {
-                Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
+                Text(Texts.position(position, of: model.items.count))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }

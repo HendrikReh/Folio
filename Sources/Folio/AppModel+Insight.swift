@@ -72,9 +72,7 @@ extension AppModel {
     /// E.g. „1.204 von 1.300 Fotos“.
     var analysisStateText: String {
         guard let counts = analysisCounts else { return "…" }
-        let done = counts.analysed.formatted(.number.locale(L10n.locale))
-        let total = (counts.analysed + counts.pending).formatted(.number.locale(L10n.locale))
-        return L10n.text("\(done) von \(total) Fotos", en: "\(done) of \(total) photos")
+        return Texts.photoCount(counts.analysed, of: counts.analysed + counts.pending)
     }
 
     func refreshAnalysisState() {

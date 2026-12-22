@@ -38,7 +38,7 @@ private struct KeywordNode: Identifiable, Hashable {
     let summary: KeywordSummary
     let children: [KeywordNode]?
 
-    var id: Int64 { summary.id }
+    var id: SidebarSelection { .keyword(summary.id) }
 
     static func nodes(of tree: KeywordTree, under parent: Int64?, depth: Int = 0) -> [KeywordNode] {
         tree.children(of: parent).map { summary in
@@ -54,7 +54,7 @@ private struct KeywordSidebarRow: View {
 
     var body: some View {
         Label(keyword.name, systemImage: "tag")
-            .badge(keyword.shownCount)
+            .countBadge(keyword.shownCount)
             .tag(SidebarSelection.keyword(keyword.id))
             .contextMenu {
                 Button(L10n.text("Der Auswahl zuweisen", en: "Assign to Selection")) {
@@ -190,14 +190,9 @@ private struct KeywordRow: View {
                 .lineLimit(1)
                 .truncationMode(.head)
             if keyword.photoCount < targetCount {
-                Text(
-                    L10n.text(
-                        "\(keyword.photoCount) von \(targetCount)",
-                        en: "\(keyword.photoCount) of \(targetCount)"
-                    )
-                )
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+                Text(Texts.position(keyword.photoCount, of: targetCount))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
             Spacer()
             if keyword.photoCount < targetCount {

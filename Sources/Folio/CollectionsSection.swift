@@ -18,9 +18,9 @@ struct CollectionsSection: View {
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets())
         if isExpanded {
-            ForEach(model.collections) { collection in
+            ForEach(model.collections, id: \.sidebarRow) { collection in
                 Label(collection.name, systemImage: Self.symbol(for: collection.kind))
-                    .badge(collection.photoCount)
+                    .countBadge(collection.photoCount)
                     .help(help(for: collection))
                     .tag(SidebarSelection.collection(collection.id))
                     .listRowSeparator(.hidden)

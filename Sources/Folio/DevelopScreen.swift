@@ -513,7 +513,7 @@ private struct DevelopBar: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             if !compact, let position = model.focusedPosition {
-                Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
+                Text(Texts.position(position, of: model.items.count))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }

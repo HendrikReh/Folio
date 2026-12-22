@@ -324,6 +324,106 @@ import FolioRender
         #expect(model.scopeSubtitle.hasPrefix("0 of "))
     }
 
+    @Test func everySidebarRowLeadsToItsOwnPhotos() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        // The catalog numbers every table from 1, so all of these share the ids 1 and 2.
+        try await catalog.dbPool.write { [ids] db in
+            _ = try Folder.findOrCreate(db, volumeId: try #require(try Int64.fetchOne(db, sql: "SELECT id FROM volume")), path: "Later")
+            for name in ["Best", "Rest"] { _ = try PhotoCollection.create(db, name: name) }
+            try Keyword.assign(db, paths: [["Places", "Iceland"]], to: ids)
+            for name in ["Ada", "Ben"] {
+                try db.execute(sql: "INSERT INTO person (name, foldedName) VALUES (?, ?)", arguments: [name, Keyword.fold(name)])
+            }
+        }
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let content = NSHostingView(rootView: LibrarySidebar().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 250, height: 900),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        func table(_ view: NSView) -> NSTableView? {
+            (view as? NSTableView) ?? view.subviews.lazy.compactMap { table($0) }.first
+        }
+        func scopes() -> [SidebarSelection] {
+            content.layoutSubtreeIfNeeded()
+            guard let list = table(content) else { return [] }
+            return (0..<list.numberOfRows).compactMap { row in
+                // Headings cannot be selected and leave the scope alone.
+                model.selection = .collection(-1)
+                list.selectRowIndexes([row], byExtendingSelection: false)
+                return model.selection == .collection(-1) ? nil : model.selection
+            }
+        }
+        let folders: [SidebarSelection] = [.folder(1), .folder(2)]
+        model.observeCatalog()
+        try await until { model.folders.count == 2 && model.collections.count == 2 && model.people.count == 2 }
+        try await until { Set(scopes()).isSuperset(of: folders) }
+
+        // One more while the list is on screen: it must not take the place of a folder.
+        try await catalog.dbPool.write { db in
+            _ = try Folder.findOrCreate(db, volumeId: try #require(try Int64.fetchOne(db, sql: "SELECT id FROM volume")), path: "Third")
+            _ = try PhotoCollection.create(db, name: "Third")
+        }
+        try await until { model.folders.count == 3 && model.collections.count == 3 }
+        let expected: Set<SidebarSelection> = [
+            .all, .rejected, .duplicates, .folder(1), .folder(2), .folder(3),
+            .collection(1), .collection(2), .collection(3), .person(1), .person(2),
+        ]
+        try await until { Set(scopes()).isSuperset(of: expected) }
+        let shown = scopes()
+        #expect(Set(shown).count == shown.count)
+    }
+
+    @Test func assistiveAccessFindsTheGridOnlyWhileItShows() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.items.count == 2 }
+        let first = try #require(model.items.first)
+        model.select([first.id], clicked: first.id)
+        // SwiftUI builds its accessibility tree only once VoiceOver or the like asks for it.
+        func assistive(_ on: Bool) {
+            _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"),
+                                             with: NSNumber(value: on), with: "AXEnhancedUserInterface")
+        }
+        assistive(true)
+        defer { assistive(false) }
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let content = NSHostingView(rootView: ContentView().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        func findsGrid(_ element: Any, depth: Int = 0) -> Bool {
+            if let grid = element as? GridCollectionView { return !grid.filmstrip }
+            guard depth < 40, let element = element as? any NSAccessibilityProtocol else { return false }
+            return (element.accessibilityChildren() ?? []).contains { findsGrid($0, depth: depth + 1) }
+        }
+        for mode in [ViewMode.grid, .loupe, .develop, .map, .grid] {
+            model.setViewMode(mode)
+            try await until {
+                content.layoutSubtreeIfNeeded()
+                return findsGrid(content) == (mode == .grid)
+            }
+        }
+    }
+
+    @Test func countsAreGroupedAsInFoliosLanguage() {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let language = L10n.language
+        defer { L10n.language = language }
+        L10n.language = .english
+        #expect(Texts.photoCount(2081) == "2,081 photos")
+        #expect(Texts.photoCount(1200, of: 2081) == "1,200 of 2,081 photos")
+        #expect(Texts.duplicateGroups(files: 2400, groups: 1200) == "2,400 files in 1,200 groups with the same content")
+        L10n.language = .german
+        #expect(Texts.photoCount(2081) == "2.081 Fotos")
+        #expect(Texts.position(3, of: 2081) == "3 von 2.081")
+    }
+
     @Test(arguments: DevelopSection.allCases)
     func resettingADevelopSectionLeavesTheOthersAlone(section: DevelopSection) {
         var edited = DevelopSettings()

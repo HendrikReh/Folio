@@ -199,15 +199,15 @@ struct LibrarySidebar: View {
             List(selection: Binding(get: { model.selection }, set: { if let scope = $0 { model.selection = scope } })) {
                 LibrarySection(title: L10n.text("Katalog", en: "Catalog"), expanded: $catalog) {
                     Label(L10n.text("Alle Fotos", en: "All Photos"), systemImage: "photo.on.rectangle")
-                        .badge(model.totalCount)
+                        .countBadge(model.totalCount)
                         .tag(SidebarSelection.all)
                         .listRowSeparator(.hidden)
                     CleanupRows()
                 }
                 LibrarySection(title: L10n.text("Ordner", en: "Folders"), expanded: $folders) {
-                    ForEach(model.folders) { folder in
+                    ForEach(model.folders, id: \.sidebarRow) { folder in
                         Label(folder.displayName, systemImage: "folder")
-                            .badge(folder.assetCount)
+                            .countBadge(folder.assetCount)
                             .help("\(folder.volumeName): /\(folder.path)")
                             .tag(SidebarSelection.folder(folder.id))
                             .listRowSeparator(.hidden)
@@ -242,7 +242,8 @@ struct LibraryFooter: View {
             if model.selectedIDs.isEmpty {
                 Text(L10n.text("Nichts ausgewählt", en: "Nothing selected")).foregroundStyle(.secondary)
             } else {
-                Text(L10n.text("\(model.selectedIDs.count) ausgewählt", en: "\(model.selectedIDs.count) selected"))
+                Text(L10n.text("\(Texts.number(model.selectedIDs.count)) ausgewählt",
+                               en: "\(Texts.number(model.selectedIDs.count)) selected"))
                     .fixedSize()
                 if model.selectedIDs.count == 1, let photo = model.focusedPhoto {
                     Text(photo.fileName).foregroundStyle(.secondary).truncationMode(.middle).help(photo.fileName)
@@ -266,3 +267,17 @@ struct LibraryFooter: View {
         .padding(.horizontal, 12)
     }
 }
+
+extension View {
+    /// The count at the end of a sidebar row, none for 0. `badge(_: Int)` would group
+    /// the digits as in the Mac's region.
+    func countBadge(_ count: Int) -> some View {
+        badge(count == 0 ? nil : Text(Texts.number(count)))
+    }
+}
+
+// The rows of all sections share one list, and the catalog numbers each table from 1.
+// With the bare id, a collection takes the place of the folder with the same number.
+extension FolderSummary { var sidebarRow: SidebarSelection { .folder(id) } }
+extension CollectionSummary { var sidebarRow: SidebarSelection { .collection(id) } }
+extension PersonSummary { var sidebarRow: SidebarSelection { .person(id) } }

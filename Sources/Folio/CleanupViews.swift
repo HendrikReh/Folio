@@ -10,7 +10,7 @@ struct CleanupRows: View {
 
     var body: some View {
         Label(Texts.title(for: .rejected), systemImage: "xmark.circle")
-            .badge(model.cleanup.rejectedCount)
+            .countBadge(model.cleanup.rejectedCount)
             .help(
                 L10n.text(
                     "Alle abgelehnten Fotos des Katalogs, zum Sichten vor dem Papierkorb",
@@ -20,7 +20,7 @@ struct CleanupRows: View {
             .tag(SidebarSelection.rejected)
             .listRowSeparator(.hidden)
         Label(L10n.text("Duplikate", en: "Duplicates"), systemImage: "square.on.square")
-            .badge(model.cleanup.duplicateCount)
+            .countBadge(model.cleanup.duplicateCount)
             .help(
                 L10n.text(
                     "Fotos, deren Datei mehrfach im Katalog liegt",
