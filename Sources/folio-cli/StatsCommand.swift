@@ -60,7 +60,8 @@ struct StatsCommand: AsyncParsableCommand {
         print("\(L10n.text("Mit Ort:", en: "With a place:")) \(places)")
         print(L10n.text("Kameras:", en: "Cameras:"))
         for camera in stats.cameras {
-            print("  \(camera.model): \(camera.count)")
+            let model = camera.model ?? L10n.text("unbekannt", en: "unknown")
+            print("  \(model): \(camera.count)")
         }
     }
 }

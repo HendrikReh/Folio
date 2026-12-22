@@ -47,6 +47,11 @@ def check(binary, root):
     assert "broken.png" in run("import", photos, expected=1)
     run("caption", "unique.png", "--title", "Unique")
 
+    # The pictures name no camera, and the word for that follows the language.
+    for language, word in (("en", "unknown"), ("de", "unbekannt")):
+        listed = run("stats", language=language)
+        assert f"  {word}: 3\n" in listed, listed
+
     # Supply an unnamed face on each duplicate without running Vision. The FTS
     # trigger calls folio_fold, for which lower() suffices on this ASCII fixture.
     with closing(sqlite3.connect(database)) as db:
