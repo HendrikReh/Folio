@@ -106,6 +106,34 @@ import Testing
         try await PictureWork.forEach([Int](), limit: 2) { $0 } finished: { _, _ in Issue.record("nothing to report") }
     }
 
+    /// Every place is taken when the work is asked for, and it is cancelled before one
+    /// is free.
+    @Test func workCancelledWhileItWaitsIsNotDone() async throws {
+        let running = Mutex(0)
+        let release = DispatchSemaphore(value: 0)
+        let blockers = (0..<PictureWork.limit).map { _ in
+            Task {
+                await PictureWork.run {
+                    running.withLock { $0 += 1 }
+                    release.wait()
+                }
+            }
+        }
+        while running.withLock({ $0 }) < PictureWork.limit { try await Task.sleep(for: .milliseconds(5)) }
+
+        let done = Mutex(false)
+        let waiting = Task { await PictureWork.runUnlessCancelled { done.withLock { $0 = true } } }
+        try await Task.sleep(for: .milliseconds(20))
+        waiting.cancel()
+        for _ in blockers { release.signal() }
+
+        #expect(await waiting.value == nil)
+        #expect(!done.withLock { $0 })
+        for blocker in blockers { await blocker.value }
+        // Its place is free again, and work that is still wanted is done.
+        #expect(await PictureWork.runUnlessCancelled { 7 } == 7)
+    }
+
     @Test func passesAnErrorOnAndFreesItsPlace() async throws {
         struct Failure: Error {}
         for _ in 0...PictureWork.limit {

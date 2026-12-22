@@ -691,6 +691,12 @@ These rules came out of bugs, and the code does not show them by itself.
   each result as soon as it is there and starts nothing more once cancelled.
   `PictureWork.map` gives back all results in the order of the photos. Use one of
   the two instead of a task group of your own.
+- **`PictureWork` has a low priority unless you ask for another.** On a busy Mac
+  other programs then crowd the work out for seconds. Pass `qos: .userInitiated`
+  where somebody waits for the result, as the loupe, the grid and the analysis do;
+  an import waits for a cancelled analysis to end. `PictureWork.runUnlessCancelled`
+  skips work whose task was cancelled before its turn came: the grid uses it for the
+  thumbnails of cells that were scrolled past.
 
 Import feeds at most four files at once from each batch of 64 through
 `PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,
