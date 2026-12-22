@@ -97,6 +97,43 @@ import FolioRender
         #expect(model.focusedDetail?.title == nil)
     }
 
+    /// The guesses compare each face with every named one, so moving through the grid
+    /// must not ask for them.
+    @Test func facesAndGuessesAreReadOnlyInTheLoupe() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let faces = try await catalog.dbPool.write { [ids] db in
+            try [(ids[0], 0.1), (ids[0], 0.6), (ids[1], 0.3)].map { asset, x in
+                try db.execute(
+                    sql: "INSERT INTO face (assetId, x, y, w, h, featurePrint) VALUES (?, ?, 0.2, 0.1, 0.1, ?)",
+                    arguments: [asset, x, Data([100, 20, 5])])
+                return db.lastInsertedRowID
+            }
+        }
+        _ = try await catalog.dbPool.write { db in try People.name(db, faceId: faces[2], as: "Mia") }
+        try await until { model.library.isCurrent }
+
+        for id in ids {
+            model.select([id], clicked: id)
+            try await until { model.focusedDetail?.id == id }
+            await model.facesTask?.value
+            #expect(model.focusedFaces.isEmpty && model.faceGuesses.isEmpty)
+        }
+
+        // The focus stays where it was, so opening the loupe has to read them.
+        model.showLoupe()
+        try await until { model.focusedFaces.map(\.personName) == ["Mia"] }
+        model.select([ids[0]], clicked: ids[0])
+        try await until { model.focusedFaces.map(\.id) == [faces[0], faces[1]] }
+        try await until { model.faceGuesses.mapValues(\.personName) == [faces[0]: "Mia", faces[1]: "Mia"] }
+
+        // Nobody is twice on one photo.
+        model.nameFace(faces[0], as: "Mia")
+        try await until { model.focusedFaces.map(\.personName) == ["Mia", nil] && model.faceGuesses.isEmpty }
+
+        model.setViewMode(.grid)
+        #expect(model.focusedFaces.isEmpty)
+    }
+
     @Test func undoUsesOriginalSelectionAndPreservesIndividualSettings() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.library.isCurrent }

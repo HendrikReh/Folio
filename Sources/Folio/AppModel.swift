@@ -191,6 +191,7 @@ final class AppModel {
             if oldValue == .develop { leaveDevelop() }
             if viewMode == .develop { developFocusChanged() }
             if viewMode == .map { loadMapPoints() }
+            if viewMode == .loupe || oldValue == .loupe { loadFocusedFaces() }
         }
     }
 

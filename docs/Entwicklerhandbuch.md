@@ -261,7 +261,8 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   mit 50 benannten Gesichtern unter 60.000 (Release-Build), und die Zeit wächst mit
   jedem benannten Gesicht. `PhotoAnalysis.similar` und `People.guess`, die nur eine
   Referenz haben, vergleichen Paar für Paar; dort ist das schneller. Ab `People.defaultMinimumSimilarity` (0,8)
-  rät die Lupe. `People.adopt` übernimmt die Personen, die eine Datei oder ein
+  rät die Lupe. `AppModel.loadFocusedFaces` fragt nur bei offener Lupe nach
+  Vermutungen: Jede liest alle benannten Gesichter. `People.adopt` übernimmt die Personen, die eine Datei oder ein
   Sidecar nennt: Wer auf dem Foto schon benannt ist, bleibt, ein Rahmen auf einem
   unbenannten Gesicht (IoU über 0,4) gibt diesem den Namen, sonst kommt ein Gesicht
   ohne Merkmalsvektor dazu. Findet die Analyse es später, gibt `People.keep` ihm den

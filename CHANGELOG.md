@@ -53,6 +53,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 - Folio liest die Vorschau eines Fotos nur noch einmal, um alle Gesichter
   darauf zu zeigen, und behält davon nur die Ausschnitte im Speicher.
+- Folio sucht nur noch in der Lupe nach Namen für Gesichter, nicht mehr bei jedem
+  Foto, das im Raster ausgewählt wird. Die Lupe zeigt die Gesichter sofort und
+  ergänzt die Vorschläge.
 
 ### Behoben
 

@@ -26,9 +26,10 @@ extension AppModel {
     // MARK: The faces in the loupe
 
     /// Reads the faces of the focused photo and the guesses for those without a name.
+    /// Only the loupe shows them, and a guess compares a face with every named one.
     func loadFocusedFaces() {
         facesTask?.cancel()
-        guard let catalog, let id = focusedID else {
+        guard let catalog, viewMode == .loupe, let id = focusedID else {
             focusedFaces = []
             faceGuesses = [:]
             return
@@ -38,17 +39,19 @@ extension AppModel {
             faceGuesses = [:]
         }
         facesTask = Task { [weak self] in
-            let found = try? await catalog.dbPool.read { db in
-                let faces = try FaceInfo.fetch(db, assetId: id)
+            // The faces do not wait for the guesses, which take longer.
+            let faces = try? await catalog.dbPool.read { db in try FaceInfo.fetch(db, assetId: id) }
+            guard !Task.isCancelled, let faces, self?.focusedID == id else { return }
+            self?.focusedFaces = faces
+            let guesses = try? await catalog.dbPool.read { db in
                 var guesses: [Int64: FaceSuggestion] = [:]
                 for face in faces where face.personId == nil {
                     guesses[face.id] = try People.guess(db, faceId: face.id)
                 }
-                return (faces, guesses)
+                return guesses
             }
-            guard !Task.isCancelled, let self, let found, self.focusedID == id else { return }
-            self.focusedFaces = found.0
-            self.faceGuesses = found.1
+            guard !Task.isCancelled, let guesses, self?.focusedID == id else { return }
+            self?.faceGuesses = guesses
         }
     }
 
