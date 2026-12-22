@@ -103,7 +103,7 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
 
 /// An original that was handed to a developer, as far as the catalog still waits for
 /// what comes back. Entries go when their time is up, see `expire`.
-public struct ExternalHandoff: Decodable, Sendable, Hashable, FetchableRecord {
+public struct ExternalHandoff: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
     public var id: Int64
     public var assetId: Int64
     public var developerId: Int64
@@ -140,13 +140,11 @@ public struct ExternalHandoff: Decodable, Sendable, Hashable, FetchableRecord {
             sql: """
                 SELECT externalHandoff.id, externalHandoff.assetId, externalHandoff.developerId,
                        externalHandoff.sentAt, externalHandoff.collectedAt,
-                       volume.uuid AS volumeUUID, folder.path AS folderPath, file.name AS fileName,
+                       \(FileLocation.columns),
                        asset.captureTime
                 FROM externalHandoff
                 JOIN asset ON asset.id = externalHandoff.assetId
-                JOIN file ON file.id = asset.fileId
-                JOIN folder ON folder.id = file.folderId
-                JOIN volume ON volume.id = folder.volumeId
+                \(FileLocation.joins)
                 ORDER BY externalHandoff.id
                 """)
     }
@@ -205,15 +203,11 @@ public struct HandoffSummary: Decodable, Sendable, Equatable, FetchableRecord {
 }
 
 /// A photo to hand out, resolved to the original it was developed from.
-public struct HandoffOriginal: Decodable, Sendable, Hashable, FetchableRecord {
+public struct HandoffOriginal: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
     public var assetId: Int64
     public var volumeUUID: String
     public var folderPath: String
     public var fileName: String
-
-    public var relativePath: String {
-        folderPath.isEmpty ? fileName : folderPath + "/" + fileName
-    }
 
     /// The originals behind the photos: for a photo an external developer made, the
     /// photo it was made from, as long as the catalog still has it. Each original once.
@@ -224,14 +218,11 @@ public struct HandoffOriginal: Decodable, Sendable, Hashable, FetchableRecord {
             let rows = try HandoffOriginal.fetchAll(
                 db,
                 sql: """
-                    SELECT DISTINCT original.id AS assetId, volume.uuid AS volumeUUID,
-                           folder.path AS folderPath, file.name AS fileName
-                    FROM asset
-                    JOIN asset AS original ON original.id = COALESCE(asset.derivedFromId, asset.id)
-                    JOIN file ON file.id = original.fileId
-                    JOIN folder ON folder.id = file.folderId
-                    JOIN volume ON volume.id = folder.volumeId
-                    WHERE asset.id IN (\(databaseQuestionMarks(count: chunk.count)))
+                    SELECT DISTINCT asset.id AS assetId, \(FileLocation.columns)
+                    FROM asset AS chosen
+                    JOIN asset ON asset.id = COALESCE(chosen.derivedFromId, chosen.id)
+                    \(FileLocation.joins)
+                    WHERE chosen.id IN (\(databaseQuestionMarks(count: chunk.count)))
                     ORDER BY folder.path, file.name
                     """,
                 arguments: StatementArguments(chunk))
@@ -242,7 +233,7 @@ public struct HandoffOriginal: Decodable, Sendable, Hashable, FetchableRecord {
 }
 
 /// A photo a result can belong to, for `collect --all`.
-public struct ResultOriginal: Decodable, Sendable, Hashable, FetchableRecord {
+public struct ResultOriginal: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
     public var assetId: Int64
     public var volumeUUID: String
     public var folderPath: String
@@ -254,12 +245,9 @@ public struct ResultOriginal: Decodable, Sendable, Hashable, FetchableRecord {
         try ResultOriginal.fetchAll(
             db,
             sql: """
-                SELECT asset.id AS assetId, volume.uuid AS volumeUUID, folder.path AS folderPath,
-                       file.name AS fileName, asset.captureTime
+                SELECT asset.id AS assetId, \(FileLocation.columns), asset.captureTime
                 FROM asset
-                JOIN file ON file.id = asset.fileId
-                JOIN folder ON folder.id = file.folderId
-                JOIN volume ON volume.id = folder.volumeId
+                \(FileLocation.joins)
                 WHERE asset.derivedFromId IS NULL
                 """)
     }
@@ -279,10 +267,8 @@ public struct CatalogFile: Decodable, Sendable, Hashable, FetchableRecord {
             db,
             sql: """
                 SELECT asset.id AS assetId, file.name, file.size, file.mtime, asset.derivedFromId
-                FROM file
-                JOIN asset ON asset.fileId = file.id
-                JOIN folder ON folder.id = file.folderId
-                JOIN volume ON volume.id = folder.volumeId
+                FROM asset
+                \(FileLocation.joins)
                 WHERE volume.uuid = ? AND folder.path = ?
                 """,
             arguments: [volumeUUID, folderPath])

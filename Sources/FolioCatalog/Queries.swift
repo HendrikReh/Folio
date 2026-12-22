@@ -137,7 +137,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
 }
 
 /// Everything the loupe needs about one photo: where the original lives and how it was shot.
-public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, FetchableRecord {
+public struct PhotoDetail: LocatedFile, Decodable, Sendable, Hashable, Identifiable, FetchableRecord {
     public var id: Int64
     public var uuid: String
     public var fileName: String
@@ -178,11 +178,6 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
     /// The unit separator, which no keyword contains.
     private static let keywordSeparator: Character = "\u{1F}"
 
-    /// Path of the original relative to its volume root.
-    public var relativePath: String {
-        folderPath.isEmpty ? fileName : folderPath + "/" + fileName
-    }
-
     /// The develop settings, nil if there are none or they change nothing.
     public var settings: DevelopSettings? {
         editJSON.flatMap { DevelopSettings(json: $0) }.flatMap { $0.isNeutral ? nil : $0 }
@@ -207,8 +202,8 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
         try PhotoDetail.fetchOne(
             db,
             sql: """
-                SELECT asset.id, asset.uuid, file.name AS fileName, folder.path AS folderPath,
-                       volume.uuid AS volumeUUID, volume.name AS volumeName,
+                SELECT asset.id, asset.uuid, \(FileLocation.columns),
+                       volume.name AS volumeName,
                        asset.width, asset.height, asset.orientation, asset.captureTime,
                        exif.cameraModel, exif.lens, exif.iso, exif.exposureTime,
                        exif.fNumber, exif.focalLength,
@@ -228,8 +223,9 @@ public struct PhotoDetail: Decodable, Sendable, Hashable, Identifiable, Fetchabl
                             WHERE assetKeyword.assetId = asset.id
                             ORDER BY keyword.foldedName)) AS keywordList,
                        asset.title, asset.caption
-                \(PhotoFilter.source)
-                JOIN volume ON volume.id = folder.volumeId
+                FROM asset
+                \(FileLocation.joins)
+                LEFT JOIN exif ON exif.assetId = asset.id
                 LEFT JOIN edit ON edit.assetId = asset.id
                 WHERE asset.id = ?
                 """,

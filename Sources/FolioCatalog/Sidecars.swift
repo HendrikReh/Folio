@@ -240,7 +240,7 @@ public struct SidecarContent: Sendable, Equatable {
 
 /// A photo and where its original lies: what the export, the smart previews and the
 /// sidecars need to know about it.
-public struct AssetFile: Decodable, Sendable, Hashable, FetchableRecord, Identifiable {
+public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord, Identifiable {
     public var assetId: Int64
     public var uuid: String
     public var volumeUUID: String
@@ -260,10 +260,6 @@ public struct AssetFile: Decodable, Sendable, Hashable, FetchableRecord, Identif
 
     public var id: Int64 { assetId }
 
-    public var relativePath: String {
-        folderPath.isEmpty ? fileName : folderPath + "/" + fileName
-    }
-
     public var settings: DevelopSettings {
         settingsJSON.flatMap { DevelopSettings(json: $0) } ?? DevelopSettings()
     }
@@ -277,14 +273,12 @@ public struct AssetFile: Decodable, Sendable, Hashable, FetchableRecord, Identif
     }
 
     static let selection = """
-        SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID, folder.path AS folderPath,
-               file.name AS fileName, asset.captureTime, asset.rating, asset.flag,
+        SELECT asset.id AS assetId, asset.uuid, \(FileLocation.columns),
+               asset.captureTime, asset.rating, asset.flag,
                (SELECT settingsJSON FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS settingsJSON,
                asset.title, asset.caption, asset.width, asset.height, asset.orientation
         FROM asset
-        JOIN file ON file.id = asset.fileId
-        JOIN folder ON folder.id = file.folderId
-        JOIN volume ON volume.id = folder.volumeId
+        \(FileLocation.joins)
 
         """
 

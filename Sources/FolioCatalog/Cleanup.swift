@@ -109,17 +109,12 @@ public enum Duplicates {
 }
 
 /// Where the original of a photo lives, for moving it to the Trash.
-public struct PhotoLocation: Decodable, Sendable, Hashable, FetchableRecord {
+public struct PhotoLocation: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
     public var assetId: Int64
     public var uuid: String
     public var volumeUUID: String
     public var folderPath: String
     public var fileName: String
-
-    /// Path of the original relative to its volume root.
-    public var relativePath: String {
-        folderPath.isEmpty ? fileName : folderPath + "/" + fileName
-    }
 
     /// The locations of those of the given photos that are flagged as rejected. A photo
     /// whose rejection was taken back in the meantime is left out.
@@ -129,12 +124,9 @@ public struct PhotoLocation: Decodable, Sendable, Hashable, FetchableRecord {
             locations += try PhotoLocation.fetchAll(
                 db,
                 sql: """
-                    SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID,
-                           folder.path AS folderPath, file.name AS fileName
+                    SELECT asset.id AS assetId, asset.uuid, \(FileLocation.columns)
                     FROM asset
-                    JOIN file ON file.id = asset.fileId
-                    JOIN folder ON folder.id = file.folderId
-                    JOIN volume ON volume.id = folder.volumeId
+                    \(FileLocation.joins)
                     WHERE asset.flag = \(PhotoFlag.rejected.rawValue)
                       AND asset.id IN (\(databaseQuestionMarks(count: chunk.count)))
                     ORDER BY folder.path, file.name
