@@ -4,7 +4,7 @@ import Foundation
 import GRDB
 
 /// What looking for results of external developers came to.
-public struct CollectResult: Sendable, Equatable {
+public struct CollectResult: BatchResult, Sendable, Equatable {
     /// Results that are in the catalog now, stacked with their originals.
     public var collected = 0
     /// Files that changed moments ago: the developer may still be writing them.
@@ -13,7 +13,8 @@ public struct CollectResult: Sendable, Equatable {
     public var ambiguous: [String] = []
     /// Files without an original in the catalog. Only counted by `collectAll`.
     public var unmatched = 0
-    public var failures: [String] = []
+    /// Files that could not be read or imported.
+    public var errors = BatchErrors()
     /// Entries whose folder cannot be reached right now.
     public var offline = 0
     /// Entries given up because nothing came back in time.
@@ -27,7 +28,7 @@ public struct CollectResult: Sendable, Equatable {
 
     /// True if the result is worth a message.
     public var hasNews: Bool {
-        collected > 0 || !ambiguous.isEmpty || !failures.isEmpty || expired > 0
+        collected > 0 || !ambiguous.isEmpty || failed > 0 || expired > 0
     }
 
     public var summary: String {
@@ -57,11 +58,7 @@ public struct CollectResult: Sendable, Equatable {
         if expired > 0 {
             parts.append(L10n.text("\(expired) aufgegeben", en: "\(expired) given up"))
         }
-        if !failures.isEmpty {
-            parts.append(
-                L10n.text(
-                    "\(failures.count) Fehler", en: failures.count == 1 ? "1 error" : "\(failures.count) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -235,7 +232,7 @@ public struct ExternalCollector: Sendable {
                     continue
                 }
                 if Self.isIn(known, file) { continue }
-                guard let captureTime = Self.captureTime(of: file.url, failures: &result.failures) else { continue }
+                guard let captureTime = Self.captureTime(of: file.url, errors: &result.errors) else { continue }
                 switch ResultMatcher.match(
                     resultName: name, captureTime: captureTime.value, among: fitting.map(\.original))
                 {
@@ -318,7 +315,7 @@ public struct ExternalCollector: Sendable {
                         result.unmatched += 1
                         continue
                     }
-                    guard let captureTime = Self.captureTime(of: file.url, failures: &result.failures) else { continue }
+                    guard let captureTime = Self.captureTime(of: file.url, errors: &result.errors) else { continue }
                     switch ResultMatcher.match(resultName: name, captureTime: captureTime.value, among: candidates) {
                     case .none: result.unmatched += 1
                     case .ambiguous: result.ambiguous.append(file.name)
@@ -362,7 +359,7 @@ public struct ExternalCollector: Sendable {
             var importer = Importer(catalog: catalog)
             importer.previewLevel = previewLevel
             let progress = try await importer.addFiles(found.map(\.url))
-            result.failures += progress.failures
+            result.errors.add(progress.errors)
 
             var located: [(found: Found, volumeUUID: String, folderPath: String)] = []
             for item in found {
@@ -426,11 +423,11 @@ public struct ExternalCollector: Sendable {
 
     /// The capture time the file itself states, wrapped so "none" and "unreadable"
     /// stay apart. An unreadable file is noted as a failure.
-    private static func captureTime(of url: URL, failures: inout [String]) -> (value: Date?, Void)? {
+    private static func captureTime(of url: URL, errors: inout BatchErrors) -> (value: Date?, Void)? {
         do {
             return (try ImageReader(url).metadata().captureTime, ())
         } catch {
-            if failures.count < 50 { failures.append(error.localizedDescription) }
+            errors.add(error.localizedDescription)
             return nil
         }
     }

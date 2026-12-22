@@ -129,8 +129,7 @@ extension AppModel {
                 }
                 result.rendered += run.rendered
                 result.offline = run.offline
-                result.failed += run.failed
-                result.failures += run.failures
+                result.errors.add(run.errors)
             } while self?.editRenderWasAsked == true
             guard let self else { return }
             self.editRenderTask = nil

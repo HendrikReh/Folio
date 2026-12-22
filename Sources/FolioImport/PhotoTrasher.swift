@@ -15,10 +15,10 @@ public struct TrashResult: Sendable, Equatable {
     /// The original could not be moved. Left in the catalog, still rejected.
     public var failed = 0
     public var failedSidecars = 0
-    /// Why originals could not be moved, at most `maxFailures` messages.
-    public var failures: [String] = []
-
-    static let maxFailures = 20
+    /// Originals and sidecars together. The two counters above keep them apart.
+    var errors = BatchErrors()
+    /// Why originals and sidecars could not be moved.
+    public var failures: [String] { errors.messages }
 
     public init() {}
 
@@ -137,9 +137,7 @@ public struct PhotoTrasher: Sendable {
                     gone.append(location)
                 } catch {
                     result.failed += 1
-                    if result.failures.count < TrashResult.maxFailures {
-                        result.failures.append("\(location.fileName): \(error.localizedDescription)")
-                    }
+                    result.errors.add("\(location.fileName): \(error.localizedDescription)")
                     continue
                 }
                 // On a file system that ignores case, both spellings name one file.
@@ -152,9 +150,7 @@ public struct PhotoTrasher: Sendable {
                         continue
                     } catch {
                         result.failedSidecars += 1
-                        if result.failures.count < TrashResult.maxFailures {
-                            result.failures.append("\(sidecar.lastPathComponent): \(error.localizedDescription)")
-                        }
+                        result.errors.add("\(sidecar.lastPathComponent): \(error.localizedDescription)")
                     }
                 }
             }

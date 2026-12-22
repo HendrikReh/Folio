@@ -106,14 +106,13 @@ public struct ExportOptions: Codable, Sendable, Equatable {
     }
 }
 
-public struct ExportResult: Sendable, Equatable {
+public struct ExportResult: BatchResult, Sendable, Equatable {
     public var exported = 0
     /// Photos whose original is not reachable and that have no smart preview.
     public var offline = 0
     /// Photos exported from their smart preview, at most 2560 pixels.
     public var fromSmartPreview = 0
-    public var failed = 0
-    public var failures: [String] = []
+    public var errors = BatchErrors()
     public var files: [URL] = []
     public var total = 0
 
@@ -132,9 +131,7 @@ public struct ExportResult: Sendable, Equatable {
         if offline > 0 {
             parts.append(L10n.text("\(offline) nicht erreichbar", en: "\(offline) not reachable"))
         }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -201,10 +198,7 @@ public struct Exporter: Sendable {
                     if source.isStandIn { result.fromSmartPreview += 1 }
                     result.files.append(destination)
                 } catch {
-                    result.failed += 1
-                    if result.failures.count < 50 {
-                        result.failures.append("\(file.fileName): \(error.localizedDescription)")
-                    }
+                    result.errors.add("\(file.fileName): \(error.localizedDescription)")
                 }
                 report(result)
             }

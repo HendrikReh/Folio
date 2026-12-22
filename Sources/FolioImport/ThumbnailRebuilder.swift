@@ -4,7 +4,7 @@ import FolioRender
 import Foundation
 
 /// What a run of `ThumbnailRebuilder` did, and how far it is while it runs.
-public struct ThumbnailRebuildResult: Sendable, Equatable {
+public struct ThumbnailRebuildResult: BatchResult, Sendable, Equatable {
     /// How many photos the run was asked for.
     public var total = 0
     /// Photos that got a new thumbnail.
@@ -12,12 +12,8 @@ public struct ThumbnailRebuildResult: Sendable, Equatable {
     /// Photos on volumes that are not connected. Their thumbnails stay as they are.
     public var offline = 0
     /// Photos whose thumbnail could not be made. The old one stays.
-    public var failed = 0
-    /// Why, at most `maxFailures` messages.
-    public var failures: [String] = []
+    public var errors = BatchErrors()
     public var isFinished = false
-
-    static let maxFailures = 50
 
     public init() {}
 
@@ -43,9 +39,7 @@ public struct ThumbnailRebuildResult: Sendable, Equatable {
                     "\(offline) übersprungen, Laufwerk nicht angeschlossen",
                     en: "\(offline) skipped, volume not connected"))
         }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -118,8 +112,7 @@ public struct ThumbnailRebuilder: Sendable {
             var corrections: [(file: AssetFile, outcome: Outcome)] = []
             for (item, outcome) in zip(work, outcomes) {
                 if let failure = outcome.failure {
-                    result.failed += 1
-                    if result.failures.count < ThumbnailRebuildResult.maxFailures { result.failures.append(failure) }
+                    result.errors.add(failure)
                 } else {
                     result.rebuilt += 1
                     rebuilt.append(item.file.assetId)

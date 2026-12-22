@@ -288,6 +288,25 @@ extension ImporterTests {
         #expect(late.waiting == 0)
     }
 
+    @Test func everyUnreadableResultCountsAlsoBeyondTheMessagesKept() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        let developerId = try await developer()
+        try await send(["a.jpg"], to: developerId)
+        let folder = photos.appending(path: "DxO")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for number in 1...60 {
+            let url = folder.appending(path: "a-\(number).jpg")
+            try Data("no picture".utf8).write(to: url)
+            try FileManager.default.setAttributes(
+                [.modificationDate: Self.sendTime.addingTimeInterval(60)], ofItemAtPath: url.path)
+        }
+
+        let result = try await collector().collect()
+
+        #expect(result.failures.count == 50)
+        #expect(result.summary.contains("60"), "\(result.summary)")
+    }
+
     @Test func olderResultsFindTheirOriginalsWhenTheWholeFolderIsCompared() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")

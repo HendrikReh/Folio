@@ -3,12 +3,11 @@ import FolioCatalog
 import FolioCore
 import Foundation
 
-public struct SidecarWriteResult: Sendable, Equatable {
+public struct SidecarWriteResult: BatchResult, Sendable, Equatable {
     public var written = 0
     /// Photos on volumes that are not connected. They stay on the list.
     public var offline = 0
-    public var failed = 0
-    public var failures: [String] = []
+    public var errors = BatchErrors()
 
     public init() {}
 
@@ -23,9 +22,7 @@ public struct SidecarWriteResult: Sendable, Equatable {
                 L10n.text(
                     "\(offline) warten, Laufwerk nicht angeschlossen", en: "\(offline) waiting, volume not connected"))
         }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -88,8 +85,7 @@ public struct SidecarWriter: Sendable {
                     if try writeIfNeeded(content, for: original) { result.written += 1 }
                     done.append(content)
                 } catch {
-                    result.failed += 1
-                    if result.failures.count < 50 { result.failures.append(error.localizedDescription) }
+                    result.errors.add(error.localizedDescription)
                 }
             }
             if !done.isEmpty {

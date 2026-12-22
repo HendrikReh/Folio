@@ -302,6 +302,11 @@ single write saves the batch, in file-name order.
 - When a photo is imported again it keeps its UUID, and so the path of its
   thumbnail.
 
+A run in which single photos can fail returns a `BatchResult`. Its `BatchErrors`
+counts every error, keeps the first 50 messages and words the error count for the
+summary, so no run needs its own limit or text.
+`TrashResult` has counters of its own, because it tells photos and sidecars apart.
+
 **Orientation of Canon RAWs** (`CameraOrientation`). With automatic image rotation
 switched off, a Canon writes EXIF orientation 1 into every file, portrait ones too.
 ImageIO and `CIRAWFilter` believe it, and ImageIO does not hand out the value that

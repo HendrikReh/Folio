@@ -695,9 +695,10 @@ final class AppModel {
                 }
                 trashStatus = result
                 if !result.failures.isEmpty {
+                    // An alert has no room for more. The status bar lists the others.
+                    let reasons = result.failures.prefix(20).joined(separator: "\n")
                     errorMessage = L10n.text(
-                        "Nicht in den Papierkorb gelegt:\n\(result.failures.joined(separator: "\n"))",
-                        en: "Not moved to the Trash:\n\(result.failures.joined(separator: "\n"))"
+                        "Nicht in den Papierkorb gelegt:\n\(reasons)", en: "Not moved to the Trash:\n\(reasons)"
                     )
                 }
             } catch {

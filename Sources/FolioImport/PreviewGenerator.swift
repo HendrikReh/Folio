@@ -3,7 +3,7 @@ import FolioCore
 import Foundation
 
 /// Counters reported while previews are made.
-public struct PreviewProgress: Sendable, Equatable {
+public struct PreviewProgress: BatchResult, Sendable, Equatable {
     /// Why a run ended before its list was empty.
     public enum Stop: Sendable, Equatable {
         /// The run wrote as many standard previews as the cache may hold.
@@ -20,15 +20,12 @@ public struct PreviewProgress: Sendable, Equatable {
     public var existing = 0
     /// The volume is not connected. These stay on the list.
     public var offline = 0
-    public var failed = 0
-    /// Why previews could not be made, at most `maxFailures` messages.
-    public var failures: [String] = []
+    /// Previews that could not be made.
+    public var errors = BatchErrors()
     public var stop: Stop?
     /// Photos taken off the list unserved because the run stopped.
     public var dropped = 0
     public var isFinished = false
-
-    static let maxFailures = 20
 
     public init() {}
 
@@ -60,9 +57,7 @@ public struct PreviewProgress: Sendable, Equatable {
                     "\(offline) warten, Laufwerk nicht angeschlossen",
                     en: "\(offline) waiting, volume not connected"))
         }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         switch stop {
         case .limitReached:
             parts.append(
@@ -160,10 +155,7 @@ public struct PreviewGenerator: Sendable {
                 case .existing:
                     progress.existing += 1
                 case .failed(let message):
-                    progress.failed += 1
-                    if progress.failures.count < PreviewProgress.maxFailures {
-                        progress.failures.append(message)
-                    }
+                    progress.errors.add(message)
                 }
             }
             // A photo that failed leaves the list too: it would fail again every time.
