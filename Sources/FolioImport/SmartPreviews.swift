@@ -64,6 +64,7 @@ public struct SmartPreviewGenerator: Sendable {
         for start in stride(from: 0, to: assetIds.count, by: 64) {
             let chunk = Array(assetIds[start..<min(start + 64, assetIds.count)])
             let files = try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: chunk) }
+            var work: [(original: URL, destination: URL)] = []
             for file in files {
                 try Task.checkCancellation()
                 if previews.hasSmart(for: file.uuid) {
@@ -83,18 +84,28 @@ public struct SmartPreviewGenerator: Sendable {
                     result.offline += 1
                     continue
                 }
+                work.append((original, previews.smartURL(for: file.uuid)))
+            }
+            var failures: [Int: String] = [:]
+            try await PictureWork.forEach(work) { item -> String? in
                 do {
-                    let destination = previews.smartURL(for: file.uuid)
-                    try await PictureWork.run {
-                        try Self.write(original, to: destination)
-                    }
-                    result.created += 1
+                    try Self.write(item.original, to: item.destination)
+                    return nil
                 } catch {
+                    return error.localizedDescription
+                }
+            } finished: { index, failure in
+                if let failure {
                     result.failed += 1
-                    if result.failures.count < 50 { result.failures.append(error.localizedDescription) }
+                    failures[index] = failure
+                } else {
+                    result.created += 1
                 }
                 report(result)
             }
+            // In the order of the photos, not in the order they were finished.
+            let messages = failures.sorted { $0.key < $1.key }.map(\.value)
+            result.failures += messages.prefix(50 - result.failures.count)
         }
         report(result)
         return result
