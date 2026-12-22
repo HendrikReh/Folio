@@ -310,6 +310,8 @@ public struct Exporter: Sendable {
 
         let temporary = destination.deletingLastPathComponent()
             .appending(path: ".\(UUID().uuidString).\(options.format.fileExtension)", directoryHint: .notDirectory)
+        // After the move there is nothing left under this name.
+        defer { try? FileManager.default.removeItem(at: temporary) }
         if options.format == .dng {
             // ImageIO reads DNG but does not write it.
             do {
@@ -319,28 +321,21 @@ public struct Exporter: Sendable {
             } catch LinearDNG.Failure.cannotWrite {
                 throw ExportError.cannotWrite(destination)
             }
-            do {
-                try FileManager.default.moveItem(at: temporary, to: destination)
-            } catch {
-                try? FileManager.default.removeItem(at: temporary)
-                throw error
-            }
-            return
-        }
-        guard
-            let output = CGImageDestinationCreateWithURL(
-                temporary as CFURL, options.format.type.identifier as CFString, 1, nil)
-        else {
-            throw ExportError.cannotWrite(destination)
-        }
-        if let xmp {
-            CGImageDestinationAddImageAndMetadata(output, picture, xmp, properties as CFDictionary)
         } else {
-            CGImageDestinationAddImage(output, picture, properties as CFDictionary)
-        }
-        guard CGImageDestinationFinalize(output) else {
-            try? FileManager.default.removeItem(at: temporary)
-            throw ExportError.cannotWrite(destination)
+            guard
+                let output = CGImageDestinationCreateWithURL(
+                    temporary as CFURL, options.format.type.identifier as CFString, 1, nil)
+            else {
+                throw ExportError.cannotWrite(destination)
+            }
+            if let xmp {
+                CGImageDestinationAddImageAndMetadata(output, picture, xmp, properties as CFDictionary)
+            } else {
+                CGImageDestinationAddImage(output, picture, properties as CFDictionary)
+            }
+            guard CGImageDestinationFinalize(output) else {
+                throw ExportError.cannotWrite(destination)
+            }
         }
         // Not replacing: a file that appeared meanwhile stays.
         try FileManager.default.moveItem(at: temporary, to: destination)

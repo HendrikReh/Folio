@@ -23,6 +23,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 - Die Lupe bereitet die Vorschau eines Nachbarfotos auch dann vor, wenn das
   Laufwerk des anderen Nachbarfotos nicht angeschlossen ist.
+- Scheitert ein Export oder eine Smart-Vorschau beim letzten Schritt, bleibt
+  keine versteckte temporäre Datei mehr im Ordner zurück.
 
 ## [0.10.1] – 2026-12-18
 

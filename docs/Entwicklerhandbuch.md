@@ -734,8 +734,9 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   hinter einem Lauf im Hintergrund.
 
 Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
-`PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen und
-Vorschauen atomar. `XMPList` kodiert Listen für Export und Sidecars.
+`PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,
+Vorschauen und Smart-Vorschauen atomar. `XMPList` kodiert Listen für Export und
+Sidecars.
 
 ## 8. Die App
 

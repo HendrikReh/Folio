@@ -2,8 +2,6 @@ import FolioCatalog
 import FolioCore
 import FolioRender
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
 public struct SmartPreviewResult: Sendable, Equatable {
     public var created = 0
@@ -102,7 +100,7 @@ public struct SmartPreviewGenerator: Sendable {
         return result
     }
 
-    /// Renders the file as it came and writes it as HEIC, under a temporary name first.
+    /// Renders the file as it came and writes it as HEIC.
     static func write(_ original: URL, to destination: URL) throws {
         guard let source = RenderSource(url: original),
             let rendered = RenderEngine.shared.develop(
@@ -110,20 +108,7 @@ public struct SmartPreviewGenerator: Sendable {
         else {
             throw ImportError.unreadableImage(original)
         }
-        let directory = destination.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let temporary = directory.appending(path: ".\(UUID().uuidString).heic", directoryHint: .notDirectory)
-        guard
-            let output = CGImageDestinationCreateWithURL(temporary as CFURL, UTType.heic.identifier as CFString, 1, nil)
-        else {
-            throw ImportError.previewFailed(original)
-        }
-        CGImageDestinationAddImage(
-            output, rendered.image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
-        guard CGImageDestinationFinalize(output) else {
-            try? FileManager.default.removeItem(at: temporary)
-            throw ImportError.previewFailed(original)
-        }
-        _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+        try PreviewRenderer.writeHEIC(
+            rendered.image, to: destination, quality: 0.9, failure: .previewFailed(original))
     }
 }

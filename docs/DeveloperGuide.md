@@ -689,8 +689,8 @@ These rules came out of bugs, and the code does not show them by itself.
   `PictureWork`, and the loupe does not wait behind a run in the background.
 
 Import feeds at most four files at once from each batch of 64 through
-`PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes both thumbnails
-and previews. `XMPList` encodes lists for export and sidecars.
+`PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,
+previews and smart previews. `XMPList` encodes lists for export and sidecars.
 
 ## 8. The app
 
