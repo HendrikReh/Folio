@@ -224,6 +224,10 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   outlive the pool. Closing the last connection releases the lock even if
   GRDB still retains its configuration. The SQLite snapshot includes committed
   WAL entries. Corrupt file sets stay together under `recovery-…` outside retention.
+- **Release a file lock with `flock(…, LOCK_UN)` before `close`.** A program being
+  started holds a copy of every open descriptor until `O_CLOEXEC` closes it, and the
+  lock lasts as long as the copy. With `close` alone, the next sidecar pass or a
+  restore could find a lock that nobody holds any more.
 - **Title and description** (`Captions.swift`, since 0.9.3) are columns of `asset`.
   `Asset.setTitle` makes the title one line, `setCaption` keeps the description's
   lines; empty means `NULL`. `Asset.adoptCaptions` fills on import only what is

@@ -41,7 +41,12 @@ final class CatalogLock: Sendable {
         }
     }
 
-    deinit { close(descriptor) }
+    /// Closing alone is not enough: a program being started holds a copy of the
+    /// descriptor until `O_CLOEXEC` closes it, and with it the lock.
+    deinit {
+        flock(descriptor, LOCK_UN)
+        close(descriptor)
+    }
 }
 
 extension CatalogBackup {

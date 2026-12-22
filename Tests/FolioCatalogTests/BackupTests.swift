@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import GRDB
 import Testing
@@ -250,6 +251,34 @@ import Testing
             try CatalogBackup.restore(of: backup, catalogURL: url)
         }
         #expect(try volumeNames(restored).isEmpty)
+    }
+
+    /// A program that is being started holds a copy of every open descriptor until
+    /// `O_CLOEXEC` closes it. `dup` makes the same copy, but for as long as the test needs.
+    private func copyOfOpenDescriptor(for file: URL) throws -> Int32 {
+        var wanted = stat()
+        try #require(stat(file.path, &wanted) == 0)
+        let open = (0..<getdtablesize()).first { descriptor in
+            var found = stat()
+            return fstat(descriptor, &found) == 0 && found.st_dev == wanted.st_dev && found.st_ino == wanted.st_ino
+        }
+        let copy = fcntl(try #require(open), F_DUPFD_CLOEXEC, 0)
+        try #require(copy >= 0)
+        return copy
+    }
+
+    @Test func aProgramBeingStartedDoesNotKeepTheLockOfAClosedCatalog() throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        let backup: URL
+        let copy: Int32
+        do {
+            let catalog = try Catalog(url: url)
+            backup = try CatalogBackup.create(catalog)
+            copy = try copyOfOpenDescriptor(for: url.appending(path: ".catalog.lock"))
+            try catalog.dbPool.close()
+        }
+        defer { close(copy) }
+        #expect(try volumeNames(CatalogBackup.restore(of: backup, catalogURL: url)).isEmpty)
     }
 
     @Test func openSQLiteReaderBlocksReplacementEvenWithoutThePackageLock() throws {
