@@ -8,7 +8,7 @@ import GRDB
 /// puts the photos it read on it, the app the photos the user asked previews for, and
 /// `PreviewGenerator` in FolioImport works it off. Because the list is in the catalog,
 /// work that was interrupted goes on after the next start.
-public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
+public struct PreviewRequest: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
     public var assetId: Int64
     public var uuid: String
     /// The largest preview asked for. `full` includes the standard preview.
@@ -22,11 +22,6 @@ public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
     /// The develop settings, nil if there are none or they change nothing.
     public var settings: DevelopSettings? {
         settingsJSON.flatMap { DevelopSettings(json: $0) }.flatMap { $0.isNeutral ? nil : $0 }
-    }
-
-    /// Path of the original relative to its volume root.
-    public var relativePath: String {
-        folderPath.isEmpty ? fileName : folderPath + "/" + fileName
     }
 
     /// Asks for previews of the given photos. A photo that is on the list already keeps
@@ -62,7 +57,8 @@ public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
             db,
             sql: """
                 \(selection), previewRequest.level
-                \(source)
+                FROM asset
+                \(FileLocation.joins)
                 JOIN previewRequest ON previewRequest.assetId = asset.id
                 WHERE asset.id > ?
                 ORDER BY asset.id
@@ -79,7 +75,8 @@ public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
                 db,
                 sql: """
                     \(selection), ? AS level
-                    \(source)
+                    FROM asset
+                    \(FileLocation.joins)
                     WHERE asset.id IN (\(databaseQuestionMarks(count: chunk.count)))
                     """,
                 arguments: StatementArguments([Int64(level.rawValue)] + chunk))
@@ -107,15 +104,7 @@ public struct PreviewRequest: Decodable, Sendable, Hashable, FetchableRecord {
     }
 
     private static let selection = """
-        SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID,
-               folder.path AS folderPath, file.name AS fileName,
+        SELECT asset.id AS assetId, asset.uuid, \(FileLocation.columns),
                (SELECT edit.settingsJSON FROM edit WHERE edit.assetId = asset.id) AS settingsJSON
-        """
-
-    private static let source = """
-        FROM asset
-        JOIN file ON file.id = asset.fileId
-        JOIN folder ON folder.id = file.folderId
-        JOIN volume ON volume.id = folder.volumeId
         """
 }

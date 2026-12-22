@@ -91,7 +91,7 @@ public enum Edit {
     // MARK: Previews of developed photos
 
     /// A photo whose previews do not show its settings yet.
-    public struct Pending: Decodable, Sendable, Hashable, FetchableRecord {
+    public struct Pending: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
         public var assetId: Int64
         public var uuid: String
         public var volumeUUID: String
@@ -99,10 +99,6 @@ public enum Edit {
         public var fileName: String
         public var settingsJSON: String
         public var updatedAt: Date
-
-        public var relativePath: String {
-            folderPath.isEmpty ? fileName : folderPath + "/" + fileName
-        }
 
         public var settings: DevelopSettings { DevelopSettings(json: settingsJSON) ?? DevelopSettings() }
     }
@@ -113,13 +109,11 @@ public enum Edit {
         try Pending.fetchAll(
             db,
             sql: """
-                SELECT asset.id AS assetId, asset.uuid, volume.uuid AS volumeUUID, folder.path AS folderPath,
-                       file.name AS fileName, edit.settingsJSON, edit.updatedAt
+                SELECT asset.id AS assetId, asset.uuid, \(FileLocation.columns),
+                       edit.settingsJSON, edit.updatedAt
                 FROM edit
                 JOIN asset ON asset.id = edit.assetId
-                JOIN file ON file.id = asset.fileId
-                JOIN folder ON folder.id = file.folderId
-                JOIN volume ON volume.id = folder.volumeId
+                \(FileLocation.joins)
                 WHERE \(isPending) AND asset.id > ?
                 ORDER BY asset.id
                 LIMIT ?
