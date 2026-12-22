@@ -4,13 +4,12 @@ import Foundation
 import GRDB
 
 /// Counters reported while an import runs.
-public struct ImportProgress: Sendable, Equatable {
+public struct ImportProgress: BatchResult, Sendable, Equatable {
     public var discovered = 0
     public var imported = 0
     public var updated = 0
     public var skipped = 0
-    public var failed = 0
-    public var failures: [String] = []
+    public var errors = BatchErrors()
     public var isScanning = true
 
     public init() {}
@@ -32,9 +31,7 @@ public struct ImportProgress: Sendable, Equatable {
         ]
         if updated > 0 { parts.append(L10n.text("\(updated) aktualisiert", en: "\(updated) updated")) }
         if skipped > 0 { parts.append(L10n.text("\(skipped) unverändert", en: "\(skipped) unchanged")) }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -149,10 +146,7 @@ public struct Importer: Sendable {
                 let results = try await process(batch)
                 let processed = results.compactMap { try? $0.get() }
                 for case .failure(let error) in results {
-                    progress.failed += 1
-                    if progress.failures.count < 50 {
-                        progress.failures.append(error.localizedDescription)
-                    }
+                    progress.errors.add(error.localizedDescription)
                 }
                 try await save(processed, folderId: folderId)
                 progress.imported += processed.filter { $0.existing == nil }.count

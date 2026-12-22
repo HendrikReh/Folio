@@ -3,13 +3,12 @@ import FolioCore
 import FolioRender
 import Foundation
 
-public struct SmartPreviewResult: Sendable, Equatable {
+public struct SmartPreviewResult: BatchResult, Sendable, Equatable {
     public var created = 0
     public var existing = 0
     /// Photos on volumes that are not connected.
     public var offline = 0
-    public var failed = 0
-    public var failures: [String] = []
+    public var errors = BatchErrors()
     public var total = 0
 
     public init() {}
@@ -26,9 +25,7 @@ public struct SmartPreviewResult: Sendable, Equatable {
         if offline > 0 {
             parts.append(L10n.text("\(offline) nicht erreichbar", en: "\(offline) not reachable"))
         }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -80,6 +77,7 @@ public struct SmartPreviewGenerator: Sendable {
                 }
                 work.append((original, previews.smartURL(for: file.uuid)))
             }
+            let earlier = result.errors
             var failures: [Int: String] = [:]
             try await PictureWork.forEach(work) { item -> String? in
                 do {
@@ -90,7 +88,7 @@ public struct SmartPreviewGenerator: Sendable {
                 }
             } finished: { index, failure in
                 if let failure {
-                    result.failed += 1
+                    result.errors.add(failure)
                     failures[index] = failure
                 } else {
                     result.created += 1
@@ -98,8 +96,8 @@ public struct SmartPreviewGenerator: Sendable {
                 report(result)
             }
             // In the order of the photos, not in the order they were finished.
-            let messages = failures.sorted { $0.key < $1.key }.map(\.value)
-            result.failures += messages.prefix(50 - result.failures.count)
+            result.errors = earlier
+            for (_, failure) in failures.sorted(by: { $0.key < $1.key }) { result.errors.add(failure) }
         }
         report(result)
         return result

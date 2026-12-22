@@ -4,13 +4,12 @@ import Foundation
 import ImageIO
 
 /// What a run of `EditRenderer` did.
-public struct EditRenderResult: Sendable, Equatable {
+public struct EditRenderResult: BatchResult, Sendable, Equatable {
     /// Photos whose previews now show their develop settings.
     public var rendered = 0
     /// Photos that wait because their volume is not connected.
     public var offline = 0
-    public var failed = 0
-    public var failures: [String] = []
+    public var errors = BatchErrors()
 
     public init() {}
 
@@ -29,9 +28,7 @@ public struct EditRenderResult: Sendable, Equatable {
                 L10n.text(
                     "\(offline) warten, Laufwerk nicht angeschlossen", en: "\(offline) waiting, volume not connected"))
         }
-        if failed > 0 {
-            parts.append(L10n.text("\(failed) Fehler", en: failed == 1 ? "1 error" : "\(failed) errors"))
-        }
+        if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
 }
@@ -79,13 +76,10 @@ public struct EditRenderer: Sendable {
                         result.offline += 1
                         continue
                     }
-                    result.failed += 1
-                    if result.failures.count < 50 {
-                        result.failures.append(
-                            L10n.text(
-                                "\(pending.fileName): Original nicht gefunden",
-                                en: "\(pending.fileName): original not found"))
-                    }
+                    result.errors.add(
+                        L10n.text(
+                            "\(pending.fileName): Original nicht gefunden",
+                            en: "\(pending.fileName): original not found"))
                     try await markRendered(pending)
                     continue
                 }
@@ -96,8 +90,7 @@ public struct EditRenderer: Sendable {
                     result.rendered += 1
                 } catch {
                     // It would fail again every time, so it does not stay pending.
-                    result.failed += 1
-                    if result.failures.count < 50 { result.failures.append(error.localizedDescription) }
+                    result.errors.add(error.localizedDescription)
                 }
                 try await markRendered(pending)
                 report(result)

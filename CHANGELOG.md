@@ -76,6 +76,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   eine Fehlermeldung statt einer leeren Liste.
 - `folio-cli stats` nennt Fotos ohne Kameramodell auf Englisch „unknown“ statt
   „unbekannt“.
+- Beim Abholen externer Ergebnisse zählt Folio alle Dateien, die es nicht lesen
+  kann. Bisher hörte die Zählung bei 50 Fehlern auf.
 
 ## [0.10.1] – 2026-12-18
 

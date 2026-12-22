@@ -314,6 +314,12 @@ der Reihenfolge der Dateinamen.
 - Bei erneutem Import behält ein Foto seine UUID, also auch den Pfad seiner
   Miniatur.
 
+Ein Durchlauf, in dem einzelne Fotos scheitern können, liefert ein `BatchResult`.
+Dessen `BatchErrors` zählt jeden Fehler, behält die ersten 50 Meldungen und
+formuliert die Fehlerzahl für die Zusammenfassung. Eigene Grenzen oder Texte
+braucht kein Durchlauf.
+`TrashResult` hat eigene Zähler, weil es Fotos und Sidecars unterscheidet.
+
 **Lage von Canon-RAWs** (`CameraOrientation`). Mit abgeschalteter automatischer
 Bilddrehung schreibt eine Canon in jede Datei die EXIF-Lage 1, auch ins Hochformat.
 ImageIO und `CIRAWFilter` glauben ihr, und ImageIO gibt die Angabe, die stimmt,
