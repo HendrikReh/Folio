@@ -805,6 +805,10 @@ Sidecars.
   Speicher und zählt `thumbnailGeneration` hoch, woraufhin `ThumbnailGrid` die
   Miniaturen der sichtbaren Zellen neu liest. „Miniaturen neu erstellen“
   (`rebuildThumbnails`) ruft es während des Laufs alle paar Sekunden und am Ende.
+- **Gesichter im Speicher.** `FaceCrops` hält die letzten 300 Gesichter, jedes in ein
+  eigenes kleines Bild gezeichnet. Ein Ausschnitt nur aus `cropping(to:)` hält die
+  ganze Vorschau im Speicher: 240 Gesichter belegten 5 GB. Gesichter eines Fotos
+  teilen sich das Dekodieren seiner Vorschau.
 - **Die Lupe** (`LoupeView`) ist ein vergrößerndes `NSScrollView`, das sich über
   das Raster legt; das Raster lebt darunter weiter und behält seine Position. Ihr
   Dokument hat immer die Größe des vollen Bildes, sodass Vergrößerung 1 immer

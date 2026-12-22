@@ -50,6 +50,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Beim schnellen Scrollen liest Folio keine Miniaturen mehr für Fotos, die
   schon nicht mehr zu sehen sind.
 
+- Folio liest die Vorschau eines Fotos nur noch einmal, um alle Gesichter
+  darauf zu zeigen, und behält davon nur die Ausschnitte im Speicher.
+
 ### Behoben
 
 - Die Lupe bereitet die Vorschau eines Nachbarfotos auch dann vor, wenn das

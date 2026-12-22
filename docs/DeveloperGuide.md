@@ -752,6 +752,9 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   `thumbnailGeneration` up, upon which `ThumbnailGrid` reads the thumbnails of the
   visible cells again. “Make Thumbnails Again” (`rebuildThumbnails`) calls it every
   few seconds during the run and at the end.
+- **Faces in memory.** `FaceCrops` holds the last 300 faces, each drawn into a small
+  picture of its own. A crop from `cropping(to:)` alone keeps the whole preview
+  alive: 240 faces held 5 GB. Faces of one photo share the decoding of its preview.
 - **The loupe** (`LoupeView`) is a magnifying `NSScrollView` that lies over the
   grid; the grid lives on underneath and keeps its position. Its document always has
   the size of the full image, so magnification 1 always means 100 %, whichever
