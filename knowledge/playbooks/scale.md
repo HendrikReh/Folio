@@ -6,23 +6,23 @@ tags: [performance, scale, benchmark, grid, swift-testing]
 generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
 sources:
   - id: scale
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/ScaleTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/ScaleTests.swift"
     title: "Tests/FolioCatalogTests/ScaleTests.swift"
   - id: grid
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioTests/WindowTests.swift#L248-L314"
-    title: "Tests/FolioTests/WindowTests.swift lines 248–314"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioTests/WindowTests.swift#L1023-L1089"
+    title: "Tests/FolioTests/WindowTests.swift lines 1023–1089"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L513-L547"
-    title: "docs/TestManual.md lines 513–547"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L576-L610"
+    title: "docs/TestManual.md lines 576–610"
   - id: gaps
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L188-L212"
-    title: "docs/TestManual.md lines 188–212"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L228-L252"
+    title: "docs/TestManual.md lines 228–252"
   - id: rules
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md"
     title: "AGENTS.md"
   - id: timing
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L472-L485"
-    title: "docs/TestManual.md lines 472–485"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L535-L548"
+    title: "docs/TestManual.md lines 535–548"
 ---
 
 Use `ScaleTests` to measure database and query costs independently of RAW decoding. The suite generates synthetic assets, metadata and relationships. Its timings cannot establish how long [importing](../workflows/import.md) or analyzing 100,000 real files will take. Run optimized tests separately from [routine checks](testing.md).[^scale][^gaps][^rules]
@@ -50,9 +50,9 @@ The read helper reports the median of three runs by default. `FOLIO_SCALE_LIMIT`
 
 For context, the test manual reports a 129 ms full grid and a 64 ms timeline on a lightly loaded Apple Silicon Mac on 16 December 2026. These are historical release-build observations. Record build configuration, catalog size, machine load and fixture reuse when comparing a new result.[^manual]
 
-[^scale]: [Tests/FolioCatalogTests/ScaleTests.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/ScaleTests.swift)
-[^grid]: [Tests/FolioTests/WindowTests.swift lines 248–314](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioTests/WindowTests.swift#L248-L314)
-[^manual]: [docs/TestManual.md lines 513–547](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L513-L547)
-[^gaps]: [docs/TestManual.md lines 188–212](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L188-L212)
-[^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md)
-[^timing]: [docs/TestManual.md lines 472–485](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L472-L485)
+[^scale]: [Tests/FolioCatalogTests/ScaleTests.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/ScaleTests.swift)
+[^grid]: [Tests/FolioTests/WindowTests.swift lines 1023–1089](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioTests/WindowTests.swift#L1023-L1089)
+[^manual]: [docs/TestManual.md lines 576–610](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L576-L610)
+[^gaps]: [docs/TestManual.md lines 228–252](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L228-L252)
+[^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md)
+[^timing]: [docs/TestManual.md lines 535–548](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L535-L548)

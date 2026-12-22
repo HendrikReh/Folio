@@ -1,9 +1,10 @@
 # Workflows
 
-* [Import and reimport](import.md) - Trace folder scanning, unchanged-file skips, metadata precedence and invalidation after an original changes.
+* [Import and reimport](import.md) - Trace what gets scanned, unchanged-file skips, metadata precedence and invalidation after an original changes.
 * [Previews and offline work](previews.md) - Choose the right preview before disconnecting a volume and diagnose a missing or stale image.
 * [Stacks and external developers](stacks.md) - Follow an original into an external RAW developer and determine why a result did or did not join its stack.
 * [Non-destructive development](development.md) - Follow a control change through settings, image rendering, undo and preview regeneration.
+* [Masks and black and white](masks.md) - Trace how Folio builds a selection, combines masks and mixes black and white, and why a mask can come out empty.
 * [Export size, metadata and filenames](export.md) - Choose output formats, protect source names in DNG files and understand offline export limits.
 * [People, suggestions and face regions](people.md) - Explain face naming, rejected suggestions and which regions survive a sidecar or export round trip.
 * [XMP writing and retries](sidecars.md) - Find the sidecar Folio uses and diagnose why a write remains pending after a pass.

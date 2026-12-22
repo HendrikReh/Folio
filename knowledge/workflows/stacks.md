@@ -3,38 +3,35 @@ type: Workflow
 title: "Stacks and external developers"
 description: "Follow an original into an external RAW developer and determine why a result did or did not join its stack."
 tags: [external, pureraw, stacks, handoff]
-generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:18:14Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L283-L300"
-    title: "docs/Manual.md lines 283–300"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L449-L466"
+    title: "docs/Manual.md lines 449–466"
   - id: keys
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L190-L198"
-    title: "docs/Manual.md lines 190–198"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L248-L256"
+    title: "docs/Manual.md lines 248–256"
   - id: external
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/External.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/External.swift"
     title: "Sources/FolioCatalog/External.swift"
   - id: send
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/ExternalSender.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ExternalSender.swift"
     title: "Sources/FolioImport/ExternalSender.swift"
   - id: collect
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/ExternalCollector.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ExternalCollector.swift"
     title: "Sources/FolioImport/ExternalCollector.swift"
   - id: stack
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Stacks.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Stacks.swift"
     title: "Sources/FolioCatalog/Stacks.swift"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L305-L312"
-    title: "docs/TestManual.md lines 305–312"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L353-L360"
+    title: "docs/TestManual.md lines 353–360"
   - id: command
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/folio-cli/ExternalCommands.swift#L63-L111"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExternalCommands.swift#L63-L111"
     title: "Sources/folio-cli/ExternalCommands.swift lines 63–111"
-  - id: instructions
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L85-L99"
-    title: "AGENTS.md lines 85–99"
   - id: reading
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L364-L389"
-    title: "docs/DeveloperGuide.md lines 364–389"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L376-L435"
+    title: "docs/DeveloperGuide.md lines 376–435"
 ---
 
 Use ⌘G to group selected photos, ⇧⌘G to dissolve stacks and S to toggle expansion. When the cover fails a [filter](../catalog/filters.md), the first matching member can represent the stack. Grouping existing stacks brings along their members.[^keys][^stack]
@@ -43,7 +40,7 @@ Use ⌘G to group selected photos, ⇧⌘G to dissolve stacks and S to toggle ex
 
 Configure the application, result directory and file types in Settings → External Developers. **Edit In** resolves a derived photo to its original. The sender opens the application with the files and records the handoff in the catalog. An unanswered handoff lasts seven days. The first result leaves ten minutes for another output.[^manual][^external][^send]
 
-To inspect a proposed handoff from the [CLI](../reference/cli.md), use `external list` to identify the developer and add `--dry-run` to `external send`. Narrow the selection with `--picked`, `--min-rating` or `--search`. The dry run prints matching filenames and a count, then returns before the sender can launch the external app. It does not check whether every original is reachable.[^command][^instructions]
+To inspect a proposed handoff from the [CLI](../reference/cli.md), use `external list` to identify the developer and add `--dry-run` to `external send`. Narrow the selection with `--picked`, `--min-rating` or `--search`. The dry run prints matching filenames and a count, then returns before the sender can launch the external app. It does not check whether every original is reachable.[^command]
 
 # Why a result may be skipped
 
@@ -53,13 +50,12 @@ To inspect a proposed handoff from the [CLI](../reference/cli.md), use `external
 
 The collector [imports](import.md) matched files explicitly. `PhotoStack.attach` sets `derivedFromId`, puts the result on top and fills missing rating, flag and keywords. Use EXT-1 through EXT-4 with a real developer to check the end-to-end handoff.[^collect][^stack][^checks]
 
-[^manual]: [docs/Manual.md lines 283–300](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L283-L300)
-[^keys]: [docs/Manual.md lines 190–198](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L190-L198)
-[^external]: [Sources/FolioCatalog/External.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/External.swift)
-[^send]: [Sources/FolioImport/ExternalSender.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/ExternalSender.swift)
-[^collect]: [Sources/FolioImport/ExternalCollector.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioImport/ExternalCollector.swift)
-[^stack]: [Sources/FolioCatalog/Stacks.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Stacks.swift)
-[^checks]: [docs/TestManual.md lines 305–312](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L305-L312)
-[^command]: [Sources/folio-cli/ExternalCommands.swift lines 63–111](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/folio-cli/ExternalCommands.swift#L63-L111)
-[^instructions]: [AGENTS.md lines 85–99](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/AGENTS.md?plain=1#L85-L99)
-[^reading]: [docs/DeveloperGuide.md lines 364–389](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L364-L389)
+[^manual]: [docs/Manual.md lines 449–466](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L449-L466)
+[^keys]: [docs/Manual.md lines 248–256](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L248-L256)
+[^external]: [Sources/FolioCatalog/External.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/External.swift)
+[^send]: [Sources/FolioImport/ExternalSender.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ExternalSender.swift)
+[^collect]: [Sources/FolioImport/ExternalCollector.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ExternalCollector.swift)
+[^stack]: [Sources/FolioCatalog/Stacks.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Stacks.swift)
+[^checks]: [docs/TestManual.md lines 353–360](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L353-L360)
+[^command]: [Sources/folio-cli/ExternalCommands.swift lines 63–111](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExternalCommands.swift#L63-L111)
+[^reading]: [docs/DeveloperGuide.md lines 376–435](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L376-L435)

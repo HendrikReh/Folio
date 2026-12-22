@@ -3,5 +3,5 @@
 * [Catalog package and photo identity](storage.md) - Trace photo identity from volume to asset and see which SQLite connections keep the catalog locked.
 * [Filters, collections and the timeline](filters.md) - Explain why the grid, sidebar counts, map and monthly timeline can show different totals.
 * [Full-text search](search.md) - Trace a search from typed terms to the folded FTS5 index and its update triggers.
-* [Keywords, ratings and captions](metadata.md) - Trace keyword hierarchy, whole-star XMP ratings and the values import can fill without replacing existing work.
+* [Keywords, ratings, color labels and captions](metadata.md) - Trace keyword hierarchy, color labels, whole-star XMP ratings and the values import can fill without replacing existing work.
 * [Map clusters and image similarity](analysis.md) - Separate GPS-based map filtering from local Vision analysis and interpret missing analysis results.

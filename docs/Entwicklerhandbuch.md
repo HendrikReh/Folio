@@ -1125,6 +1125,10 @@ Checkouts ab.
    das Paket ohne Veröffentlichung.
 5. Erzeuge die [zweisprachige Website](https://github.com/HendrikReh/Folio/tree/gh-pages)
    aus diesem Checkout neu und prüfe beide Download-Buttons.
+6. Bringe die [Wissensbasis](../knowledge/index.md) auf den Stand des Releases.
+   Vergleiche jede Seite mit den Änderungen seit dem Commit, den sie nennt, richte
+   Links und Zeilenangaben auf den Release-Commit aus und ergänze den
+   [Verlauf](../knowledge/log.md). Kein Test prüft diese Seiten.
 
 Die Versionsnummern folgen Semantic Versioning: Korrekturen erhöhen die dritte
 Stelle, neue Funktionen die zweite.

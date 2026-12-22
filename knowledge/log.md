@@ -1,5 +1,13 @@
 # Folio knowledge base history
 
+## 2026-12-22
+
+* Updated the bundle to [main at `f3c88d3`](https://github.com/HendrikReh/Folio/commit/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6), which includes versions 0.10.0 and 0.10.1 and the work after them. Refreshed all source links and line ranges and rewrote the [version guide](reference/status.md).
+* Added [masks and black and white](workflows/masks.md), covering luminosity masks, linked selections and sky detection.
+* Documented [color labels](catalog/metadata.md), the [reworked window](architecture/library-window.md) from [PR #47](https://github.com/HendrikReh/Folio/pull/47) and the [priorities and helpers for picture work](architecture/picture-work.md) from [PR #46](https://github.com/HendrikReh/Folio/pull/46) and [PR #51](https://github.com/HendrikReh/Folio/pull/51).
+* Extended the [DNG reference](reference/dng.md) with floating-point files, small and narrow exports, white balance and the fixed dark edges.
+* Replaced citations of command examples that `AGENTS.md` no longer contains, updated the [agent playbook](playbooks/agents.md) and added the [steps for a Mac release](playbooks/testing.md).
+
 ## 2026-12-16
 
 * Updated the bundle to [main at `94f30b9`](https://github.com/HendrikReh/Folio/commit/94f30b9732c0d31c04f14d819b5f24e33a4110f4) and refreshed source links and line ranges. The [version guide](reference/status.md) lists [PR #8](https://github.com/HendrikReh/Folio/pull/8) as a change after 0.9.3.

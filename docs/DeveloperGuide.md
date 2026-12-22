@@ -1049,6 +1049,10 @@ GitHub CLI. Keep the release notes outside the checkout.
    A manual workflow run only builds and verifies the package.
 5. Rebuild the [bilingual site](https://github.com/HendrikReh/Folio/tree/gh-pages)
    from this checkout and check both download buttons.
+6. Bring the [knowledge base](../knowledge/index.md) up to the release. Compare
+   each page with the changes since the commit it cites, point its links and line
+   ranges to the release commit and add an entry to its
+   [history](../knowledge/log.md). No test checks these pages.
 
 Version numbers follow Semantic Versioning: fixes raise the third number, new
 features the second.
