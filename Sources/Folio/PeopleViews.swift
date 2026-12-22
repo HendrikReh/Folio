@@ -1,5 +1,6 @@
 import FolioCatalog
 import FolioCore
+import FolioImport
 import ImageIO
 import SwiftUI
 
@@ -276,44 +277,78 @@ struct FaceImage: View {
     }
 }
 
-/// Cuts faces out of previews and keeps the last ones.
-final class FaceCrops: @unchecked Sendable {
+/// Cuts faces out of previews and keeps the last ones. Faces of one photo that are
+/// asked for together share the decoding of its preview.
+@MainActor final class FaceCrops {
     static let shared = FaceCrops()
     private let cache = NSCache<NSNumber, CGImage>()
+    private let decode: @Sendable (URL) -> CGImage?
+    /// The previews being decoded.
+    private var pictures: [URL: Task<DecodedImage?, Never>] = [:]
 
-    init() {
+    /// Pixels along the longest edge: enough for the largest face shown, 84 points at
+    /// two pixels each.
+    nonisolated static let maxPixelSize = 256.0
+
+    init(decode: @escaping @Sendable (URL) -> CGImage? = FaceCrops.decode) {
+        self.decode = decode
         cache.countLimit = 300
     }
 
     func image(for face: FaceInfo, previews: PreviewStore) async -> CGImage? {
         let key = NSNumber(value: face.id)
         if let hit = cache.object(forKey: key) { return hit }
-        let image = await PictureWork.run(qos: .userInitiated) { Self.cut(face, previews: previews) }
-        if let image { cache.setObject(image, forKey: key) }
-        return image
+        guard let picture = await picture(of: face.assetUUID, previews: previews) else { return nil }
+        let crop = await PictureWork.run(qos: .userInitiated) { Self.cut(face, from: picture.image).map(DecodedImage.init) }
+        guard let crop else { return nil }
+        cache.setObject(crop.image, forKey: key)
+        return crop.image
     }
 
-    /// A square around the face, with some of the head and shoulders.
-    private static func cut(_ face: FaceInfo, previews: PreviewStore) -> CGImage? {
-        let standard = previews.url(for: face.assetUUID, level: .standard)
-        let url =
-            FileManager.default.fileExists(atPath: standard.path) ? standard : previews.thumbnailURL(for: face.assetUUID)
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let picture = CGImageSourceCreateThumbnailAtIndex(
-                source, 0,
-                [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceThumbnailMaxPixelSize: 4096,
-                ] as CFDictionary)
-        else { return nil }
+    private func picture(of uuid: String, previews: PreviewStore) async -> DecodedImage? {
+        let standard = previews.url(for: uuid, level: .standard)
+        let url = FileManager.default.fileExists(atPath: standard.path) ? standard : previews.thumbnailURL(for: uuid)
+        if let running = pictures[url] { return await running.value }
+        let task = Task { [decode] in
+            await PictureWork.run(qos: .userInitiated) { decode(url).map(DecodedImage.init) }
+        }
+        pictures[url] = task
+        defer { pictures[url] = nil }
+        return await task.value
+    }
+
+    nonisolated static func decode(_ url: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 4096,
+            ] as CFDictionary)
+    }
+
+    /// A square around the face, with some of the head and shoulders. It is drawn into
+    /// a picture of its own: `cropping(to:)` alone keeps the whole preview in memory.
+    private nonisolated static func cut(_ face: FaceInfo, from picture: CGImage) -> CGImage? {
         let width = Double(picture.width)
         let height = Double(picture.height)
         let side = max(face.w * width, face.h * height) * 1.6
         let centre = CGPoint(x: (face.x + face.w / 2) * width, y: (face.y + face.h / 2) * height)
         let square = CGRect(x: centre.x - side / 2, y: centre.y - side / 2, width: side, height: side)
             .intersection(CGRect(x: 0, y: 0, width: width, height: height)).integral
-        guard square.width >= 1, square.height >= 1 else { return nil }
-        return picture.cropping(to: square)
+        guard square.width >= 1, square.height >= 1, let crop = picture.cropping(to: square) else { return nil }
+        let scale = min(1, maxPixelSize / max(square.width, square.height))
+        let size = CGSize(
+            width: max(1, (square.width * scale).rounded()), height: max(1, (square.height * scale).rounded()))
+        guard
+            let context = CGContext(
+                data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+                space: picture.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        context.draw(crop, in: CGRect(origin: .zero, size: size))
+        return context.makeImage()
     }
 }
