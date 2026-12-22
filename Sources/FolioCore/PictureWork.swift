@@ -54,6 +54,21 @@ public enum PictureWork {
         return try result.get()
     }
 
+    /// Like `run`, for a picture that may not be wanted any more when its turn comes,
+    /// such as the thumbnail of a cell that has scrolled away. Nil without doing the
+    /// work if the task was cancelled before it began.
+    public static func runUnlessCancelled<T: Sendable>(
+        qos: DispatchQoS.QoSClass = .utility, _ work: @escaping @Sendable () -> T
+    ) async -> T? {
+        guard !Task.isCancelled else { return nil }
+        await gate.enter()
+        defer { gate.leave() }
+        guard !Task.isCancelled else { return nil }
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: qos).async { continuation.resume(returning: work()) }
+        }
+    }
+
     /// Runs `work` on every item, at most `limit` at once. `finished` gets each result
     /// with the index of its item as soon as it is there, one after another and not in
     /// the order of the items. Once the task is cancelled no more items are started:
@@ -79,6 +94,16 @@ public enum PictureWork {
             return next
         }
         if started < items.count { throw CancellationError() }
+    }
+
+    /// Like `forEach`, but gives back all results at once, in the order of the items.
+    public static func map<Item: Sendable, T: Sendable>(
+        _ items: [Item], limit: Int = backgroundLimit, qos: DispatchQoS.QoSClass = .utility,
+        _ work: @escaping @Sendable (Item) -> T
+    ) async throws -> [T] {
+        var results = [T?](repeating: nil, count: items.count)
+        try await forEach(items, limit: limit, qos: qos, work) { index, result in results[index] = result }
+        return results.compactMap { $0 }
     }
 
     /// Lets `limit` callers through and the others wait in turn, suspended rather than

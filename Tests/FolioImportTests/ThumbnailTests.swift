@@ -103,6 +103,27 @@ extension ImporterTests {
         #expect(faces.0 == nil && faces.1 == 1)
     }
 
+    @Test func cancellingLeavesTheThumbnailsAsTheyAre() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let both = [try await gridPhoto("a.jpg"), try await gridPhoto("b.jpg")]
+        for photo in both { try spoilThumbnail(of: photo.uuid) }
+        let rebuilder = ThumbnailRebuilder(
+            catalog: catalog,
+            volumeRoot: { uuid in
+                withUnsafeCurrentTask { $0?.cancel() }
+                return VolumeLocator.rootURL(forVolumeUUID: uuid)
+            })
+
+        let run = Task { try await rebuilder.run(assetIds: both.map(\.id)) }
+        await #expect(throws: CancellationError.self) { try await run.value }
+
+        for photo in both { #expect(try look(of: catalog.previews.thumbnailURL(for: photo.uuid)).height == 100) }
+        #expect(try await ThumbnailRebuilder(catalog: catalog).run(assetIds: both.map(\.id)).rebuilt == 2)
+        for photo in both { #expect(try look(of: catalog.previews.thumbnailURL(for: photo.uuid)).height > 100) }
+    }
+
     @Test func aPhotoThatCannotBeReadKeepsItsThumbnail() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")

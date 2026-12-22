@@ -64,6 +64,49 @@ import UniformTypeIdentifiers
         #expect(count == 2)
     }
 
+    @Test func importNamesFailuresInTheOrderOfTheFiles() async throws {
+        let broken = Set((0..<12).map { "\($0).jpg" }.filter { !["2.jpg", "5.jpg"].contains($0) })
+        for index in 0..<12 {
+            let name = "\(index).jpg"
+            if broken.contains(name) {
+                // Of very different sizes, so that they do not fail one after the other.
+                let bytes = Data(repeating: 7, count: (12 - index) * 200_000)
+                try bytes.write(to: photos.appending(path: name))
+            } else {
+                try makeJPEG(named: name, date: "2016:08:14 10:00:00")
+            }
+        }
+        let expected = try Scanner.scan(photos.standardizedFileURL).map(\.name).filter(broken.contains)
+
+        let result = try await Importer(catalog: catalog).addFolder(photos)
+
+        #expect(result.imported == 2)
+        #expect(result.failed == 10)
+        #expect(result.failures.count == 10)
+        for (message, name) in zip(result.failures, expected) { #expect(message.contains(name), "\(message)") }
+    }
+
+    /// Wherever the import is when it is cancelled, the next one brings in the rest.
+    @Test func aCancelledImportCanBeStartedAgain() async throws {
+        for index in 0..<20 { try makeJPEG(named: "\(index).jpg", date: "2016:08:14 10:00:00") }
+        var importer = Importer(catalog: catalog)
+        importer.batchSize = 8
+        let first = importer
+
+        let run = Task {
+            try await first.addFolder(photos) { progress in
+                // The first batch is in the catalog.
+                if progress.imported > 0 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await run.value }
+        #expect(try await catalog.dbPool.read { db in try Asset.fetchCount(db) } == 8)
+
+        let second = try await first.addFolder(photos)
+        #expect(second.skipped == 8)
+        #expect(second.imported == 12)
+    }
+
     @Test func storesFolderRelativeToVolume() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         _ = try await Importer(catalog: catalog).addFolder(photos)

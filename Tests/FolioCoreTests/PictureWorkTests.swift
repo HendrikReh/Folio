@@ -84,8 +84,54 @@ import Testing
         #expect(await task.value.sorted() == [0, 1])
     }
 
+    @Test func mapKeepsTheOrderOfTheItems() async throws {
+        let items = Array(0..<12)
+        let results = try await PictureWork.map(items, limit: 4) { item in
+            // The first ones take longest.
+            Thread.sleep(forTimeInterval: Double(12 - item) * 0.003)
+            return "\(item)"
+        }
+        #expect(results == items.map(String.init))
+    }
+
+    @Test func mapThrowsWhenItemsWereLeftOut() async {
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await PictureWork.map([1, 2, 3]) { $0 }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     @Test func forEachWithoutItemsDoesNothing() async throws {
         try await PictureWork.forEach([Int](), limit: 2) { $0 } finished: { _, _ in Issue.record("nothing to report") }
+    }
+
+    /// Every place is taken when the work is asked for, and it is cancelled before one
+    /// is free.
+    @Test func workCancelledWhileItWaitsIsNotDone() async throws {
+        let running = Mutex(0)
+        let release = DispatchSemaphore(value: 0)
+        let blockers = (0..<PictureWork.limit).map { _ in
+            Task {
+                await PictureWork.run {
+                    running.withLock { $0 += 1 }
+                    release.wait()
+                }
+            }
+        }
+        while running.withLock({ $0 }) < PictureWork.limit { try await Task.sleep(for: .milliseconds(5)) }
+
+        let done = Mutex(false)
+        let waiting = Task { await PictureWork.runUnlessCancelled { done.withLock { $0 = true } } }
+        try await Task.sleep(for: .milliseconds(20))
+        waiting.cancel()
+        for _ in blockers { release.signal() }
+
+        #expect(await waiting.value == nil)
+        #expect(!done.withLock { $0 })
+        for blocker in blockers { await blocker.value }
+        // Its place is free again, and work that is still wanted is done.
+        #expect(await PictureWork.runUnlessCancelled { 7 } == 7)
     }
 
     @Test func passesAnErrorOnAndFreesItsPlace() async throws {

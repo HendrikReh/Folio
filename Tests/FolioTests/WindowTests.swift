@@ -811,6 +811,24 @@ import FolioRender
         return color.redComponent
     }
 
+    @Test func aThumbnailNobodyWaitsForIsNotDecoded() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appending(path: "thumbnail.jpg")
+        try writeImage(url, gray: 0.5)
+        let loader = ThumbnailLoader()
+
+        // What a grid cell does when it scrolls away.
+        let passed = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await loader.image(for: url)
+        }
+        #expect(await passed.value == nil)
+
+        let shown = try #require(await loader.image(for: url))
+        #expect(shown.size.width == 80)
+        #expect(await loader.image(for: url) === shown)
+    }
+
     @Test func importPanelAcceptsPhotosAndFolders() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let panel = AppModel.makeImportPanel()
