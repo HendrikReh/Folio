@@ -76,13 +76,11 @@ public struct ExternalSender: Sendable {
         guard let developer else { throw ExternalError.unknownDeveloper }
 
         var result = SendResult(developerName: developer.name)
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         var files: [URL] = []
         var sent: [Int64] = []
         for original in originals {
-            let root = roots[original.volumeUUID] ?? volumeRoot(original.volumeUUID)
-            roots[original.volumeUUID] = root
-            guard let root else {
+            guard let root = roots.root(for: original.volumeUUID) else {
                 result.unreachable.append(original.fileName)
                 continue
             }

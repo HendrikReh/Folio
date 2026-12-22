@@ -58,7 +58,7 @@ public struct EditRenderer: Sendable {
     ) async throws -> EditRenderResult {
         var result = EditRenderResult()
         let previews = catalog.previews
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         var cursor: Int64 = 0
 
         while true {
@@ -70,13 +70,7 @@ public struct EditRenderer: Sendable {
 
             for pending in batch {
                 try Task.checkCancellation()
-                let root: URL?
-                if let known = roots[pending.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(pending.volumeUUID)
-                    roots[pending.volumeUUID] = .some(root)
-                }
+                let root = roots.root(for: pending.volumeUUID)
                 let original = root?.appending(path: pending.relativePath, directoryHint: .notDirectory)
                 let source = Self.source(for: pending, original: original, previews: previews)
                 guard let source else {

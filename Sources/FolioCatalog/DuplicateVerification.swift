@@ -32,12 +32,16 @@ extension Duplicates {
         return groups
     }
 
-    public static func rejectVerified(in catalog: Catalog) async throws -> Result {
+    /// `volumeRoot` is there for the tests.
+    public static func rejectVerified(
+        in catalog: Catalog,
+        volumeRoot: @escaping @Sendable (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) }
+    ) async throws -> Result {
         let snapshot = try await catalog.dbPool.read { db in try groups(db) }
         // Never hold a SQLite transaction open while reading originals.
         var verified = Set<String>()
         var review: [String] = []
-        var roots: [String: URL] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         for (hash, group) in snapshot {
             try Task.checkCancellation()
             guard let first = group.first else { continue }
@@ -53,9 +57,7 @@ extension Duplicates {
                 var digests = Set<SHA256.Digest>()
                 for candidate in group {
                     let file = candidate.file
-                    guard let root = roots[file.volumeUUID] ?? VolumeLocator.rootURL(forVolumeUUID: file.volumeUUID)
-                    else { throw CocoaError(.fileReadNoSuchFile) }
-                    roots[file.volumeUUID] = root
+                    guard let root = roots.root(for: file.volumeUUID) else { throw CocoaError(.fileReadNoSuchFile) }
                     let url = root.appending(path: file.relativePath, directoryHint: .notDirectory)
                     let digest = try await PictureWork.run { try digestOfOriginal(url) }
                     digests.insert(digest)

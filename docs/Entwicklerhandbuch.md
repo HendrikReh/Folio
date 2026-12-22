@@ -46,7 +46,9 @@ Bestand von etwa 100.000 RAW-Dateien gedacht. Vier Entscheidungen prägen den Co
 - **Laufwerke dürfen fehlen.** Ordner sind als Pfad relativ zur Wurzel ihres
   Laufwerks gespeichert, das Laufwerk an seiner Kennung (UUID). Ein Katalog
   übersteht so einen anderen Einhängepunkt, und alles, was nur den Katalog und
-  Vorschauen braucht, geht ohne Original.
+  Vorschauen braucht, geht ohne Original. Ein Durchlauf durch den Katalog findet
+  seine Laufwerke über ein `VolumeRoots`. Es sucht jedes Laufwerk nur einmal, auch
+  wenn es nicht angeschlossen ist.
 - **Zwei Sprachen im Quelltext.** Jeder Text steht mit beiden Sprachen an der
   Stelle, an der er gebraucht wird. Es gibt keine String-Tabellen und kein
   Sprachpaket, damit derselbe Aufruf in App, Import und Kommandozeile gilt.

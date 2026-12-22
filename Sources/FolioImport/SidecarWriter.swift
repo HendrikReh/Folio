@@ -61,7 +61,7 @@ public struct SidecarWriter: Sendable {
         }
         defer { Darwin.close(lock) }
 
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         var cursor: Int64 = 0
 
         while true {
@@ -75,14 +75,7 @@ public struct SidecarWriter: Sendable {
             for content in batch {
                 try Task.checkCancellation()
                 let file = content.file
-                let root: URL?
-                if let known = roots[file.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(file.volumeUUID)
-                    roots[file.volumeUUID] = .some(root)
-                }
-                guard let root else {
+                guard let root = roots.root(for: file.volumeUUID) else {
                     result.offline += 1
                     continue
                 }

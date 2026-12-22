@@ -194,12 +194,10 @@ public struct ExternalCollector: Sendable {
             var original: ResultMatcher.Original
         }
         var groups: [String: [Entry]] = [:]
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         for handoff in handoffs {
             guard let developer = developerById[handoff.developerId] else { continue }
-            let root = roots[handoff.volumeUUID] ?? volumeRoot(handoff.volumeUUID)
-            roots[handoff.volumeUUID] = root
-            guard let root else {
+            guard let root = roots.root(for: handoff.volumeUUID) else {
                 if handoff.collectedAt == nil { result.offline += 1 }
                 continue
             }
@@ -280,6 +278,7 @@ public struct ExternalCollector: Sendable {
 
         var found: [Found] = []
         var seen = Set<String>()
+        var roots = VolumeRoots(locate: volumeRoot)
         for developer in developers {
             // (output folder, the only directory its originals may be in)
             var folders: [(URL, String?)] = []
@@ -291,7 +290,7 @@ public struct ExternalCollector: Sendable {
                 folders = [(developer.outputFolder(forOriginalIn: URL(filePath: "/")), nil)]
             case .subfolder:
                 for (key, directory) in directories.sorted(by: { $0.key < $1.key }) {
-                    guard let root = volumeRoot(directory.volumeUUID) else { continue }
+                    guard let root = roots.root(for: directory.volumeUUID) else { continue }
                     let url = root.appending(path: directory.folderPath, directoryHint: .isDirectory)
                     folders.append((developer.outputFolder(forOriginalIn: url), key))
                 }
@@ -341,8 +340,9 @@ public struct ExternalCollector: Sendable {
         }
         let developerById = Dictionary(developers.compactMap { d in d.id.map { ($0, d) } }, uniquingKeysWith: { a, _ in a })
         var paths = Set<String>()
+        var roots = VolumeRoots(locate: volumeRoot)
         for handoff in handoffs {
-            guard let developer = developerById[handoff.developerId], let root = volumeRoot(handoff.volumeUUID)
+            guard let developer = developerById[handoff.developerId], let root = roots.root(for: handoff.volumeUUID)
             else { continue }
             let directory = root.appending(path: handoff.folderPath, directoryHint: .isDirectory)
             let folder = developer.outputFolder(forOriginalIn: directory)

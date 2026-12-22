@@ -88,7 +88,7 @@ public struct ThumbnailRebuilder: Sendable {
         report(result)
 
         let previews = catalog.previews
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         let batchSize = max(1, concurrency) * 4
 
         for start in stride(from: 0, to: assetIds.count, by: batchSize) {
@@ -100,14 +100,7 @@ public struct ThumbnailRebuilder: Sendable {
 
             var work: [(file: AssetFile, root: URL)] = []
             for file in files {
-                let root: URL?
-                if let known = roots[file.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(file.volumeUUID)
-                    roots[file.volumeUUID] = .some(root)
-                }
-                if let root {
+                if let root = roots.root(for: file.volumeUUID) {
                     work.append((file, root))
                 } else {
                     result.offline += 1
