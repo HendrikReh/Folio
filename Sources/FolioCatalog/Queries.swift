@@ -292,13 +292,14 @@ public struct CatalogStats: Sendable {
     public var volumes: Int
     public var folders: Int
     public var assets: Int
-    public var cameras: [(model: String, count: Int)]
+    /// The model is nil for photos that name no camera.
+    public var cameras: [(model: String?, count: Int)]
 
     public static func fetch(_ db: Database) throws -> CatalogStats {
         let cameraRows = try Row.fetchAll(
             db,
             sql: """
-                SELECT COALESCE(cameraModel, 'unbekannt') AS model, COUNT(*) AS count
+                SELECT cameraModel AS model, COUNT(*) AS count
                 FROM exif GROUP BY model ORDER BY count DESC
                 """
         )
@@ -306,8 +307,8 @@ public struct CatalogStats: Sendable {
             volumes: try Volume.fetchCount(db),
             folders: try Folder.fetchCount(db),
             assets: try Asset.fetchCount(db),
-            cameras: cameraRows.map { row -> (model: String, count: Int) in
-                let model: String = row["model"]
+            cameras: cameraRows.map { row -> (model: String?, count: Int) in
+                let model: String? = row["model"]
                 let count: Int = row["count"]
                 return (model: model, count: count)
             }

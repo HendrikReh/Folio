@@ -25,6 +25,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Laufwerk des anderen Nachbarfotos nicht angeschlossen ist.
 - Scheitert ein Export oder eine Smart-Vorschau beim letzten Schritt, bleibt
   keine versteckte temporäre Datei mehr im Ordner zurück.
+- `folio-cli stats` nennt Fotos ohne Kameramodell auf Englisch „unknown“ statt
+  „unbekannt“.
 
 ## [0.10.1] – 2026-12-18
 
