@@ -47,6 +47,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Import, Vorschauen und Miniaturen halten nach einem Abbruch früher an: Folio
   beendet nur die Fotos, an denen es gerade arbeitet. Der Import nennt Fehler
   in der Reihenfolge der Dateien.
+- Der Import läuft auch dann zügig, wenn andere Programme den Mac auslasten.
 - Beim schnellen Scrollen liest Folio keine Miniaturen mehr für Fotos, die
   schon nicht mehr zu sehen sind.
 

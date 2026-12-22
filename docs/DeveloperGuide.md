@@ -696,8 +696,8 @@ These rules came out of bugs, and the code does not show them by itself.
   the two instead of a task group of your own.
 - **`PictureWork` has a low priority unless you ask for another.** On a busy Mac
   other programs then crowd the work out for seconds. Pass `qos: .userInitiated`
-  where somebody waits for the result, as the loupe, the grid and the analysis do;
-  an import waits for a cancelled analysis to end. `PictureWork.runUnlessCancelled`
+  where somebody waits for the result, as the loupe, the grid, the import and the
+  analysis do; an import waits for a cancelled analysis to end. `PictureWork.runUnlessCancelled`
   skips work whose task was cancelled before its turn came: the grid uses it for the
   thumbnails of cells that were scrolled past.
 
