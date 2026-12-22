@@ -684,9 +684,11 @@ These rules came out of bugs, and the code does not show them by itself.
   the database through GRDB's `ValueObservation`, so the interface keeps up while an
   import writes.
 - **Beyond that, the caller decides how much runs at once.** The preview generator,
-  making thumbnails again and the analysis work in groups of at most four, export
-  and developing one photo after another. That keeps the app below the limit of
-  `PictureWork`, and the loupe does not wait behind a run in the background.
+  making thumbnails again, smart previews and the analysis work in groups of at
+  most four, export and developing one photo after another. That keeps the app
+  below the limit of `PictureWork`, and the loupe does not wait behind a run in
+  the background. `PictureWork.forEach` does this for a list of photos: it reports
+  each result as soon as it is there and starts nothing more once cancelled.
 
 Import feeds at most four files at once from each batch of 64 through
 `PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,

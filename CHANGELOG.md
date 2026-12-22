@@ -42,6 +42,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Untermenü „Foto › Vorschauen“.
 - Aufnahmedaten sind beschriftet und von Anfang an aufgeklappt. Ein leerer
   Katalog bietet das Hinzufügen von Fotos direkt an.
+- Folio erstellt bis zu vier Smart-Vorschauen gleichzeitig statt eine nach
+  der anderen.
 
 ### Behoben
 

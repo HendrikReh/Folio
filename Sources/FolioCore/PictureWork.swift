@@ -1,4 +1,5 @@
 import Dispatch
+import Foundation
 import Synchronization
 
 /// Runs picture work that blocks (decoding, rendering, encoding) on dispatch threads
@@ -25,6 +26,10 @@ public enum PictureWork {
     /// for the work they wait for; more at once would not be faster on any Mac.
     public static let limit = 16
 
+    /// How many photos a run in the background works on at once. Each can take 200 MB
+    /// and more, and the loupe needs room beside it.
+    public static let backgroundLimit = min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
+
     private static let gate = Gate(limit: limit)
 
     public static func run<T: Sendable>(
@@ -47,6 +52,33 @@ public enum PictureWork {
         }
         gate.leave()
         return try result.get()
+    }
+
+    /// Runs `work` on every item, at most `limit` at once. `finished` gets each result
+    /// with the index of its item as soon as it is there, one after another and not in
+    /// the order of the items. Once the task is cancelled no more items are started:
+    /// those under way are finished and reported, and if any were left out this throws
+    /// `CancellationError`.
+    public static func forEach<Item: Sendable, T: Sendable>(
+        _ items: [Item], limit: Int = backgroundLimit, qos: DispatchQoS.QoSClass = .utility,
+        _ work: @escaping @Sendable (Item) -> T, finished: (Int, T) -> Void
+    ) async throws {
+        let started = await withTaskGroup(of: (Int, T).self) { group in
+            var next = 0
+            func addNext() {
+                guard next < items.count, !Task.isCancelled else { return }
+                let (index, item) = (next, items[next])
+                next += 1
+                group.addTask { (index, await run(qos: qos) { work(item) }) }
+            }
+            for _ in 0..<max(1, limit) { addNext() }
+            for await (index, result) in group {
+                finished(index, result)
+                addNext()
+            }
+            return next
+        }
+        if started < items.count { throw CancellationError() }
     }
 
     /// Lets `limit` callers through and the others wait in turn, suspended rather than

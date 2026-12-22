@@ -728,10 +728,12 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   der Datenbank über `ValueObservation` von GRDB, sodass die Oberfläche mitläuft,
   während ein Import schreibt.
 - **Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.** Der
-  Vorschau-Generator, das Neuerstellen der Miniaturen und die Analyse arbeiten in
-  Gruppen von höchstens vier, Export und Entwickeln ein Foto nach dem anderen. So
-  bleibt die App unter der Grenze von `PictureWork`, und die Lupe wartet nicht
-  hinter einem Lauf im Hintergrund.
+  Vorschau-Generator, das Neuerstellen der Miniaturen, die Smart-Vorschauen und
+  die Analyse arbeiten in Gruppen von höchstens vier, Export und Entwickeln ein
+  Foto nach dem anderen. So bleibt die App unter der Grenze von `PictureWork`, und
+  die Lupe wartet nicht hinter einem Lauf im Hintergrund. `PictureWork.forEach`
+  übernimmt das für eine Liste von Fotos: Es meldet jedes Ergebnis, sobald es da
+  ist, und beginnt nach einem Abbruch nichts Neues mehr.
 
 Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
 `PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,

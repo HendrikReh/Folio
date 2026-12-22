@@ -39,6 +39,55 @@ import Testing
         #expect(counter.most <= PictureWork.limit)
     }
 
+    @Test func forEachReportsEveryItemOnceAndKeepsToItsLimit() async throws {
+        let items = Array(100..<130)
+        let counter = Counter()
+        var reported: [Int: Int] = [:]
+        try await PictureWork.forEach(items, limit: 3) { item in
+            counter.begin()
+            Thread.sleep(forTimeInterval: 0.02)
+            counter.end()
+            return item * 2
+        } finished: { index, result in
+            #expect(reported[index] == nil)
+            reported[index] = result
+        }
+        #expect(reported == Dictionary(uniqueKeysWithValues: items.enumerated().map { ($0.offset, $0.element * 2) }))
+        #expect(counter.most <= 3)
+    }
+
+    /// Each of the two waits for the other, so one after another they never finish.
+    @Test func forEachWorksOnSeveralItemsAtOnce() async throws {
+        let arrived = [DispatchSemaphore(value: 0), DispatchSemaphore(value: 0)]
+        var met: [Bool] = []
+        try await PictureWork.forEach([0, 1], limit: 2) { item in
+            arrived[item].signal()
+            return arrived[1 - item].wait(timeout: .now() + 30) == .success
+        } finished: { _, result in
+            met.append(result)
+        }
+        #expect(met == [true, true])
+    }
+
+    @Test func forEachStartsNothingMoreOnceCancelled() async {
+        let task = Task {
+            var reported: [Int] = []
+            await #expect(throws: CancellationError.self) {
+                try await PictureWork.forEach(Array(0..<20), limit: 2) { $0 } finished: { index, _ in
+                    reported.append(index)
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+            }
+            return reported
+        }
+        // The two that were under way are still reported.
+        #expect(await task.value.sorted() == [0, 1])
+    }
+
+    @Test func forEachWithoutItemsDoesNothing() async throws {
+        try await PictureWork.forEach([Int](), limit: 2) { $0 } finished: { _, _ in Issue.record("nothing to report") }
+    }
+
     @Test func passesAnErrorOnAndFreesItsPlace() async throws {
         struct Failure: Error {}
         for _ in 0...PictureWork.limit {
