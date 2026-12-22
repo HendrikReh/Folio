@@ -3,56 +3,62 @@ type: Playbook
 title: "Troubleshoot missing photos, stale images and hangs"
 description: "Choose a first check for common symptoms and capture enough evidence for a reproducible report."
 tags: [diagnostics, troubleshooting, hangs, support, dng, locking, restore]
-generated: { by: "codex/gpt-6", at: "2026-12-16T19:09:02Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:18:14Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L633-L653"
-    title: "docs/Manual.md lines 633–653"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L838-L858"
+    title: "docs/Manual.md lines 838–858"
   - id: hang
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L549-L567"
-    title: "docs/TestManual.md lines 549–567"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L612-L630"
+    title: "docs/TestManual.md lines 612–630"
   - id: report
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L568-L584"
-    title: "docs/TestManual.md lines 568–584"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L631-L647"
+    title: "docs/TestManual.md lines 631–647"
   - id: sidecars
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L498-L505"
-    title: "docs/Manual.md lines 498–505"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L701-L708"
+    title: "docs/Manual.md lines 701–708"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L582-L590"
-    title: "docs/Manual.md lines 582–590"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L787-L795"
+    title: "docs/Manual.md lines 787–795"
   - id: work
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/PictureWork.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/PictureWork.swift"
     title: "Sources/FolioCore/PictureWork.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L71-L85"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L71-L85"
     title: "docs/TestManual.md lines 71–85"
   - id: setup
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L27-L38"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L27-L38"
     title: "docs/TestManual.md lines 27–38"
   - id: input
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/DNGInput.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioRender/DNGInput.swift"
     title: "Sources/FolioRender/DNGInput.swift"
   - id: importing
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L85-L91"
-    title: "docs/Manual.md lines 85–91"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L96-L110"
+    title: "docs/Manual.md lines 96–110"
   - id: batch
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L592-L597"
-    title: "docs/Manual.md lines 592–597"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L797-L802"
+    title: "docs/Manual.md lines 797–802"
   - id: message
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Catalog.swift#L319-L323"
-    title: "Sources/FolioCatalog/Catalog.swift lines 319–323"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift#L326-L330"
+    title: "Sources/FolioCatalog/Catalog.swift lines 326–330"
   - id: readers
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L223-L270"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L223-L270"
     title: "Tests/FolioCatalogTests/BackupTests.swift lines 223–270"
   - id: lifetime
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L213-L223"
-    title: "docs/DeveloperGuide.md lines 213–223"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L215-L225"
+    title: "docs/DeveloperGuide.md lines 215–225"
   - id: requests
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L211-L221"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L211-L221"
     title: "Tests/FolioCatalogTests/BackupTests.swift lines 211–221"
   - id: restore
-    resource: "https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/CatalogRestore.swift#L109-L131"
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/CatalogRestore.swift#L109-L131"
     title: "Sources/FolioCatalog/CatalogRestore.swift lines 109–131"
+  - id: previews
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L622-L678"
+    title: "docs/Manual.md lines 622–678"
+  - id: sky
+    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L274-L448"
+    title: "docs/Manual.md lines 274–448"
 ---
 
 Reproduce the problem with [copied photos and a test catalog](setup.md). Record the build and macOS version. First distinguish a missing catalog result from a missing file and a stale preview. They call for different checks.[^app][^report][^manual][^setup]
@@ -66,6 +72,9 @@ Reproduce the problem with [copied photos and a test catalog](setup.md). Record 
 | Squeezed Sony thumbnail or sideways Canon portrait | Rebuild thumbnails with the original online. Check [orientation](../reference/cameras.md) and any earlier manual rotation before editing again. [^manual] |
 | Invalid DNG image data despite a visible thumbnail | Check the [full-resolution strips or tiles](../reference/dng.md) and try a fresh copy from the original source. A preview can survive missing image data. [^input][^importing] |
 | Unsupported uncompressed 8-bit linear DNG | Request a 16-bit linear DNG from the original developer. The macOS decoder can render the 8-bit input white. [^importing] |
+| Unsupported floating-point DNG | Save a 16-bit integer linear DNG or a 16-bit TIFF in the source application. macOS cannot develop [some float encodings](../reference/dng.md) reliably. [^importing][^input] |
+| DNG shown at thumbnail size | Choose Photo › Previews › Make Thumbnails Again with the original connected. This corrects the [stored dimensions](../reference/dng.md). [^previews] |
+| Sky mask or linked mask changes nothing | Folio found no sky in this photo. Paint the area with the brush. See [why a mask has no effect](../workflows/masks.md). [^sky] |
 | CLI exported some photos but exited with 1 | Check the summary for failures. Reconnect any missing original that lacks a smart preview and retry the affected [export](../workflows/export.md). [^batch] |
 | People menu missing or map blank | Check [analysis](../catalog/analysis.md) for People, GPS in the selected results for missing pins and connectivity for an empty basemap. [^manual] |
 | External output missing | Try Collect Results and inspect the configured [result folder and matching rules](../workflows/stacks.md). [^manual] |
@@ -85,19 +94,21 @@ Before quitting, identify the process with `pgrep -fl Folio` and take a three-se
 
 Include steps, expected and actual results, camera, format, orientation, drive type, test-catalog statistics, applicable check ID and the sample if relevant. Keep private photos out of public issues.[^report]
 
-[^manual]: [docs/Manual.md lines 633–653](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L633-L653)
-[^hang]: [docs/TestManual.md lines 549–567](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L549-L567)
-[^report]: [docs/TestManual.md lines 568–584](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L568-L584)
-[^sidecars]: [docs/Manual.md lines 498–505](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L498-L505)
-[^cli]: [docs/Manual.md lines 582–590](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L582-L590)
-[^work]: [Sources/FolioCore/PictureWork.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCore/PictureWork.swift)
-[^app]: [docs/TestManual.md lines 71–85](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L71-L85)
-[^setup]: [docs/TestManual.md lines 27–38](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/TestManual.md?plain=1#L27-L38)
-[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioRender/DNGInput.swift)
-[^importing]: [docs/Manual.md lines 85–91](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L85-L91)
-[^batch]: [docs/Manual.md lines 592–597](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/Manual.md?plain=1#L592-L597)
-[^message]: [Sources/FolioCatalog/Catalog.swift lines 319–323](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/Catalog.swift#L319-L323)
-[^readers]: [Tests/FolioCatalogTests/BackupTests.swift lines 223–270](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L223-L270)
-[^lifetime]: [docs/DeveloperGuide.md lines 213–223](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/docs/DeveloperGuide.md?plain=1#L213-L223)
-[^requests]: [Tests/FolioCatalogTests/BackupTests.swift lines 211–221](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Tests/FolioCatalogTests/BackupTests.swift#L211-L221)
-[^restore]: [Sources/FolioCatalog/CatalogRestore.swift lines 109–131](https://github.com/HendrikReh/Folio/blob/94f30b9732c0d31c04f14d819b5f24e33a4110f4/Sources/FolioCatalog/CatalogRestore.swift#L109-L131)
+[^manual]: [docs/Manual.md lines 838–858](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L838-L858)
+[^hang]: [docs/TestManual.md lines 612–630](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L612-L630)
+[^report]: [docs/TestManual.md lines 631–647](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L631-L647)
+[^sidecars]: [docs/Manual.md lines 701–708](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L701-L708)
+[^cli]: [docs/Manual.md lines 787–795](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L787-L795)
+[^work]: [Sources/FolioCore/PictureWork.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/PictureWork.swift)
+[^app]: [docs/TestManual.md lines 71–85](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L71-L85)
+[^setup]: [docs/TestManual.md lines 27–38](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L27-L38)
+[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioRender/DNGInput.swift)
+[^importing]: [docs/Manual.md lines 96–110](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L96-L110)
+[^batch]: [docs/Manual.md lines 797–802](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L797-L802)
+[^message]: [Sources/FolioCatalog/Catalog.swift lines 326–330](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift#L326-L330)
+[^readers]: [Tests/FolioCatalogTests/BackupTests.swift lines 223–270](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L223-L270)
+[^lifetime]: [docs/DeveloperGuide.md lines 215–225](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L215-L225)
+[^requests]: [Tests/FolioCatalogTests/BackupTests.swift lines 211–221](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L211-L221)
+[^restore]: [Sources/FolioCatalog/CatalogRestore.swift lines 109–131](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/CatalogRestore.swift#L109-L131)
+[^previews]: [docs/Manual.md lines 622–678](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L622-L678)
+[^sky]: [docs/Manual.md lines 274–448](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L274-L448)
