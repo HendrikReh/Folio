@@ -532,17 +532,16 @@ final class ThumbnailLoader {
     private var generation = 0
 
     /// `stamp` is part of the key: a thumbnail made again after developing has the
-    /// same file name as before.
+    /// same file name as before. Nil if the task is cancelled before the thumbnail's
+    /// turn comes, so cells that were scrolled past cost no decoding.
     func image(for url: URL, stamp: String? = nil) async -> NSImage? {
         let key = "\(url.path)#\(stamp ?? "")" as NSString
         if let cached = cache.object(forKey: key) {
             return cached
         }
         let generation = generation
-        let decoded = await Task.detached(priority: .userInitiated) {
-            Self.decode(url)
-        }.value
-        guard let decoded else { return nil }
+        let decoded = await PictureWork.runUnlessCancelled(qos: .userInitiated) { Self.decode(url) }
+        guard let decoded = decoded ?? nil else { return nil }
 
         let image = NSImage(
             cgImage: decoded.image,
