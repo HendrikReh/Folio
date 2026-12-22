@@ -84,6 +84,24 @@ import Testing
         #expect(await task.value.sorted() == [0, 1])
     }
 
+    @Test func mapKeepsTheOrderOfTheItems() async throws {
+        let items = Array(0..<12)
+        let results = try await PictureWork.map(items, limit: 4) { item in
+            // The first ones take longest.
+            Thread.sleep(forTimeInterval: Double(12 - item) * 0.003)
+            return "\(item)"
+        }
+        #expect(results == items.map(String.init))
+    }
+
+    @Test func mapThrowsWhenItemsWereLeftOut() async {
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await PictureWork.map([1, 2, 3]) { $0 }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
     @Test func forEachWithoutItemsDoesNothing() async throws {
         try await PictureWork.forEach([Int](), limit: 2) { $0 } finished: { _, _ in Issue.record("nothing to report") }
     }

@@ -23,6 +23,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 - Folio erstellt bis zu vier Smart-Vorschauen gleichzeitig statt eine nach
   der anderen.
+- Import, Vorschauen und Miniaturen halten nach einem Abbruch früher an: Folio
+  beendet nur die Fotos, an denen es gerade arbeitet. Der Import nennt Fehler
+  in der Reihenfolge der Dateien.
 
 ### Behoben
 

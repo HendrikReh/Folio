@@ -146,7 +146,7 @@ public struct Importer: Sendable {
             for start in stride(from: 0, to: work.count, by: batchSize) {
                 try Task.checkCancellation()
                 let batch = Array(work[start..<min(start + batchSize, work.count)])
-                let results = await process(batch)
+                let results = try await process(batch)
                 let processed = results.compactMap { try? $0.get() }
                 for case .failure(let error) in results {
                     progress.failed += 1
@@ -163,28 +163,12 @@ public struct Importer: Sendable {
         return progress
     }
 
-    private func process(_ batch: [WorkItem]) async -> [Result<ProcessedFile, any Error>] {
+    /// The results come in the order of the batch.
+    private func process(_ batch: [WorkItem]) async throws -> [Result<ProcessedFile, any Error>] {
         let previews = catalog.previews
         let size = thumbnailSize
-        return await withTaskGroup(of: Result<ProcessedFile, any Error>.self) { group in
-            // Leave room in PictureWork for interactive rendering and export.
-            var pending = batch.makeIterator()
-            func submit(_ item: WorkItem) {
-                group.addTask {
-                    await PictureWork.run {
-                        Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
-                    }
-                }
-            }
-            for _ in 0..<4 {
-                if let item = pending.next() { submit(item) }
-            }
-            var results: [Result<ProcessedFile, any Error>] = []
-            for await result in group {
-                results.append(result)
-                if let item = pending.next() { submit(item) }
-            }
-            return results
+        return try await PictureWork.map(batch) { item in
+            Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
         }
     }
 

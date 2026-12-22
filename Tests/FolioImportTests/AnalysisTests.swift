@@ -64,6 +64,21 @@ extension ImporterTests {
             })
     }
 
+    /// Unlike the other runs a cancelled analysis does not throw: it says how far it got.
+    @Test func aCancelledAnalysisEndsQuietlyAndGoesOnLater() async throws {
+        try makePicture(named: "streifen.jpg", .stripes)
+        try makePicture(named: "scheiben.jpg", .discs)
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let analyzer = PhotoAnalyzer(catalog: catalog)
+
+        let run = Task { try await analyzer.run { _ in withUnsafeCurrentTask { $0?.cancel() } } }
+        let cancelled = try await run.value
+
+        #expect(cancelled.total == 2)
+        #expect(cancelled.analysed == 0 && cancelled.failed == 0)
+        #expect(try await analyzer.run().analysed == 2)
+    }
+
     @Test func theAnalysisFindsThePictureThatLooksAlike() async throws {
         try makePicture(named: "streifen-1.jpg", .stripes)
         try makePicture(named: "streifen-2.jpg", .stripes, tint: 0.08)

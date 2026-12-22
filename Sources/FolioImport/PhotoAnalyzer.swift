@@ -39,8 +39,6 @@ public struct AnalysisResult: Sendable, Equatable {
 /// those found say less.
 public struct PhotoAnalyzer: Sendable {
     public let catalog: Catalog
-    /// Thumbnails looked at at the same time.
-    static let parallel = 4
     static let batchSize = 48
 
     public init(catalog: Catalog) {
@@ -67,31 +65,20 @@ public struct PhotoAnalyzer: Sendable {
                 }
                 if batch.isEmpty { break }
 
-                var found: [(assetId: Int64, finding: Finding?)] = []
-                var waiting = batch[...]
-                await withTaskGroup(of: (Int64, Finding?).self) { group in
-                    func add() {
-                        guard let next = waiting.popFirst() else { return }
-                        let thumbnail = previews.thumbnailURL(for: next.uuid)
-                        let standard = previews.url(for: next.uuid, level: .standard)
-                        group.addTask {
-                            let larger = FileManager.default.fileExists(atPath: standard.path) ? standard : nil
-                            let finding =
-                                onlyFaces
-                                ? Self.faces(in: larger ?? thumbnail).map { Finding(featurePrint: nil, faces: $0) }
-                                : Self.analyse(thumbnail: thumbnail, larger: larger)
-                            return (next.assetId, finding)
-                        }
-                    }
-                    for _ in 0..<Self.parallel { add() }
-                    for await (assetId, finding) in group {
-                        found.append((assetId, finding))
-                        if !Task.isCancelled { add() }
-                    }
+                // An import waits for a cancelled run to end. With `.utility` that took
+                // seconds while other programs kept the Mac busy.
+                let findings = try? await PictureWork.map(batch, qos: .userInitiated) { photo in
+                    let thumbnail = previews.thumbnailURL(for: photo.uuid)
+                    let standard = previews.url(for: photo.uuid, level: .standard)
+                    let larger = FileManager.default.fileExists(atPath: standard.path) ? standard : nil
+                    return onlyFaces
+                        ? Self.faces(in: larger ?? thumbnail).map { Finding(featurePrint: nil, faces: $0) }
+                        : Self.analyse(thumbnail: thumbnail, larger: larger)
                 }
-                if Task.isCancelled { break }
+                // Cancelled: the batch is looked at again the next time.
+                guard let findings, !Task.isCancelled else { break }
 
-                let rows = found
+                let rows = zip(batch, findings).map { (assetId: $0.assetId, finding: $1) }
                 try await catalog.dbPool.write { db in
                     for row in rows {
                         if !onlyFaces {

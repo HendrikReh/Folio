@@ -66,7 +66,7 @@ public struct ThumbnailRebuildResult: Sendable, Equatable {
 public struct ThumbnailRebuilder: Sendable {
     public let catalog: Catalog
     /// How many originals are decoded at once. A developed RAW takes a full render.
-    public var concurrency = min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
+    public var concurrency = PictureWork.backgroundLimit
 
     private let volumeRoot: @Sendable (String) -> URL?
 
@@ -120,7 +120,7 @@ public struct ThumbnailRebuilder: Sendable {
                 report(result)
                 continue
             }
-            let outcomes = await rebuild(work, previews: previews)
+            let outcomes = try await rebuild(work, previews: previews)
             var rebuilt: [Int64] = []
             var corrections: [(file: AssetFile, outcome: Outcome)] = []
             for (item, outcome) in zip(work, outcomes) {
@@ -183,33 +183,15 @@ public struct ThumbnailRebuilder: Sendable {
 
     /// Makes the thumbnails of one batch, a few at a time. The answer has one entry per
     /// photo, in the order of the batch.
-    private func rebuild(_ work: [(file: AssetFile, root: URL)], previews: PreviewStore) async -> [Outcome] {
-        await withTaskGroup(of: (Int, Outcome).self) { group in
-            var outcomes = [Outcome](repeating: Outcome(), count: work.count)
-            var next = 0
-            func addNext() {
-                guard next < work.count else { return }
-                let index = next
-                let item = work[index]
-                next += 1
-                group.addTask {
-                    await PictureWork.run {
-                        let original = item.root.appending(path: item.file.relativePath, directoryHint: .notDirectory)
-                        let failure = Self.rebuild(item.file, root: item.root, previews: previews)
-                        if let failure { return (index, Outcome(failure: failure)) }
-                        let orientation = CameraOrientation.read(from: original).map { Int($0.rawValue) }
-                        let small = max(item.file.width ?? 0, item.file.height ?? 0) <= LinearDNG.thumbnailLongEdge
-                        let size = small ? ImageReader.recoveredDNGSize(original) : nil
-                        return (index, Outcome(orientation: orientation, size: size))
-                    }
-                }
-            }
-            for _ in 0..<min(work.count, max(1, concurrency)) { addNext() }
-            for await (index, outcome) in group {
-                outcomes[index] = outcome
-                addNext()
-            }
-            return outcomes
+    private func rebuild(_ work: [(file: AssetFile, root: URL)], previews: PreviewStore) async throws -> [Outcome] {
+        try await PictureWork.map(work, limit: concurrency) { item in
+            let original = item.root.appending(path: item.file.relativePath, directoryHint: .notDirectory)
+            let failure = Self.rebuild(item.file, root: item.root, previews: previews)
+            if let failure { return Outcome(failure: failure) }
+            let orientation = CameraOrientation.read(from: original).map { Int($0.rawValue) }
+            let small = max(item.file.width ?? 0, item.file.height ?? 0) <= LinearDNG.thumbnailLongEdge
+            let size = small ? ImageReader.recoveredDNGSize(original) : nil
+            return Outcome(orientation: orientation, size: size)
         }
     }
 

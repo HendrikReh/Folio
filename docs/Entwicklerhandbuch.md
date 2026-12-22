@@ -733,7 +733,9 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   Foto nach dem anderen. So bleibt die App unter der Grenze von `PictureWork`, und
   die Lupe wartet nicht hinter einem Lauf im Hintergrund. `PictureWork.forEach`
   übernimmt das für eine Liste von Fotos: Es meldet jedes Ergebnis, sobald es da
-  ist, und beginnt nach einem Abbruch nichts Neues mehr.
+  ist, und beginnt nach einem Abbruch nichts Neues mehr. `PictureWork.map` liefert
+  alle Ergebnisse in der Reihenfolge der Fotos. Nimm eines von beiden statt einer
+  eigenen Task-Gruppe.
 
 Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
 `PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,

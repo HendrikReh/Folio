@@ -89,7 +89,7 @@ public struct PreviewGenerator: Sendable {
     public let catalog: Catalog
     /// How many originals are decoded at once. A full-size decode of a 50 MP image
     /// takes 200 MB, so this stays small.
-    public var concurrency = min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
+    public var concurrency = PictureWork.backgroundLimit
     /// The most bytes of standard previews one run writes: what the cache may hold.
     /// Anything beyond would push out what the run itself just made.
     public var standardByteLimit: Int64?
@@ -156,7 +156,9 @@ public struct PreviewGenerator: Sendable {
                 }
             }
 
-            let outcomes = await make(work, previews: previews)
+            let outcomes = try await PictureWork.map(work, limit: concurrency) { item in
+                Self.make(item.request, root: item.root, previews: previews)
+            }
             for outcome in outcomes {
                 switch outcome {
                 case .created(let bytes):
@@ -215,31 +217,6 @@ public struct PreviewGenerator: Sendable {
         case created(standardBytes: Int64)
         case existing
         case failed(String)
-    }
-
-    /// Makes the previews of one batch, a few at a time, in the order of the batch.
-    private func make(
-        _ work: [(request: PreviewRequest, root: URL)], previews: PreviewStore
-    ) async -> [Outcome] {
-        await withTaskGroup(of: (Int, Outcome).self) { group in
-            var outcomes = [Outcome?](repeating: nil, count: work.count)
-            var next = 0
-            func addNext() {
-                guard next < work.count else { return }
-                let index = next
-                let item = work[index]
-                next += 1
-                group.addTask {
-                    await PictureWork.run { (index, Self.make(item.request, root: item.root, previews: previews)) }
-                }
-            }
-            for _ in 0..<concurrency { addNext() }
-            for await (index, outcome) in group {
-                outcomes[index] = outcome
-                addNext()
-            }
-            return outcomes.compactMap { $0 }
-        }
     }
 
     private static func make(_ request: PreviewRequest, root: URL, previews: PreviewStore) -> Outcome {
