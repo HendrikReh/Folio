@@ -29,16 +29,17 @@ struct DevelopPanel: View {
                 }
                 PresetMenu()
                 Divider()
-                section(L10n.text("Weißabgleich", en: "White Balance"), isOpen: $showsWhiteBalance) { WhiteBalanceControls() }
-                section(L10n.text("Tonwerte", en: "Tone"), isOpen: $showsTone) { ToneControls() }
-                section(L10n.text("Präsenz", en: "Presence"), isOpen: $showsPresence) { PresenceControls() }
-                section(L10n.text("Schwarzweiß", en: "Black & White"), isOpen: $showsMonochrome) {
+                section(.whiteBalance, isOpen: $showsWhiteBalance) { WhiteBalanceControls() }
+                section(.tone, isOpen: $showsTone) { ToneControls() }
+                section(.presence, isOpen: $showsPresence) { PresenceControls() }
+                section(.monochrome, isOpen: $showsMonochrome) {
                     MixerControls(maskID: nil, mix: develop.settings.monochrome)
                 }
-                section(L10n.text("Gradationskurve", en: "Tone Curve"), isOpen: $showsCurve) { CurveControls() }
-                section(L10n.text("Farbe (HSL)", en: "Color (HSL)"), isOpen: $showsHSL) { HSLControls() }
-                section(L10n.text("Details", en: "Detail"), isOpen: $showsDetail) { DetailControls() }
-                section(L10n.text("Lokale Anpassungen", en: "Local Adjustments"), isOpen: $showsMasks) { MaskControls() }
+                section(.curve, isOpen: $showsCurve) { CurveControls() }
+                section(.hsl, isOpen: $showsHSL) { HSLControls() }
+                section(.detail, isOpen: $showsDetail) { DetailControls() }
+                section(L10n.text("Lokale Anpassungen", en: "Local Adjustments"), isOpen: $showsMasks,
+                        isEdited: !develop.settings.masks.isEmpty) { MaskControls() }
             }
             .padding(12)
         }
@@ -46,18 +47,45 @@ struct DevelopPanel: View {
     }
 
     private func section<Content: View>(
-        _ title: String, isOpen: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
+        _ part: DevelopSection, isOpen: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        section(part.title, isOpen: isOpen, isEdited: part.isEdited(model.develop.settings), reset: {
+            model.develop.apply(L10n.text("\(part.title) zurücksetzen", en: "Reset \(part.title)")) { part.reset(&$0) }
+        }, content: content)
+    }
+
+    /// The heading of a section that was changed carries a dot and a button that takes
+    /// the changes back, also while the section is folded.
+    private func section<Content: View>(
+        _ title: String, isOpen: Binding<Bool>, isEdited: Bool, reset: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         DisclosureGroup(isExpanded: isOpen) {
             VStack(alignment: .leading, spacing: 6) { content() }
                 .padding(.top, 6)
         } label: {
-            // The whole line opens and closes the section, not the triangle alone.
-            Text(title)
-                .font(.headline)
+            HStack(spacing: 6) {
+                // The whole line opens and closes the section, not the triangle alone.
+                HStack(spacing: 6) {
+                    Text(title).font(.headline)
+                    if isEdited {
+                        Circle().fill(Color.accentColor).frame(width: 6, height: 6)
+                            .help(L10n.text("Geändert", en: "Changed"))
+                            .accessibilityLabel(L10n.text("Geändert", en: "Changed"))
+                    }
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { isOpen.wrappedValue.toggle() }
+                if isEdited, let reset {
+                    let name = L10n.text("\(title) zurücksetzen", en: "Reset \(title)")
+                    Button(action: reset) { Image(systemName: "arrow.counterclockwise") }
+                        .buttonStyle(BarButtonStyle())
+                        .help(name)
+                        .accessibilityLabel(name)
+                }
+            }
+            .frame(height: 24)
         }
     }
 }

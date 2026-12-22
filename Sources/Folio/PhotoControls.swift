@@ -11,14 +11,16 @@ struct RotationButtons: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 2) {
             ForEach(DevelopSettings.QuarterTurn.allCases, id: \.self) { turn in
                 Button { model.perform(.rotate(turn)) } label: {
                     Label(turn.title, systemImage: turn == .left ? "rotate.left" : "rotate.right")
+                        .labelStyle(.iconOnly)
                 }
                 .help(turn.title)
             }
         }
+        .buttonStyle(BarButtonStyle())
         .disabled(!model.canRate)
     }
 }
@@ -64,24 +66,29 @@ struct LoupeZoomRequest: Equatable {
     let action: PhotoZoom
 }
 
+/// The View menu holds the shortcuts for these.
 struct ZoomButtons: View {
     @Environment(AppModel.self) private var model
+    /// Shows a symbol instead of the word for fitting the photo.
+    var compact = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 2) {
             ForEach(PhotoZoom.allCases, id: \.self) { action in
                 Button { model.perform(.zoom(action)) } label: {
-                    if action == .fit {
-                        Text(action.title).font(.callout).fixedSize()
+                    if action == .fit, compact {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    } else if action == .fit {
+                        Text(L10n.text("Einpassen", en: "Fit")).fixedSize()
                     } else {
-                        Label(action.title, systemImage: action == .out ? "minus.magnifyingglass" : "plus.magnifyingglass")
-                            .labelStyle(.iconOnly)
+                        Image(systemName: action == .out ? "minus.magnifyingglass" : "plus.magnifyingglass")
                     }
                 }
                 .help(action.title)
-                .keyboardShortcut(action.shortcut, modifiers: .command)
+                .accessibilityLabel(action.title)
             }
         }
+        .buttonStyle(BarButtonStyle())
         .disabled(model.items.isEmpty)
     }
 }

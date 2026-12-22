@@ -31,7 +31,7 @@ enum NamePrompt: Equatable {
     case newPreset
 }
 
-enum ViewMode: Hashable {
+enum ViewMode: CaseIterable, Hashable {
     case grid
     case loupe
     case develop
@@ -365,6 +365,29 @@ final class AppModel {
                 self?.filter.text = text
             }
         }
+    }
+
+    /// The list of keyboard shortcuts.
+    var showsShortcuts = false
+
+    /// What the sidebar has selected, for the window's title.
+    var scopeTitle: String {
+        switch selection {
+        case .folder(let id): folders.first { $0.id == id }?.displayName ?? AppInfo.name
+        case .collection(let id): collections.first { $0.id == id }?.name ?? AppInfo.name
+        case .keyword(let id): keywords.first { $0.id == id }?.name ?? AppInfo.name
+        case .person(let id): people.first { $0.id == id }?.name ?? AppInfo.name
+        case .rejected: Texts.title(for: .rejected)
+        case .duplicates: L10n.text("Duplikate", en: "Duplicates")
+        case .all, .none: L10n.text("Alle Fotos", en: "All Photos")
+        }
+    }
+
+    /// How many photos the view holds, and how many of the scope the filters let through.
+    var scopeSubtitle: String {
+        filter.narrowsWithinScope
+            ? Texts.photoCount(items.count, of: scopeCount)
+            : Texts.photoCount(items.count)
     }
 
     /// Set to put the cursor into the search field. The filter bar takes it back.
@@ -1048,6 +1071,7 @@ final class AppModel {
         case .showGrid: viewMode = .grid
         case .showMap: viewMode = .map
         case .showSimilar: showSimilar()
+        case .showShortcuts: showsShortcuts = true
         case .next: moveFocus(by: 1)
         case .previous: moveFocus(by: -1)
         case .removeFromCollection: removeTargetsFromCollection()

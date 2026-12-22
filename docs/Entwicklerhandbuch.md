@@ -136,7 +136,7 @@ graph TD
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
-| `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
+| `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
 ## 4. Der Katalog
@@ -778,6 +778,14 @@ Sidecars.
   speichern die Sichtbarkeit der Abschnitte mit `@AppStorage`. Navigator und
   Histogramm folgen der aktuellen Miniatur. Die Pixel vor der Übergabe an
   `Histogram` in RGBA8 umwandeln.
+- **Aufbau des Fensters.** `LibraryToolbar` ist der einzige Kopf: Schalter für die
+  Seitenleisten, Ansichtswahl, Import und Export. `AppModel.scopeTitle` und
+  `scopeSubtitle` füllen die Titelleiste. Jede Ansicht hat unten eine eigene
+  Leiste. `FilterBar` und `CaptureTimeline` stehen über Raster und Karte.
+  `PanelKey` enthält die Schlüssel für `@AppStorage`, die sich Ansichten und Menüs
+  teilen. Der Filmstreifen hat zwei davon, einen für das Raster (anfangs aus) und
+  einen für Lupe und Entwickeln. Knöpfe in diesen Leisten nutzen `BarButtonStyle`.
+  Jede Leiste bei 900 × 600 auf Deutsch prüfen.
 - **Leisten und Anzeige in 0.10.0.** `ResizablePanel` speichert beim Loslassen
   die gewünschte Größe in Punkten. Bei wenig Platz nur die Anzeige begrenzen.
   `ClippingWarnings` markiert Anzeigekopien in Display P3. Originale und
@@ -802,9 +810,16 @@ Sidecars.
 - **Befehle.** Raster und Lupe machen aus Tasten, Klicks und Menüpunkten einen
   `PhotoCommand`, den `AppModel.perform` ausführt: im Raster für die Auswahl, in
   der Lupe für das gezeigte Foto.
-- **Tasten ohne ⌘** (0 bis 5, P, X, U, K, T, Entf) werden im `keyDown` der Ansichten
+- **Menüs.** `MenuCommands` baut sie auf. „Darstellung“ ändert, was das Fenster
+  zeigt, „Foto“ wirkt auf die ausgewählten Fotos, „Entwickeln“ auf deren
+  Einstellungen. Tasten ohne ⌘ stehen im Menütitel in Klammern. `ShortcutsSheet`
+  führt alle Tasten auf.
+- **Tasten ohne ⌘** (0 bis 5, P, X, U, K, T, ?, Entf) werden im `keyDown` der Ansichten
   behandelt und sind absichtlich keine Tastenkürzel von Menüpunkten. Sonst
   verschluckten die Menüs Ziffern, die jemand ins Suchfeld tippt.
+- **Abschnitte beim Entwickeln.** `DevelopSection` weiß, welche Einstellungen zu
+  einem Abschnitt der Leiste gehören. Der Punkt in der Überschrift (`isEdited`) und
+  der Pfeil (`reset`) nutzen das.
 - **Entwickeln.** `DevelopModel` hält die Einstellungen des gezeigten Fotos:
   `change` rendert einen Entwurf, während ein Regler bewegt wird, `commit`
   speichert und meldet den Schritt beim `UndoManager` des Fensters an, `apply` tut
@@ -896,7 +911,8 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
    Wirkt er auf Farbe oder Ton als Ganzes, gehört er in `ColorGrade` und damit in
    die Farbtabelle.
 3. In `DevelopPanel` den Regler ergänzen; `change` beim Ziehen, `commit` beim
-   Loslassen.
+   Loslassen. Das Feld in seinen `DevelopSection` aufnehmen, in `isEdited` und in
+   `reset`.
 4. Prüfen, ob `Edit.paste` und Vorgaben das Feld übertragen sollen (der Ausschnitt
    wird nicht übertragen).
 5. Tests in `RenderTests` (die Wirkung an einem erzeugten Bild) und in
@@ -919,11 +935,12 @@ gehört ins README und ins Handbuch.
    Miniaturen), ruft stattdessen eine eigene Methode des Modells
    (`requestPreviews`, `requestThumbnails`), die bei vielen Fotos oder ohne Auswahl
    erst fragt.
-2. Den Menüpunkt in `FolioApp` ergänzen. Ein Kürzel mit ⌘ kann ein
+2. Den Menüpunkt in `MenuCommands` ergänzen. Ein Kürzel mit ⌘ kann ein
    Menü-Tastenkürzel sein; eine Taste ohne ⌘ gehört ins `keyDown` von Raster und
    Lupe.
 3. Ins Kontextmenü des Rasters, wenn er dorthin passt (`makeGridContextMenu`).
-4. Ins Handbuch, auch in die Tabelle der Tastenkürzel.
+4. Ins Handbuch, auch in die Tabelle der Tastenkürzel, und die Taste in
+   `ShortcutsSheet`.
 
 ### Icon und Logo ändern
 

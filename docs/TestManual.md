@@ -169,7 +169,7 @@ tests that read real files.
 | `FolioCatalogTests` | 143 | Schema and migrations, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 83 | Sky detection, inversion, crop and mask TIFF, every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 113 | Import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 23 | Empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, reimported thumbnails and rapid ratings during import |
+| `FolioTests` | 27 | Empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, resetting a develop section, reimported thumbnails and rapid ratings during import |
 
 **DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -394,7 +394,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXP-13 | Export a photo with midtones and saturated colours as DNG and 16-bit TIFF with the same settings. In RawTherapee 5.13 compare Neutral with Neutral plus the [Folio profile](../profiles/rawtherapee/Folio-Neutral-Plus-0.5.pp3). | Neutral is about 0.5 EV darker. The corrected midtones match the reference TIFF in a colour-managed viewer. The output profile is `RTv4_Rec2020`. |
 | EXP-14 | Reduce a 3:2 PureRAW DNG to 1023, 1024 and 1025 px. Repeat at 1024 px with a crop against the edge, a quarter turn and a local adjustment. Compare the reopened DNG with a 16-bit TIFF using the same settings. Check the corners at high zoom in Folio and in RawTherapee with the profile from EXP-13. | The long edge matches the requested size. The uncropped short edges are 682, 683 and 683 px respectively. There is no dark strip or uncovered corner. The local adjustment stays on its subject. |
 | EXP-15 | Export a detailed portrait at 213 × 320 px and a uniform panorama at 320 × 58 px as DNG. Check both with `exiftool -validate -a -warning -error`, LibRaw and RawTherapee using EXP-13. Reopen and re-export in Folio. | ExifTool reports `OK`. The portrait has 128 × 256 tiles and no shifted rows. The panorama occupies at least 100 KiB and stays 320 × 58 throughout. |
-| EXP-16 | Open an older catalog showing a 320 × 58 DNG as 256 × 46. Connect the original, select the photo and choose “Photo › Make Thumbnails Again”. | The catalog now shows 320 × 58. Existing edits remain, the original is unchanged and the loupe shows the full image. |
+| EXP-16 | Open an older catalog showing a 320 × 58 DNG as 256 × 46. Connect the original, select the photo and choose “Photo › Previews › Make Thumbnails Again”. | The catalog now shows 320 × 58. Existing edits remain, the original is unchanged and the loupe shows the full image. |
 | EXP-17 | Export a chart as DNG at 32 × 21 and 32 × 22 px. Repeat with width and height swapped. Reimport each DNG into Folio and export it as a 16-bit sRGB TIFF at original size. Check the DNGs with LibRaw 0.22.2 and both formats with RawTherapee 5.13. Use Neutral without the EXP-13 profile for TIFF. | Folio keeps all four sizes. Both external readers reject the two DNGs with a 21 px side and open the two with a 22 px side. RawTherapee opens all four TIFFs at the requested size with matching corners. |
 | EXP-18 | Reopen a Folio DNG with a grey patch. Set tint to 10 and increase temperature from 5000 through 5400, 5800 and 6100 to 6500 K. Choose “As Shot”, then change tint, export as DNG and reopen. | The grey warms at each step. “As Shot” restores the initial colours. The reopened export shows the tint once. |
 
@@ -420,13 +420,13 @@ For these checks the test photos lie on an external volume or a USB stick.
 
 | No. | Steps | Expected |
 | --- | --- | --- |
-| VOR-1 | “Photo › Make Standard Previews” | The status line counts; the settings show the disk space used |
+| VOR-1 | “Photo › Previews › Make Standard Previews” | The status line counts; the settings show the disk space used |
 | VOR-2 | Eject the volume | The photos stay in the grid; searching, rating and assigning keywords work |
 | VOR-3 | Open a photo in the loupe | Shows the largest preview there is |
 | VOR-4 | Beforehand: “Make Smart Previews”. Without the volume: develop and export | Both work; the develop view shows “Smart Preview” at the bottom; the export is at most 2560 px |
 | VOR-5 | Develop without the volume and without a smart preview | The message “Original Not Available” with the hint about the volume and the smart preview |
 | VOR-6 | Connect the volume again under another name or at another port | Folio finds the photos again |
-| VOR-7 | Select one photo, “Photo › Make Thumbnails Again” | No confirmation; the status line reports “Thumbnail made again for 1 photo”; the original has the same size and modification date as before |
+| VOR-7 | Select one photo, “Photo › Previews › Make Thumbnails Again” | No confirmation; the status line reports “Thumbnail made again for 1 photo”; the original has the same size and modification date as before |
 | VOR-8 | Quit Folio, replace the thumbnail of a photo in `<catalog>.folio/previews/thumb/…` with another HEIC picture, start Folio. Select no photo, “Make Thumbnails Again” | The confirmation names the number of photos shown; afterwards the grid shows the right picture again without a restart |
 | VOR-9 | Select a developed photo, “Make Thumbnails Again” | The thumbnail still shows the developed picture and the mark ◐ |
 | VOR-10 | Eject the volume, “Make Thumbnails Again” for photos on it | The status line reports them as skipped; the thumbnails stay as they are |
@@ -467,13 +467,19 @@ For these checks the test photos lie on an external volume or a USB stick.
 | UI-1 | At 900 pt window width set long camera and lens names, dates and all filters in both languages | Search, Filters and Reset remain reachable. D selects Develop |
 | UI-2 | With Full Keyboard Access and VoiceOver change months, curve points and crop | Controls announce names and values. Every step works without the mouse |
 | UI-3 | Select photos, press ⌘N and open Settings. Paste, change filter, undo and redo | One library window remains. Only the original targets change |
-| UI-4 | In Grid, select the last photo in a folder. Fold Folders, resize to 900 × 600, open Loupe and click the filmstrip. Toggle both panels and restart | Folder stays active. The grid and filmstrip follow the same photo. The histogram updates. Section and panel visibility survive restart |
+| UI-4 | In Grid, select the last photo in a folder. Fold Folders, resize to 900 × 600, open Loupe and click the filmstrip. Return to Grid, show the filmstrip there, toggle both panels and restart | Folder stays active. The grid and filmstrip follow the same photo. The histogram updates. Section and panel visibility survive restart |
 | UI-5 | Drag both sidebars and the filmstrip. Reopen, shrink and enlarge the window | Preferred sizes return. The strip stays one row |
 | UI-6 | Rotate a cropped selection, undo, filter by color, zoom, fit and switch loupe background | Crop follows the turn. Undo restores each photo. Color is independent of flags. Background preserves zoom |
 | UI-7 | Switch on each histogram warning. Edit Curve, HSL and Sharpening from Before and export | Blue and red warnings stay on screen. The edited picture updates. Export has no warning marks |
+| UI-8 | Choose a folder, then set a rating filter and a search | The title bar names the folder and shows “n of m photos”. The filter that is set and the search field stand out in color. Narrow the window: the button reads “Filters (1)” |
+| UI-9 | At 900 × 600 open Grid, Loupe, Develop and Map in both languages | The view switch stays in place. No button or star is cut off or overlaps. Map shows the filter bar |
+| UI-10 | Hide the filmstrip in Loupe, open Grid and Develop, then use View › Filmstrip in each | Loupe and Develop share one switch, Grid has its own and starts without the strip |
+| UI-11 | In Develop, change Exposure and Vibrance. Reset Tone with the arrow in its heading and press ⌘Z | Both sections show a dot. Only Tone is reset. ⌘Z restores it |
+| UI-12 | Press ? in Grid and Loupe, then type ? in the search field | The list of shortcuts opens and closes with Done or Esc. In the search field the character is typed |
+| UI-13 | Select several photos in Grid and look at the photo details | The heading gives their number and says which changes apply to all of them |
 
-The menus “File”, “Edit” and “Window” (“Ablage”, “Bearbeiten”, “Fenster” in
-German) come from macOS. They follow the language of the system, not Folio's; that
+The menus “File”, “Edit”, “View” and “Window” (“Ablage”, “Bearbeiten”,
+“Darstellung”, “Fenster” in German) come from macOS. They follow the language of the system, not Folio's; that
 is not a bug.
 
 ### Command line

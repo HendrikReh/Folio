@@ -19,8 +19,29 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   für jedes Foto neu. Erkennt Folio keinen Himmel, bleibt das Foto auch
   bei umgekehrter Himmelsmaske unverändert.
 
+- Die Taste ? und „Hilfe › Tastaturkürzel“ zeigen alle Tastaturkürzel auf einen Blick.
+- Beim Entwickeln zeigt ein Punkt neben der Überschrift, in welchem Abschnitt
+  etwas geändert ist. Ein Pfeil setzt nur diesen Abschnitt zurück.
+- Die Fotodetails nennen oben das Foto oder die Zahl der ausgewählten Fotos und
+  sagen, welche Änderungen für alle gelten.
+
 ### Geändert
 
+- Das Fenster hat nur noch eine Kopfleiste. Sie nennt den gewählten Ordner oder
+  die Sammlung und zählt die Fotos. Die Ansichtswahl bleibt in der Mitte. Import
+  und Export stehen rechts oben statt unten in der Bibliothek.
+- Suche, Filter und Zeitleiste stehen über dem Raster und auch über der Karte.
+  Gesetzte Filter sind farbig hervorgehoben. In schmalen Fenstern nennt der
+  Knopf „Filter“ ihre Zahl.
+- Der Filmstreifen erscheint auch beim Entwickeln. Im Raster ist er zunächst
+  ausgeblendet und hat dort einen eigenen Schalter.
+- Lupe und Entwickeln haben je eine Leiste unter dem Foto, in der auch Drehen
+  und Zoom stehen. Im schmalen Fenster fallen weniger wichtige Knöpfe weg.
+- Das Menü „Foto“ ist aufgeteilt: Ansichten, Zoom und Leisten stehen unter
+  „Darstellung“, Einstellungen und Vorgaben unter „Entwickeln“, die Vorschauen im
+  Untermenü „Foto › Vorschauen“.
+- Aufnahmedaten sind beschriftet und von Anfang an aufgeklappt. Ein leerer
+  Katalog bietet das Hinzufügen von Fotos direkt an.
 - Folio erstellt bis zu vier Smart-Vorschauen gleichzeitig statt eine nach
   der anderen.
 - Import, Vorschauen und Miniaturen halten nach einem Abbruch früher an: Folio

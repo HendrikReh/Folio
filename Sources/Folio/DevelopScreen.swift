@@ -23,7 +23,7 @@ struct DevelopScreen: View {
                 }
             }
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(white: 0.13))
         .onAppear { model.develop.undoManager = undoManager }
         .onChange(of: undoManager) { _, new in model.develop.undoManager = new }
     }
@@ -99,8 +99,8 @@ private struct DevelopCanvas: View {
                     notice(
                         L10n.text("Original nicht verfügbar", en: "Original Not Available"),
                         L10n.text(
-                            "Schließe das Laufwerk an, oder erstelle vorher mit „Foto › Smart-Vorschauen erstellen“ eine Smart-Vorschau.",
-                            en: "Connect the volume, or make a smart preview beforehand with “Photo › Make Smart Previews”."),
+                            "Schließe das Laufwerk an, oder erstelle vorher mit „Foto › Vorschauen › Smart-Vorschauen erstellen“ eine Smart-Vorschau.",
+                            en: "Connect the volume, or make a smart preview beforehand with “Photo › Previews › Make Smart Previews”."),
                         symbol: "externaldrive.badge.xmark")
                 case .unreadable:
                     notice(
@@ -493,7 +493,6 @@ private struct DevelopBar: View {
     let photo: GridPhoto
 
     var body: some View {
-        let develop = model.develop
         ViewThatFits(in: .horizontal) {
             controls(compact: false).labelStyle(.titleOnly)
             controls(compact: true).labelStyle(.iconOnly)
@@ -501,17 +500,18 @@ private struct DevelopBar: View {
         .controlSize(.small)
         .font(.callout)
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.bar)
-        .disabled(develop.status != .ready)
+        .frame(height: 34)
+        .background(Color(white: 0.13))
     }
 
     private func controls(compact: Bool) -> some View {
         let develop = model.develop
         return HStack(spacing: compact ? 6 : 12) {
+            FilmstripToggle()
             Text(photo.fileName)
                 .fontWeight(.medium)
                 .lineLimit(1)
+                .truncationMode(.middle)
             if !compact, let position = model.focusedPosition {
                 Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
                     .foregroundStyle(.secondary)
@@ -525,7 +525,18 @@ private struct DevelopBar: View {
                             "Das Original ist nicht angeschlossen. Entwickelt wird an der Smart-Vorschau; die Einstellungen gelten später auch für das Original.",
                             en: "The original is not connected. The smart preview is developed; the settings apply to the original later too."))
             }
-            Spacer()
+            Spacer(minLength: 0)
+            Group { tools(compact: compact) }
+                .disabled(develop.status != .ready)
+        }
+    }
+
+    @ViewBuilder private func tools(compact: Bool) -> some View {
+        let develop = model.develop
+        // The crop tool and the Photo menu turn the photo as well.
+        if !compact { RotationButtons() }
+        ZoomButtons(compact: compact)
+        HStack(spacing: 6) {
             Toggle(isOn: Binding(get: { develop.showsOriginal }, set: { develop.showsOriginal = $0 })) {
                 Label(L10n.text("Vorher", en: "Before"), systemImage: "eye")
             }
@@ -537,6 +548,8 @@ private struct DevelopBar: View {
             }
             .toggleStyle(.button)
             .help(L10n.text("Freistellen und ausrichten (R)", en: "Crop and straighten (R)"))
+        }
+        HStack(spacing: 6) {
             Button(L10n.text("Kopieren", en: "Copy"), systemImage: "doc.on.doc") { model.perform(.copySettings) }
                 .help(L10n.text("Einstellungen kopieren (⇧⌘C)", en: "Copy settings (⇧⌘C)"))
             Button(L10n.text("Einfügen", en: "Paste"), systemImage: "doc.on.clipboard") { model.perform(.pasteSettings) }
@@ -544,6 +557,7 @@ private struct DevelopBar: View {
                 .help(L10n.text("Kopierte Einstellungen einfügen (⇧⌘V)", en: "Paste the copied settings (⇧⌘V)"))
             Button(L10n.text("Zurücksetzen", en: "Reset"), systemImage: "arrow.counterclockwise") { model.perform(.resetSettings) }
                 .disabled(!develop.isEdited)
+                .help(L10n.text("Alle Einstellungen zurücksetzen", en: "Reset all settings"))
         }
     }
 }

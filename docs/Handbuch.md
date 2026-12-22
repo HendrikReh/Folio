@@ -68,7 +68,7 @@ swift run -c release Folio
 ```
 
 1. Folio öffnen.
-2. Unten links auf **+ Import** klicken oder ⇧⌘I drücken.
+2. Oben rechts auf **+ Import** klicken oder ⇧⌘I drücken.
    Unter **Fotos oder Ordner hinzufügen** ein Foto auswählen oder
    mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch
    Ordner auswählen. Auf **Hinzufügen** klicken. Nur bei ausgewählten Ordnern
@@ -116,9 +116,15 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
 
 ## 3. Das Fenster
 
+Die Titelleiste nennt den Ordner, die Sammlung, das Stichwort oder die Person, die
+du gerade siehst, und zählt die Fotos. Mit gesetzten Filtern steht dort „4 von
+102 Fotos“. In der Mitte wechselst du zwischen Raster, Lupe, Entwickeln und Karte.
+Rechts findest du Import und Export.
+
 Du klappst einen Abschnitt mit einem Klick auf
 die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest
-du ganze Leisten ein und aus. Ziehe am inneren Rand einer Seitenleiste oder an
+du ganze Leisten ein und aus. Alle Leisten schaltest du auch im Menü
+„Darstellung“ um. Ziehe am inneren Rand einer Seitenleiste oder an
 der Oberkante des Filmstreifens, um die Größe zu ändern. Die Miniaturen wachsen
 mit dem Filmstreifen. Die rechte Leiste in der Ansicht Entwickeln hat eine
 eigene Breite. Folio merkt sich die Größen und die geöffneten Bereiche. Bei
@@ -126,26 +132,30 @@ wenig Platz begrenzt Folio die Größen vorübergehend, damit das Foto sichtbar 
 
 - **Bibliothek** links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner,
   eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
-  Auswahl erhalten. Der Navigator zeigt das aktuelle Foto. Unten findest du
-  Import und Export.
+  Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.
 - **Raster** in der Mitte. Mit dem Regler unten rechts änderst du die Größe der
-  Miniaturen. Oben wechselst du zwischen Raster, Lupe, Entwickeln und Karte.
-- **Fotodetails** rechts im Raster und in der Lupe. Das Histogramm nutzt die
+  Miniaturen. Unten links steht, wie viele Fotos ausgewählt sind.
+- **Fotodetails** rechts im Raster und in der Lupe. Die Überschrift nennt das Foto
+  oder die Zahl der ausgewählten Fotos. Das Histogramm nutzt die
   gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte
   nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im
   Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch
   Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.
-- **Filterleiste** unter dem Raster. Suche oder filtere nach Kamera, Objektiv,
-  Stichwort, Bewertung und Markierung. Das Diagrammsymbol öffnet die Zeitleiste über dem Raster.
-- **Filmstreifen** unten. Scrolle durch die Fotos. Ein Klick wählt ein Foto aus,
-  ein Doppelklick öffnet die Lupe. Das Filmsymbol unten links blendet den Streifen ein und aus.
+- **Filterleiste** über dem Raster und der Karte. Suche oder filtere nach Kamera,
+  Objektiv, Stichwort, Bewertung und Markierung. Ein gesetzter Filter ist farbig
+  hervorgehoben. Das Diagrammsymbol rechts öffnet die Zeitleiste unter der Leiste.
+- **Filmstreifen** unten in der Lupe und beim Entwickeln. Scrolle durch die Fotos.
+  Ein Klick wählt ein Foto aus, ein Doppelklick öffnet die Lupe. Das Filmsymbol
+  unten links blendet den Streifen ein und aus. Im Raster ist er zunächst
+  ausgeblendet und hat einen eigenen Schalter.
 - **Aktivität** unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler
   zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler
   bleibt der laufende Export bedienbar.
 
 Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet **Filter** die weiteren
-Optionen. Suche und Zurücksetzen bleiben in der Leiste. Über die Kalendertaste
-neben der Zeitleiste wählst du den ersten und letzten Monat mit der Tastatur.
+Optionen und nennt die Zahl der gesetzten Filter, etwa „Filter (2)“. Suche und
+Zurücksetzen bleiben in der Leiste. Über die Kalendertaste neben der Zeitleiste
+wählst du den ersten und letzten Monat mit der Tastatur.
 
 ## 4. Fotos finden
 
@@ -176,15 +186,17 @@ Filterleiste blendet die Zeitleiste ein und aus.
 Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und
 100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.
 
-Du wechselst in der Lupe mit dem halb
-schwarzen Kreis zwischen schwarzem und weißem Hintergrund. Folio merkt sich die Wahl.
+Mit dem halb schwarzen Kreis in der Leiste unter dem Foto oder über Darstellung ›
+Weißer Lupenhintergrund wechselst du zwischen schwarzem und weißem Hintergrund.
+Folio merkt sich die Wahl. Bei wenig Platz zeigt die Leiste weniger Knöpfe. Die
+übrigen Befehle findest du in den Menüs.
 
-**Zoom.** Nutze die Lupensymbole oder + und −. Im Raster öffnet sich die Lupe.
-**Einpassen** (⌘0) hält das ganze Foto sichtbar, auch wenn du die Größe der
-Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben.
+**Zoom.** Nutze die Lupensymbole unter dem Foto oder + und −. Im Raster öffnet sich
+die Lupe. **Einpassen** (⌘0) hält das ganze Foto sichtbar, auch wenn du die Größe
+der Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben.
 Beim Freistellen und Malen bedienst du durch Ziehen das jeweilige Werkzeug.
 
-**Drehen.** Die gebogenen Pfeile oben oder Foto › Links drehen und Rechts
+**Drehen.** Die gebogenen Pfeile in der unteren Leiste oder Foto › Links drehen und Rechts
 drehen rotieren das Foto um 90°. Der Ausschnitt dreht sich mit. Im Raster gilt
 das für die Auswahl, in der Lupe und beim Entwickeln für das angezeigte Bild.
 ⌘Z macht die Drehung rückgängig. Der Export übernimmt die Drehung. Das Original bleibt unverändert.
@@ -210,7 +222,8 @@ Beschreibung, die schon in einer Datei oder ihrem Sidecar stehen (IPTC oder XMP,
 etwa aus Lightroom), übernimmt Folio beim Import, wo es selbst noch keine hat.
 
 Im Raster gelten die Tasten für alle ausgewählten Fotos, in der Lupe für das
-gezeigte. Dieselben Befehle stehen im Menü „Foto“.
+gezeigte. Dieselben Befehle stehen im Menü „Foto“. Die Taste ? zeigt alle
+Tastaturkürzel.
 
 ## 6. Ordnen: Sammlungen, Stichwörter, Stapel
 
@@ -222,8 +235,8 @@ gezeigte. Dieselben Befehle stehen im Menü „Foto“.
 - *Smart-Sammlung:* merkt sich die gesetzten Filter als Regel („Ablage › Neue
   Smart-Sammlung aus Filter …“) und zeigt immer, was dazu passt.
 
-Die Menüs „Ablage“ und „Bearbeiten“ liefert macOS. Sie heißen „File“ und „Edit“,
-wenn das System auf Englisch läuft.
+Die Menüs „Ablage“, „Bearbeiten“ und „Darstellung“ liefert macOS. Sie heißen
+„File“, „Edit“ und „View“, wenn das System auf Englisch läuft.
 
 **Stichwörter.** K öffnet für die ausgewählten Fotos den Stichwort-Dialog: Namen
 eintippen (mehrere mit Komma getrennt), Vorschläge übernehmen, vorhandene
@@ -448,12 +461,16 @@ Version.
 
 **Vergleichen.** M oder die Taste `\` gedrückt halten zeigt das Foto, wie es kam.
 
+Ein Punkt neben dem Namen eines Abschnitts zeigt, dass du dort etwas geändert
+hast. Der gebogene Pfeil rechts setzt nur diesen Abschnitt zurück. ⌘Z holt die
+Einstellungen wieder.
+
 **Auf andere Fotos übertragen.**
 
 - „Kopieren“ (⇧⌘C) und „Einfügen“ (⇧⌘V) übertragen die Einstellungen auf das
   gezeigte oder die ausgewählten Fotos. Der Ausschnitt wird nicht übertragen.
 - *Vorgaben* sind benannte Einstellungen: „Als Vorgabe sichern …“ und „Vorgabe
-  anwenden“ im Menü „Foto“ oder im Menü „Vorgaben“ über den Reglern.
+  anwenden“ im Menü „Entwickeln“ oder im Menü „Vorgaben“ über den Reglern.
 - „Entwicklung zurücksetzen“ setzt die Fotos auf den Stand der Aufnahme.
 
 Entwickelte Fotos tragen im Raster ein Zeichen ◐. Miniatur und Vorschau folgen der
@@ -651,27 +668,27 @@ Folio hält vier Arten von Vorschauen im Katalog:
 | Smart-Vorschau | 2560 px | Entwickeln und Exportieren ohne Original |
 
 Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach
-Einstellung), beim Ansehen in der Lupe oder über „Foto › Standard-Vorschauen
-erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen belegen höchstens den
-eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen.
-1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.
+Einstellung), beim Ansehen in der Lupe oder über „Foto › Vorschauen ›
+Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen
+belegen höchstens den eingestellten Platz; ist er voll, gehen die am längsten nicht
+angesehenen. 1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.
 
-**Smart-Vorschauen** entstehen nur auf Wunsch: „Foto › Smart-Vorschauen erstellen“,
-für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je Foto und
-werden nie von selbst gelöscht.
+**Smart-Vorschauen** entstehen nur auf Wunsch: „Foto › Vorschauen › Smart-Vorschauen
+erstellen“, für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je
+Foto und werden nie von selbst gelöscht.
 
 **Miniaturen** schreibt Folio beim Import und danach nur, wenn sich die Datei ändert
 oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht
-oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Miniaturen neu
-erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein Foto ausgewählt
-ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt die neuen
-Miniaturen sofort.
+oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Vorschauen ›
+Miniaturen neu erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein
+Foto ausgewählt ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt
+die neuen Miniaturen sofort.
 
 - Die Originale werden dafür gelesen und nicht verändert.
 - Ein entwickeltes Foto bekommt wieder die Miniatur seiner Entwicklung.
 - Zeigt der Katalog bei einem älteren DNG die Maße der Miniatur an, etwa
   256 × 46 statt 320 × 58 Pixel, schließe das Laufwerk mit dem Original an.
-  Wähle das Bild und dann „Foto › Miniaturen neu erstellen“. Folio korrigiert
+  Wähle das Bild und dann „Foto › Vorschauen › Miniaturen neu erstellen“. Folio korrigiert
   die Maße und entfernt veraltete Vorschauen. Erstelle bei Bedarf die
   Smart-Vorschau erneut.
 - Ein Hochformat einer Canon, das Version 0.7.0 oder älter liegend eingelesen hat,
@@ -805,6 +822,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | ⇧⌘I | Fotos oder Ordner hinzufügen |
 | ⇧⌘E | Exportieren |
 | ⌘, | Einstellungen |
+| ? | Alle Tastaturkürzel zeigen |
 
 Die Tasten ohne ⌘ wirken nur, wenn der Cursor nicht im Suchfeld steht.
 
@@ -864,11 +882,11 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 
 | Was du siehst | Was hilft |
 | --- | --- |
-| Ein Hochformat einer Canon (CR2 oder DNG daraus) liegt auf der Seite | Version 0.7.0 oder älter hat es eingelesen. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Canon wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“ |
+| Ein Hochformat einer Canon (CR2 oder DNG daraus) liegt auf der Seite | Version 0.7.0 oder älter hat es eingelesen. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Canon wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“ |
 | Ein anderes Hochformat liegt auf der Seite | Folio findet in der Datei keine Angabe zur Lage. D, dann R, „Links drehen“ oder „Rechts drehen“, „Fertig“ |
 | Ein Hochformat, das du früher selbst gedreht hast, liegt jetzt auf der anderen Seite oder auf dem Kopf | Folio stellt es inzwischen selbst aufrecht, deine Drehung kommt dazu. D, dann R, zurückdrehen, „Fertig“. Einen Ausschnitt und Masken danach prüfen |
-| Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all`. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren |
-| Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild | Foto auswählen, „Foto › Miniaturen neu erstellen“ ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
+| Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all`. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren |
+| Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild | Foto auswählen, „Foto › Vorschauen › Miniaturen neu erstellen“ ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Die Lupe bleibt unscharf | Das Laufwerk mit dem Original fehlt und es gibt nur die Miniatur. Laufwerk anschließen; beim nächsten Mal vorher Standard-Vorschauen erstellen |
 | Entwickeln meldet „Original nicht verfügbar“ | Laufwerk anschließen, oder vorher eine Smart-Vorschau erstellen ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Die Zifferntasten vergeben keine Sterne | Der Cursor steht im Suchfeld. Esc oder ein Klick ins Raster |

@@ -10,12 +10,12 @@ struct CollectionsSection: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            PanelHeading(title: L10n.text("Sammlungen", en: "Collections"), expanded: $isExpanded)
+            PanelHeading(title: L10n.text("Sammlungen", en: "Collections"), expanded: $isExpanded,
+                         inset: PanelHeading.insetInList)
             addCollection.padding(.trailing, 10)
         }
-        .background(Color(white: 0.19))
-        .overlay(alignment: .bottom) { Color.black.opacity(0.55).frame(height: 1) }
         .selectionDisabled()
+        .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets())
         if isExpanded {
             ForEach(model.collections) { collection in
@@ -23,6 +23,7 @@ struct CollectionsSection: View {
                     .badge(collection.photoCount)
                     .help(help(for: collection))
                     .tag(SidebarSelection.collection(collection.id))
+                    .listRowSeparator(.hidden)
                     .contextMenu {
                         if collection.kind == .manual {
                             Button(L10n.text("Auswahl hinzufügen", en: "Add Selection")) {
@@ -38,6 +39,9 @@ struct CollectionsSection: View {
                             model.collectionPendingDeletion = collection
                         }
                     }
+            }
+            if model.collections.isEmpty {
+                EmptySectionHint(L10n.text("Mit + eine Sammlung anlegen.", en: "Create a collection with +."))
             }
         }
     }

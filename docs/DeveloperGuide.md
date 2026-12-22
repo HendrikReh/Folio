@@ -133,7 +133,7 @@ graph TD
 | `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests` |
 | `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
-| `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
+| `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
 
 ## 4. The catalog
@@ -727,6 +727,13 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   thumbnail cache. `LibraryLayout.swift` and `PhotoInspector.swift` store panel
   visibility in `@AppStorage`. The navigator and histogram follow the focused
   thumbnail. Convert its pixels to RGBA8 before passing them to `Histogram`.
+- **Window layout.** `LibraryToolbar` is the only header: sidebar switches, the view
+  picker, Import and Export. `AppModel.scopeTitle` and `scopeSubtitle` fill the
+  title bar. Each view has one bar of its own at the bottom, and `FilterBar` and
+  `CaptureTimeline` stand above the grid and the map. `PanelKey` holds the
+  `@AppStorage` keys that views and menus share. The filmstrip has two of them, one
+  for Grid (off by default) and one for Loupe and Develop. Use `BarButtonStyle` for
+  the buttons in these bars and check each bar at 900 × 600 in German.
 - **Panels and viewing in 0.10.0.** `ResizablePanel` stores a preferred size
   in points on release. Constrain it locally for narrow windows. `ClippingWarnings`
   marks display copies in Display P3. Keep the originals and cached previews
@@ -749,9 +756,14 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
 - **Commands.** The grid and the loupe turn keys, clicks and menu items into a
   `PhotoCommand`, which `AppModel.perform` carries out: in the grid on the
   selection, in the loupe on the photo shown.
-- **Keys without ⌘** (0 to 5, P, X, U, K, T, Delete) are handled in the views'
+- **Menus.** `MenuCommands` builds them. View changes what the window shows, Photo
+  acts on the selected photos, Develop on their settings. Menu titles name keys
+  without ⌘ in brackets. `ShortcutsSheet` lists all keys.
+- **Keys without ⌘** (0 to 5, P, X, U, K, T, ?, Delete) are handled in the views'
   `keyDown` and are deliberately not keyboard shortcuts of menu items. Otherwise the
   menus would swallow digits that someone types into the search field.
+- **Sections in Develop.** `DevelopSection` knows which settings belong to a section
+  of the panel. The dot in the heading (`isEdited`) and the arrow (`reset`) use it.
 - **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
   renders a draft while a control is moved, `commit` saves and registers the step
   with the window's `UndoManager`, `apply` does both in one step. In 0.10.1,
@@ -840,6 +852,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
    it acts on colour or tone as a whole, it belongs in `ColorGrade` and so in the
    colour table.
 3. Add the control in `DevelopPanel`; `change` while dragging, `commit` on release.
+   Add the field to its `DevelopSection`, in `isEdited` and in `reset`.
 4. Check whether `Edit.paste` and presets should carry the field over (the crop is
    not carried over).
 5. Tests in `RenderTests` (the effect on a generated image) and in
@@ -862,10 +875,11 @@ in the manual.
    thumbnails) calls a method of its own on the model instead (`requestPreviews`,
    `requestThumbnails`), which asks first when there are many photos or nothing is
    selected.
-2. Add the menu item in `FolioApp`. A shortcut with ⌘ can be a menu key equivalent;
+2. Add the menu item in `MenuCommands`. A shortcut with ⌘ can be a menu key equivalent;
    a key without ⌘ belongs in the `keyDown` of the grid and the loupe.
 3. Add it to the grid's context menu if it fits there (`makeGridContextMenu`).
-4. Add it to the manual, including the table of keyboard shortcuts.
+4. Add it to the manual, including the table of keyboard shortcuts, and add its key
+   to `ShortcutsSheet`.
 
 ### Changing the icon and logo
 

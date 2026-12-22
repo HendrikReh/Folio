@@ -87,8 +87,9 @@ depends on the camera and macOS support.
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
   search over file name, folder, camera, lens, keywords, names of people, title and
-  description. Drag the panel edges and
-  filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
+  description. The title bar names the folder or
+  collection and counts its photos, and filters that are set stand out. Drag the
+  panel edges and filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
   out, fit the picture to the window and switch the loupe background between
   black and white. The histogram switches show clipped shadows and highlights.
 - **Organising.** Stars and flags, collections and smart collections, keywords in a
@@ -141,7 +142,7 @@ applying masks and crops. This prevents a dark
 one-pixel edge at sizes such as 1024 × 683. Narrow DNG exports use smaller
 tiles to prevent shifted rows in LibRaw and RawTherapee. Folio writes at
 least 100 KiB per DNG and opens earlier small exports at full resolution.
-Use **Photo › Make Thumbnails Again** to correct dimensions in older catalogs.
+Use **Photo › Previews › Make Thumbnails Again** to correct dimensions in older catalogs.
 With metadata enabled, DNG
 exports preserve the capture offset and known original RAW name. Folio wraps
 embedded XMP in an `xpacket` and stores IPTC in the TIFF `LONG` format
@@ -208,7 +209,7 @@ Folio speaks German and English. On first launch it follows the system language
 Settings (⌘,), and the interface switches at once. `folio-cli` follows the system
 language. The environment variable `FOLIO_LANGUAGE=de` or `FOLIO_LANGUAGE=en` sets
 the language for one launch, in the app and in `folio-cli`. The menus macOS supplies
-itself (File, Edit, Window) follow the system language.
+itself (File, Edit, View, Window) follow the system language.
 
 The manuals in `docs/` are in English and German. The changelog is in German.
 

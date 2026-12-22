@@ -2,75 +2,125 @@ import FolioCatalog
 import FolioCore
 import SwiftUI
 
-struct LibraryHeader: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage("whiteLoupeBackground") private var whiteBackground = false
+/// Where the visibility of the window's parts is stored.
+enum PanelKey {
+    static let library = "showsLibrary"
+    static let inspector = "showsInspector"
+    static let timeline = "showsTimeline"
+    /// The filmstrip of the loupe and the develop view.
+    static let filmstrip = "showsFilmstrip"
+    /// The grid has a switch of its own, off at first: there the strip shows the same
+    /// photos a second time.
+    static let gridFilmstrip = "showsGridFilmstrip"
+    static let whiteLoupe = "whiteLoupeBackground"
+}
+
+extension ViewMode {
+    var title: String {
+        switch self {
+        case .grid: L10n.text("Raster", en: "Grid")
+        case .loupe: L10n.text("Lupe", en: "Loupe")
+        case .develop: L10n.text("Entwickeln", en: "Develop")
+        case .map: L10n.text("Karte", en: "Map")
+        }
+    }
+
+    /// The key that opens the view, see `PhotoCommand.keyCommand`.
+    var key: String {
+        switch self {
+        case .grid: "G"
+        case .loupe: "E"
+        case .develop: "D"
+        case .map: "M"
+        }
+    }
+}
+
+/// The window's toolbar. It holds the same items in every view, so nothing moves under
+/// the pointer when the view changes. What only one view needs is in that view's bar.
+struct LibraryToolbar: ToolbarContent {
+    let model: AppModel
     @Binding var showsLibrary: Bool
     @Binding var showsInspector: Bool
-    let browsing: Bool
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            panelToggle("sidebar.left", L10n.text("Bibliothek ein- oder ausblenden", en: "Show or hide the library"),
+                        $showsLibrary)
+        }
+        ToolbarItem(placement: .principal) {
+            Picker(L10n.text("Ansicht", en: "View"), selection: Binding(
+                get: { model.viewMode }, set: { model.setViewMode($0) })) {
+                ForEach(ViewMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode).help("\(mode.title) (\(mode.key))")
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .disabled(model.items.isEmpty && model.viewMode != .map)
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button { model.choosePhotosToImport() } label: {
+                Label(L10n.text("Import", en: "Import"), systemImage: "plus").labelStyle(.titleAndIcon)
+            }
+            .help(L10n.text("Fotos oder Ordner hinzufügen (⇧⌘I)", en: "Add photos or folders (⇧⌘I)"))
+            .disabled(model.isImporting)
+            Button { model.beginExport() } label: {
+                Label(L10n.text("Export", en: "Export"), systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon)
+            }
+            .help(L10n.text("Ausgewählte Fotos exportieren (⇧⌘E)", en: "Export the selected photos (⇧⌘E)"))
+            .disabled(model.items.isEmpty || model.isWorkingOnOutput)
+            panelToggle("sidebar.right", L10n.text("Fotodetails ein- oder ausblenden", en: "Show or hide the photo details"),
+                        $showsInspector)
+                // Develop has its own panel and the map none. The button keeps its place.
+                .disabled(model.viewMode == .develop || model.viewMode == .map)
+        }
+    }
+
+    private func panelToggle(_ icon: String, _ title: String, _ shown: Binding<Bool>) -> some View {
+        Button { shown.wrappedValue.toggle() } label: { Label(title, systemImage: icon) }
+            .help(title)
+            .accessibilityValue(shown.wrappedValue
+                ? L10n.text("Eingeblendet", en: "Shown") : L10n.text("Ausgeblendet", en: "Hidden"))
+    }
+}
+
+/// An icon button in one of the bars: a target large enough to hit, and a background
+/// that shows what the pointer is on and what is switched on.
+struct BarButtonStyle: ButtonStyle {
+    var isOn = false
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fixedSize()
+            .padding(.horizontal, 5)
+            .frame(minWidth: 26, minHeight: 24)
+            .background(
+                .primary.opacity(configuration.isPressed ? 0.22 : isOn ? 0.16 : hovering && isEnabled ? 0.09 : 0),
+                in: RoundedRectangle(cornerRadius: 5))
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.35)
+            .onHover { hovering = $0 }
+    }
+}
+
+/// Shows or hides the filmstrip, first in the bar above it.
+struct FilmstripToggle: View {
+    @AppStorage private var shown: Bool
+
+    init(inGrid: Bool = false) {
+        _shown = AppStorage(wrappedValue: !inGrid, inGrid ? PanelKey.gridFilmstrip : PanelKey.filmstrip)
+    }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 32, height: 32)
-                .accessibilityHidden(true)
-            Text(AppInfo.name).font(.title2.weight(.semibold)).padding(.leading, -6)
-            Divider().frame(height: 17)
-            panelButton("sidebar.left", L10n.text("Bibliothek", en: "Library"), $showsLibrary)
-            Spacer()
-            if model.viewMode != .map {
-                RotationButtons().labelStyle(.iconOnly)
-                Divider().frame(height: 17)
-                ZoomButtons()
-                if model.viewMode == .loupe {
-                    let title = whiteBackground
-                        ? L10n.text("Schwarzer Hintergrund", en: "Black Background")
-                        : L10n.text("Weißer Hintergrund", en: "White Background")
-                    Button { whiteBackground.toggle() } label: {
-                        Label(title, systemImage: "circle.lefthalf.filled").labelStyle(.iconOnly)
-                    }
-                    .help(title)
-                }
-                Spacer()
-            }
-            mode(.grid, "square.grid.3x3", L10n.text("Raster", en: "Grid"), "G")
-            mode(.loupe, "photo", L10n.text("Lupe", en: "Loupe"), "E")
-            mode(.develop, "slider.horizontal.3", L10n.text("Entwickeln", en: "Develop"), "D")
-            mode(.map, "map", L10n.text("Karte", en: "Map"), "M")
-            if browsing {
-                Divider().frame(height: 17)
-                panelButton("sidebar.right", L10n.text("Fotodetails", en: "Photo details"), $showsInspector)
-            }
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 16)
-        .frame(height: 46)
-    }
-
-    private func panelButton(_ icon: String, _ title: String, _ binding: Binding<Bool>) -> some View {
-        Toggle(isOn: binding) { Label(title, systemImage: icon) }
-            .labelStyle(.iconOnly)
-            .toggleStyle(.button)
-            .foregroundStyle(binding.wrappedValue ? .primary : .secondary)
+        let title = L10n.text("Filmstreifen ein- oder ausblenden", en: "Show or hide the filmstrip")
+        Button { shown.toggle() } label: { Image(systemName: "film") }
+            .buttonStyle(BarButtonStyle(isOn: shown))
             .help(title)
-    }
-
-    private func mode(_ mode: ViewMode, _ icon: String, _ title: String, _ shortcut: String) -> some View {
-        let active = mode == model.viewMode
-        return Button {
-            model.setViewMode(mode)
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(active ? .primary : .secondary)
-                .frame(height: 46)
-                .contentShape(Rectangle())
-                .overlay(alignment: .bottom) {
-                    if active { Rectangle().fill(.primary).frame(height: 2) }
-                }
-        }
-        .accessibilityAddTraits(active ? .isSelected : [])
-        .help("\(title) (\(shortcut))")
-        .disabled(model.items.isEmpty && model.viewMode != .map)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(shown ? .isSelected : [])
     }
 }
 
@@ -79,18 +129,22 @@ struct LibraryHeader: View {
 struct PanelHeading: View {
     let title: String
     @Binding var expanded: Bool
+    /// A list adds a margin of its own.
+    var inset: CGFloat = 10
+
+    static let insetInList: CGFloat = 2
 
     var body: some View {
         Button { expanded.toggle() } label: {
-            HStack(spacing: 7) {
-                Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).frame(width: 11)
-                Text(title).font(.system(size: 12, weight: .semibold))
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .bold)).foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 11)
+                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, inset)
             .frame(height: 30)
-            .background(Color(white: 0.19))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -106,11 +160,28 @@ struct LibrarySection<Rows: View>: View {
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
-        PanelHeading(title: title, expanded: $expanded)
-            .overlay(alignment: .bottom) { Color.black.opacity(0.55).frame(height: 1) }
+        PanelHeading(title: title, expanded: $expanded, inset: PanelHeading.insetInList)
             .selectionDisabled()
+            .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
         if expanded { rows() }
+    }
+}
+
+/// Says what belongs into an empty section of the sidebar, and how it gets there.
+struct EmptySectionHint: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.tertiary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 17)
+            .selectionDisabled()
+            .listRowSeparator(.hidden)
     }
 }
 
@@ -130,6 +201,7 @@ struct LibrarySidebar: View {
                     Label(L10n.text("Alle Fotos", en: "All Photos"), systemImage: "photo.on.rectangle")
                         .badge(model.totalCount)
                         .tag(SidebarSelection.all)
+                        .listRowSeparator(.hidden)
                     CleanupRows()
                 }
                 LibrarySection(title: L10n.text("Ordner", en: "Folders"), expanded: $folders) {
@@ -138,6 +210,10 @@ struct LibrarySidebar: View {
                             .badge(folder.assetCount)
                             .help("\(folder.volumeName): /\(folder.path)")
                             .tag(SidebarSelection.folder(folder.id))
+                            .listRowSeparator(.hidden)
+                    }
+                    if model.folders.isEmpty {
+                        EmptySectionHint(L10n.text("Importierte Ordner stehen hier.", en: "Imported folders appear here."))
                     }
                 }
                 CollectionsSection()
@@ -149,71 +225,44 @@ struct LibrarySidebar: View {
             .environment(\.defaultMinListRowHeight, 26)
             .scrollContentBackground(.hidden)
             .controlSize(.small)
-            Divider()
-            HStack {
-                Button { model.choosePhotosToImport() } label: {
-                    Label(L10n.text("Import", en: "Import"), systemImage: "plus").frame(maxWidth: .infinity)
-                }
-                .disabled(model.isImporting)
-                Button { model.beginExport() } label: {
-                    Text(L10n.text("Export", en: "Export")).frame(maxWidth: .infinity)
-                }
-                .disabled(model.items.isEmpty || model.isWorkingOnOutput)
-            }
-            .padding(9)
         }
-        .background(Color(white: 0.16))
+        .background(Color(white: 0.13))
     }
 }
 
+/// The bar below the grid: what is selected, and how large the thumbnails are.
 struct LibraryFooter: View {
     @Environment(AppModel.self) private var model
-    @Binding var showsFilmstrip: Bool
     @Binding var gridSize: Double
 
     var body: some View {
         HStack(spacing: 10) {
-            Button { showsFilmstrip.toggle() } label: {
-                Label(L10n.text("Filmstreifen", en: "Filmstrip"), systemImage: "film")
-                Image(systemName: showsFilmstrip ? "chevron.down" : "chevron.up").font(.caption2)
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .help(L10n.text("Filmstreifen ein- oder ausblenden", en: "Show or hide filmstrip"))
+            FilmstripToggle(inGrid: true)
             Divider().frame(height: 15)
-            HStack(spacing: 10) {
-                Text(model.filter.narrowsWithinScope
-                     ? Texts.photoCount(model.items.count, of: model.scopeCount)
-                     : Texts.photoCount(model.items.count))
-                if !model.selectedIDs.isEmpty {
-                    Text(L10n.text("\(model.selectedIDs.count) ausgewählt", en: "\(model.selectedIDs.count) selected"))
-                        .foregroundStyle(.secondary)
+            if model.selectedIDs.isEmpty {
+                Text(L10n.text("Nichts ausgewählt", en: "Nothing selected")).foregroundStyle(.secondary)
+            } else {
+                Text(L10n.text("\(model.selectedIDs.count) ausgewählt", en: "\(model.selectedIDs.count) selected"))
+                    .fixedSize()
+                if model.selectedIDs.count == 1, let photo = model.focusedPhoto {
+                    Text(photo.fileName).foregroundStyle(.secondary).truncationMode(.middle).help(photo.fileName)
                 }
-                if let photo = model.focusedPhoto {
-                    ViewThatFits(in: .horizontal) {
-                        Text(photo.fileName).help(photo.fileName)
-                        Spacer(minLength: 0)
-                    }
-                    .layoutPriority(-1)
-                }
+                RotationButtons()
             }
-            .lineLimit(1)
-            .frame(minWidth: 208, maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(-1)
-            if model.viewMode == .grid {
-                FilterBar().frame(minWidth: 400, maxWidth: 780)
-                Divider().frame(height: 15)
-                Image(systemName: "square.grid.2x2").foregroundStyle(.secondary)
-                Slider(value: $gridSize, in: 96...240, step: 4) {
-                    Text(L10n.text("Miniaturgröße", en: "Thumbnail size"))
-                }
-                .labelsHidden()
-                .controlSize(.small)
-                .frame(width: 86)
+            Spacer(minLength: 0)
+            Image(systemName: "square.grid.3x3").foregroundStyle(.secondary).accessibilityHidden(true)
+            Slider(value: $gridSize, in: 96...240) {
+                Text(L10n.text("Miniaturgröße", en: "Thumbnail size"))
             }
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 110)
+            .help(L10n.text("Miniaturgröße", en: "Thumbnail size"))
+            Image(systemName: "square.grid.2x2").foregroundStyle(.secondary).accessibilityHidden(true)
         }
+        .lineLimit(1)
         .font(.callout)
-        .frame(minHeight: 34)
+        .frame(height: 34)
         .padding(.horizontal, 12)
     }
 }

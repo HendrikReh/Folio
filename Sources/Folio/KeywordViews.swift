@@ -11,9 +11,10 @@ struct KeywordsSection: View {
     @AppStorage("showsKeywordList") private var isExpanded = true
 
     var body: some View {
-        PanelHeading(title: L10n.text("Stichwörter", en: "Keywords"), expanded: $isExpanded)
-            .overlay(alignment: .bottom) { Color.black.opacity(0.55).frame(height: 1) }
+        PanelHeading(title: L10n.text("Stichwörter", en: "Keywords"), expanded: $isExpanded,
+                     inset: PanelHeading.insetInList)
             .selectionDisabled()
+            .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets())
             .contextMenu {
                 Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
@@ -23,6 +24,10 @@ struct KeywordsSection: View {
         if isExpanded {
             OutlineGroup(KeywordNode.nodes(of: model.keywordTree, under: nil), children: \.children) { node in
                 KeywordSidebarRow(keyword: node.summary)
+                    .listRowSeparator(.hidden)
+            }
+            if model.keywords.isEmpty {
+                EmptySectionHint(L10n.text("Fotos auswählen und K drücken.", en: "Select photos and press K."))
             }
         }
     }
