@@ -65,7 +65,9 @@ public struct PhotoAnalyzer: Sendable {
                 }
                 if batch.isEmpty { break }
 
-                let findings = try? await PictureWork.map(batch) { photo in
+                // An import waits for a cancelled run to end. With `.utility` that took
+                // seconds while other programs kept the Mac busy.
+                let findings = try? await PictureWork.map(batch, qos: .userInitiated) { photo in
                     let thumbnail = previews.thumbnailURL(for: photo.uuid)
                     let standard = previews.url(for: photo.uuid, level: .standard)
                     let larger = FileManager.default.fileExists(atPath: standard.path) ? standard : nil
