@@ -46,7 +46,8 @@ RAW files. Four decisions shape the code:
 - **Volumes may be missing.** Folders are stored as a path relative to the root of
   their volume, and the volume by its identifier (UUID). This way a catalog
   survives a different mount point, and everything that needs only the catalog and
-  previews works without the original.
+  previews works without the original. A pass over the catalog finds its volumes
+  through one `VolumeRoots`, which looks up each volume once, connected or not.
 - **Two languages in the source.** Every text is written with both languages at
   the place where it is needed. There are no string tables or language bundles,
   so that the same call works in the app, the import and the command line.

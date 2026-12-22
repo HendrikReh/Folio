@@ -103,7 +103,7 @@ public struct PhotoTrasher: Sendable {
         }
         var result = TrashResult()
         result.total = locations.count
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
 
         // In batches, so the catalog never lags far behind what is in the Trash.
         var remaining = locations[...]
@@ -113,14 +113,7 @@ public struct PhotoTrasher: Sendable {
             var gone: [PhotoLocation] = []
 
             for location in batch {
-                let root: URL?
-                if let known = roots[location.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(location.volumeUUID)
-                    roots[location.volumeUUID] = .some(root)
-                }
-                guard let root else {
+                guard let root = roots.root(for: location.volumeUUID) else {
                     result.offline += 1
                     continue
                 }

@@ -162,7 +162,7 @@ public struct Exporter: Sendable {
         var result = ExportResult()
         result.total = assetIds.count
         let previews = catalog.previews
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         var sequence = 0
 
         for start in stride(from: 0, to: assetIds.count, by: 64) {
@@ -176,13 +176,7 @@ public struct Exporter: Sendable {
             for (file, keywords, people) in items {
                 try Task.checkCancellation()
                 sequence += 1
-                let root: URL?
-                if let known = roots[file.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(file.volumeUUID)
-                    roots[file.volumeUUID] = .some(root)
-                }
+                let root = roots.root(for: file.volumeUUID)
                 let original = root?.appending(path: file.relativePath, directoryHint: .notDirectory)
                 let hasOriginal = original.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
                 let smart = previews.smartURL(for: file.uuid)

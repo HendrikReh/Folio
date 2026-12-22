@@ -59,7 +59,7 @@ public struct SmartPreviewGenerator: Sendable {
         var result = SmartPreviewResult()
         result.total = assetIds.count
         let previews = catalog.previews
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
 
         for start in stride(from: 0, to: assetIds.count, by: 64) {
             let chunk = Array(assetIds[start..<min(start + 64, assetIds.count)])
@@ -71,13 +71,7 @@ public struct SmartPreviewGenerator: Sendable {
                     result.existing += 1
                     continue
                 }
-                let root: URL?
-                if let known = roots[file.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(file.volumeUUID)
-                    roots[file.volumeUUID] = .some(root)
-                }
+                let root = roots.root(for: file.volumeUUID)
                 guard let original = root?.appending(path: file.relativePath, directoryHint: .notDirectory),
                     FileManager.default.fileExists(atPath: original.path)
                 else {

@@ -123,7 +123,7 @@ public struct PreviewGenerator: Sendable {
         report(progress)
 
         let previews = catalog.previews
-        var roots: [String: URL?] = [:]
+        var roots = VolumeRoots(locate: volumeRoot)
         var cursor: Int64 = 0
         var standardBytes: Int64 = 0
 
@@ -142,14 +142,7 @@ public struct PreviewGenerator: Sendable {
 
             var work: [(request: PreviewRequest, root: URL)] = []
             for request in batch {
-                let root: URL?
-                if let known = roots[request.volumeUUID] {
-                    root = known
-                } else {
-                    root = volumeRoot(request.volumeUUID)
-                    roots[request.volumeUUID] = .some(root)
-                }
-                if let root {
+                if let root = roots.root(for: request.volumeUUID) {
                     work.append((request, root))
                 } else {
                     progress.offline += 1
@@ -203,10 +196,11 @@ public struct PreviewGenerator: Sendable {
         let requests = try? await catalog.dbPool.read { db in
             try PreviewRequest.locate(db, assetIds: assetIds, level: level)
         }
+        var roots = VolumeRoots(locate: volumeRoot)
         for request in requests ?? [] {
             guard !Task.isCancelled else { return }
             // The other photos can lie on a volume that is connected.
-            guard let root = volumeRoot(request.volumeUUID) else { continue }
+            guard let root = roots.root(for: request.volumeUUID) else { continue }
             let previews = catalog.previews
             _ = await PictureWork.run { Self.make(request, root: root, previews: previews) }
         }
