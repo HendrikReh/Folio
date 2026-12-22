@@ -742,7 +742,8 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
 - **`PictureWork` läuft mit niedriger Priorität, wenn du keine andere angibst.** Auf
   einem ausgelasteten Mac verdrängen andere Programme die Arbeit dann sekundenlang.
   Gib `qos: .userInitiated` an, wo jemand auf das Ergebnis wartet, wie bei Lupe,
-  Raster und Analyse; ein Import wartet auf das Ende einer abgebrochenen Analyse.
+  Raster, Import und Analyse; ein Import wartet auf das Ende einer abgebrochenen
+  Analyse.
   `PictureWork.runUnlessCancelled` überspringt Arbeit, deren Task abgebrochen wurde,
   bevor sie an der Reihe war: Das Raster nutzt es für die Miniaturen von Zellen, an
   denen schon vorbeigescrollt wurde.

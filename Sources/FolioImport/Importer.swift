@@ -167,7 +167,9 @@ public struct Importer: Sendable {
     private func process(_ batch: [WorkItem]) async throws -> [Result<ProcessedFile, any Error>] {
         let previews = catalog.previews
         let size = thumbnailSize
-        return try await PictureWork.map(batch) { item in
+        // Somebody waits for an import. At the default priority other programs crowd it
+        // out on a busy Mac: 96 RAWs took 40 seconds and more instead of 3.
+        return try await PictureWork.map(batch, qos: .userInitiated) { item in
             Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
         }
     }
