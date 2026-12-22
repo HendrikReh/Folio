@@ -15,6 +15,7 @@ struct PeopleSection: View {
                     Label(person.name, systemImage: "person.crop.circle")
                         .badge(person.photoCount)
                         .tag(SidebarSelection.person(person.id))
+                        .listRowSeparator(.hidden)
                         .contextMenu {
                             Button(L10n.text("Vorschläge prüfen …", en: "Review Suggestions …")) {
                                 model.showSuggestions(for: person)

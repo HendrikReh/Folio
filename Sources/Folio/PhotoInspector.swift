@@ -23,10 +23,11 @@ struct PhotoPanel<Content: View>: View {
                     .font(.callout)
                     .controlSize(.small)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
             }
         }
-        .overlay(alignment: .bottom) { Color.black.opacity(0.55).frame(height: 1) }
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 
@@ -81,11 +82,6 @@ struct PreviewHistogram: View {
         let key = PreviewKey(model)
         HistogramView(histogram: histogram)
             .frame(height: 94)
-            .overlay {
-                if key == nil {
-                    Text(L10n.text("Foto auswählen", en: "Select a photo")).foregroundStyle(.secondary)
-                }
-            }
             .task(id: key) {
                 histogram = nil
                 guard let image = await key?.image(), !Task.isCancelled,
@@ -109,49 +105,87 @@ struct PreviewHistogram: View {
     }
 }
 
+/// What the photo is and what was noted about it. In the grid the rating and Quick
+/// Develop act on the whole selection, so the heading says how many photos that is.
 struct PhotoInspector: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                PhotoPanel(L10n.text("Histogramm", en: "Histogram"), key: "showsPreviewHistogram", expanded: true) {
-                    PreviewHistogram()
-                }
-                PhotoPanel(L10n.text("Bewertung", en: "Rating"), key: "showsRating", expanded: true) {
-                    if let photo = model.focusedPhoto {
-                        PhotoRating(photo: photo).frame(maxWidth: .infinity)
-                        ColorLabels(photo: photo)
-                    } else {
-                        noSelection
+        Group {
+            if let photo = model.focusedPhoto {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        heading(photo)
+                        panels(photo)
                     }
                 }
-                PhotoPanel(L10n.text("Schnellentwicklung", en: "Quick Develop"), key: "showsQuickDevelop") {
-                    quickDevelop.disabled(!model.canRate)
-                }
-                PhotoPanel(L10n.text("Stichwörter", en: "Keywords"), key: "showsPhotoKeywords") {
-                    if let detail = model.focusedDetail, !detail.keywords.isEmpty {
-                        Text(detail.keywords.joined(separator: ", ")).textSelection(.enabled)
-                    }
-                    Button(L10n.text("Stichwörter bearbeiten …", en: "Edit Keywords …")) { model.perform(.editKeywords) }
-                        .disabled(!model.canRate)
-                }
-                PhotoPanel(L10n.text("Metadaten", en: "Metadata"), key: "showsPhotoMetadata") {
-                    if let detail = model.focusedDetail { metadata(detail) } else { noSelection }
-                }
-                PhotoPanel(L10n.text("Titel und Beschreibung", en: "Title and Caption"), key: "showsPhotoCaption") {
-                    if let title = model.focusedDetail?.title { Text(title).bold().textSelection(.enabled) }
-                    if let caption = model.focusedDetail?.caption { Text(caption).textSelection(.enabled) }
-                    Button(L10n.text("Bearbeiten …", en: "Edit …")) { model.perform(.editCaption) }
-                        .disabled(!model.canRate)
-                }
+            } else {
+                ContentUnavailableView(
+                    L10n.text("Kein Foto ausgewählt", en: "No Photo Selected"),
+                    systemImage: "photo",
+                    description: Text(
+                        L10n.text("Wähle ein Foto aus, um es zu bewerten und seine Daten zu sehen.",
+                                  en: "Select a photo to rate it and see its details.")))
+                    .controlSize(.small)
             }
         }
-        .background(Color(white: 0.16))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(white: 0.13))
     }
 
-    private var noSelection: some View {
-        Text(L10n.text("Foto auswählen", en: "Select a photo")).foregroundStyle(.secondary)
+    @ViewBuilder private func heading(_ photo: GridPhoto) -> some View {
+        let count = model.commandTargetCount
+        VStack(alignment: .leading, spacing: 3) {
+            Text(count > 1
+                 ? L10n.text("\(count) Fotos ausgewählt", en: "\(count) photos selected")
+                 : photo.fileName)
+                .font(.headline)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+            if count > 1 {
+                Text(L10n.text(
+                    "Änderungen an Bewertung, Farbe, Stichwörtern und Schnellentwicklung gelten für alle. Die Angaben gehören zu \(photo.fileName).",
+                    en: "Changes to rating, color, keywords and Quick Develop apply to all. The details shown are those of \(photo.fileName)."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        Divider()
+    }
+
+    @ViewBuilder private func panels(_ photo: GridPhoto) -> some View {
+        PhotoPanel(L10n.text("Histogramm", en: "Histogram"), key: "showsPreviewHistogram", expanded: true) {
+            PreviewHistogram()
+        }
+        PhotoPanel(L10n.text("Bewertung", en: "Rating"), key: "showsRating", expanded: true) {
+            PhotoRating(photo: photo).frame(maxWidth: .infinity)
+            ColorLabels(photo: photo)
+        }
+        PhotoPanel(L10n.text("Stichwörter", en: "Keywords"), key: "showsPhotoKeywords", expanded: true) {
+            if let detail = model.focusedDetail, !detail.keywords.isEmpty {
+                Text(detail.keywords.joined(separator: ", ")).textSelection(.enabled)
+            }
+            Button(L10n.text("Stichwörter bearbeiten …", en: "Edit Keywords …")) { model.perform(.editKeywords) }
+                .disabled(!model.canRate)
+                .help(L10n.text("Stichwörter bearbeiten (K)", en: "Edit keywords (K)"))
+        }
+        PhotoPanel(L10n.text("Titel und Beschreibung", en: "Title and Description"), key: "showsPhotoCaption") {
+            if let title = model.focusedDetail?.title { Text(title).bold().textSelection(.enabled) }
+            if let caption = model.focusedDetail?.caption { Text(caption).textSelection(.enabled) }
+            Button(L10n.text("Bearbeiten …", en: "Edit …")) { model.perform(.editCaption) }
+                .disabled(!model.canRate)
+                .help(L10n.text("Titel und Beschreibung (T)", en: "Title and description (T)"))
+        }
+        PhotoPanel(L10n.text("Metadaten", en: "Metadata"), key: "showsPhotoMetadata", expanded: true) {
+            if let detail = model.focusedDetail { metadata(detail) }
+        }
+        PhotoPanel(L10n.text("Schnellentwicklung", en: "Quick Develop"), key: "showsQuickDevelop") {
+            quickDevelop.disabled(!model.canRate)
+        }
     }
 
     private var quickDevelop: some View {
@@ -172,19 +206,32 @@ struct PhotoInspector: View {
         }
     }
 
-    @ViewBuilder private func metadata(_ detail: PhotoDetail) -> some View {
-        Group {
-            Text(detail.fileName).fontWeight(.medium)
+    private func metadata(_ detail: PhotoDetail) -> some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 5) {
             if let date = detail.captureTime {
-                Text(date.formatted(.dateTime.year().month().day().hour().minute().locale(L10n.locale)))
+                row(L10n.text("Datum", en: "Date"),
+                    date.formatted(.dateTime.year().month().day().hour().minute().locale(L10n.locale)))
             }
-            if let camera = detail.cameraModel { Text(camera) }
-            if let lens = detail.lens { Text(lens) }
+            if let camera = detail.cameraModel { row(L10n.text("Kamera", en: "Camera"), camera) }
+            if let lens = detail.lens { row(L10n.text("Objektiv", en: "Lens"), lens) }
             if let width = detail.width, let height = detail.height {
-                Text(verbatim: "\(width) × \(height) px")
+                row(L10n.text("Größe", en: "Size"), "\(width) × \(height) px")
             }
-            Text(detail.relativePath).foregroundStyle(.secondary).lineLimit(4).truncationMode(.middle)
+            row(L10n.text("Laufwerk", en: "Volume"), detail.volumeName)
+            row(L10n.text("Ordner", en: "Folder"), "/" + detail.folderPath)
         }
-        .textSelection(.enabled)
+    }
+
+    private func row(_ name: String, _ value: String) -> some View {
+        GridRow {
+            Text(name).foregroundStyle(.secondary).fixedSize()
+            Text(value)
+                .textSelection(.enabled)
+                .lineLimit(4)
+                .truncationMode(.middle)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

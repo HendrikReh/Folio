@@ -7,20 +7,27 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.undoManager) private var undoManager
 
-    @AppStorage("showsTimeline") private var showsTimeline = false
-    @AppStorage("showsLibrary") private var showsLibrary = true
-    @AppStorage("showsInspector") private var showsInspector = true
-    @AppStorage("showsFilmstrip") private var showsFilmstrip = true
+    @AppStorage(PanelKey.timeline) private var showsTimeline = false
+    @AppStorage(PanelKey.library) private var showsLibrary = true
+    @AppStorage(PanelKey.inspector) private var showsInspector = true
+    @AppStorage(PanelKey.filmstrip) private var showsFilmstrip = true
+    @AppStorage(PanelKey.gridFilmstrip) private var showsGridFilmstrip = false
     @AppStorage("gridSize") private var gridSize = 140.0
 
     private var browsing: Bool { model.viewMode == .grid || model.viewMode == .loupe }
+
+    private var showsStrip: Bool {
+        switch model.viewMode {
+        case .grid: showsGridFilmstrip
+        case .loupe, .develop: showsFilmstrip
+        case .map: false
+        }
+    }
 
     var body: some View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
-            LibraryHeader(showsLibrary: $showsLibrary, showsInspector: $showsInspector, browsing: browsing)
-            if model.viewMode == .grid { CleanupBar() }
             GeometryReader { area in
                 let width = area.size.width
                 let right = browsing && showsInspector
@@ -48,20 +55,22 @@ struct ContentView: View {
                             }
                         }
                     }
-                    if browsing {
-                        LibraryFooter(showsFilmstrip: $showsFilmstrip, gridSize: $gridSize)
-                        if showsFilmstrip {
-                            ResizablePanel(.bottom, key: "filmstripHeight", label: L10n.text("Filmstreifen", en: "Filmstrip"),
-                                           initial: 94, limits: 76...max(76, min(300, area.size.height * 0.4))) {
-                                thumbnails(filmstrip: true)
-                            }
+                    if model.viewMode == .grid { LibraryFooter(gridSize: $gridSize) }
+                    // One view for all modes, so the strip keeps its position.
+                    if showsStrip {
+                        ResizablePanel(.bottom, key: "filmstripHeight", label: L10n.text("Filmstreifen", en: "Filmstrip"),
+                                       initial: 94, limits: 76...max(76, min(300, area.size.height * 0.4))) {
+                            thumbnails(filmstrip: true)
                         }
                     }
                 }
             }
             ActivityBar()
         }
-        .background(Color(white: 0.065))
+        .background(Color(white: 0.1))
+        .navigationTitle(model.scopeTitle)
+        .navigationSubtitle(model.scopeSubtitle)
+        .toolbar { LibraryToolbar(model: model, showsLibrary: $showsLibrary, showsInspector: $showsInspector) }
         .preferredColorScheme(.dark)
         .nameAlerts()
         .cleanupAlerts()
@@ -83,6 +92,7 @@ struct ContentView: View {
             KeywordEditor()
                 .environment(model)
         }
+        .sheet(isPresented: $model.showsShortcuts) { ShortcutsSheet() }
         .sheet(isPresented: $model.showsCaptionEditor) {
             CaptionEditor(summary: model.captionSummary)
                 .environment(model)
@@ -122,9 +132,14 @@ struct ContentView: View {
 
     private var workspace: some View {
         VStack(spacing: 0) {
-            if model.viewMode == .grid && showsTimeline {
-                CaptureTimeline(buckets: model.timeline, selection: model.filter.captureRange) { range in
-                    model.filter.captureRange = range
+            // The map shows what the filters let through as well.
+            if model.viewMode == .grid || model.viewMode == .map {
+                if model.viewMode == .grid { CleanupBar() }
+                FilterBar().disabled(model.totalCount == 0)
+                if showsTimeline {
+                    CaptureTimeline(buckets: model.timeline, selection: model.filter.captureRange) { range in
+                        model.filter.captureRange = range
+                    }
                 }
             }
             thumbnails(filmstrip: false)
@@ -189,16 +204,21 @@ struct ContentView: View {
                             )
                         )
                     } else if model.items.isEmpty, !model.isImporting {
-                        ContentUnavailableView(
-                            L10n.text("Noch keine Fotos", en: "No Photos Yet"),
-                            systemImage: "photo",
-                            description: Text(
+                        ContentUnavailableView {
+                            Label(L10n.text("Noch keine Fotos", en: "No Photos Yet"), systemImage: "photo")
+                        } description: {
+                            Text(
                                 L10n.text(
-                                    "Füge mit ⇧⌘I oder über „Import“ Fotos oder Ordner hinzu.",
-                                    en: "Add photos or folders with ⇧⌘I or the Import button."
+                                    "Folio liest die Fotos dort, wo sie liegen. Die Originale bleiben unverändert.",
+                                    en: "Folio reads photos where they are. The originals stay untouched."
                                 )
                             )
-                        )
+                        } actions: {
+                            Button(L10n.text("Fotos oder Ordner hinzufügen …", en: "Add Photos or Folders …")) {
+                                model.choosePhotosToImport()
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
                     }
                 }
         }

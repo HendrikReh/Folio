@@ -39,7 +39,8 @@ struct CaptureTimeline: View {
                     }
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
             .padding(.bottom, 4)
         }
     }

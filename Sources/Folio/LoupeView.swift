@@ -26,7 +26,7 @@ struct LoupeView: NSViewRepresentable {
     /// Arrives a moment after `photo`. The original is loaded once it is here.
     let detail: PhotoDetail?
     let previews: PreviewStore?
-    @AppStorage("whiteLoupeBackground") private var whiteBackground = false
+    @AppStorage(PanelKey.whiteLoupe) private var whiteBackground = false
     var clipping = ClippingPreferences()
     let zoom: LoupeZoomRequest?
     let onCommand: (PhotoCommand) -> Void

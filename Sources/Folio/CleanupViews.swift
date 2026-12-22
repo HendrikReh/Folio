@@ -18,6 +18,7 @@ struct CleanupRows: View {
                 )
             )
             .tag(SidebarSelection.rejected)
+            .listRowSeparator(.hidden)
         Label(L10n.text("Duplikate", en: "Duplicates"), systemImage: "square.on.square")
             .badge(model.cleanup.duplicateCount)
             .help(
@@ -27,6 +28,7 @@ struct CleanupRows: View {
                 )
             )
             .tag(SidebarSelection.duplicates)
+            .listRowSeparator(.hidden)
     }
 }
 

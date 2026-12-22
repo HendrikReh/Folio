@@ -69,12 +69,14 @@ struct PhotoMap: View {
         }
         // At the top, where it covers no mark: the map puts its own things at the bottom.
         .overlay(alignment: .top) {
-            Text(caption)
-                .font(.callout)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.top, 12)
+            if !model.mapPoints.isEmpty {
+                Text(caption)
+                    .font(.callout)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.top, 12)
+            }
         }
         .overlay {
             if model.mapPoints.isEmpty, !model.isLoadingMap {
@@ -87,7 +89,8 @@ struct PhotoMap: View {
                             en: "The map shows photos in which the camera stored where they were taken.")
                     )
                 )
-                .background(.background)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(white: 0.1))
             }
         }
     }

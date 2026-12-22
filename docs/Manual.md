@@ -67,7 +67,7 @@ swift run -c release Folio
 ```
 
 1. Open Folio.
-2. Click **+ Import** at bottom left or press ⇧⌘I. In
+2. Click **+ Import** at top right or press ⇧⌘I. In
    **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
    Click **Add**. Folio includes subfolders only for folders you select.
@@ -111,8 +111,13 @@ including values written as `4.0`.
 
 ## 3. The window
 
+The title bar names the folder, collection, keyword or person you are looking at
+and counts its photos. With filters set it reads “4 of 102 photos”. Switch between
+Grid, Loupe, Develop and Map in the middle. Import and Export are on the right.
+
 Click a section heading to fold or
 expand it. The two sidebar buttons at the top hide or show entire panels.
+The “View” menu switches every panel as well.
 Drag the inside edge of either sidebar or the top edge of the filmstrip to
 resize it. The thumbnails grow with the strip. Develop has its own right panel
 width. Folio remembers the sizes and which panels are open. A smaller window
@@ -120,23 +125,27 @@ temporarily limits their size so the photo stays visible.
 
 - **Library** on the left. Choose All Photos, Rejected, Duplicates, a folder,
   collection, keyword or person. Folding a section keeps your selection.
-  Expand Navigator to see the focused photo. Import and Export are at the bottom.
+  Expand Navigator to see the focused photo.
 - **Grid** in the middle. Drag the slider at bottom right to change thumbnail
-  size. Switch between Grid, Loupe, Develop and Map at the top.
-- **Photo details** on the right in Grid and Loupe. The histogram uses the
+  size. The number of selected photos is at bottom left.
+- **Photo details** on the right in Grid and Loupe. The heading names the photo or
+  says how many are selected. The histogram uses the
   cached thumbnail, so it works offline. Check fine tonal changes in Develop.
   Rating and Quick Develop act on the selection in Grid and on the current photo
   in Loupe. You can also view metadata and edit keywords, title and caption.
-- **Filter bar** below the grid. Search or filter by camera, lens, keyword,
-  rating and flag. The chart button opens the timeline above the grid.
-- **Filmstrip** along the bottom. Scroll to browse, click to select or
-  double-click to open the loupe. The film icon at bottom left toggles the strip.
+- **Filter bar** above the grid and the map. Search or filter by camera, lens,
+  keyword, rating and flag. A filter that is set stands out in color. The chart
+  button at the right opens the timeline below the bar.
+- **Filmstrip** along the bottom in Loupe and Develop. Scroll to browse, click to
+  select or double-click to open the loupe. The film icon at bottom left toggles
+  the strip. In Grid it starts hidden and has a switch of its own.
 - **Activity** at the bottom shows progress. Open it for all jobs, error details,
   retries and cancellation. An XMP failure leaves export controls available.
 
 Folio has one library window. In a narrow window, **Filters** opens the secondary
-choices. Search and Reset remain on the bar. The calendar button beside the
-timeline lets you choose the first and last month with the keyboard.
+choices and shows how many are set, as in “Filters (2)”. Search and Reset remain on
+the bar. The calendar button beside the timeline lets you choose the first and last
+month with the keyboard.
 
 ## 4. Finding photos
 
@@ -166,15 +175,16 @@ bar shows or hides the timeline.
 through the photos. Space, Z or a click switch between fitted and 100 %, dragging
 moves the part shown. G or Esc lead back to the grid.
 
-The half-black circle in Loupe switches
-the background between black and white. Folio remembers this preference.
+The half-black circle in the bar below the photo, or View › White Loupe Background,
+switches the background between black and white. Folio remembers this preference.
+In a narrow window the bar shows fewer buttons. The rest stays in the menus.
 
-**Zoom.** Use the magnifying glasses or + and −. From Grid this opens Loupe.
+**Zoom.** Use the magnifying glasses below the photo or + and −. From Grid this opens Loupe.
 **Fit to Screen** (⌘0) keeps the entire photo visible as you resize the viewing
 area. Zooming and panning also work in Develop. When cropping or painting,
 dragging controls the tool instead of moving the photo.
 
-**Rotation.** The curved arrows at the top or Photo › Rotate Left and Rotate
+**Rotation.** The curved arrows in the bottom bar or Photo › Rotate Left and Rotate
 Right turn the photo by 90°. The crop turns with it. In Grid this affects the
 selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z.
 The rotation appears in exports and leaves the original unchanged.
@@ -200,7 +210,7 @@ already (IPTC or XMP, from Lightroom for instance) are taken over on import wher
 Folio has none of its own.
 
 In the grid the keys apply to all selected photos, in the loupe to the one shown.
-The same commands are in the “Photo” menu.
+The same commands are in the “Photo” menu. Press ? for a list of all keys.
 
 ## 6. Organising: collections, keywords, stacks
 
@@ -212,8 +222,8 @@ The same commands are in the “Photo” menu.
 - *Smart collection:* remembers the filters that are set as a rule (“File › New
   Smart Collection from Filter …”) and always shows what matches it.
 
-macOS supplies the “File” and “Edit” menus. They are called “Ablage” and
-“Bearbeiten” when the system runs in German.
+macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”,
+“Bearbeiten” and “Darstellung” when the system runs in German.
 
 **Keywords.** K opens the keyword dialog for the selected photos: type names
 (several separated by commas), take suggestions, remove existing ones. “Island”
@@ -422,12 +432,15 @@ newer version when reopening these edits.
 
 **Comparing.** Holding M or the `\` key down shows the photo as it came.
 
+Next to the name of a section, a dot marks changed settings. The curved arrow at
+the right resets this section only. ⌘Z brings the settings back.
+
 **Applying to other photos.**
 
 - “Copy” (⇧⌘C) and “Paste” (⇧⌘V) carry the settings over to the photo shown or the
   selected photos. The crop is not carried over.
 - *Presets* are named settings: “Save as Preset …” and “Apply Preset” in the
-  “Photo” menu, or the “Presets” menu above the controls.
+  “Develop” menu, or the “Presets” menu above the controls.
 - “Reset Develop Settings” puts the photos back to how they were taken.
 
 Developed photos carry a sign ◐ in the grid. Thumbnail and preview follow the
@@ -617,26 +630,27 @@ Folio keeps four kinds of preview in the catalog:
 | 1:1 | full resolution | 100 % view in the loupe |
 | Smart preview | 2560 px | Developing and exporting without the original |
 
-Standard and 1:1 previews are made in the background after the import (depending
-on the setting), when a photo is viewed in the loupe, or with “Photo › Make
+Standard and 1:1 previews are made in the background after the import (depending on
+the setting), when a photo is viewed in the loupe, or with “Photo › Previews › Make
 Standard Previews” and “Make 1:1 Previews”. Standard previews take up no more than
 the room set for them; when it is full, the ones not viewed for longest go. 1:1
 previews are deleted a few days after they were last viewed.
 
-**Smart previews** are made on request only: “Photo › Make Smart Previews”, for the
-selection or for every photo shown. They take about 1 MB per photo and are never
-deleted by themselves.
+**Smart previews** are made on request only: “Photo › Previews › Make Smart
+Previews”, for the selection or for every photo shown. They take about 1 MB per
+photo and are never deleted by themselves.
 
 **Thumbnails** are written by Folio on import and after that only when the file
 changes or the photo is developed. If a thumbnail is wrong, for instance because it
-is squeezed or damaged or lies on its side, “Photo › Make Thumbnails Again” makes
-it again from the original: for the selection or, if no photo is selected, after a
-confirmation for every photo shown. The grid shows the new thumbnails at once.
+is squeezed or damaged or lies on its side, “Photo › Previews › Make Thumbnails
+Again” makes it again from the original: for the selection or, if no photo is
+selected, after a confirmation for every photo shown. The grid shows the new
+thumbnails at once.
 
 - The originals are read for this and not changed.
 - A developed photo gets the thumbnail of its develop settings again.
 - If the catalog shows an older DNG at thumbnail size, for example 256 × 46
-  instead of 320 × 58, select it and use “Photo › Make Thumbnails Again”
+  instead of 320 × 58, select it and use “Photo › Previews › Make Thumbnails Again”
   with the original connected. Folio corrects the dimensions and removes
   outdated previews. Make a new smart preview if you need one.
 - A Canon portrait photo that version 0.7.0 or earlier read in lying on its side
@@ -766,6 +780,7 @@ The settings (⌘,) have three tabs.
 | ⇧⌘I | Add photos or folders |
 | ⇧⌘E | Export |
 | ⌘, | Settings |
+| ? | List of all keyboard shortcuts |
 
 The keys without ⌘ only work when the cursor is not in the search field.
 
@@ -824,11 +839,11 @@ Details are in [section 12](#12-previews-and-working-without-the-volume).
 
 | What you see | What helps |
 | --- | --- |
-| A Canon portrait photo (CR2 or a DNG made from it) lies on its side | Version 0.7.0 or earlier read it in. Connect the volume, choose the Canon under “Camera” in the filter bar and, without selecting a photo, “Photo › Make Thumbnails Again” |
+| A Canon portrait photo (CR2 or a DNG made from it) lies on its side | Version 0.7.0 or earlier read it in. Connect the volume, choose the Canon under “Camera” in the filter bar and, without selecting a photo, “Photo › Previews › Make Thumbnails Again” |
 | Another portrait photo lies on its side | Folio finds nothing in the file about which way up it is. D, then R, “Rotate Left” or “Rotate Right”, “Done” |
 | A portrait photo you turned yourself earlier now lies on the other side or upside down | Folio now turns it upright by itself, and your turn comes on top. D, then R, turn it back, “Done”. Check any crop and masks afterwards |
-| Thumbnails of Sony RAWs are squeezed | They come from version 0.6.0. Connect the volume, choose the Sony under “Camera” in the filter bar and, without selecting a photo, “Photo › Make Thumbnails Again”. For the whole library from the command line: `folio-cli thumbnails --all`. If the loupe shows a photo squeezed too, also empty the standard previews in the settings |
-| A thumbnail is empty, damaged or shows another picture | Select the photo, “Photo › Make Thumbnails Again” ([section 12](#12-previews-and-working-without-the-volume)) |
+| Thumbnails of Sony RAWs are squeezed | They come from version 0.6.0. Connect the volume, choose the Sony under “Camera” in the filter bar and, without selecting a photo, “Photo › Previews › Make Thumbnails Again”. For the whole library from the command line: `folio-cli thumbnails --all`. If the loupe shows a photo squeezed too, also empty the standard previews in the settings |
+| A thumbnail is empty, damaged or shows another picture | Select the photo, “Photo › Previews › Make Thumbnails Again” ([section 12](#12-previews-and-working-without-the-volume)) |
 | The loupe stays blurred | The volume with the original is missing and there is only the thumbnail. Connect the volume; next time make standard previews beforehand |
 | Developing reports “Original Not Available” | Connect the volume, or make a smart preview beforehand ([section 12](#12-previews-and-working-without-the-volume)) |
 | The number keys give no stars | The cursor is in the search field. Esc or a click into the grid |

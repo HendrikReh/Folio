@@ -184,6 +184,7 @@ import FolioRender
         let suite = UUID().uuidString
         let prefs = try #require(UserDefaults(suiteName: suite))
         defer { prefs.removePersistentDomain(forName: suite) }
+        prefs.set(true, forKey: PanelKey.gridFilmstrip)
         let content = NSHostingView(rootView: ContentView().environment(model).defaultAppStorage(prefs))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 806),
                               styleMask: [.titled, .resizable], backing: .buffered, defer: false)
@@ -214,19 +215,96 @@ import FolioRender
         try await until { strip.selectionIndexPaths == [IndexPath(item: path.item - 1, section: 0)] }
         model.setViewMode(.grid)
         prefs.set(false, forKey: "showsCatalogList")
-        prefs.set(false, forKey: "showsFilmstrip")
-        prefs.set(false, forKey: "showsInspector")
+        prefs.set(false, forKey: PanelKey.gridFilmstrip)
+        prefs.set(false, forKey: PanelKey.inspector)
         try await until {
             content.layoutSubtreeIfNeeded()
             return grids(content).count == 1
         }
         #expect(model.selection == .all)
         #expect(model.focusedID == model.items[path.item - 1].id)
-        prefs.set(true, forKey: "showsFilmstrip")
+        prefs.set(true, forKey: PanelKey.gridFilmstrip)
         try await until {
             content.layoutSubtreeIfNeeded()
             return grids(content).first { $0.filmstrip }?.selectionIndexPaths == [IndexPath(item: path.item - 1, section: 0)]
         }
+    }
+
+    @Test func filmstripStartsHiddenInGridAndFollowsLoupeAndDevelop() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.items.count == 2 }
+        let first = try #require(model.items.first)
+        model.select([first.id], clicked: first.id)
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        let content = NSHostingView(rootView: ContentView().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        func strips(_ view: NSView) -> [GridCollectionView] {
+            if let grid = view as? GridCollectionView { return grid.filmstrip ? [grid] : [] }
+            return view.subviews.flatMap { strips($0) }
+        }
+        func shows(_ mode: ViewMode, strip: Bool) async throws {
+            model.setViewMode(mode)
+            #expect(model.viewMode == mode)
+            try await until {
+                content.layoutSubtreeIfNeeded()
+                return strips(content).isEmpty != strip
+            }
+        }
+        try await shows(.grid, strip: false)
+        try await shows(.loupe, strip: true)
+        try await shows(.develop, strip: true)
+        // Hiding the strip there leaves the grid's own switch alone, and the other way round.
+        prefs.set(false, forKey: PanelKey.filmstrip)
+        prefs.set(true, forKey: PanelKey.gridFilmstrip)
+        try await shows(.loupe, strip: false)
+        try await shows(.grid, strip: true)
+        try await shows(.map, strip: false)
+    }
+
+    @Test func windowTitleNamesTheScopeAndCountsWhatTheFiltersLeave() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let language = L10n.language
+        defer { L10n.language = language }
+        L10n.language = .english
+        try await until { model.items.count == 2 }
+        #expect(model.scopeTitle == "All Photos")
+        #expect(model.scopeSubtitle == "2 photos")
+        model.selection = .rejected
+        #expect(model.scopeTitle == "Rejected")
+        // A collection that is gone before the sidebar noticed.
+        model.selection = .collection(999)
+        #expect(model.scopeTitle == AppInfo.name)
+        model.selection = .all
+        model.filter.minimumRating = 5
+        try await until { model.items.isEmpty }
+        #expect(model.scopeSubtitle.hasPrefix("0 of "))
+    }
+
+    @Test(arguments: DevelopSection.allCases)
+    func resettingADevelopSectionLeavesTheOthersAlone(section: DevelopSection) {
+        var edited = DevelopSettings()
+        edited.whiteBalance = .init(temperature: 7250, tint: 12)
+        edited.tone.exposure = 1
+        edited.tone.vibrance = 35
+        edited.monochrome.mode = .monochrome
+        edited.curve[.luma] = [.init(x: 0, y: 0.1), .init(x: 1, y: 1)]
+        edited.hsl[.red].hue = 20
+        edited.detail.sharpenAmount = 75
+        edited.crop = .init()
+        edited.crop?.angle = 3
+        var reset = edited
+        section.reset(&reset)
+        #expect(section.isEdited(edited))
+        #expect(!section.isEdited(reset))
+        for other in DevelopSection.allCases where other != section { #expect(other.isEdited(reset)) }
+        #expect(reset.crop == edited.crop)
+        #expect(!section.isEdited(DevelopSettings()))
     }
 
     @Test func overviewHistogramConvertsBGRAIntoRGBOrder() async throws {
@@ -511,6 +589,7 @@ import FolioRender
         let suite = UUID().uuidString
         let prefs = try #require(UserDefaults(suiteName: suite))
         defer { prefs.removePersistentDomain(forName: suite) }
+        prefs.set(true, forKey: PanelKey.gridFilmstrip)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 806),
                               styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         defer { window.contentView = nil }
@@ -704,7 +783,7 @@ import FolioRender
             #expect(view.fittingSize.width <= 700)
             #expect(view.fittingSize.height > 0)
             let footer = NSHostingView(rootView: ProposedWidth(width: 900) {
-                LibraryFooter(showsFilmstrip: .constant(true), gridSize: .constant(140)).environment(model)
+                LibraryFooter(gridSize: .constant(140)).environment(model)
             })
             #expect(footer.fittingSize.width <= 900)
         }

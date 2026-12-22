@@ -2,7 +2,7 @@ import FolioCatalog
 import FolioCore
 import SwiftUI
 
-/// The row below the grid: text search, the menus for camera, lens, keyword, rating and
+/// The row above the photos: text search, the menus for camera, lens, keyword, rating and
 /// flag, and the selected time range.
 struct FilterBar: View {
     @Environment(AppModel.self) private var model
@@ -27,8 +27,19 @@ struct FilterBar: View {
             }
         }
         .controlSize(.small)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        .background(Color(white: 0.13))
+    }
+
+    /// The number of filters set, for the button that stands in for the menus.
+    private var activeCount: Int {
+        let filter = model.filter
+        return [
+            filter.cameraModel != nil, filter.lens != nil, filter.keywordId != nil, filter.minimumRating > 0,
+            filter.flag != nil, filter.colorLabel != nil, filter.hasFaces != nil, filter.assetIds != nil,
+            filter.area != nil, filter.captureRange != nil,
+        ].filter { $0 }.count
     }
 
     private var summary: String {
@@ -70,8 +81,13 @@ struct FilterBar: View {
                 }
             }
             .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .padding(.vertical, 5)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                if !model.searchText.isEmpty {
+                    RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor)
+                }
+            }
             .frame(minWidth: 120, maxWidth: 260)
             .help(
                 L10n.text(
@@ -102,8 +118,11 @@ struct FilterBar: View {
                 Button {
                     showsChoices = true
                 } label: {
-                    Label(L10n.text("Filter", en: "Filters"), systemImage: "line.3.horizontal.decrease.circle")
+                    let title = L10n.text("Filter", en: "Filters")
+                    Label(activeCount == 0 ? title : "\(title) (\(activeCount))",
+                          systemImage: "line.3.horizontal.decrease.circle")
                 }
+                .modifier(FilterHighlight(isActive: activeCount > 0))
                 .popover(isPresented: $showsChoices) {
                     VStack(alignment: .leading, spacing: 10) { choices }
                         .frame(width: 290, alignment: .leading)
@@ -118,12 +137,11 @@ struct FilterBar: View {
                 Button(L10n.text("Zurücksetzen", en: "Reset")) { model.resetFilter() }
                     .help(L10n.text("Alle Filter aufheben", en: "Clear all filters"))
             }
-            Toggle(isOn: $showsTimeline) {
-                Label(L10n.text("Zeitleiste", en: "Timeline"), systemImage: "chart.bar.xaxis")
-            }
-            .toggleStyle(.button)
-            .labelStyle(.iconOnly)
-            .help(L10n.text("Zeitleiste ein- oder ausblenden", en: "Show or hide the timeline"))
+            Button { showsTimeline.toggle() } label: { Image(systemName: "chart.bar.xaxis") }
+                .buttonStyle(BarButtonStyle(isOn: showsTimeline))
+                .help(L10n.text("Zeitleiste ein- oder ausblenden", en: "Show or hide the timeline"))
+                .accessibilityLabel(L10n.text("Zeitleiste", en: "Timeline"))
+                .accessibilityAddTraits(showsTimeline ? .isSelected : [])
         }
     }
 
@@ -208,6 +226,7 @@ struct FilterBar: View {
             } label: {
                 Label(L10n.text("Ähnliche Fotos", en: "Similar Photos"), systemImage: "xmark")
             }
+            .modifier(FilterHighlight(isActive: true))
             .help(L10n.text("Wieder alle Fotos zeigen", en: "Show all photos again"))
         }
         if model.filter.area != nil {
@@ -216,6 +235,7 @@ struct FilterBar: View {
             } label: {
                 Label(L10n.text("Ort", en: "Place"), systemImage: "xmark")
             }
+            .modifier(FilterHighlight(isActive: true))
             .help(L10n.text("Ort aufheben", en: "Clear the place"))
         }
         if let range = model.filter.captureRange {
@@ -224,7 +244,50 @@ struct FilterBar: View {
             } label: {
                 Label(CaptureRangeFormat.string(for: range), systemImage: "xmark")
             }
+            .modifier(FilterHighlight(isActive: true))
             .help(L10n.text("Zeitraum aufheben", en: "Clear date range"))
+        }
+    }
+}
+
+/// A filter that is set stands out from those that let everything through. The system's
+/// prominent style would lose its color whenever another app is in front.
+private struct FilterHighlight: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content.menuStyle(.button).buttonStyle(FilterButtonStyle(isActive: isActive))
+    }
+}
+
+private struct FilterButtonStyle: ButtonStyle {
+    let isActive: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(isActive ? .semibold : .regular))
+            .foregroundStyle(isActive ? Color.white : Color.primary)
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            .background(
+                isActive ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
+                in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+private struct FilterMenuLabel: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(text).lineLimit(1)
+            Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).opacity(0.7)
+                .accessibilityHidden(true)
         }
     }
 }
@@ -244,9 +307,11 @@ private struct FacetMenu: View {
                 Toggle("\(facet.value) (\(facet.count))", isOn: isSelected(facet.value))
             }
         } label: {
-            Text(selection ?? title)
-                .lineLimit(1)
+            FilterMenuLabel(selection ?? title)
         }
+        .modifier(FilterHighlight(isActive: selection != nil))
+        .accessibilityLabel(title)
+        .accessibilityValue(selection ?? allTitle)
         .disabled(values.isEmpty && selection == nil)
     }
 
@@ -280,9 +345,11 @@ private struct ChoiceMenu<Value: Hashable>: View {
                 )
             }
         } label: {
-            Text(selectedTitle(selection) ?? title)
-                .lineLimit(1)
+            FilterMenuLabel(selectedTitle(selection) ?? title)
         }
+        .modifier(FilterHighlight(isActive: selectedTitle(selection) != nil))
+        .accessibilityLabel(title)
+        .accessibilityValue(selectedTitle(selection) ?? "")
     }
 }
 

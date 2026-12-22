@@ -38,11 +38,14 @@ enum PhotoCommand: Equatable {
     case showMap
     /// Shows the photos that look like the photo.
     case showSimilar
+    /// Lists the keyboard shortcuts.
+    case showShortcuts
 
     /// The keys that mean the same in the grid and in the loupe: 0 to 5 set the stars,
     /// P picks, X rejects, U removes the flag, K opens the keywords, T title and
     /// description, S opens and closes the stacks, D opens the develop view, M the map,
-    /// and the delete key takes photos out of the collection that is showing.
+    /// ? lists the shortcuts, and the delete key takes photos out of the collection that
+    /// is showing.
     ///
     /// These are handled in the views' `keyDown` and are deliberately not menu key
     /// equivalents. A menu would catch them first and swallow digits typed into the
@@ -64,6 +67,7 @@ enum PhotoCommand: Equatable {
         case "s": return .toggleStacks
         case "d": return .showDevelop
         case "m": return .showMap
+        case "?": return .showShortcuts
         default: return nil
         }
     }

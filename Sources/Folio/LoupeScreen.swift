@@ -3,7 +3,7 @@ import FolioCore
 import SwiftUI
 
 /// The loupe with its info bar: the photo large, and below it the file name, the
-/// position in the grid, the exposure, the keywords and the controls for stars and flags.
+/// position in the grid, the exposure, and the controls for the view, stars and flags.
 struct LoupeScreen: View {
     @Environment(AppModel.self) private var model
     let photo: GridPhoto
@@ -39,12 +39,32 @@ private struct LoupeInfoBar: View {
     let detail: PhotoDetail?
     let status: LoupeStatus
     @Binding var showsFaces: Bool
+    @AppStorage(PanelKey.whiteLoupe) private var whiteBackground = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        ViewThatFits(in: .horizontal) {
+            bar(.full)
+            bar(.medium)
+            bar(.small)
+        }
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .frame(height: 34)
+        .background(Color(white: 0.13))
+    }
+
+    /// A narrow window first drops what the photo details show and the keys K and T
+    /// offer, then what the menus and the filmstrip have as well.
+    private enum Room { case full, medium, small }
+
+    private func bar(_ room: Room) -> some View {
+        HStack(spacing: room == .small ? 6 : 12) {
+            FilmstripToggle()
             Text(photo.fileName)
                 .fontWeight(.medium)
                 .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(minWidth: 60, alignment: .leading)
                 .help(location ?? photo.fileName)
             // Copies have the same picture and often the same name: the folder tells
             // them apart.
@@ -59,29 +79,25 @@ private struct LoupeInfoBar: View {
                     .foregroundStyle(.secondary)
                     .help(stackHelp(detail))
             }
-            if let position = model.focusedPosition {
+            if room != .small, let position = model.focusedPosition {
                 Text(L10n.text("\(position) von \(model.items.count)", en: "\(position) of \(model.items.count)"))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
             if let detail, detail.id == photo.id {
-                if let title = detail.title {
+                if room == .full, let title = detail.title {
                     Text(title)
                         .lineLimit(1)
                         .help(detail.caption ?? title)
                 }
-                Text(ExposureFormat.summary(for: detail))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if !detail.keywords.isEmpty {
-                    Label(detail.keywords.joined(separator: ", "), systemImage: "tag")
+                if room == .full {
+                    Text(ExposureFormat.summary(for: detail, includingCamera: false))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .help(detail.keywords.joined(separator: ", "))
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             if let note = statusNote {
                 // The note wins over the exposure text, which is cut off first.
@@ -90,37 +106,47 @@ private struct LoupeInfoBar: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            if model.analysisEnabled, !model.focusedFaces.isEmpty {
-                Toggle(isOn: $showsFaces) {
-                    Image(systemName: "person.crop.rectangle")
+            HStack(spacing: 2) {
+                if model.analysisEnabled, !model.focusedFaces.isEmpty {
+                    icon("person.crop.rectangle", L10n.text("Gesichter zeigen und benennen", en: "Show and name faces"),
+                         isOn: showsFaces) { showsFaces.toggle() }
                 }
-                .toggleStyle(.button)
-                .buttonStyle(.borderless)
-                .help(L10n.text("Gesichter zeigen und benennen", en: "Show and name faces"))
-                .accessibilityLabel(L10n.text("Gesichter", en: "Faces"))
+                if room == .full {
+                    icon("tag", L10n.text("Stichwörter bearbeiten (K)", en: "Edit keywords (K)")) {
+                        model.perform(.editKeywords)
+                    }
+                    icon("text.bubble", L10n.text("Titel und Beschreibung (T)", en: "Title and description (T)")) {
+                        model.perform(.editCaption)
+                    }
+                }
+                if room != .small {
+                    icon("circle.lefthalf.filled", whiteBackground
+                         ? L10n.text("Schwarzer Hintergrund", en: "Black Background")
+                         : L10n.text("Weißer Hintergrund", en: "White Background"), isOn: whiteBackground) {
+                        whiteBackground.toggle()
+                    }
+                }
             }
-            Button {
-                model.perform(.editKeywords)
-            } label: {
-                Image(systemName: "tag")
-            }
-            .buttonStyle(.borderless)
-            .help(L10n.text("Stichwörter bearbeiten (K)", en: "Edit keywords (K)"))
-            .accessibilityLabel(L10n.text("Stichwörter", en: "Keywords"))
-            Button {
-                model.perform(.editCaption)
-            } label: {
-                Image(systemName: "text.bubble")
-            }
-            .buttonStyle(.borderless)
-            .help(L10n.text("Titel und Beschreibung (T)", en: "Title and description (T)"))
-            .accessibilityLabel(L10n.text("Titel und Beschreibung", en: "Title and description"))
+            separator(room)
+            RotationButtons()
+            separator(room)
+            ZoomButtons(compact: room == .small)
+            separator(room)
             PhotoRating(photo: photo)
         }
-        .font(.callout)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.bar)
+    }
+
+    @ViewBuilder private func separator(_ room: Room) -> some View {
+        if room != .small { Divider().frame(height: 15) }
+    }
+
+    private func icon(_ symbol: String, _ title: String, isOn: Bool = false,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol) }
+            .buttonStyle(BarButtonStyle(isOn: isOn))
+            .help(title)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     /// Where the original lives, e.g. "Extern: /Fotos/2016/IMG_0001.CR2".
@@ -174,11 +200,13 @@ struct PhotoRating: View {
                 )
             )
             .accessibilityLabel(Texts.title(for: .picked))
+            .accessibilityAddTraits(photo.flag == .picked ? .isSelected : [])
 
             Button {
                 model.perform(.flag(photo.flag == .rejected ? .unflagged : .rejected))
             } label: {
                 Image(systemName: photo.flag == .rejected ? "xmark.circle.fill" : "xmark.circle")
+                    .foregroundStyle(photo.flag == .rejected ? Color.red : Color.primary)
             }
             .help(
                 L10n.text(
@@ -187,8 +215,9 @@ struct PhotoRating: View {
                 )
             )
             .accessibilityLabel(Texts.title(for: .rejected))
+            .accessibilityAddTraits(photo.flag == .rejected ? .isSelected : [])
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(BarButtonStyle())
     }
 
     /// Clicking the current rating again removes it.
@@ -199,11 +228,14 @@ struct PhotoRating: View {
                     model.perform(.rate(photo.rating == stars ? 0 : stars))
                 } label: {
                     Image(systemName: stars <= photo.rating ? "star.fill" : "star")
+                        .foregroundStyle(stars <= photo.rating ? .primary : .secondary)
+                        .frame(width: 20, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Texts.starCount(stars))
             }
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .help(L10n.text("Bewertung setzen (Tasten 0 bis 5)", en: "Set rating (keys 0 to 5)"))
     }
 }
