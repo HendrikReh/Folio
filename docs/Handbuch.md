@@ -470,7 +470,10 @@ Einstellungen wieder.
 - „Kopieren“ (⇧⌘C) und „Einfügen“ (⇧⌘V) übertragen die Einstellungen auf das
   gezeigte oder die ausgewählten Fotos. Der Ausschnitt wird nicht übertragen.
 - *Vorgaben* sind benannte Einstellungen: „Als Vorgabe sichern …“ und „Vorgabe
-  anwenden“ im Menü „Entwickeln“ oder im Menü „Vorgaben“ über den Reglern.
+  anwenden“ im Menü „Entwickeln“ oder im Menü „Vorgaben“ über den Reglern. Sie gelten
+  für jeden Katalog auf diesem Mac. Folio übernimmt die Vorgaben eines Katalogs, wenn
+  du ihn öffnest. Haben zwei denselben Namen, aber verschiedene Einstellungen, behält
+  Folio beide und nummeriert eine davon.
 - „Entwicklung zurücksetzen“ setzt die Fotos auf den Stand der Aufnahme.
 
 Entwickelte Fotos tragen im Raster ein Zeichen ◐. Miniatur und Vorschau folgen der
@@ -750,7 +753,8 @@ null. Änderungen während des Schreibens bleiben für den nächsten Durchgang v
 ## 14. Backups und Wiederherstellung
 
 Ein Backup ist eine Kopie der Katalog-Datenbank: Bewertungen, Stichwörter,
-Sammlungen und Entwicklungen. Fotos und Vorschauen gehören nicht dazu.
+Sammlungen und Entwicklungen. Fotos und Vorschauen gehören nicht dazu, eine Kopie
+deiner Vorgaben schon.
 
 Einstellungen › Sichern:
 
@@ -774,6 +778,7 @@ damals. Was seither bewertet, verschlagwortet, entwickelt oder importiert wurde,
 fehlt dann. Der bisherige Katalog bleibt mit den zuletzt gespeicherten Änderungen
 bei den Backups liegen. Beende vorher andere Instanzen und CLI-Aufträge. Folio
 prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat.
+Seither gesicherte Vorgaben bleiben, und was das Backup zusätzlich hat, kommt zurück.
 
 ## 15. Einstellungen
 

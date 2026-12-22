@@ -29,7 +29,8 @@ public final class Catalog: Sendable {
         let dbPath = url.appending(path: "catalog.sqlite", directoryHint: .notDirectory).path
         let access = try CatalogLock(url, exclusive: backup != nil)
         if let backup { try CatalogBackup.stageRestore(of: backup, catalogURL: url) }
-        if try CatalogBackup.exists(CatalogBackup.stagedURL(of: url)) {
+        let isRestoring = try CatalogBackup.exists(CatalogBackup.stagedURL(of: url))
+        if isRestoring {
             try access.lock(exclusive: true)
             try CatalogBackup.applyStagedRestore(catalogURL: url)
             try access.lock(exclusive: false)
@@ -55,6 +56,7 @@ public final class Catalog: Sendable {
             _ = try CatalogBackup.write(pool, to: CatalogBackup.directory(of: url), label: "pre-migration")
         }
         try Self.migrator.migrate(dbPool)
+        if isRestoring { try dbPool.write(SharedSettings.forgetCopy) }
     }
 
     static var migrator: DatabaseMigrator {

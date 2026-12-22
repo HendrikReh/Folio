@@ -972,6 +972,46 @@ import FolioRender
         try await until { model.errorMessage?.contains("developPreset") == true }
     }
 
+    @Test func presetsAreKeptInTheSharedListAndCopiedToTheCatalog() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shared = try SharedSettings(url: root.appending(path: "Shared.sqlite"))
+        let model = AppModel(catalog: catalog, shared: shared)
+        model.observeCatalog()
+        try await until { model.library.isCurrent && model.items.count == 2 }
+        var settings = DevelopSettings()
+        settings.tone.contrast = 25
+        try await catalog.dbPool.write { [ids, settings] db in
+            try Edit.save(db, assetId: ids[0], settings: settings)
+        }
+
+        model.select([ids[0]], clicked: ids[0])
+        model.savePreset(named: "Soft")
+        try await until { model.presets.map(\.name) == ["Soft"] }
+        #expect(model.presets.first?.settings.tone.contrast == 25)
+        await model.pendingWrite?.value
+        #expect(try await catalog.dbPool.read(DevelopPreset.fetchAll).map(\.name) == ["Soft"])
+
+        // Another catalog finds it, and what is deleted there is gone here.
+        let other = try Catalog(url: root.appending(path: "Other.folio"))
+        try shared.join(other)
+        let second = AppModel(catalog: other, shared: shared)
+        second.observeCatalog()
+        try await until { second.presets.map(\.name) == ["Soft"] }
+        second.deletePreset(try #require(second.presets.first))
+        await second.pendingWrite?.value
+        try await until { model.presets.isEmpty }
+        #expect(try await other.dbPool.read(DevelopPreset.fetchAll).isEmpty)
+        #expect(model.errorMessage == nil && second.errorMessage == nil)
+    }
+
+    @Test func aTrialCatalogLeavesTheSharedPresetsAlone() {
+        #expect(AppModel.sharedSettingsURL([:]) == SharedSettings.defaultURL)
+        #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": ""]) == SharedSettings.defaultURL)
+        #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": "/tmp/Demo.folio"]) == nil)
+        #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": "/tmp/Demo.folio", "FOLIO_SHARED": "/tmp/Shared.sqlite"])?.path
+            == "/tmp/Shared.sqlite")
+    }
+
     @Test func equalResultsAreReportedOnce() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let fetches = Mutex(0)

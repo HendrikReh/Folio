@@ -86,6 +86,7 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/TestPh
 | --- | --- |
 | `FOLIO_CATALOG` | Path of the catalog for this start of the app. The command line takes `--catalog` instead |
 | `FOLIO_LANGUAGE` | `de` or `en`, for the app and the command line. Without it, the app goes by the choice in the settings, otherwise by the system language |
+| `FOLIO_SHARED` | File with the presets shared by all catalogs, for this start of the app. Without it, a catalog named by `FOLIO_CATALOG` uses only its own presets, so a trial leaves the real ones alone |
 
 If `xcode-select` points to the standalone command line tools, the script looks
 for `Xcode.app` in `/Applications` and then in `Applications` on the external
@@ -131,7 +132,7 @@ graph TD
 | Module | Task | Important files |
 | --- | --- | --- |
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile` |
+| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile` |
 | `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
@@ -271,10 +272,20 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   That is the work list of `EditRenderer`.
 - **Timeline months are local time.** The SQL calculates with `localtime`, the Swift
   side with `TimelineBucket.calendar`. The two must agree.
-- **Settings in two places.** What the command line must know too is in the catalog
+- **Presets are shared by all catalogs** (`SharedSettings.swift`). The list is a
+  SQLite file of its own, `~/Library/Application Support/Folio/Shared.sqlite`. Each
+  catalog keeps a copy in `developPreset`, so its backups hold the presets, an
+  earlier Folio finds them, and a lost or damaged list comes back. The setting
+  `presets.copy` holds the list's id and a hash of the copy. `SharedSettings.join`
+  runs when the app opens a catalog: if the copy still matches, the list wins; if
+  not, the presets came from an earlier Folio, another Mac or a backup and are
+  added. `Catalog.init` deletes the mark after a restore. Change presets only
+  through `AppModel.writePresets`, which updates both.
+- **Settings in three places.** What the command line must know too is in the catalog
   (`setting`, `externalDeveloper`: external developers, the sidecar switch, the
   image analysis switch). What concerns only the app is in `UserDefaults`
   (language, preview limits, backup schedule, export options, expanded sections).
+  The presets are in the shared list.
 
 ## 5. From folder to picture: the flows
 

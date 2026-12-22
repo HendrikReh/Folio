@@ -27,6 +27,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Entwicklungsvorgaben gelten jetzt für alle Kataloge auf diesem Mac statt nur für
+  einen. Folio übernimmt die vorhandenen Vorgaben beim Öffnen eines Katalogs. Gleich
+  benannte Vorgaben mit verschiedenen Einstellungen bleiben beide erhalten. Jeder
+  Katalog und seine Backups enthalten weiterhin eine Kopie.
 - Das Fenster hat nur noch eine Kopfleiste. Sie nennt den gewählten Ordner oder
   die Sammlung und zählt die Fotos. Die Ansichtswahl bleibt in der Mitte. Import
   und Export stehen rechts oben statt unten in der Bibliothek.
