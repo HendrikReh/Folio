@@ -137,7 +137,7 @@ extension AppModel {
                         guard let self, self.isWorkingOnOutput else { return }
                         let done = progress.exported + progress.offline + progress.failed
                         self.outputNote = OutputNote(
-                            text: L10n.text("Exportiere \(done) von \(total) …", en: "Exporting \(done) of \(total) …"),
+                            text: L10n.text("Exportiere \(Texts.position(done, of: total)) …", en: "Exporting \(Texts.position(done, of: total)) …"),
                             isRunning: true)
                     }
                 }
@@ -187,8 +187,8 @@ extension AppModel {
                         let done = progress.created + progress.existing + progress.offline + progress.failed
                         self.outputNote = OutputNote(
                             text: L10n.text(
-                                "Erstelle Smart-Vorschauen: \(done) von \(total) …",
-                                en: "Making smart previews: \(done) of \(total) …"),
+                                "Erstelle Smart-Vorschauen: \(Texts.position(done, of: total)) …",
+                                en: "Making smart previews: \(Texts.position(done, of: total)) …"),
                             isRunning: true)
                     }
                 }

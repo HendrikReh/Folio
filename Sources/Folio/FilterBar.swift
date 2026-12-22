@@ -123,7 +123,8 @@ struct FilterBar: View {
                           systemImage: "line.3.horizontal.decrease.circle")
                 }
                 .modifier(FilterHighlight(isActive: activeCount > 0))
-                .popover(isPresented: $showsChoices) {
+                // Downwards, so that it does not cover the view picker.
+                .popover(isPresented: $showsChoices, arrowEdge: .bottom) {
                     VStack(alignment: .leading, spacing: 10) { choices }
                         .frame(width: 290, alignment: .leading)
                         .padding()
@@ -304,7 +305,7 @@ private struct FacetMenu: View {
             Toggle(allTitle, isOn: isSelected(nil))
             Divider()
             ForEach(values, id: \.value) { facet in
-                Toggle("\(facet.value) (\(facet.count))", isOn: isSelected(facet.value))
+                Toggle(String("\(facet.value) (\(Texts.number(facet.count)))"), isOn: isSelected(facet.value))
             }
         } label: {
             FilterMenuLabel(selection ?? title)

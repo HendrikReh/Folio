@@ -143,6 +143,8 @@ struct ContentView: View {
                 }
             }
             thumbnails(filmstrip: false)
+                // VoiceOver must not find the photos behind the loupe, Develop and the map.
+                .accessibilityHidden(model.viewMode != .grid)
                 .overlay {
                     if model.viewMode == .loupe, let photo = model.focusedPhoto {
                         LoupeScreen(photo: photo)

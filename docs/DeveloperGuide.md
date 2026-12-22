@@ -738,6 +738,13 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   `@AppStorage` keys that views and menus share. The filmstrip has two of them, one
   for Grid (off by default) and one for Loupe and Develop. Use `BarButtonStyle` for
   the buttons in these bars and check each bar at 900 × 600 in German.
+- **Sidebar rows need ids of their own.** All sections share one `List`, and every
+  catalog table counts from 1. Give each `ForEach` the row's `SidebarSelection` as
+  id (`sidebarRow`), or a collection takes the place of the folder with the same
+  number. Show counts with `countBadge`, because `badge(_: Int)` groups digits as in
+  the Mac's region.
+- **The grid stays mounted behind Loupe, Develop and Map** to keep its position. It is
+  hidden from assistive access there; a new view mode must do the same.
 - **Panels and viewing in 0.10.0.** `ResizablePanel` stores a preferred size
   in points on release. Constrain it locally for narrow windows. `ClippingWarnings`
   marks display copies in Display P3. Keep the originals and cached previews
@@ -789,7 +796,8 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
    `L10n.text("Ordner", en: "Folders")`, German first. This applies to the
    interface, the output of the command line and error descriptions. No bare string
    literal that the user gets to see.
-2. **Numbers and dates** are formatted with `L10n.locale`.
+2. **Numbers and dates** are formatted with `L10n.locale`, counts in the app with
+   `Texts.number`, `Texts.position` or `Texts.photoCount`.
 3. **Identifiers and comments are in English**, and so is the README, because it is
    the page on GitHub. The manuals exist in German and in English (`Handbuch.md` and
    `Manual.md`, `Testhandbuch.md` and `TestManual.md`, `Entwicklerhandbuch.md` and

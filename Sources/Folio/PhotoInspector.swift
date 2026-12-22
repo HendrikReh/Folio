@@ -137,7 +137,7 @@ struct PhotoInspector: View {
         let count = model.commandTargetCount
         VStack(alignment: .leading, spacing: 3) {
             Text(count > 1
-                 ? L10n.text("\(count) Fotos ausgewählt", en: "\(count) photos selected")
+                 ? L10n.text("\(Texts.number(count)) Fotos ausgewählt", en: "\(Texts.number(count)) photos selected")
                  : photo.fileName)
                 .font(.headline)
                 .lineLimit(1)

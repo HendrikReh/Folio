@@ -3,26 +3,36 @@ import FolioCore
 
 /// Texts that are needed in more than one place.
 enum Texts {
+    /// E.g. „2.081“ or “2,081”: grouped as in Folio's language, not as in the Mac's region.
+    static func number(_ number: Int) -> String {
+        number.formatted(.number.locale(L10n.locale))
+    }
+
     static func photoCount(_ count: Int) -> String {
         L10n.text(
-            count == 1 ? "1 Foto" : "\(count) Fotos",
-            en: count == 1 ? "1 photo" : "\(count) photos"
+            count == 1 ? "1 Foto" : "\(number(count)) Fotos",
+            en: count == 1 ? "1 photo" : "\(number(count)) photos"
         )
     }
 
     static func photoCount(_ count: Int, of total: Int) -> String {
-        L10n.text("\(count) von \(total) Fotos", en: "\(count) of \(total) photos")
+        L10n.text("\(position(count, of: total)) Fotos", en: "\(position(count, of: total)) photos")
+    }
+
+    /// E.g. „3 von 2.081“.
+    static func position(_ position: Int, of total: Int) -> String {
+        L10n.text("\(number(position)) von \(number(total))", en: "\(number(position)) of \(number(total))")
     }
 
     /// E.g. „5 Dateien in 2 Gruppen mit gleichem Inhalt“.
     static func duplicateGroups(files: Int, groups: Int) -> String {
         L10n.text(
             groups == 1
-                ? "\(files) Dateien mit gleichem Inhalt"
-                : "\(files) Dateien in \(groups) Gruppen mit gleichem Inhalt",
+                ? "\(number(files)) Dateien mit gleichem Inhalt"
+                : "\(number(files)) Dateien in \(number(groups)) Gruppen mit gleichem Inhalt",
             en: groups == 1
-                ? "\(files) files with the same content"
-                : "\(files) files in \(groups) groups with the same content"
+                ? "\(number(files)) files with the same content"
+                : "\(number(files)) files in \(number(groups)) groups with the same content"
         )
     }
 
@@ -59,7 +69,7 @@ enum Texts {
 
     /// E.g. „1.204 Dateien · 812 MB“.
     static func usage(_ usage: PreviewStore.Usage) -> String {
-        let count = usage.fileCount.formatted(.number.locale(L10n.locale))
+        let count = number(usage.fileCount)
         let files = L10n.text(
             usage.fileCount == 1 ? "1 Datei" : "\(count) Dateien",
             en: usage.fileCount == 1 ? "1 file" : "\(count) files"
