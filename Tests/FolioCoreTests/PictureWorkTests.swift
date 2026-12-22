@@ -4,7 +4,9 @@ import Testing
 
 @testable import FolioCore
 
-@Suite struct PictureWorkTests {
+/// One at a time: they share the 16 places. A test that waits until it has all of them
+/// would otherwise block one that holds a place and waits for another.
+@Suite(.serialized) struct PictureWorkTests {
     /// Counts the pieces of work running at the same time.
     private final class Counter: Sendable {
         private let state = Mutex((now: 0, most: 0))
