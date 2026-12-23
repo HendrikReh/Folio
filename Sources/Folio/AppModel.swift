@@ -271,6 +271,18 @@ final class AppModel {
     /// What the last check of the catalog found.
     var integrityNote: OutputNote?
     @ObservationIgnored var skipsBackupOnQuit = false
+
+    // Which catalog is open, see CatalogHistory.swift.
+    @ObservationIgnored let history: CatalogHistory
+    var recentCatalogs: [URL] = []
+    /// Why there is no catalog, while the window asks which one to open.
+    private(set) var catalogProblem: CatalogProblem?
+    /// The catalog to open instead of the last one.
+    @ObservationIgnored var requestedCatalog: URL?
+    /// The catalog Folio starts again with when it quits.
+    @ObservationIgnored var nextCatalog: URL?
+    @ObservationIgnored var quit: () -> Void = { NSApp.terminate(nil) }
+    @ObservationIgnored var relaunch: ([String: String]) async throws -> Void = AppModel.startAnotherInstance
     @ObservationIgnored var sidecarObservation: Task<Void, Never>?
     /// The app's model, for the app delegate.
     @ObservationIgnored nonisolated(unsafe) static weak var current: AppModel?
@@ -365,7 +377,8 @@ final class AppModel {
 
     /// What the sidebar has selected, for the window's title.
     var scopeTitle: String {
-        switch selection {
+        guard catalogProblem == nil else { return AppInfo.name }
+        return switch selection {
         case .folder(let id): folders.first { $0.id == id }?.displayName ?? AppInfo.name
         case .collection(let id): collections.first { $0.id == id }?.name ?? AppInfo.name
         case .keyword(let id): keywords.first { $0.id == id }?.name ?? AppInfo.name
@@ -376,11 +389,15 @@ final class AppModel {
         }
     }
 
-    /// How many photos the view holds, and how many of the scope the filters let through.
+    /// How many photos the view holds, how many of the scope the filters let through, and
+    /// the catalog's name.
     var scopeSubtitle: String {
-        filter.narrowsWithinScope
+        guard let catalog else { return "" }
+        let count =
+            filter.narrowsWithinScope
             ? Texts.photoCount(items.count, of: scopeCount)
             : Texts.photoCount(items.count)
+        return "\(count) · \(Catalog.name(of: catalog.url))"
     }
 
     /// Set to put the cursor into the search field. The filter bar takes it back.
@@ -430,7 +447,8 @@ final class AppModel {
         set { library.lastFocusedIndex = newValue }
     }
 
-    init(catalog supplied: Catalog? = nil, shared: SharedSettings? = nil) {
+    init(catalog supplied: Catalog? = nil, shared: SharedSettings? = nil, history: CatalogHistory = CatalogHistory()) {
+        self.history = history
         L10n.language = language
         catalog = supplied
         self.shared = shared
@@ -444,12 +462,31 @@ final class AppModel {
     func openCatalog() async {
         guard catalog == nil, !isOpeningCatalog else { return }
         isOpeningCatalog = true
-        defer { isOpeningCatalog = false }
-        let url = Self.catalogURL
+        catalogProblem = nil
+        recentCatalogs = history.recent
+        let start = requestedCatalog.map(CatalogHistory.Start.open) ?? history.start
+        requestedCatalog = nil
+        await open(start)
+        isOpeningCatalog = false
+        // Asked for in the meantime, e.g. by a double-click in the Finder.
+        if let next = requestedCatalog {
+            requestedCatalog = nil
+            open(catalogAt: next)
+        }
+    }
+
+    private func open(_ start: CatalogHistory.Start) async {
         do {
-            let opened = try await Task.detached(priority: .userInitiated) { try Catalog(url: url) }.value
+            let opened = try await Task.detached(priority: .userInitiated) {
+                switch start {
+                case .open(let url): try Catalog.open(existing: url)
+                case .create(let url): try Catalog(url: url)
+                }
+            }.value
             await openSharedSettings(for: opened)
             catalog = opened
+            history.note(opened.url)
+            recentCatalogs = history.recent
             observeCatalog()
             registerPureRAW()
             // Resume edits before analysis can read stale previews.
@@ -457,18 +494,21 @@ final class AppModel {
             startOutputWork()
             startInsightWork()
             tidyPreviews()
+        } catch CatalogError.notACatalog(let url) {
+            catalogProblem = CatalogProblem(
+                url: url, isMissing: true,
+                message: L10n.text(
+                    "Vielleicht ist sein Laufwerk nicht angeschlossen, oder er wurde verschoben oder umbenannt.",
+                    en: "Its volume may not be connected, or it was moved or renamed."))
         } catch {
-            errorMessage = L10n.text(
-                "Katalog konnte nicht geöffnet werden: \(error.localizedDescription)",
-                en: "Could not open the catalog: \(error.localizedDescription)"
-            )
+            catalogProblem = CatalogProblem(url: start.url, isMissing: false, message: error.localizedDescription)
         }
     }
 
     /// Without the shared list Folio goes on with the copy in the catalog. What changes
     /// there is added to the list once it can be opened again.
     private func openSharedSettings(for catalog: Catalog) async {
-        guard let url = Self.sharedSettingsURL() else { return }
+        guard let url = Self.sharedSettingsURL(history.environment) else { return }
         do {
             shared = try await Task.detached(priority: .userInitiated) {
                 let shared = try SharedSettings(url: url)
@@ -520,15 +560,6 @@ final class AppModel {
         AppLanguage.fromEnvironment
             ?? UserDefaults.standard.string(forKey: languageKey).flatMap(AppLanguage.init(rawValue:))
             ?? AppLanguage.system
-    }
-
-    /// The default catalog, or the one named by the `FOLIO_CATALOG` environment variable.
-    /// The variable does for the app what `--catalog` does for folio-cli.
-    static var catalogURL: URL {
-        if let path = ProcessInfo.processInfo.environment["FOLIO_CATALOG"], !path.isEmpty {
-            return URL(fileURLWithPath: path, isDirectory: true)
-        }
-        return Catalog.defaultURL
     }
 
     /// The file named by `FOLIO_SHARED`, else the list for all catalogs of this Mac. Nil

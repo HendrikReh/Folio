@@ -19,6 +19,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   für jedes Foto neu. Erkennt Folio keinen Himmel, bleibt das Foto auch
   bei umgekehrter Himmelsmaske unverändert.
 
+- Folio kann mehrere Kataloge führen. Im Menü „Ablage“ legst du neue an, öffnest
+  andere und wechselst zu den zuletzt benutzten. Ein Doppelklick auf einen Katalog
+  im Finder öffnet ihn. Zum Wechseln startet Folio neu; es beginnt mit dem Katalog,
+  der zuletzt offen war. Der Fenstertitel nennt seinen Namen.
+- Fehlt der letzte Katalog, etwa weil sein Laufwerk nicht angeschlossen ist, fragt
+  Folio nach, statt einen leeren anzulegen.
 - Die Taste ? und „Hilfe › Tastaturkürzel“ zeigen alle Tastaturkürzel auf einen Blick.
 - Beim Entwickeln zeigt ein Punkt neben der Überschrift, in welchem Abschnitt
   etwas geändert ist. Ein Pfeil setzt nur diesen Abschnitt zurück.

@@ -83,6 +83,13 @@ def bundle(product, destination, version, commit):
         CFBundleDevelopmentRegion="en", CFBundleLocalizations=["de", "en"],
         CFBundleSupportedPlatforms=["MacOSX"], LSApplicationCategoryType="public.app-category.photography",
         LSMinimumSystemVersion="15.0", NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
+        UTExportedTypeDeclarations=[dict(
+            UTTypeIdentifier="com.hendrikreh.folio.catalog", UTTypeDescription="Folio Catalog",
+            UTTypeConformsTo=["com.apple.package"],
+            UTTypeTagSpecification={"public.filename-extension": ["folio"]})],
+        CFBundleDocumentTypes=[dict(
+            CFBundleTypeName="Folio Catalog", CFBundleTypeRole="Editor", LSHandlerRank="Owner",
+            LSItemContentTypes=["com.hendrikreh.folio.catalog"], LSTypeIsPackage=True)],
         NSHumanReadableCopyright="© 2026 Hendrik Reh", **{key: pair[1] for key, pair in messages.items()},
     )
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))

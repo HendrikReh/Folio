@@ -420,7 +420,7 @@ import FolioRender
         L10n.language = .english
         try await until { model.items.count == 2 }
         #expect(model.scopeTitle == "All Photos")
-        #expect(model.scopeSubtitle == "2 photos")
+        #expect(model.scopeSubtitle == "2 photos · Test")
         model.selection = .rejected
         #expect(model.scopeTitle == "Rejected")
         // A collection that is gone before the sidebar noticed.

@@ -42,8 +42,9 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
   und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen
   stehen im Katalog. Die einzige Stelle, an der Folio Originale anfasst, ist der
   Befehl, abgelehnte Fotos in den Papierkorb von macOS zu legen, und der fragt vorher.
-- **Der Katalog** ist ein Paket `~/Pictures/Folio/Folio.folio`. Darin liegen die
-  Datenbank, die Vorschauen und die Backups.
+- **Der Katalog** ist ein Paket, anfangs `~/Pictures/Folio/Folio.folio`. Darin liegen
+  die Datenbank, die Vorschauen und die Backups. Du kannst
+  [mehrere Kataloge](#3-das-fenster) führen.
 - **Umstieg von 0.9.3.** Folio sichert die Datenbank vor der Umstellung.
   Öffne den aktualisierten Katalog und neue Bearbeitungen mit Folio 0.10.0
   oder neuer.
@@ -118,7 +119,7 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
 
 Die Titelleiste nennt den Ordner, die Sammlung, das Stichwort oder die Person, die
 du gerade siehst, und zählt die Fotos. Mit gesetzten Filtern steht dort „4 von
-102 Fotos“. In der Mitte wechselst du zwischen Raster, Lupe, Entwickeln und Karte.
+102 Fotos“. Dahinter folgt der Name des Katalogs. In der Mitte wechselst du zwischen Raster, Lupe, Entwickeln und Karte.
 Rechts findest du Import und Export.
 
 Du klappst einen Abschnitt mit einem Klick auf
@@ -156,6 +157,27 @@ Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet **Filter** die weitere
 Optionen und nennt die Zahl der gesetzten Filter, etwa „Filter (2)“. Suche und
 Zurücksetzen bleiben in der Leiste. Über die Kalendertaste neben der Zeitleiste
 wählst du den ersten und letzten Monat mit der Tastatur.
+
+**Mehrere Kataloge.** Ein Katalog für alles ist der einfachste Weg: Suche, Personen und
+Sammlungen gelten nur innerhalb eines Katalogs. Ein zweiter hilft, etwa Familie und
+Arbeit zu trennen.
+
+- „Ablage › Neuer Katalog …“ fragt nach Name und Ort und legt einen leeren Katalog an.
+- „Ablage › Katalog öffnen …“, „Ablage › Letzte Kataloge“ oder ein Doppelklick auf die
+  `.folio`-Datei im Finder öffnet einen anderen.
+- Zum Wechseln beendet sich Folio wie sonst auch, mit Backup, falls eines fällig ist,
+  und startet neu. Solange ein Import, Export oder Backup läuft, wechselt es nicht.
+- Folio beginnt mit dem Katalog, der zuletzt offen war. Ist er nicht da, etwa weil sein
+  Laufwerk nicht angeschlossen ist, sagt Folio das und fragt nach. Es legt nie einen
+  leeren Katalog an seine Stelle. Sobald das Laufwerk da ist, öffnet es ihn von selbst.
+- Vorgaben, externe Entwickler und die Einstellungen gelten für alle Kataloge.
+  XMP-Sidecars und Bildanalyse schaltest du für jeden Katalog einzeln ein, und der
+  Platz für Vorschauen zählt je Katalog.
+- Liegt dasselbe Foto in zwei Katalogen, die beide XMP-Sidecars schreiben, teilen sie
+  sich das eine Sidecar, und die letzte Änderung gilt. Schreibe Sidecars nur aus einem
+  von beiden.
+- Zum Verschieben oder Umbenennen eines Katalogs beende Folio und öffne ihn danach am
+  neuen Ort.
 
 ## 4. Fotos finden
 
@@ -843,7 +865,8 @@ den Befehl ohne Änderung. Wiederhole ihn mit der gewünschten UUID. Skripte
 sollten den Rückgabewert auch bei Teilerfolgen prüfen.
 
 `folio-cli` erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder
-Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.folio`.
+Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.folio`,
+gleich welcher Katalog in der App offen ist.
 
 Die Befehle `import` und `export` arbeiten den
 Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler
@@ -904,6 +927,7 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 | Die Karte bleibt leer oder grau | Sie braucht eine Internetverbindung |
 | Ergebnisse eines externen Entwicklers kommen nicht an | „Foto › Ergebnisse abholen“. Hilft das nicht, in den Einstellungen prüfen, ob der Ergebnisordner stimmt |
 | Ein Foto, das es noch gibt, fehlt im Raster | Filter zurücksetzen. Liegt es im Inneren eines Stapels, klappt S die Stapel auf |
+| Folio meldet „Katalog … nicht gefunden“ | Das Laufwerk mit dem Katalog anschließen. Hast du den Katalog verschoben oder umbenannt, wähle „Katalog öffnen …“ ([Abschnitt 3](#3-das-fenster)) |
 | Der Katalog verhält sich seltsam oder meldet Fehler | Einstellungen › Sichern › „Katalog prüfen“. Meldet die Prüfung Schäden, ein Backup wiederherstellen ([Abschnitt 14](#14-backups-und-wiederherstellung)) |
 
 Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem

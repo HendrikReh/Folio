@@ -14,7 +14,10 @@ struct MenuCommands: Commands {
         CommandGroup(replacing: .appInfo) {
             Button(L10n.text("Über Folio", en: "About Folio")) { AboutPanel.show() }
         }
-        CommandGroup(after: .newItem) { FileMenu(model: model) }
+        CommandGroup(after: .newItem) {
+            CatalogMenu(model: model)
+            FileMenu(model: model)
+        }
         CommandGroup(after: .pasteboard) {
             Divider()
             Button(L10n.text("Fotos suchen", en: "Find Photos")) { model.focusSearchField() }
@@ -35,7 +38,7 @@ private struct FileMenu: View {
     var body: some View {
         Button(L10n.text("Fotos oder Ordner hinzufügen …", en: "Add Photos or Folders …")) { model.choosePhotosToImport() }
             .keyboardShortcut("i", modifiers: [.command, .shift])
-            .disabled(model.isImporting)
+            .disabled(model.isImporting || model.catalog == nil)
         Button(L10n.text("Exportieren …", en: "Export …")) { model.beginExport() }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(model.items.isEmpty || model.isWorkingOnOutput)

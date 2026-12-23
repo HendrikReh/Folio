@@ -15,8 +15,32 @@ public final class Catalog: Sendable {
             .appending(path: "Folio.folio", directoryHint: .isDirectory)
     }
 
+    /// Opens the catalog at `url`, or makes an empty one there.
     public convenience init(url: URL) throws {
         try self.init(url: url, restoring: nil)
+    }
+
+    /// True if there is a catalog, also one that waits for a backup to take its place.
+    public static func exists(at url: URL) -> Bool {
+        [CatalogBackup.databaseURL(of: url), CatalogBackup.stagedURL(of: url)]
+            .contains { (try? CatalogBackup.isRegularFile($0)) == true }
+    }
+
+    /// Opens a catalog that has to be there. `init` would make an empty one, e.g. while
+    /// the volume with the real one is not connected.
+    public static func open(existing url: URL) throws -> Catalog {
+        guard exists(at: url) else { throw CatalogError.notACatalog(url) }
+        return try Catalog(url: url)
+    }
+
+    /// Makes an empty catalog. Whatever is at `url` already stays untouched.
+    public static func create(at url: URL) throws {
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        } catch CocoaError.fileWriteFileExists {
+            throw CatalogError.nameTaken(url.lastPathComponent)
+        }
+        _ = try Catalog(url: url)
     }
 
     init(url: URL, restoring backup: URL?) throws {
@@ -317,6 +341,8 @@ public enum CatalogError: Error, LocalizedError {
     case notAManualCollection(Int64)
     case damagedBackup(String)
     case catalogInUse
+    case notACatalog(URL)
+    case nameTaken(String)
 
     public var errorDescription: String? {
         switch self {
@@ -330,6 +356,14 @@ public enum CatalogError: Error, LocalizedError {
                 "Der Katalog ist geöffnet. Schließe Folio und folio-cli vor der Wiederherstellung.",
                 en: "The catalog is in use. Close Folio and folio-cli before restoring."
             )
+        case .notACatalog(let url):
+            L10n.text(
+                "Hier liegt kein Folio-Katalog: \(url.path)",
+                en: "There is no Folio catalog here: \(url.path)")
+        case .nameTaken(let name):
+            L10n.text(
+                "„\(name)“ gibt es an diesem Ort schon. Wähle einen anderen Namen oder öffne den Katalog.",
+                en: "“\(name)” already exists in this place. Choose another name or open the catalog.")
         case .damagedBackup(let problem):
             L10n.text("Das Backup ist beschädigt: \(problem)", en: "The backup is damaged: \(problem)")
         case .missingRowID(let table):

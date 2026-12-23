@@ -39,17 +39,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         true
     }
 
-    /// Quitting waits for the backup that is due, if the settings ask for one.
+    /// Quitting waits for the backup that is due, if the settings ask for one, and for the
+    /// new Folio when switching to another catalog.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model = AppModel.current else { return .terminateNow }
         guard !model.isPreparingRestore else { return .terminateCancel }
         model.develop.commit()
-        guard model.pendingWrite != nil || model.isBackupDue else { return .terminateNow }
+        guard model.pendingWrite != nil || model.isBackupDue || model.nextCatalog != nil else { return .terminateNow }
         Task { @MainActor in
             await model.pendingWrite?.value
             if model.isBackupDue { await model.backUpBeforeQuitting() }
-            NSApp.reply(toApplicationShouldTerminate: true)
+            NSApp.reply(toApplicationShouldTerminate: await model.relaunchForNextCatalog())
         }
         return .terminateLater
+    }
+
+    /// A catalog double-clicked in the Finder. At launch this may come before the window.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first(where: \.isFileURL) else { return }
+        AppModel.current?.open(catalogAt: url)
     }
 }

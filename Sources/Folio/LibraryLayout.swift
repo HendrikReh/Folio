@@ -64,7 +64,7 @@ struct LibraryToolbar: ToolbarContent {
                 Label(L10n.text("Import", en: "Import"), systemImage: "plus").labelStyle(.titleAndIcon)
             }
             .help(L10n.text("Fotos oder Ordner hinzufügen (⇧⌘I)", en: "Add photos or folders (⇧⌘I)"))
-            .disabled(model.isImporting)
+            .disabled(model.isImporting || model.catalog == nil)
             Button { model.beginExport() } label: {
                 Label(L10n.text("Export", en: "Export"), systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon)
             }
