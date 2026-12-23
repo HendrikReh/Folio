@@ -200,6 +200,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   query takes the columns and joins from `FileLocation` instead of writing them out.
 - **Bind a list of ids in chunks.** A selection can be the whole catalog, and SQLite
   takes 32,766 values per statement. `ids.forEachChunk` hands out 5,000 at a time.
+  Where every row needs a statement of its own, prepare it once before the loop with
+  `db.cachedStatement`: `db.execute` compiles its SQL on every call.
 - **`PhotoFilter` builds the one WHERE clause** that the grid, the timeline and the
   filter menus share. It has two layers: the scope, which the sidebar sets
   (`folderId`, `collectionId`, `within`), and what the filter bar sets.

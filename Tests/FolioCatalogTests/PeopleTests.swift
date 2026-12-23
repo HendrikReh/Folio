@@ -138,6 +138,37 @@ import Testing
         #expect(try catalog.dbPool.read { db in try People.suggestions(db, for: person) }.first?.face.id == b.id)
     }
 
+    /// The People view names and rejects many faces at once. Only those change, and a
+    /// face named as someone else keeps its name when it is rejected.
+    @Test func namingAndRejectingReachEveryFaceOfASelectionAndNoOther() throws {
+        let box = CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.3)
+        for name in ["a.jpg", "b.jpg", "c.jpg", "d.jpg"] { try keep(name, [(box, print(0))]) }
+        let all = try ["a.jpg", "b.jpg", "c.jpg", "d.jpg"].map { try faces(of: $0)[0].id }
+        func people() throws -> [String?] {
+            try ["a.jpg", "b.jpg", "c.jpg", "d.jpg"].map { try faces(of: $0)[0].personName }
+        }
+        func rejected() throws -> [Int64] {
+            try catalog.dbPool.read { db in try Int64.fetchAll(db, sql: "SELECT faceId FROM faceRejection ORDER BY faceId") }
+        }
+
+        let (anna, ben) = try catalog.dbPool.write { db in
+            (try #require(try People.person(db, named: "Anna")), try #require(try People.person(db, named: "Ben")))
+        }
+        try catalog.dbPool.write { db in
+            try People.name(db, faceIds: Array(all[0...1]), personId: anna)
+            try People.name(db, faceIds: [all[2]], personId: ben)
+        }
+        #expect(try people() == ["Anna", "Anna", "Ben", nil])
+
+        try catalog.dbPool.write { db in try People.reject(db, faceIds: Array(all[1...3]), personId: anna) }
+        #expect(try people() == ["Anna", nil, "Ben", nil])
+        #expect(try rejected() == Array(all[1...3]))
+
+        try catalog.dbPool.write { db in try People.name(db, faceIds: Array(all[1...2]), personId: anna) }
+        #expect(try people() == ["Anna", "Anna", "Anna", nil])
+        #expect(try rejected() == [all[3]])
+    }
+
     @Test func nobodyIsSuggestedTwiceInOnePhoto() throws {
         // Two people side by side often look more alike to the feature print than one
         // person on two days.

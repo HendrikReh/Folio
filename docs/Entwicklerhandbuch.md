@@ -207,7 +207,9 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   auszuschreiben.
 - **Eine Liste von IDs in Blöcken binden.** Eine Auswahl kann der ganze Katalog
   sein, und SQLite nimmt 32.766 Werte pro Anweisung. `ids.forEachChunk` gibt
-  jeweils 5.000 heraus.
+  jeweils 5.000 heraus. Braucht jede Zeile eine eigene Anweisung, wird sie vor der
+  Schleife einmal mit `db.cachedStatement` vorbereitet: `db.execute` übersetzt sein
+  SQL bei jedem Aufruf.
 - **`PhotoFilter` baut die eine WHERE-Klausel**, die Raster, Zeitleiste und
   Filtermenüs teilen. Er hat zwei Schichten: den Bereich, den die Seitenleiste
   setzt (`folderId`, `collectionId`, `within`), und das, was die Filterleiste

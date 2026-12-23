@@ -33,6 +33,10 @@ import Testing
             try Asset.setRating(db, assetIds: ids, rating: 4)
             #expect(try Int.fetchAll(db, sql: "SELECT rating FROM asset") == [4, 4])
 
+            for id in photos { try PhotoAnalysis.save(db, assetId: id, featurePrint: nil, faceCount: 0) }
+            try PhotoAnalysis.forget(db, assetIds: ids)
+            #expect(try PhotoAnalysis.analysedCount(db) == 0)
+
             let collection = try PhotoCollection.create(db, name: "Auswahl")
             try PhotoCollection.add(db, assetIds: photos, to: collection)
             try PhotoCollection.remove(db, assetIds: ids, from: collection)
