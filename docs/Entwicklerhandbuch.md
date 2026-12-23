@@ -897,13 +897,16 @@ Sidecars.
 - **Beenden.** `AppDelegate` hält das Beenden auf, solange ein fälliges Backup
   geschrieben wird.
 - **Ein Katalog je Lauf.** Alles in `AppModel` gehört zum offenen Katalog. Deshalb
-  startet Folio beim Wechseln neu (`CatalogHistory.swift`): `open(catalogAt:)` merkt
-  sich `nextCatalog` und beendet Folio, und `AppDelegate` startet die neue Instanz,
+  startet Folio beim Wechseln neu (`CatalogHistory.swift`): `open(catalogAt:)` sieht
+  sich den Katalog mit `Catalog.check` an, das nichts umstellt, merkt sich
+  `nextCatalog` und beendet Folio, und `AppDelegate` startet die neue Instanz,
   bevor es die alte gehen lässt. Ein misslungener Start ändert so nichts. Der neueste
   Eintrag von `recentCatalogs` in `UserDefaults` ist der, den der nächste Start öffnet.
   Nur `CatalogHistory.Start.create` darf einen Katalog anlegen: beim allerersten Start
   und für `FOLIO_CATALOG`. Überall sonst `Catalog.open(existing:)` nehmen, denn
-  `Catalog.init` legt einen leeren Katalog an, wo keiner ist. `scripts/release.py`
+  `Catalog.init` legt einen leeren Katalog an, wo keiner ist, auch in einer leeren oder
+  fremden Datenbank. `NSApp.terminate` aus einem Task nur über die Run-Loop aufrufen,
+  wie `AppModel.quit` es tut: Es wartet auf Arbeit im Main-Actor und bliebe hängen. `scripts/release.py`
   meldet den Typ `.folio` an; ohne das, wie bei `swift run`, zeigt der Finder einen
   Ordner.
 

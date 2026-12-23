@@ -828,13 +828,16 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
 - **Quitting.** `AppDelegate` holds quitting back while a backup that is due is
   being written.
 - **One catalog per run.** Everything in `AppModel` belongs to the open catalog, so
-  switching starts Folio anew (`CatalogHistory.swift`): `open(catalogAt:)` notes
-  `nextCatalog` and quits, and `AppDelegate` starts the new instance before it lets
+  switching starts Folio anew (`CatalogHistory.swift`): `open(catalogAt:)` looks
+  at the catalog with `Catalog.check`, which migrates nothing, notes `nextCatalog` and
+  quits, and `AppDelegate` starts the new instance before it lets
   the old one go, so a failed start changes nothing. The latest entry of
   `recentCatalogs` in `UserDefaults` is what the next start opens. Only
   `CatalogHistory.Start.create` may make a catalog: at the very first start and for
   `FOLIO_CATALOG`. Everywhere else use `Catalog.open(existing:)`, because
-  `Catalog.init` puts an empty catalog wherever none is. `scripts/release.py` declares
+  `Catalog.init` puts an empty catalog wherever none is, also into an empty or foreign
+  database. Call `NSApp.terminate` from a task only through the run loop, as
+  `AppModel.quit` does: it waits for work on the main actor and would hang. `scripts/release.py` declares
   the `.folio` type; without it, as with `swift run`, the Finder shows a folder.
 
 ## 9. Rules

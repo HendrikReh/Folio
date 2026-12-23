@@ -54,7 +54,7 @@ extension CatalogBackup {
         catalogURL.appending(path: "catalog.restore.sqlite", directoryHint: .notDirectory)
     }
 
-    private static func reader(at url: URL) throws -> DatabaseQueue {
+    static func reader(at url: URL) throws -> DatabaseQueue {
         var configuration = Configuration()
         configuration.readonly = true
         configuration.prepareDatabase { db in db.add(function: SearchIndex.foldFunction) }
