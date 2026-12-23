@@ -4,7 +4,7 @@ import SwiftUI
 /// The same mixer can develop the whole photo or just one selection.
 struct MixerControls: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("develop.mixer.recipes") private var saved = Data()
+    @StoredDictionary("develop.mixer.recipes") private var saved: [String: Mix]
     @State private var naming = false
     @State private var name = ""
     let maskID: UUID?
@@ -88,7 +88,7 @@ struct MixerControls: View {
     }
 
     private var recipes: some View {
-        let list = (try? JSONDecoder().decode([String: Mix].self, from: saved)) ?? [:]
+        let list = saved
         let names = list.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         let title = L10n.text("Mischung sichern", en: "Save Mix")
         let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -104,11 +104,7 @@ struct MixerControls: View {
                 Divider()
                 Menu(L10n.text("Löschen", en: "Delete")) {
                     ForEach(names, id: \.self) { item in
-                        Button(item) {
-                            var updated = list
-                            updated[item] = nil
-                            saved = (try? JSONEncoder().encode(updated)) ?? saved
-                        }
+                        Button(item) { saved[item] = nil }
                     }
                 }
             }
@@ -122,9 +118,7 @@ struct MixerControls: View {
             TextField(L10n.text("Name", en: "Name"), text: $name)
             Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
             Button(list[key] == nil ? L10n.text("Sichern", en: "Save") : L10n.text("Ersetzen", en: "Replace")) {
-                var updated = list
-                updated[key] = mix
-                saved = (try? JSONEncoder().encode(updated)) ?? saved
+                saved[key] = mix
             }.disabled(key.isEmpty)
         }
     }

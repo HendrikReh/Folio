@@ -216,12 +216,17 @@ private struct DevelopTrack: NSViewRepresentable {
         }
 
         override func keyDown(with event: NSEvent) {
-            guard isEnabled, let control, event.hasNoCommandModifiers, (123...126).contains(event.keyCode) else {
+            guard isEnabled, let control, event.hasNoCommandModifiers else {
                 super.keyDown(with: event)
                 return
             }
-            let increase = event.keyCode == 124 || event.keyCode == 126
-            doubleValue += increase ? control.step : -control.step
+            switch event.key {
+            case .rightArrow, .upArrow: doubleValue += control.step
+            case .leftArrow, .downArrow: doubleValue -= control.step
+            default:
+                super.keyDown(with: event)
+                return
+            }
             changed()
         }
 
@@ -701,6 +706,18 @@ private struct CropControls: View {
     }
 }
 
+/// The items of a menu that applies a preset. The menu bar has no environment, so the
+/// model is handed over.
+struct PresetButtons: View {
+    let model: AppModel
+
+    var body: some View {
+        ForEach(model.presets) { preset in
+            Button(preset.name) { model.applyPreset(preset) }
+        }
+    }
+}
+
 /// Presets: apply one, save the current settings as one, delete one.
 private struct PresetMenu: View {
     @Environment(AppModel.self) private var model
@@ -708,9 +725,7 @@ private struct PresetMenu: View {
     var body: some View {
         HStack {
             Menu(L10n.text("Vorgaben", en: "Presets")) {
-                ForEach(model.presets) { preset in
-                    Button(preset.name) { model.applyPreset(preset) }
-                }
+                PresetButtons(model: model)
                 if !model.presets.isEmpty { Divider() }
                 Button(L10n.text("Als Vorgabe sichern …", en: "Save as Preset …")) { model.promptForNewPreset() }
                     .disabled(!model.develop.settings.hasColorChanges)

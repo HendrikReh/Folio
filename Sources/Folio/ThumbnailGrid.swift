@@ -295,7 +295,7 @@ final class GridCollectionView: NSCollectionView {
             return
         }
         if event.hasNoCommandModifiers {
-            let isReturn = event.keyCode == 36 || event.keyCode == 76
+            let isReturn = event.key == .return || event.key == .enter
             if isReturn || event.charactersIgnoringModifiers?.lowercased() == "e" {
                 onCommand?(.showLoupe)
                 return

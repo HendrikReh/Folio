@@ -321,20 +321,16 @@ struct MaskEffectControls: View {
 
 private struct BlendControls: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("develop.blend.strength") private var stored = Data()
+    @StoredDictionary("develop.blend.strength") private var strengths: [String: Double]
     let mask: Mask
     let label: String
     private typealias Blend = DevelopSettings.Blend
-
-    private var values: [String: Double] {
-        (try? JSONDecoder().decode([String: Double].self, from: stored)) ?? [:]
-    }
 
     private func use(_ mode: Blend) {
         model.develop.apply(label) {
             $0.updateMask(mask.id) { mask in
                 mask.effect.blend = mode
-                if let opacity = values[mode.rawValue] { mask.effect.opacity = opacity }
+                if let opacity = strengths[mode.rawValue] { mask.effect.opacity = opacity }
             }
         }
     }
@@ -343,7 +339,7 @@ private struct BlendControls: View {
         let opacity = mask.effect.opacity
         let blend = mask.effect.blend
         let d = model.develop
-        let strengths = values
+        let saved = strengths
         VStack(alignment: .leading, spacing: 5) {
             Picker(label, selection: Binding(get: { blend }, set: use)) {
                 ForEach(Blend.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
@@ -362,22 +358,18 @@ private struct BlendControls: View {
                                                 in: RoundedRectangle(cornerRadius: 4))
                             }.buttonStyle(.plain)
                             .onHover { inside in
-                                if inside { d.audition = (mask.id, mode, strengths[mode.rawValue] ?? opacity) }
+                                if inside { d.audition = (mask.id, mode, saved[mode.rawValue] ?? opacity) }
                                 else if d.audition?.id == mask.id && d.audition?.blend == mode { d.audition = nil }
                             }
                         }
                     }
                     Menu(L10n.text("Deckkraft für diesen Modus", en: "Opacity for This Mode")) {
                         Button(L10n.text("Aktuellen Wert merken", en: "Remember Current Value")) {
-                            var updated = strengths
-                            updated[blend.rawValue] = opacity
-                            stored = (try? JSONEncoder().encode(updated)) ?? stored
+                            strengths[blend.rawValue] = opacity
                         }
                         Button(L10n.text("Gespeicherten Wert löschen", en: "Forget Saved Value")) {
-                            var updated = strengths
-                            updated[blend.rawValue] = nil
-                            stored = (try? JSONEncoder().encode(updated)) ?? stored
-                        }.disabled(strengths[blend.rawValue] == nil)
+                            strengths[blend.rawValue] = nil
+                        }.disabled(saved[blend.rawValue] == nil)
                     }
                 }
                 .onDisappear { if d.audition?.id == mask.id { d.audition = nil } }
@@ -411,7 +403,7 @@ extension DevelopSettings.Blend {
 
 struct BrushDynamics: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("develop.brush.slots") private var slots = Data()
+    @StoredDictionary("develop.brush.slots") private var slots: [String: Preset]
     typealias Tip = DevelopSettings.BrushTip
 
     private struct Preset: Codable {
@@ -421,7 +413,7 @@ struct BrushDynamics: View {
 
     var body: some View {
         let d = model.develop
-        let saved = (try? JSONDecoder().decode([String: Preset].self, from: slots)) ?? [:]
+        let saved = slots
         VStack(alignment: .leading, spacing: 6) {
             slider(L10n.text("Deckkraft", en: "Opacity"), \.opacity)
             slider(L10n.text("Fluss", en: "Flow"), \.flow)
@@ -433,23 +425,17 @@ struct BrushDynamics: View {
                     let label = n.formatted(.number.locale(L10n.locale))
                     Menu {
                         Button(L10n.text("Speichern", en: "Save")) {
-                            var updated = saved
-                            updated[key] = Preset(tip: d.brushTip, size: d.brushSize)
-                            slots = (try? JSONEncoder().encode(updated)) ?? slots
+                            slots[key] = Preset(tip: d.brushTip, size: d.brushSize)
                         }
                         Button(L10n.text("Löschen", en: "Delete")) {
-                            var updated = saved
-                            updated[key] = nil
-                            slots = (try? JSONEncoder().encode(updated)) ?? slots
+                            slots[key] = nil
                         }.disabled(saved[key] == nil)
                     } label: { Text(label) } primaryAction: {
                         if let preset = saved[key] {
                             d.brushTip = preset.tip
                             d.brushSize = preset.size
                         } else {
-                            var updated = saved
-                            updated[key] = Preset(tip: d.brushTip, size: d.brushSize)
-                            slots = (try? JSONEncoder().encode(updated)) ?? slots
+                            slots[key] = Preset(tip: d.brushTip, size: d.brushSize)
                         }
                     }
                     .help(saved[key] == nil ? L10n.text("Pinsel speichern", en: "Save Brush")

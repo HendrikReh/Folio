@@ -301,27 +301,15 @@ private struct FacetMenu: View {
     @Binding var selection: String?
 
     var body: some View {
-        Menu {
-            Toggle(allTitle, isOn: isSelected(nil))
-            Divider()
-            ForEach(values, id: \.value) { facet in
-                Toggle(String("\(facet.value) (\(Texts.number(facet.count)))"), isOn: isSelected(facet.value))
-            }
-        } label: {
-            FilterMenuLabel(selection ?? title)
-        }
-        .modifier(FilterHighlight(isActive: selection != nil))
-        .accessibilityLabel(title)
-        .accessibilityValue(selection ?? allTitle)
-        .disabled(values.isEmpty && selection == nil)
-    }
-
-    /// Menu items show a checkmark for the current choice. Choosing it again changes nothing.
-    private func isSelected(_ value: String?) -> Binding<Bool> {
-        Binding(
-            get: { selection == value },
-            set: { _ in selection = value }
+        ChoiceMenu(
+            title: title,
+            options: [(nil, allTitle)]
+                + values.map { (Optional($0.value), "\($0.value) (\(Texts.number($0.count)))") },
+            selection: $selection,
+            selectedTitle: { $0 },
+            setsFirstApart: true
         )
+        .disabled(values.isEmpty && selection == nil)
     }
 }
 
@@ -333,24 +321,30 @@ private struct ChoiceMenu<Value: Hashable>: View {
     @Binding var selection: Value
     /// The label for a value, or nil to show `title`.
     let selectedTitle: (Value) -> String?
+    /// Whether a line follows the first option, the neutral one. VoiceOver then also
+    /// reads that option while it is chosen.
+    var setsFirstApart = false
 
     var body: some View {
         Menu {
-            ForEach(options, id: \.value) { option in
-                Toggle(
-                    option.title,
-                    isOn: Binding(
-                        get: { selection == option.value },
-                        set: { _ in selection = option.value }
-                    )
-                )
+            if setsFirstApart, let first = options.first {
+                toggle(first)
+                Divider()
             }
+            ForEach(options.dropFirst(setsFirstApart ? 1 : 0), id: \.value) { option in toggle(option) }
         } label: {
             FilterMenuLabel(selectedTitle(selection) ?? title)
         }
         .modifier(FilterHighlight(isActive: selectedTitle(selection) != nil))
         .accessibilityLabel(title)
-        .accessibilityValue(selectedTitle(selection) ?? "")
+        .accessibilityValue(selectedTitle(selection) ?? (setsFirstApart ? options.first?.title : nil) ?? "")
+    }
+
+    /// Menu items show a checkmark for the current choice. Choosing it again changes nothing.
+    private func toggle(_ option: (value: Value, title: String)) -> some View {
+        Toggle(
+            option.title,
+            isOn: Binding(get: { selection == option.value }, set: { _ in selection = option.value }))
     }
 }
 

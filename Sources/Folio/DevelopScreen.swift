@@ -438,42 +438,40 @@ private struct DevelopKeyCatcher: NSViewRepresentable {
                 return
             }
             let key = event.charactersIgnoringModifiers?.lowercased()
-            if isCropping, event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 53 {
+            if isCropping, event.key == .return || event.key == .enter || event.key == .escape {
                 // Return and Escape close the crop tool before anything else.
                 onCrop?()
                 return
             }
             if isPainting {
-                switch event.keyCode {
-                case 53:
+                switch event.key {
+                case .escape:
                     onStopPainting?()
                     return
-                case 33:  // [
+                case .leftBracket:
                     onBrushSize?(-1)
                     return
-                case 30:  // ]
+                case .rightBracket:
                     onBrushSize?(1)
                     return
                 default: break
                 }
             }
-            switch event.keyCode {
-            case 123, 126: onCommand?(.previous)
-            case 124, 125: onCommand?(.next)
-            case 53: onCommand?(.showGrid)
+            if let command = PhotoCommand.browsing(for: event) {
+                onCommand?(command)
+                return
+            }
+            switch key {
+            case "g": onCommand?(.showGrid)
+            case "e": onCommand?(.showLoupe)
+            case "d": break
+            case "r": onCrop?()
+            case "\\", "m": if !event.isARepeat { onCompare?(true) }
             default:
-                switch key {
-                case "g": onCommand?(.showGrid)
-                case "e": onCommand?(.showLoupe)
-                case "d": break
-                case "r": onCrop?()
-                case "\\", "m": if !event.isARepeat { onCompare?(true) }
-                default:
-                    if let command = PhotoCommand.keyCommand(for: event) {
-                        onCommand?(command)
-                    } else {
-                        super.keyDown(with: event)
-                    }
+                if let command = PhotoCommand.keyCommand(for: event) {
+                    onCommand?(command)
+                } else {
+                    super.keyDown(with: event)
                 }
             }
         }

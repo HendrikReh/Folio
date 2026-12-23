@@ -192,9 +192,7 @@ struct PhotoInspector: View {
         VStack(alignment: .leading, spacing: 8) {
             if !model.presets.isEmpty {
                 Menu(L10n.text("Vorgabe anwenden", en: "Apply Preset")) {
-                    ForEach(model.presets) { preset in
-                        Button(preset.name) { model.applyPreset(preset) }
-                    }
+                    PresetButtons(model: model)
                 }
             }
             HStack {
