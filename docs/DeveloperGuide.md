@@ -825,7 +825,8 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   `keyDown` and are deliberately not keyboard shortcuts of menu items. Otherwise the
   menus would swallow digits that someone types into the search field.
 - **Sections in Develop.** `DevelopSection` knows which settings belong to a section
-  of the panel. The dot in the heading (`isEdited`) and the arrow (`reset`) use it.
+  of the panel, the masks of Local Adjustments included. The dot in the heading and
+  the arrow, dimmed without a change, use `isEdited`; a click on the arrow calls `reset`.
 - **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
   renders a draft while a control is moved, `commit` saves and registers the step
   with the window's `UndoManager`, `apply` does both in one step. In 0.10.1,

@@ -1,9 +1,9 @@
 import FolioCore
 
-/// The sections of the develop panel that hold settings of the whole photo: whether one
-/// was changed, and how it goes back to the start.
+/// The sections of the develop panel: whether one was changed, and how it goes back to
+/// the start.
 enum DevelopSection: String, CaseIterable {
-    case whiteBalance, tone, presence, monochrome, curve, hsl, detail
+    case whiteBalance, tone, presence, monochrome, curve, hsl, detail, masks
 
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum DevelopSection: String, CaseIterable {
         case .curve: L10n.text("Gradationskurve", en: "Tone Curve")
         case .hsl: L10n.text("Farbe (HSL)", en: "Color (HSL)")
         case .detail: L10n.text("Details", en: "Detail")
+        case .masks: L10n.text("Lokale Anpassungen", en: "Local Adjustments")
         }
     }
 
@@ -40,6 +41,7 @@ enum DevelopSection: String, CaseIterable {
         case .curve: settings.curve = start.curve
         case .hsl: settings.hsl = start.hsl
         case .detail: settings.detail = start.detail
+        case .masks: settings.masks = start.masks
         }
     }
 }

@@ -31,7 +31,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   „Angaben kopieren“ übernimmt alles als Text für eine Fehlermeldung.
 - Die Taste ? und „Hilfe › Tastaturkürzel“ zeigen alle Tastaturkürzel auf einen Blick.
 - Beim Entwickeln zeigt ein Punkt neben der Überschrift, in welchem Abschnitt
-  etwas geändert ist. Ein Pfeil setzt nur diesen Abschnitt zurück.
+  etwas geändert ist. Ein Pfeil in jeder Überschrift setzt nur diesen Abschnitt
+  zurück; er ist blass, solange dort nichts geändert ist. Bei „Lokale Anpassungen“
+  entfernt er alle Masken.
 - Die Fotodetails nennen oben das Foto oder die Zahl der ausgewählten Fotos und
   sagen, welche Änderungen für alle gelten.
 

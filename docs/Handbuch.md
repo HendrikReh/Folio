@@ -487,8 +487,9 @@ Version.
 **Vergleichen.** M oder die Taste `\` gedrückt halten zeigt das Foto, wie es kam.
 
 Ein Punkt neben dem Namen eines Abschnitts zeigt, dass du dort etwas geändert
-hast. Der gebogene Pfeil rechts setzt nur diesen Abschnitt zurück. ⌘Z holt die
-Einstellungen wieder.
+hast. Der gebogene Pfeil rechts setzt nur diesen Abschnitt zurück, auch wenn er
+zugeklappt ist. Ist dort nichts geändert, ist der Pfeil blass. Bei „Lokale
+Anpassungen“ entfernt er alle Masken. ⌘Z holt die Einstellungen wieder.
 
 **Auf andere Fotos übertragen.**
 
