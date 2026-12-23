@@ -138,7 +138,7 @@ extension AppModel {
                 let run: EditRenderResult
                 do { run = try await EditRenderer(catalog: catalog).run() }
                 catch {
-                    self?.editNote = ExternalNote(text: error.localizedDescription, isProblem: true)
+                    self?.editNote = OutputNote(text: error.localizedDescription, isProblem: true)
                     break
                 }
                 result.rendered += run.rendered
@@ -149,7 +149,7 @@ extension AppModel {
             self.editRenderTask = nil
             if result.rendered > 0 { self.thumbnailsChanged() }
             if result.offline > 0 || result.failed > 0 {
-                self.editNote = ExternalNote(text: result.summary, isProblem: result.failed > 0, details: result.failures)
+                self.editNote = OutputNote(text: result.summary, isProblem: result.failed > 0, details: result.failures)
             }
         }
     }

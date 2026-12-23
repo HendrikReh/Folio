@@ -53,7 +53,7 @@ extension AppModel {
             do {
                 let result = try await ExternalSender(catalog: catalog)
                     .send(assetIds: order.assetIds, developerId: developerId)
-                self?.externalNote = ExternalNote(
+                self?.externalNote = OutputNote(
                     text: result.summary, isProblem: !result.unreachable.isEmpty, details: result.unreachable)
             } catch {
                 self?.errorMessage = error.localizedDescription
@@ -79,7 +79,7 @@ extension AppModel {
             do {
                 let result = try await collector.collect()
                 if !quiet || result.hasNews {
-                    externalNote = ExternalNote(
+                    externalNote = OutputNote(
                         text: result.summary,
                         isProblem: !result.ambiguous.isEmpty || !result.failures.isEmpty,
                         details: result.ambiguous + result.failures)

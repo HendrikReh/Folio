@@ -749,7 +749,9 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   `GridSnapshot` builds the ID index off the main thread. The grid and model
   share it while order stays unchanged. The loupe observes the focused ID.
   Trash waits for a matching query generation and search string.
-- **Jobs.** `ActivityBar` shows independent job notes. `LibraryChange` captures
+- **Jobs.** `ActivityBar` shows independent job notes. Export, smart previews and
+  thumbnails run through `OutputJob.start`, one at a time: it keeps the note while the
+  job runs, and when it ends, fails or is cancelled. `LibraryChange` captures
   prior values within the write transaction. Undo and redo retain the original
   IDs. Rendering and termination await pending saves. `finishImport` refreshes
   thumbnails after import and external collection and waits for edits before
@@ -924,8 +926,8 @@ in the manual.
 1. Add a case to `PhotoCommand` and carry it out in `AppModel.perform`. A command
    that runs over many photos in the background (previews, smart previews,
    thumbnails) calls a method of its own on the model instead (`requestPreviews`,
-   `requestThumbnails`), which asks first when there are many photos or nothing is
-   selected.
+   `requestSmartPreviews`). It takes its photos from `targetsOrAll` and asks first when
+   there are many or nothing is selected.
 2. Add the menu item in `MenuCommands`. A shortcut with ⌘ can be a menu key equivalent;
    a key without ⌘ belongs in the `keyDown` of the grid and the loupe.
 3. Add it to the grid's context menu if it fits there (`makeGridContextMenu`).

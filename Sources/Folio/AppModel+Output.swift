@@ -5,8 +5,8 @@ import FolioImport
 import Foundation
 import GRDB
 
-/// A line about work that leaves the catalog: an export, smart previews, sidecars,
-/// a backup.
+/// A line about work for the status bar: an export, smart previews, sidecars, a backup,
+/// a step with an external developer.
 struct OutputNote: Equatable {
     var text: String
     var isProblem = false
@@ -52,8 +52,6 @@ extension AppModel {
     static let backupKeepChoices = [3, 5, 10, 20, 50]
     /// A smart preview command for more photos than this asks first.
     static let unconfirmedSmartPreviewCount = 200
-    /// So does a command that makes thumbnails again.
-    static let unconfirmedThumbnailCount = 500
 
     static var storedExportOptions: ExportOptions {
         UserDefaults.standard.data(forKey: exportOptionsKey)
@@ -96,8 +94,7 @@ extension AppModel {
     /// Opens the export sheet for the selection, or for every photo shown if nothing
     /// is selected.
     func beginExport() {
-        let targets = commandTargets
-        exportTargets = targets.isEmpty ? items.map(\.id) : targets
+        exportTargets = targetsOrAll.ids
         guard !exportTargets.isEmpty else { return }
         showsExportSheet = true
     }
@@ -122,51 +119,35 @@ extension AppModel {
     }
 
     func export(_ assetIds: [Int64], to folder: URL) {
-        guard let catalog, !assetIds.isEmpty, !isWorkingOnOutput else { return }
+        guard let catalog, !assetIds.isEmpty else { return }
         let options = exportOptions
         let total = assetIds.count
-        isWorkingOnOutput = true
-        outputNote = OutputNote(
-            text: L10n.text("Exportiere \(Texts.photoCount(total)) …", en: "Exporting \(Texts.photoCount(total)) …"),
-            isRunning: true)
-        output.task = Task { [weak self] in
-            do {
-                let result = try await Exporter(catalog: catalog).run(assetIds: assetIds, options: options, to: folder) {
-                    progress in
-                    Task { @MainActor in
-                        guard let self, self.isWorkingOnOutput else { return }
-                        let done = progress.exported + progress.offline + progress.failed
-                        self.outputNote = OutputNote(
-                            text: L10n.text("Exportiere \(Texts.position(done, of: total)) …", en: "Exporting \(Texts.position(done, of: total)) …"),
-                            isRunning: true)
-                    }
-                }
-                self?.isWorkingOnOutput = false
-                self?.outputNote = OutputNote(
-                    text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures,
-                    folder: result.exported > 0 ? folder : nil)
-            } catch is CancellationError {
-                self?.isWorkingOnOutput = false
-                self?.outputNote = OutputNote(text: L10n.text("Export abgebrochen", en: "Export cancelled"), folder: folder)
-            } catch {
-                self?.isWorkingOnOutput = false
-                self?.outputNote = OutputNote(text: error.localizedDescription, isProblem: true)
+        output.start(
+            L10n.text("Exportiere \(Texts.photoCount(total)) …", en: "Exporting \(Texts.photoCount(total)) …"),
+            cancelled: OutputNote(text: L10n.text("Export abgebrochen", en: "Export cancelled"), folder: folder)
+        ) { report in
+            let result = try await Exporter(catalog: catalog).run(assetIds: assetIds, options: options, to: folder) {
+                let done = $0.exported + $0.offline + $0.failed
+                report(L10n.text(
+                    "Exportiere \(Texts.position(done, of: total)) …", en: "Exporting \(Texts.position(done, of: total)) …"))
             }
+            return OutputNote(
+                text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures,
+                folder: result.exported > 0 ? folder : nil)
         }
     }
 
     func cancelOutputWork() {
-        output.task?.cancel()
+        output.cancel()
     }
 
     // MARK: Smart previews
 
     /// A menu command: for the selection, or for every photo shown if nothing is selected.
     func requestSmartPreviews() {
-        let targets = commandTargets
-        let ids = targets.isEmpty ? items.map(\.id) : targets
+        let (ids, isWholeView) = targetsOrAll
         guard !ids.isEmpty else { return }
-        if targets.isEmpty || ids.count > Self.unconfirmedSmartPreviewCount {
+        if isWholeView || ids.count > Self.unconfirmedSmartPreviewCount {
             smartPreviewsPendingConfirmation = ids
         } else {
             makeSmartPreviews(ids)
@@ -174,36 +155,25 @@ extension AppModel {
     }
 
     func makeSmartPreviews(_ assetIds: [Int64]) {
-        guard let catalog, !assetIds.isEmpty, !isWorkingOnOutput else { return }
+        guard let catalog, !assetIds.isEmpty else { return }
         let total = assetIds.count
-        isWorkingOnOutput = true
-        outputNote = OutputNote(
-            text: L10n.text("Erstelle Smart-Vorschauen …", en: "Making smart previews …"), isRunning: true)
-        output.task = Task { [weak self] in
-            do {
-                let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: assetIds) { progress in
-                    Task { @MainActor in
-                        guard let self, self.isWorkingOnOutput else { return }
-                        let done = progress.created + progress.existing + progress.offline + progress.failed
-                        self.outputNote = OutputNote(
-                            text: L10n.text(
-                                "Erstelle Smart-Vorschauen: \(Texts.position(done, of: total)) …",
-                                en: "Making smart previews: \(Texts.position(done, of: total)) …"),
-                            isRunning: true)
-                    }
-                }
-                self?.outputNote = OutputNote(
-                    text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures)
-            } catch is CancellationError {
-                self?.outputNote = OutputNote(
-                    text: L10n.text("Smart-Vorschauen abgebrochen", en: "Smart previews cancelled"))
-            } catch {
-                self?.outputNote = OutputNote(text: error.localizedDescription, isProblem: true)
+        output.start(
+            L10n.text("Erstelle Smart-Vorschauen …", en: "Making smart previews …"),
+            cancelled: OutputNote(text: L10n.text("Smart-Vorschauen abgebrochen", en: "Smart previews cancelled")),
+            finished: { [weak self] in
+                self?.measureSmartPreviews()
+                // Developed photos that waited for their volume can be rendered now.
+                self?.startEditRendering()
             }
-            self?.isWorkingOnOutput = false
-            self?.measureSmartPreviews()
-            // Developed photos that waited for their volume can be rendered now.
-            self?.startEditRendering()
+        ) { report in
+            let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: assetIds) {
+                let done = $0.created + $0.existing + $0.offline + $0.failed
+                report(L10n.text(
+                    "Erstelle Smart-Vorschauen: \(Texts.position(done, of: total)) …",
+                    en: "Making smart previews: \(Texts.position(done, of: total)) …"))
+            }
+            return OutputNote(
+                text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures)
         }
     }
 
@@ -225,51 +195,34 @@ extension AppModel {
 
     // MARK: Thumbnails
 
-    /// A menu command: makes the thumbnails of the selection again, or of every photo
-    /// shown if nothing is selected. Large orders and those for the whole view ask first.
-    func requestThumbnails() {
-        let targets = commandTargets
-        let order = PreviewOrder(
-            level: .thumbnail, assetIds: targets.isEmpty ? items.map(\.id) : targets, isWholeView: targets.isEmpty)
-        guard !order.assetIds.isEmpty else { return }
-        if order.isWholeView || order.assetIds.count > Self.unconfirmedThumbnailCount {
-            previewsPendingConfirmation = order
-        } else {
-            rebuildThumbnails(order.assetIds)
-        }
-    }
-
     func rebuildThumbnails(_ assetIds: [Int64]) {
-        guard let catalog, !assetIds.isEmpty, !isWorkingOnOutput else { return }
-        isWorkingOnOutput = true
-        outputNote = OutputNote(
-            text: L10n.text("Erstelle Miniaturen neu …", en: "Making thumbnails again …"), isRunning: true)
-        output.task = Task { [weak self] in
-            do {
-                let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: assetIds) { progress in
-                    Task { @MainActor in
-                        guard let self, self.isWorkingOnOutput, !progress.isFinished else { return }
-                        self.outputNote = OutputNote(text: progress.summary, isRunning: true)
-                        // A long run shows what it has done so far every few seconds.
-                        if progress.rebuilt > 0, Date.now.timeIntervalSince(self.thumbnailsRefreshedAt) > 3 {
-                            self.thumbnailsChanged()
-                        }
-                    }
-                }
-                self?.outputNote = OutputNote(
-                    text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures)
-            } catch is CancellationError {
-                self?.outputNote = OutputNote(
-                    text: L10n.text(
-                        "Miniaturen abgebrochen. Was fertig ist, bleibt.",
-                        en: "Thumbnails cancelled. What is done stays."))
-            } catch {
-                self?.outputNote = OutputNote(text: error.localizedDescription, isProblem: true)
+        guard let catalog, !assetIds.isEmpty else { return }
+        output.start(
+            L10n.text("Erstelle Miniaturen neu …", en: "Making thumbnails again …"),
+            cancelled: OutputNote(
+                text: L10n.text(
+                    "Miniaturen abgebrochen. Was fertig ist, bleibt.",
+                    en: "Thumbnails cancelled. What is done stays.")),
+            finished: { [weak self] in
+                self?.thumbnailsChanged()
+                // The analysis of these photos was forgotten with their old thumbnails.
+                self?.startAnalysis()
             }
-            self?.isWorkingOnOutput = false
-            self?.thumbnailsChanged()
-            // The analysis of these photos was forgotten with their old thumbnails.
-            self?.startAnalysis()
+        ) { [weak self] report in
+            let result = try await ThumbnailRebuilder(catalog: catalog).run(assetIds: assetIds) { progress in
+                guard !progress.isFinished else { return }
+                report(progress.summary)
+                guard progress.rebuilt > 0 else { return }
+                Task { @MainActor in
+                    // A long run shows what it has done so far every few seconds.
+                    guard let self, self.isWorkingOnOutput,
+                        Date.now.timeIntervalSince(self.thumbnailsRefreshedAt) > 3
+                    else { return }
+                    self.thumbnailsChanged()
+                }
+            }
+            return OutputNote(
+                text: result.summary, isProblem: result.failed + result.offline > 0, details: result.failures)
         }
     }
 

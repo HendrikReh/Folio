@@ -805,7 +805,10 @@ Sidecars.
   teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die
   aktuelle Foto-ID. Der Papierkorb wartet auf eine passende Generation und
   den aktuellen Suchtext.
-- **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an.
+- **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an. Export,
+  Smart-Vorschauen und Miniaturen laufen über `OutputJob.start`, immer nur einer
+  zugleich: Es führt die Meldung, solange der Auftrag läuft und wenn er endet,
+  scheitert oder abgebrochen wird.
   `LibraryChange` erfasst den vorherigen Zustand in derselben Transaktion.
   Rückgängig und Wiederholen arbeiten auf den ursprünglichen IDs. Rendern und
   Beenden warten auf offene Schreibvorgänge. `finishImport` erneuert Miniaturen
@@ -994,8 +997,8 @@ gehört ins README und ins Handbuch.
 1. Einen Fall in `PhotoCommand` anlegen und in `AppModel.perform` ausführen. Ein
    Befehl, der im Hintergrund über viele Fotos läuft (Vorschauen, Smart-Vorschauen,
    Miniaturen), ruft stattdessen eine eigene Methode des Modells
-   (`requestPreviews`, `requestThumbnails`), die bei vielen Fotos oder ohne Auswahl
-   erst fragt.
+   (`requestPreviews`, `requestSmartPreviews`). Sie nimmt ihre Fotos aus
+   `targetsOrAll` und fragt bei vielen Fotos oder ohne Auswahl erst.
 2. Den Menüpunkt in `MenuCommands` ergänzen. Ein Kürzel mit ⌘ kann ein
    Menü-Tastenkürzel sein; eine Taste ohne ⌘ gehört ins `keyDown` von Raster und
    Lupe.

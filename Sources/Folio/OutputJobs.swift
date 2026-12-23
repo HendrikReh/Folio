@@ -3,11 +3,47 @@ import FolioImport
 import Foundation
 import Observation
 
+/// Export, smart previews and thumbnails: one of them at a time, with a note that
+/// follows it.
 @MainActor @Observable
 final class OutputJob {
     var note: OutputNote?
-    var running = false
-    @ObservationIgnored var task: Task<Void, Never>?
+    private(set) var running = false
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    /// Runs `work` and shows what it returns. While it runs, the note says `text`, then
+    /// what `work` reports. An error becomes the note, a cancelled job leaves `cancelled`.
+    /// `finished` is called after each of these ends. Does nothing while a job runs.
+    func start(
+        _ text: String, cancelled: OutputNote, finished: @escaping @MainActor () -> Void = {},
+        work: @escaping @Sendable (_ report: @escaping @Sendable (String) -> Void) async throws -> OutputNote
+    ) {
+        guard !running else { return }
+        running = true
+        note = OutputNote(text: text, isRunning: true)
+        task = Task { [weak self] in
+            let end: OutputNote
+            do {
+                end = try await work { text in
+                    Task { @MainActor in
+                        guard let self, self.running else { return }
+                        self.note = OutputNote(text: text, isRunning: true)
+                    }
+                }
+            } catch is CancellationError {
+                end = cancelled
+            } catch {
+                end = OutputNote(text: error.localizedDescription, isProblem: true)
+            }
+            self?.running = false
+            self?.note = end
+            finished()
+        }
+    }
+
+    func cancel() {
+        task?.cancel()
+    }
 }
 
 /// An enqueue during a write requests one follow-up pass. Finishing a batch

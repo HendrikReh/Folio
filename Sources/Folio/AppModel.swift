@@ -45,14 +45,6 @@ struct HandoffOrder: Equatable {
     var assetIds: [Int64]
 }
 
-/// What the last step with an external developer came to, for the status line.
-struct ExternalNote: Equatable {
-    var text: String
-    var isProblem = false
-    /// File names and messages for the tooltip.
-    var details: [String] = []
-}
-
 /// Previews the user asked for with a menu command.
 struct PreviewOrder: Equatable {
     var level: PreviewLevel
@@ -150,7 +142,7 @@ final class AppModel {
     private(set) var developers: [ExternalDeveloper] = []
     /// How many originals are out at a developer.
     private(set) var handoffs = HandoffSummary()
-    var externalNote: ExternalNote?
+    var externalNote: OutputNote?
     var isCollecting = false
     /// A hand-over of many photos that waits for the user's go-ahead.
     var handoffPendingConfirmation: HandoffOrder?
@@ -233,7 +225,7 @@ final class AppModel {
     var copiedSettings: DevelopSettings?
     private(set) var presets: [DevelopPreset] = []
     /// What the last run that rendered developed photos again has to say, if anything.
-    var editNote: ExternalNote?
+    var editNote: OutputNote?
     @ObservationIgnored var editRenderTask: Task<Void, Never>?
     @ObservationIgnored var editRenderWasAsked = false
 
@@ -253,10 +245,7 @@ final class AppModel {
         get { output.note }
         set { output.note = newValue }
     }
-    var isWorkingOnOutput: Bool {
-        get { output.running }
-        set { output.running = newValue }
-    }
+    var isWorkingOnOutput: Bool { output.running }
     /// The photos a smart preview command for the whole view asks about.
     var smartPreviewsPendingConfirmation: [Int64]?
     var smartPreviewUsage: PreviewStore.Usage?
@@ -511,7 +500,7 @@ final class AppModel {
 
     static let standardPreviewLimitChoices = [5, 10, 20, 50, 100, 200]
     static let fullPreviewDayChoices = [1, 7, 30]
-    /// A preview command for more photos than this asks first.
+    /// A preview or thumbnail command for more photos than this asks first.
     private static let unconfirmedPreviewCount = 500
 
     /// The spec's default is the standard preview.
@@ -777,15 +766,11 @@ final class AppModel {
 
     var canMakePreviews: Bool { !items.isEmpty }
 
-    /// A preview command from the menu: for the selection, or for every photo shown if
-    /// nothing is selected. Large orders and those for the whole view ask first.
+    /// A preview or thumbnail command from the menu: for the selection, or for every photo
+    /// shown if nothing is selected. Large orders and those for the whole view ask first.
     func requestPreviews(_ level: PreviewLevel) {
-        let targets = commandTargets
-        let order = PreviewOrder(
-            level: level,
-            assetIds: targets.isEmpty ? items.map(\.id) : targets,
-            isWholeView: targets.isEmpty
-        )
+        let (ids, isWholeView) = targetsOrAll
+        let order = PreviewOrder(level: level, assetIds: ids, isWholeView: isWholeView)
         guard !order.assetIds.isEmpty else { return }
         if order.isWholeView || order.assetIds.count > Self.unconfirmedPreviewCount {
             previewsPendingConfirmation = order
@@ -1073,12 +1058,12 @@ final class AppModel {
             guard canRate else { return }
             performChange(.colorLabel(Dictionary(uniqueKeysWithValues: commandTargets.map { ($0, label) })),
                           name: PhotoColor.menuTitle)
-        case .showLoupe: showLoupe()
+        case .showLoupe: setViewMode(.loupe)
         case .zoom(let action):
             if viewMode == .develop {
                 develop.zoom = action.scale(from: develop.zoom, fit: 1, limits: 0.25...8)
             } else {
-                if viewMode == .grid { showLoupe() }
+                if viewMode == .grid { setViewMode(.loupe) }
                 if viewMode == .loupe { loupeZoom = LoupeZoomRequest(action: action) }
             }
         case .showGrid: viewMode = .grid
@@ -1093,7 +1078,7 @@ final class AppModel {
         case .toggleStacks: stacksExpanded.toggle()
         case .stack: stackTargets()
         case .unstack: unstackTargets()
-        case .showDevelop: showDevelop()
+        case .showDevelop: setViewMode(.develop)
         case .rotate(let direction):
             if viewMode == .develop {
                 develop.apply(direction.title) { $0.rotate(direction) }
@@ -1106,33 +1091,17 @@ final class AppModel {
         }
     }
 
-    /// Opens the develop view on the focused photo, or on the first one.
-    func showDevelop() {
-        if focusedPhoto == nil, let first = items.first {
-            focusedID = first.id
-            selectedIDs = [first.id]
-        }
-        guard focusedPhoto != nil else { return }
-        viewMode = .develop
-    }
-
-    /// Opens the loupe on the focused photo, or on the first one if nothing is selected.
-    func showLoupe() {
-        if focusedPhoto == nil, let first = items.first {
-            focusedID = first.id
-            selectedIDs = [first.id]
-        }
-        guard focusedPhoto != nil else { return }
-        viewMode = .loupe
-    }
-
+    /// The loupe and the develop view open on the focused photo, or on the first one if
+    /// nothing is selected. Without a photo they stay closed.
     func setViewMode(_ mode: ViewMode) {
-        switch mode {
-        case .grid: viewMode = .grid
-        case .loupe: showLoupe()
-        case .develop: showDevelop()
-        case .map: viewMode = .map
+        if mode == .loupe || mode == .develop {
+            if focusedPhoto == nil, let first = items.first {
+                focusedID = first.id
+                selectedIDs = [first.id]
+            }
+            guard focusedPhoto != nil else { return }
         }
+        viewMode = mode
     }
 
     /// Shows the grid with a filter of the caller's making.
@@ -1172,6 +1141,13 @@ final class AppModel {
         case .loupe, .develop: focusedID.map { [$0] } ?? []
         case .grid, .map: Array(selectedIDs)
         }
+    }
+
+    /// What a command for many photos works on: its targets, or every photo shown if
+    /// nothing is selected.
+    var targetsOrAll: (ids: [Int64], isWholeView: Bool) {
+        let targets = commandTargets
+        return targets.isEmpty ? (items.map(\.id), true) : (targets, false)
     }
 
     var canRate: Bool { !commandTargets.isEmpty }
