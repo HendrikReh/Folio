@@ -614,7 +614,9 @@ when it is at least 24 px. A second pass takes the photos analysed before 0.9.0
    look different from the edit it came from.
 2. **Highlights and shadows.**
 3. **One colour table** for whites, blacks, contrast, curves, HSL, vibrance and
-   saturation (`ColorGrade`, cached in `CubeCache`).
+   saturation (`ColorGrade`, cached in `CubeCache`). Each mask with its own contrast,
+   saturation or curve needs one more. `TableCache` drops the table used longest ago
+   once its limit in bytes is reached: 16 tables at the final size.
 4. **Local adjustments** (gradients, subject, sky, brush and luminosity masks).
 5. **Sharpening.**
 6. **Geometry:** quarter turns, straighten, crop.

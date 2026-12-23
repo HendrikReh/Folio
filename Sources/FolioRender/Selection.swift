@@ -2,7 +2,6 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import FolioCore
 import Foundation
-import Synchronization
 
 /// Internal to a Develop session. Export never uses these display transforms.
 public enum MaskDisplay: Sendable {
@@ -127,9 +126,8 @@ private enum ColorSelection {
         let radius: Double
     }
 
-    // Four RGB tables at most (2 MiB). Build misses outside the lock so a
-    // batch export cannot block an interactive render on the whole loop.
-    private static let tables = Mutex<[(Key, Data)]>([])
+    /// 16 tables of 512 KiB each.
+    private static let tables = TableCache<Key>(byteLimit: 8 << 20)
 
     static func image(_ color: CIImage, selection: DevelopSettings.Selection) -> CIImage {
         let hue = selection.source == .hue
@@ -138,7 +136,7 @@ private enum ColorSelection {
         let cube = CIFilter.colorCube()
         cube.inputImage = color.applyingFilter("CIColorClamp").applyingFilter("CILinearToSRGBToneCurve")
         cube.cubeDimension = Float(size)
-        cube.cubeData = tables.withLock { $0.first { $0.0 == key }?.1 } ?? table(for: key)
+        cube.cubeData = tables.table(for: key) { table(for: key) }
         return cube.outputImage ?? color
     }
 
@@ -173,13 +171,6 @@ private enum ColorSelection {
                 }
             }
         }
-        let data = table.withUnsafeBytes { Data($0) }
-        tables.withLock { entries in
-            if !entries.contains(where: { $0.0 == key }) {
-                entries.insert((key, data), at: 0)
-                if entries.count > 4 { entries.removeLast() }
-            }
-        }
-        return data
+        return table.withUnsafeBytes { Data($0) }
     }
 }
