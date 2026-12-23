@@ -65,7 +65,7 @@ struct SelectionOptions: ParsableArguments {
                     "Bitte mit --search, --min-rating, --picked oder --all sagen, welche Fotos gemeint sind.",
                     en: "Please say which photos are meant with --search, --min-rating, --picked or --all."))
         }
-        return try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter).map(\.id) }
+        return try await catalog.dbPool.read { db in try GridPhoto.fetchIds(db, filter: filter) }
     }
 }
 

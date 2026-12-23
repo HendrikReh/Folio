@@ -213,7 +213,8 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 - **`PhotoFilter` baut die eine WHERE-Klausel**, die Raster, Zeitleiste und
   Filtermenüs teilen. Er hat zwei Schichten: den Bereich, den die Seitenleiste
   setzt (`folderId`, `collectionId`, `within`), und das, was die Filterleiste
-  setzt.
+  setzt. `GridPhoto.fetchIds` liest nur die IDs, auf die ein Filter passt, in der
+  Reihenfolge des Rasters mit offenen Stapeln. So wählt die CLI ihre Fotos aus.
 - **Die Suche führt sich selbst nach.** Trigger auf `asset`, `file`, `folder`,
   `exif`, `assetKeyword`, `keyword`, `face` und `person` schreiben die betroffenen
   Zeilen des Index neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
