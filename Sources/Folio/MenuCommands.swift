@@ -199,7 +199,7 @@ private struct PhotoMenu: View {
             }
             .disabled(model.isWorkingOnOutput)
             Button(L10n.text("Miniaturen neu erstellen", en: "Make Thumbnails Again")) {
-                model.requestThumbnails()
+                model.requestPreviews(.thumbnail)
             }
             .disabled(model.isWorkingOnOutput)
         }

@@ -84,7 +84,7 @@ import FolioRender
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.library.isCurrent }
         model.select([ids[0]], clicked: ids[0])
-        model.showLoupe()
+        model.setViewMode(.loupe)
         try await until { model.focusedDetail?.id == ids[0] }
         model.captionEditorTargets = [ids[0]]
         model.saveCaptions(title: "Island", caption: "Sea")
@@ -120,7 +120,7 @@ import FolioRender
         }
 
         // The focus stays where it was, so opening the loupe has to read them.
-        model.showLoupe()
+        model.setViewMode(.loupe)
         try await until { model.focusedFaces.map(\.personName) == ["Mia"] }
         model.select([ids[0]], clicked: ids[0])
         try await until { model.focusedFaces.map(\.id) == [faces[0], faces[1]] }
@@ -205,6 +205,114 @@ import FolioRender
         #expect(model.outputNote?.isRunning == true)
     }
 
+    @Test(arguments: ["export", "smart previews", "thumbnails"])
+    func outputJobsShowHowTheyRunAndEnd(job: String) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "Export")
+        let start: () -> Void
+        let running, finished: String
+        let cancelled: OutputNote
+        // The volume of both photos is not connected.
+        switch job {
+        case "export":
+            start = { model.export(ids, to: folder) }
+            running = L10n.text("Exportiere 2 Fotos …", en: "Exporting 2 photos …")
+            var result = ExportResult()
+            result.offline = 2
+            finished = result.summary
+            cancelled = OutputNote(text: L10n.text("Export abgebrochen", en: "Export cancelled"), folder: folder)
+        case "smart previews":
+            start = { model.makeSmartPreviews(ids) }
+            running = L10n.text("Erstelle Smart-Vorschauen …", en: "Making smart previews …")
+            var result = SmartPreviewResult()
+            result.offline = 2
+            finished = result.summary
+            cancelled = OutputNote(text: L10n.text("Smart-Vorschauen abgebrochen", en: "Smart previews cancelled"))
+        default:
+            start = { model.rebuildThumbnails(ids) }
+            running = L10n.text("Erstelle Miniaturen neu …", en: "Making thumbnails again …")
+            var result = ThumbnailRebuildResult()
+            result.offline = 2
+            result.isFinished = true
+            finished = result.summary
+            cancelled = OutputNote(
+                text: L10n.text(
+                    "Miniaturen abgebrochen. Was fertig ist, bleibt.", en: "Thumbnails cancelled. What is done stays."))
+        }
+
+        start()
+        #expect(model.isWorkingOnOutput)
+        #expect(model.outputNote == OutputNote(text: running, isRunning: true))
+        // One job at a time.
+        model.makeSmartPreviews([ids[0]])
+        model.export([ids[0]], to: folder)
+        #expect(model.outputNote == OutputNote(text: running, isRunning: true))
+        try await until { !model.isWorkingOnOutput }
+        #expect(model.outputNote == OutputNote(text: finished, isProblem: true))
+
+        start()
+        model.cancelOutputWork()
+        try await until { !model.isWorkingOnOutput }
+        #expect(model.outputNote == cancelled)
+    }
+
+    @Test func anExportThatCannotStartSaysWhy() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appending(path: "File")
+        try Data().write(to: file)
+        model.export(ids, to: file.appending(path: "Export"))
+        try await until { !model.isWorkingOnOutput }
+        #expect(model.outputNote?.isProblem == true)
+        #expect(model.outputNote?.folder == nil)
+        #expect(model.outputNote?.text.isEmpty == false)
+    }
+
+    @Test func commandsWithoutASelectionAskAboutEveryPhotoShown() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.items.count == 2 }
+        let shown = model.items.map(\.id)
+        model.beginExport()
+        #expect(model.exportTargets == shown)
+        model.requestSmartPreviews()
+        #expect(model.smartPreviewsPendingConfirmation == shown)
+        for level in [PreviewLevel.standard, .full, .thumbnail] {
+            model.requestPreviews(level)
+            #expect(model.previewsPendingConfirmation == PreviewOrder(level: level, assetIds: shown, isWholeView: true))
+        }
+        #expect(!model.isWorkingOnOutput)
+
+        model.previewsPendingConfirmation = nil
+        model.smartPreviewsPendingConfirmation = nil
+        model.select([ids[1]], clicked: ids[1])
+        model.beginExport()
+        #expect(model.exportTargets == [ids[1]])
+        // A few selected photos are not asked about.
+        model.requestPreviews(.thumbnail)
+        #expect(model.previewsPendingConfirmation == nil)
+        #expect(model.isWorkingOnOutput)
+        try await until { !model.isWorkingOnOutput }
+        model.requestSmartPreviews()
+        #expect(model.smartPreviewsPendingConfirmation == nil)
+        #expect(model.isWorkingOnOutput)
+        try await until { !model.isWorkingOnOutput }
+    }
+
+    @Test(arguments: [ViewMode.loupe, .develop])
+    func openingAPhotoWithoutASelectionTakesTheFirst(mode: ViewMode) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.items.count == 2 }
+        model.filter.text = "absent"
+        try await until { model.items.isEmpty }
+        model.setViewMode(mode)
+        #expect(model.viewMode == .grid)
+        model.resetFilter()
+        try await until { model.items.count == 2 }
+        model.setViewMode(mode)
+        #expect(model.viewMode == mode)
+        #expect(model.focusedID == model.items[0].id)
+        #expect(model.selectedIDs == [model.items[0].id])
+    }
+
     @Test func overviewKeepsSelectionWhenPanelsFoldAndGridReflows() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let folder = root.appending(path: "Filmstrip")
@@ -247,7 +355,7 @@ import FolioRender
         let strip = try #require(grids(content).first { $0.filmstrip })
         #expect(strip.visibleItems().count > 1)
         #expect(Set(strip.visibleItems().map { $0.view.frame.minY }).count == 1)
-        model.showLoupe()
+        model.setViewMode(.loupe)
         try await until { strip.inLoupe }
         model.perform(.previous)
         try await until { strip.selectionIndexPaths == [IndexPath(item: path.item - 1, section: 0)] }
@@ -481,7 +589,7 @@ import FolioRender
         try await until { model.items.contains { $0.fileName == "patches.png" } }
         let photo = try #require(model.items.first { $0.fileName == "patches.png" })
         model.select([photo.id], clicked: photo.id)
-        model.showDevelop()
+        model.setViewMode(.develop)
         let develop = model.develop
         try await until { develop.picture != nil }
         return develop
@@ -854,7 +962,7 @@ import FolioRender
         settings.crop = .init(x: 0.5, y: 0.125, w: 0.25, h: 0.5, angle: 5, turns: 1)
         #expect(try await read(0) == settings)
         #expect(try await read(1).crop?.turns == 1)
-        model.showLoupe()
+        model.setViewMode(.loupe)
         manager.beginUndoGrouping()
         model.perform(.rotate(.left))
         manager.endUndoGrouping()

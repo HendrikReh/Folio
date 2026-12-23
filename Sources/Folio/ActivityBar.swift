@@ -41,8 +41,7 @@ struct ActivityBar: View {
                 details: p.failures), fraction: p.fraction, dismiss: model.dismissPreviewStatus, cancel: model.stopPreviewWork))
         }
         if let n = model.externalNote {
-            list.append(Entry(id: "external", note: OutputNote(text: n.text, isProblem: n.isProblem,
-                details: n.details), dismiss: model.dismissExternalNote))
+            list.append(Entry(id: "external", note: n, dismiss: model.dismissExternalNote))
         }
         if model.handoffs.waiting > 0 {
             let count = model.handoffs.waiting
@@ -51,8 +50,7 @@ struct ActivityBar: View {
                 isRunning: model.isCollecting)))
         }
         if let n = model.editNote {
-            list.append(Entry(id: "edits", note: OutputNote(text: n.text, isProblem: n.isProblem,
-                details: n.details), dismiss: { model.editNote = nil }))
+            list.append(Entry(id: "edits", note: n, dismiss: { model.editNote = nil }))
         }
         if model.isAnalysing, let p = model.analysisProgress {
             list.append(Entry(id: "analysis", note: OutputNote(text: p.summary, isRunning: true), fraction: p.fraction))
