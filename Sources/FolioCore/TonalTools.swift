@@ -26,9 +26,9 @@ extension DevelopSettings {
 
     public struct Monochrome: Codable, Equatable, Sendable {
         public var mode = MixMode.off
-        public var red = 21.26
-        public var green = 71.52
-        public var blue = 7.22
+        public var red = ChannelFilter.neutral.weights.0
+        public var green = ChannelFilter.neutral.weights.1
+        public var blue = ChannelFilter.neutral.weights.2
         public var intensity = 100.0
         public var brightness = 0.0
         public var colors = HSL()
@@ -88,18 +88,19 @@ extension DevelopSettings {
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(mode, .mode, unless: MixMode.off)
-            try c.put(red, .red, unless: 21.26)
-            try c.put(green, .green, unless: 71.52)
-            try c.put(blue, .blue, unless: 7.22)
-            try c.put(intensity, .intensity, unless: 100.0)
-            try c.put(brightness, .brightness, unless: 0.0)
-            try c.put(colors, .colors, unless: HSL())
-            try c.put(shadowHue, .shadowHue, unless: 220.0)
-            try c.put(shadowTint, .shadowTint, unless: 0.0)
-            try c.put(highlightHue, .highlightHue, unless: 38.0)
-            try c.put(highlightTint, .highlightTint, unless: 0.0)
+            try c.put(mode, .mode, unless: standard.mode)
+            try c.put(red, .red, unless: standard.red)
+            try c.put(green, .green, unless: standard.green)
+            try c.put(blue, .blue, unless: standard.blue)
+            try c.put(intensity, .intensity, unless: standard.intensity)
+            try c.put(brightness, .brightness, unless: standard.brightness)
+            try c.put(colors, .colors, unless: standard.colors)
+            try c.put(shadowHue, .shadowHue, unless: standard.shadowHue)
+            try c.put(shadowTint, .shadowTint, unless: standard.shadowTint)
+            try c.put(highlightHue, .highlightHue, unless: standard.highlightHue)
+            try c.put(highlightTint, .highlightTint, unless: standard.highlightTint)
         }
     }
 
@@ -165,23 +166,24 @@ extension DevelopSettings {
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(source, .source, unless: SelectionSource.luminance)
-            try c.put(shape, .shape, unless: SelectionShape.series)
-            try c.put(low, .low, unless: 25.0)
-            try c.put(high, .high, unless: 75.0)
-            try c.put(softness, .softness, unless: 15.0)
-            try c.put(center, .center, unless: 50.0)
-            try c.put(width, .width, unless: 20.0)
-            try c.put(hue, .hue, unless: 210.0)
-            try c.put(tolerance, .tolerance, unless: 40.0)
-            try c.put(constrain, .constrain, unless: false)
-            try c.put(gradient, .gradient, unless: GradientShape.linear)
-            try c.put(midpoint, .midpoint, unless: 50.0)
-            try c.put(combine, .combine, unless: Combine.intersect)
+            try c.put(source, .source, unless: standard.source)
+            try c.put(shape, .shape, unless: standard.shape)
+            try c.put(low, .low, unless: standard.low)
+            try c.put(high, .high, unless: standard.high)
+            try c.put(softness, .softness, unless: standard.softness)
+            try c.put(center, .center, unless: standard.center)
+            try c.put(width, .width, unless: standard.width)
+            try c.put(hue, .hue, unless: standard.hue)
+            try c.put(tolerance, .tolerance, unless: standard.tolerance)
+            try c.put(constrain, .constrain, unless: standard.constrain)
+            try c.put(gradient, .gradient, unless: standard.gradient)
+            try c.put(midpoint, .midpoint, unless: standard.midpoint)
+            try c.put(combine, .combine, unless: standard.combine)
             try c.encodeIfPresent(other, forKey: .other)
-            try c.put(blur, .blur, unless: 0.0)
-            try c.put(gain, .gain, unless: 1.0)
+            try c.put(blur, .blur, unless: standard.blur)
+            try c.put(gain, .gain, unless: standard.gain)
         }
     }
 
@@ -230,13 +232,14 @@ extension DevelopSettings {
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(blend, .blend, unless: Blend.normal)
-            try c.put(opacity, .opacity, unless: 100.0)
-            try c.put(enabled, .enabled, unless: true)
-            try c.put(restoreColor, .restoreColor, unless: false)
-            try c.put(mix, .mix, unless: Monochrome())
-            try c.put(curve, .curve, unless: Curves())
+            try c.put(blend, .blend, unless: standard.blend)
+            try c.put(opacity, .opacity, unless: standard.opacity)
+            try c.put(enabled, .enabled, unless: standard.enabled)
+            try c.put(restoreColor, .restoreColor, unless: standard.restoreColor)
+            try c.put(mix, .mix, unless: standard.mix)
+            try c.put(curve, .curve, unless: standard.curve)
             try c.encodeIfPresent(fill, forKey: .fill)
         }
     }
@@ -260,10 +263,11 @@ extension DevelopSettings {
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(opacity, .opacity, unless: 100.0)
-            try c.put(hardness, .hardness, unless: 100.0)
-            try c.put(flow, .flow, unless: 100.0)
+            try c.put(opacity, .opacity, unless: standard.opacity)
+            try c.put(hardness, .hardness, unless: standard.hardness)
+            try c.put(flow, .flow, unless: standard.flow)
         }
     }
 }

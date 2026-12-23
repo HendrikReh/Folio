@@ -16,8 +16,7 @@ struct MixerControls: View {
     private func edit(_ name: String? = nil, _ body: (inout Mix) -> Void) {
         model.develop.change { settings in
             if let maskID {
-                guard let index = settings.masks.firstIndex(where: { $0.id == maskID }) else { return }
-                body(&settings.masks[index].effect.mix)
+                settings.updateMask(maskID) { body(&$0.effect.mix) }
             } else {
                 body(&settings.monochrome)
             }
@@ -58,13 +57,13 @@ struct MixerControls: View {
                         }
                     }
                 }
-                slider(L10n.text("Stärke", en: "Strength"), \.intensity, 0...200, 100)
-                slider(L10n.text("Helligkeit", en: "Brightness"), \.brightness, -3...3, 0, ev: true)
+                slider(L10n.text("Stärke", en: "Strength"), \.intensity, 0...200)
+                slider(L10n.text("Helligkeit", en: "Brightness"), \.brightness, -3...3, ev: true)
                 DisclosureGroup(L10n.text("Kanalmixer", en: "Channel Mixer")) {
                     VStack(spacing: 6) {
-                        channel(.red, .red, mix.red, 21.26)
-                        channel(.green, .green, mix.green, 71.52)
-                        channel(.blue, .blue, mix.blue, 7.22)
+                        channel(.red, .red, \.red)
+                        channel(.green, .green, \.green)
+                        channel(.blue, .blue, \.blue)
                         Text(L10n.text("Die Summe bleibt bei 100 %. Grau bleibt gleich hell.",
                                        en: "Weights total 100% to keep grays steady."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -182,18 +181,18 @@ struct MixerControls: View {
     }
 
     private func channel(
-        _ channel: DevelopSettings.CurveChannel, _ range: DevelopSettings.ColorRange, _ value: Double, _ neutral: Double
+        _ channel: DevelopSettings.CurveChannel, _ range: DevelopSettings.ColorRange, _ key: KeyPath<Mix, Double>
     ) -> some View {
-        DevelopSlider(title: HSLControls.title(for: range), value: value, range: -100...200,
-                      neutral: neutral, fractionDigits: 1, tint: HSLControls.color(for: range)) { v in
+        DevelopSlider(title: HSLControls.title(for: range), value: mix[keyPath: key], range: -100...200,
+                      neutral: Mix()[keyPath: key], fractionDigits: 1, tint: HSLControls.color(for: range)) { v in
             edit { $0.balance(channel, to: v) }
         }
     }
 
     private func slider(_ label: String, _ key: WritableKeyPath<Mix, Double>, _ range: ClosedRange<Double>,
-                        _ neutral: Double, ev: Bool = false) -> some View {
+                        ev: Bool = false) -> some View {
         DevelopSlider(title: label, value: mix[keyPath: key], range: range, step: ev ? 0.05 : 1,
-                      neutral: neutral, fractionDigits: ev ? 2 : 0, showsSign: ev) { v in
+                      neutral: Mix()[keyPath: key], fractionDigits: ev ? 2 : 0, showsSign: ev) { v in
             edit { $0[keyPath: key] = v }
         }
     }
@@ -208,10 +207,10 @@ struct MixerControls: View {
                 Button(cool) { tint(cool, 225, 209) }
                 Button(split) { tint(split, 218, 42) }
             }
-            slider(L10n.text("Tiefen", en: "Shadows"), \.shadowTint, 0...100, 0)
-            slider(L10n.text("Farbton", en: "Hue"), \.shadowHue, 0...360, 220)
-            slider(L10n.text("Lichter", en: "Highlights"), \.highlightTint, 0...100, 0)
-            slider(L10n.text("Farbton", en: "Hue"), \.highlightHue, 0...360, 38)
+            slider(L10n.text("Tiefen", en: "Shadows"), \.shadowTint, 0...100)
+            slider(L10n.text("Farbton", en: "Hue"), \.shadowHue, 0...360)
+            slider(L10n.text("Lichter", en: "Highlights"), \.highlightTint, 0...100)
+            slider(L10n.text("Farbton", en: "Hue"), \.highlightHue, 0...360)
         }.padding(.top, 5)
     }
 

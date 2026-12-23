@@ -910,11 +910,17 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 1. Add the field to `DevelopSettings`, with a default value, and use
    `value(_:default:)` when reading. When writing, the default value is left out.
+   Write the default once, in the property: reading, writing (`unless: standard.…`)
+   and the slider's reset value take it from there. Never change a default afterwards.
+   Every photo that leaves the field out would change.
 2. Build it into `DevelopPipeline` at the place in the order where it belongs. If
    it acts on colour or tone as a whole, it belongs in `ColorGrade` and so in the
    colour table.
 3. Add the control in `DevelopPanel`; `change` while dragging, `commit` on release.
-   Add the field to its `DevelopSection`, in `isEdited` and in `reset`.
+   Add the field to its `DevelopSection`, in `isEdited` and in `reset`. A slider of a
+   mask is a `MaskEdit.slider`; other changes to a mask go through
+   `settings.updateMask(id)`, which does nothing if the mask is gone. Read the crop
+   with `cropOrFull`: `crop` stays nil until one is set.
 4. Check whether `Edit.paste` and presets should carry the field over (the crop is
    not carried over).
 5. Tests in `RenderTests` (the effect on a generated image) and in

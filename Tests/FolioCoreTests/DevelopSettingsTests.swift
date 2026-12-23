@@ -139,6 +139,62 @@ import Testing
         #expect(DevelopSettings(json: "kein JSON") == nil)
     }
 
+    /// The catalog and the sidecars hold this text. It may only change with a reason.
+    @Test func everyFieldIsStoredAsBefore() throws {
+        let stored = """
+            {"crop":{"angle":-1.25,"h":0.93,"turns":1,"w":0.9,"x":0.05,"y":0.02},"curve":{"blue":[[0,0.05],[1,1]],\
+            "green":[[0,0],[1,0.9]],"luma":[[0,0],[0.25,0.22],[1,1]],"red":[[0,0.1],[1,1]]},\
+            "detail":{"denoise":{"color":15,"strength":50},"sharpen":{"amount":40,"radius":1.5}},\
+            "hsl":{"magenta":{"lum":-60},"red":{"hue":3,"lum":5,"sat":-4}},"masks":[{"contrast":7,\
+            "effect":{"blend":"softLight","curve":{"blue":[[0,0.05],[1,1]],"green":[[0,0],[1,0.9]],"luma":[[0,0],\
+            [0.25,0.22],[1,1]],"red":[[0,0.1],[1,1]]},"enabled":false,"fill":{"blue":0.75,"green":0.5,"red":0.25},\
+            "mix":{"blue":10,"brightness":0.5,"colors":{"magenta":{"lum":-60},"red":{"hue":3,"lum":5,"sat":-4}},\
+            "green":60,"highlightHue":209,"highlightTint":42,"intensity":80,"mode":"luminosity","red":30,\
+            "shadowHue":33,"shadowTint":48},"opacity":67,"restoreColor":true},"exposure":0.3,"feather":61,\
+            "id":"00000000-0000-0000-0000-000000000001","invert":true,"kind":"radial","level":3,"saturation":-9,\
+            "selection":{"blur":4,"center":40,"combine":"subtract","constrain":true,"gain":2.5,"gradient":"band",\
+            "high":90,"hue":120,"low":10,"midpoint":35,"other":"00000000-0000-0000-0000-000000000002",\
+            "shape":"range","softness":5,"source":"hue","tolerance":60,"width":30},"strokes":[{"erases":true,\
+            "points":[0.2,0.3,0.4,0.5],"size":0.1,"tip":{"flow":12,"hardness":17,"opacity":45}}],"tones":"darks",\
+            "warmth":11,"x1":0.25,"x2":0.2,"y1":0.75,"y2":0.4}],"monochrome":{"blue":10,"brightness":0.5,\
+            "colors":{"magenta":{"lum":-60},"red":{"hue":3,"lum":5,"sat":-4}},"green":60,"highlightHue":209,\
+            "highlightTint":42,"intensity":80,"mode":"luminosity","red":30,"shadowHue":33,"shadowTint":48},\
+            "process_version":1,"tone":{"blacks":-8,"contrast":12,"exposure":0.35,"highlights":-40,"saturation":-10,\
+            "shadows":25,"vibrance":20,"whites":5},"white_balance":{"as_shot_temp":5200,"as_shot_tint":1,"temp":5600,\
+            "tint":4}}
+            """
+        #expect(try #require(DevelopSettings(json: stored)).json == stored)
+    }
+
+    /// Another default would change every photo whose settings leave the field out.
+    @Test func aFieldAtItsDefaultIsLeftOut() throws {
+        let spelledOut = """
+            {"crop":{"angle":0,"h":1,"turns":0,"w":1,"x":0,"y":0},"curve":{"blue":[],"green":[],"luma":[],"red":[]},\
+            "detail":{"denoise":{"color":0,"strength":0},"sharpen":{"amount":0,"radius":1}},"hsl":{"red":{"hue":0,\
+            "lum":0,"sat":0}},"masks":[{"contrast":0,"effect":{"blend":"normal","curve":{"blue":[],"green":[],\
+            "luma":[],"red":[]},"enabled":true,"mix":{"blue":7.22,"brightness":0,"colors":{},"green":71.52,\
+            "highlightHue":38,"highlightTint":0,"intensity":100,"mode":"off","red":21.26,"shadowHue":220,\
+            "shadowTint":0},"opacity":100,"restoreColor":false},"exposure":0,"feather":50,\
+            "id":"00000000-0000-0000-0000-000000000001","invert":false,"kind":"linear","level":1,"saturation":0,\
+            "selection":{"blur":0,"center":50,"combine":"intersect","constrain":false,"gain":1,"gradient":"linear",\
+            "high":75,"hue":210,"low":25,"midpoint":50,"shape":"series","softness":15,"source":"luminance",\
+            "tolerance":40,"width":20},"strokes":[{"erases":false,"points":[0.2,0.3],"size":0.05,"tip":{"flow":100,\
+            "hardness":100,"opacity":100}}],"tones":"lights","warmth":0,"x1":0.5,"x2":0.5,"y1":0,"y2":0.5}],\
+            "monochrome":{"blue":7.22,"brightness":0,"colors":{},"green":71.52,"highlightHue":38,"highlightTint":0,\
+            "intensity":100,"mode":"off","red":21.26,"shadowHue":220,"shadowTint":0},"process_version":1,\
+            "tone":{"blacks":0,"contrast":0,"exposure":0,"highlights":0,"saturation":0,"shadows":0,"vibrance":0,\
+            "whites":0}}
+            """
+        let settings = try #require(DevelopSettings(json: spelledOut))
+        let stored = """
+            {"masks":[{"contrast":0,"exposure":0,"feather":50,"id":"00000000-0000-0000-0000-000000000001",\
+            "invert":false,"kind":"linear","saturation":0,"strokes":[{"points":[0.2,0.3],"size":0.05}],"warmth":0,\
+            "x1":0.5,"x2":0.5,"y1":0,"y2":0.5}],"process_version":1}
+            """
+        #expect(settings.json == stored)
+        #expect(DevelopSettings(json: stored) == settings)
+    }
+
     @Test func aStraightCurveAndAnEmptyShiftAreNotStored() {
         var settings = DevelopSettings()
         settings.curve[.luma] = DevelopSettings.Curves.straight
@@ -170,6 +226,27 @@ import Testing
         let radians = 10 * Double.pi / 180
         #expect(straightened.width * cos(radians) + straightened.height * sin(radians) <= 6000.001)
         #expect(straightened.width * sin(radians) + straightened.height * cos(radians) <= 4000.001)
+    }
+
+    @Test func updatingAMaskChangesOnlyTheOneWithItsId() {
+        var settings = DevelopSettings()
+        settings.masks = [.init(kind: .linear), .init(kind: .brush), .init(kind: .linear)]
+        var expected = settings
+        expected.masks[1].exposure = 1
+        settings.updateMask(settings.masks[1].id) { $0.exposure = 1 }
+        #expect(settings == expected)
+
+        // A mask that was deleted meanwhile is no mask to change.
+        settings.updateMask(UUID()) { $0.exposure = 2 }
+        #expect(settings == expected)
+    }
+
+    @Test func askingForTheCropDoesNotStoreOne() {
+        var settings = DevelopSettings()
+        #expect(settings.cropOrFull == DevelopSettings.Crop())
+        #expect(settings.crop == nil && settings.isNeutral)
+        settings.crop = .init(x: 0.1, y: 0.1, w: 0.5, h: 0.5)
+        #expect(settings.cropOrFull == settings.crop)
     }
 
     @Test func pastingKeepsTheCropOfThePhotoItGoesTo() {
