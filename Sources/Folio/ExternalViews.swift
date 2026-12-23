@@ -13,15 +13,13 @@ private struct ExternalAlerts: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
+        @Bindable var model = model
         // In a background of its own: a view shows only one of the alerts attached to it.
         content.background {
             Color.clear
                 .alert(
                     title,
-                    isPresented: Binding(
-                        get: { model.handoffPendingConfirmation != nil },
-                        set: { if !$0 { model.handoffPendingConfirmation = nil } }
-                    ),
+                    isPresented: $model.handoffPendingConfirmation.isPresent(),
                     presenting: model.handoffPendingConfirmation
                 ) { order in
                     Button(L10n.text("Übergeben", en: "Hand Over")) { model.send(order) }

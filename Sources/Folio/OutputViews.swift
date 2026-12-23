@@ -151,9 +151,7 @@ private struct OutputSheets: ViewModifier {
                 L10n.text(
                     "Smart-Vorschauen für \(Texts.photoCount(model.smartPreviewsPendingConfirmation?.count ?? 0)) erstellen?",
                     en: "Make smart previews for \(Texts.photoCount(model.smartPreviewsPendingConfirmation?.count ?? 0))?"),
-                isPresented: Binding(
-                    get: { model.smartPreviewsPendingConfirmation != nil },
-                    set: { if !$0 { model.smartPreviewsPendingConfirmation = nil } }),
+                isPresented: $model.smartPreviewsPendingConfirmation.isPresent(),
                 presenting: model.smartPreviewsPendingConfirmation
             ) { ids in
                 Button(L10n.text("Erstellen", en: "Make")) { model.makeSmartPreviews(ids) }
@@ -266,8 +264,7 @@ struct SafetySettings: View {
         .onAppear { model.refreshBackups() }
         .alert(
             L10n.text("Dieses Backup wiederherstellen?", en: "Restore this backup?"),
-            isPresented: Binding(
-                get: { model.backupPendingRestore != nil }, set: { if !$0 { model.backupPendingRestore = nil } }),
+            isPresented: $model.backupPendingRestore.isPresent(),
             presenting: model.backupPendingRestore
         ) { backup in
             Button(L10n.text("Wiederherstellen und beenden", en: "Restore and Quit"), role: .destructive) {

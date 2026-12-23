@@ -175,10 +175,7 @@ private struct GeneralSettings: View {
                 "\(Texts.title(for: model.previewLevelPendingClear ?? .standard)) leeren?",
                 en: "Empty the \(Texts.title(for: model.previewLevelPendingClear ?? .standard).lowercased())?"
             ),
-            isPresented: Binding(
-                get: { model.previewLevelPendingClear != nil },
-                set: { if !$0 { model.previewLevelPendingClear = nil } }
-            ),
+            isPresented: $model.previewLevelPendingClear.isPresent(),
             presenting: model.previewLevelPendingClear
         ) { level in
             Button(L10n.text("Leeren", en: "Empty"), role: .destructive) { model.clearPreviews(level) }

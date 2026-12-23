@@ -113,6 +113,7 @@ private struct CleanupAlerts: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
+        @Bindable var model = model
         let trashCount = model.photosPendingTrash?.count ?? 0
         let summary = model.cleanup
 
@@ -122,10 +123,7 @@ private struct CleanupAlerts: ViewModifier {
                     "\(Texts.photoCount(trashCount)) in den Papierkorb legen?",
                     en: "Move \(Texts.photoCount(trashCount)) to the Trash?"
                 ),
-                isPresented: Binding(
-                    get: { model.photosPendingTrash != nil },
-                    set: { if !$0 { model.photosPendingTrash = nil } }
-                ),
+                isPresented: $model.photosPendingTrash.isPresent(),
                 presenting: model.photosPendingTrash
             ) { ids in
                 Button(L10n.text("In den Papierkorb legen", en: "Move to Trash"), role: .destructive) {
@@ -144,10 +142,7 @@ private struct CleanupAlerts: ViewModifier {
                 Color.clear
                     .alert(
                         L10n.text("Überzählige Kopien ablehnen?", en: "Reject surplus copies?"),
-                        isPresented: Binding(
-                            get: { model.showsSurplusConfirmation },
-                            set: { model.showsSurplusConfirmation = $0 }
-                        )
+                        isPresented: $model.showsSurplusConfirmation
                     ) {
                         Button(L10n.text("Ablehnen", en: "Reject")) { model.rejectSurplusDuplicates() }
                         Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
