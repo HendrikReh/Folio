@@ -151,22 +151,12 @@ struct ImageReader {
 
     /// The entries of `dc:subject`, where XMP keeps keywords.
     static func subjects(in metadata: CGImageMetadata) -> [String] {
-        strings(at: "dc:subject", in: metadata)
+        XMPList.strings(at: "dc:subject", in: metadata)
     }
 
     /// The entries of `lr:hierarchicalSubject`, where Lightroom keeps keyword paths.
     static func hierarchicalSubjects(in metadata: CGImageMetadata) -> [String] {
-        strings(at: "\(Sidecar.lightroomPrefix):hierarchicalSubject", in: metadata)
-    }
-
-    private static func strings(at path: String, in metadata: CGImageMetadata) -> [String] {
-        guard
-            let tag = CGImageMetadataCopyTagWithPath(metadata, nil, path as CFString),
-            let entries = CGImageMetadataTagCopyValue(tag) as? [CGImageMetadataTag]
-        else {
-            return []
-        }
-        return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
+        XMPList.strings(at: "\(Sidecar.lightroomPrefix):hierarchicalSubject", in: metadata)
     }
 
     /// True if `preview`, turned as the file's orientation tag asks and not yet by
@@ -199,9 +189,9 @@ struct ImageReader {
     static func writeThumbnail(
         from source: CGImageSource,
         url: URL,
-        to destination: URL,
-        maxPixelSize: Int
+        to destination: URL
     ) throws {
+        let maxPixelSize = PreviewStore.thumbnailPixelSize
         var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -374,9 +364,7 @@ public enum SidecarError: Error, LocalizedError {
                 "\(url.lastPathComponent) ist nicht lesbar und bleibt unberührt.",
                 en: "\(url.lastPathComponent) cannot be read and is left untouched.")
         case .cannotWrite(let url):
-            L10n.text(
-                "\(url.lastPathComponent) konnte nicht geschrieben werden.",
-                en: "\(url.lastPathComponent) could not be written.")
+            L10n.cannotWrite(url)
         }
     }
 }

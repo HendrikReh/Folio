@@ -1,4 +1,5 @@
 import CoreGraphics
+import FolioRender
 import Foundation
 import GRDB
 import ImageIO
@@ -62,6 +63,16 @@ extension ImporterTests {
     }
 
     // MARK: Export
+
+    /// Pictures, DNG files and sidecars say the same when a file cannot be written.
+    @Test func everyFileThatCannotBeWrittenIsNamedAlike() {
+        let url = URL(filePath: "/Ordner/Bild.dng")
+        let text = L10n.text("Bild.dng konnte nicht geschrieben werden.", en: "Bild.dng could not be written.")
+        let errors: [any Error] = [
+            ExportError.cannotWrite(url), SidecarError.cannotWrite(url), LinearDNG.Failure.cannotWrite(url),
+        ]
+        #expect(errors.map(\.localizedDescription) == [text, text, text])
+    }
 
     @Test func exportWritesDevelopedFilesWithWhatTheCatalogKnows() async throws {
         try await importPhotos(2)

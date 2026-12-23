@@ -34,17 +34,14 @@ public enum PreviewRenderer {
         if let settings, !settings.isNeutral {
             return developed(url, settings: settings, maxPixelSize: maxPixelSize(of: level))
         }
-        switch level {
-        case .thumbnail: return fitted(url, maxPixelSize: 320)
-        case .standard: return fitted(url, maxPixelSize: PreviewStore.standardPixelSize)
-        case .full: return fullSize(url)
-        }
+        guard let size = maxPixelSize(of: level) else { return fullSize(url) }
+        return fitted(url, maxPixelSize: size)
     }
 
     /// The long edge of a preview, nil for every pixel.
     public static func maxPixelSize(of level: PreviewLevel) -> Int? {
         switch level {
-        case .thumbnail: 320
+        case .thumbnail: PreviewStore.thumbnailPixelSize
         case .standard: PreviewStore.standardPixelSize
         case .full: nil
         }
@@ -140,6 +137,19 @@ public enum PreviewRenderer {
         }
         store.markUsed(url)
         return DecodedImage(image)
+    }
+
+    /// The preview at `url` as faces are looked for on it and cut out of it. Both must
+    /// see the same picture: a face is kept as a share of its width and height.
+    public static func facePicture(at url: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 4096,
+            ] as CFDictionary)
     }
 
     /// Writes `image` into the cache as the preview of `level`. The file appears under

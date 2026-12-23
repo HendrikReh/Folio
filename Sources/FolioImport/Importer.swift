@@ -44,7 +44,6 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
 /// afterwards: the importer only puts the photos it read on the list for it.
 public struct Importer: Sendable {
     public let catalog: Catalog
-    public var thumbnailSize = 320
     public var batchSize = 64
     /// The largest preview the photos read by this import should get. For anything
     /// above the thumbnail they go on the `PreviewRequest` list.
@@ -160,18 +159,16 @@ public struct Importer: Sendable {
     /// The results come in the order of the batch.
     private func process(_ batch: [WorkItem]) async throws -> [Result<ProcessedFile, any Error>] {
         let previews = catalog.previews
-        let size = thumbnailSize
         // Somebody waits for an import. At the default priority other programs crowd it
         // out on a busy Mac: 96 RAWs took 40 seconds and more instead of 3.
         return try await PictureWork.map(batch, qos: .userInitiated) { item in
-            Result { try Self.processFile(item, previews: previews, thumbnailSize: size) }
+            Result { try Self.processFile(item, previews: previews) }
         }
     }
 
     private static func processFile(
         _ item: WorkItem,
-        previews: PreviewStore,
-        thumbnailSize: Int
+        previews: PreviewStore
     ) throws -> ProcessedFile {
         let url = item.file.url
         let reader = try ImageReader(url)
@@ -193,8 +190,7 @@ public struct Importer: Sendable {
         try ImageReader.writeThumbnail(
             from: reader.source,
             url: url,
-            to: previews.thumbnailURL(for: uuid),
-            maxPixelSize: thumbnailSize
+            to: previews.thumbnailURL(for: uuid)
         )
         if item.existing != nil {
             // The file changed, so its larger previews show an old picture.

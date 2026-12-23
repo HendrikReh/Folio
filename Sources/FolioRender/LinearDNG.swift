@@ -46,9 +46,7 @@ public enum LinearDNG {
             case .tooLarge:
                 L10n.text("Das Bild ist für eine DNG-Datei zu groß.", en: "The picture is too large for a DNG file.")
             case .cannotWrite(let url):
-                L10n.text(
-                    "\(url.lastPathComponent) konnte nicht geschrieben werden.",
-                    en: "\(url.lastPathComponent) could not be written.")
+                L10n.cannotWrite(url)
             }
         }
     }

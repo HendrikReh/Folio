@@ -1,7 +1,6 @@
 import FolioCatalog
 import FolioCore
 import Foundation
-import ImageIO
 import Vision
 
 public struct AnalysisResult: Sendable, Equatable {
@@ -121,15 +120,7 @@ public struct PhotoAnalyzer: Sendable {
     /// The faces on the picture at `url`, with a feature print of each. Nil if the
     /// picture cannot be read.
     static func faces(in url: URL) -> [People.FoundFace]? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let picture = CGImageSourceCreateThumbnailAtIndex(
-                source, 0,
-                [
-                    kCGImageSourceCreateThumbnailFromImageAlways: true,
-                    kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceThumbnailMaxPixelSize: 4096,
-                ] as CFDictionary)
-        else { return nil }
+        guard let picture = PreviewRenderer.facePicture(at: url) else { return nil }
         let request = VNDetectFaceRectanglesRequest()
         guard (try? VNImageRequestHandler(cgImage: picture).perform([request])) != nil else { return nil }
         let width = Double(picture.width)

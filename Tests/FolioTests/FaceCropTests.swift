@@ -53,7 +53,7 @@ import UniformTypeIdentifiers
         let decodes = Mutex<[String]>([])
         let crops = FaceCrops { url in
             decodes.withLock { $0.append(url.lastPathComponent) }
-            return FaceCrops.decode(url)
+            return PreviewRenderer.facePicture(at: url)
         }
 
         let faces = try (0..<8).map { try face(Int64($0), x: $0 < 4 ? 0.1 : 0.8) } + [face(8, x: 0.1, of: "4567")]
