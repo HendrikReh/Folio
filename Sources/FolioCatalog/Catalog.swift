@@ -29,8 +29,28 @@ public final class Catalog: Sendable {
     /// Opens a catalog that has to be there. `init` would make an empty one, e.g. while
     /// the volume with the real one is not connected.
     public static func open(existing url: URL) throws -> Catalog {
-        guard exists(at: url) else { throw CatalogError.notACatalog(url) }
+        try check(url)
         return try Catalog(url: url)
+    }
+
+    /// Throws if there is no catalog at `url` that can be opened. `init` would take an
+    /// empty or foreign database for a new catalog. Nothing is migrated here. Only the
+    /// list of migrations is read, `CatalogBackup.problems` looks at everything.
+    public static func check(_ url: URL) throws {
+        guard exists(at: url) else { throw CatalogError.notACatalog(url) }
+        // A backup that is about to take the database's place was checked when it was chosen.
+        guard try !CatalogBackup.exists(CatalogBackup.stagedURL(of: url)) else { return }
+        let access = try CatalogLock(url, exclusive: false)
+        try withExtendedLifetime(access) {
+            do {
+                let known = try CatalogBackup.reader(at: CatalogBackup.databaseURL(of: url))
+                    .read(migrator.appliedMigrations)
+                guard !known.isEmpty else { throw CatalogError.damagedCatalog(url) }
+            } catch let error as DatabaseError
+                where error.resultCode == .SQLITE_CORRUPT || error.resultCode == .SQLITE_NOTADB {
+                throw CatalogError.damagedCatalog(url)
+            }
+        }
     }
 
     /// Makes an empty catalog. Whatever is at `url` already stays untouched.
@@ -342,6 +362,7 @@ public enum CatalogError: Error, LocalizedError {
     case damagedBackup(String)
     case catalogInUse
     case notACatalog(URL)
+    case damagedCatalog(URL)
     case nameTaken(String)
 
     public var errorDescription: String? {
@@ -360,6 +381,10 @@ public enum CatalogError: Error, LocalizedError {
             L10n.text(
                 "Hier liegt kein Folio-Katalog: \(url.path)",
                 en: "There is no Folio catalog here: \(url.path)")
+        case .damagedCatalog(let url):
+            L10n.text(
+                "„\(url.deletingPathExtension().lastPathComponent)“ ist beschädigt oder kein Folio-Katalog. Wie du ein Backup zurückholst, steht im Handbuch in Abschnitt 14.",
+                en: "“\(url.deletingPathExtension().lastPathComponent)” is damaged or not a Folio catalog. Section 14 of the manual explains how to restore a backup.")
         case .nameTaken(let name):
             L10n.text(
                 "„\(name)“ gibt es an diesem Ort schon. Wähle einen anderen Namen oder öffne den Katalog.",

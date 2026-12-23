@@ -171,8 +171,19 @@ extension AppModel {
             return
         }
         guard !CatalogHistory.isSame(catalog.url, url), maySwitch() else { return }
-        nextCatalog = url
-        quit()
+        // The open catalog is given up only for one that can be opened.
+        switching?.cancel()
+        switching = Task {
+            do {
+                try await Task.detached(priority: .userInitiated) { try Catalog.check(url) }.value
+                // Something may have started in the meantime, or another catalog was chosen.
+                guard !Task.isCancelled, maySwitch() else { return }
+                nextCatalog = url
+                quit()
+            } catch {
+                if !Task.isCancelled { errorMessage = error.localizedDescription }
+            }
+        }
     }
 
     /// Tries the catalog again that could not be opened.

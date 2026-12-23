@@ -25,6 +25,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   der zuletzt offen war. Der Fenstertitel nennt seinen Namen.
 - Fehlt der letzte Katalog, etwa weil sein Laufwerk nicht angeschlossen ist, fragt
   Folio nach, statt einen leeren anzulegen.
+- Vor dem Wechseln prüft Folio, ob sich der andere Katalog öffnen lässt. Ist er
+  beschädigt oder kein Folio-Katalog, sagt Folio das, und der offene bleibt offen.
 - Die Taste ? und „Hilfe › Tastaturkürzel“ zeigen alle Tastaturkürzel auf einen Blick.
 - Beim Entwickeln zeigt ein Punkt neben der Überschrift, in welchem Abschnitt
   etwas geändert ist. Ein Pfeil setzt nur diesen Abschnitt zurück.

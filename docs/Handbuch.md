@@ -167,6 +167,9 @@ Arbeit zu trennen.
   `.folio`-Datei im Finder öffnet einen anderen.
 - Zum Wechseln beendet sich Folio wie sonst auch, mit Backup, falls eines fällig ist,
   und startet neu. Solange ein Import, Export oder Backup läuft, wechselt es nicht.
+- Ist der andere Katalog beschädigt oder kein Folio-Katalog, sagt Folio das und behält
+  den offenen. Wie du ihn wiederherstellst, steht in
+  [Abschnitt 14](#14-backups-und-wiederherstellung).
 - Folio beginnt mit dem Katalog, der zuletzt offen war. Ist er nicht da, etwa weil sein
   Laufwerk nicht angeschlossen ist, sagt Folio das und fragt nach. Es legt nie einen
   leeren Katalog an seine Stelle. Sobald das Laufwerk da ist, öffnet es ihn von selbst.
@@ -806,6 +809,12 @@ prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat.
 Seither gesicherte Vorgaben bleiben, und was das Backup zusätzlich hat, kommt zurück.
 Die externen Entwickler bleiben, wie sie jetzt sind.
 
+**Wenn sich ein Katalog nicht mehr öffnen lässt**, kommst du an seine Liste der Backups
+nicht heran. Beende Folio und nimm die [Kommandozeile](#17-kommandozeile):
+`folio-cli backup restore <Datei> --catalog <Katalog>`. Ohne eigenen Ordner liegen die
+Backups im Katalog selbst: Klicke ihn im Finder mit der rechten Maustaste an, wähle
+„Paketinhalt zeigen“ und öffne `backups`. Dort bleibt auch die beschädigte Datenbank.
+
 ## 15. Einstellungen
 
 „Folio › Über Folio“ nennt die Version, das Copyright und, wenn bekannt, den Commit,
@@ -928,6 +937,7 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 | Ergebnisse eines externen Entwicklers kommen nicht an | „Foto › Ergebnisse abholen“. Hilft das nicht, in den Einstellungen prüfen, ob der Ergebnisordner stimmt |
 | Ein Foto, das es noch gibt, fehlt im Raster | Filter zurücksetzen. Liegt es im Inneren eines Stapels, klappt S die Stapel auf |
 | Folio meldet „Katalog … nicht gefunden“ | Das Laufwerk mit dem Katalog anschließen. Hast du den Katalog verschoben oder umbenannt, wähle „Katalog öffnen …“ ([Abschnitt 3](#3-das-fenster)) |
+| Folio meldet, ein Katalog sei beschädigt oder kein Folio-Katalog | Auf der Kommandozeile ein Backup wiederherstellen ([Abschnitt 14](#14-backups-und-wiederherstellung)) |
 | Der Katalog verhält sich seltsam oder meldet Fehler | Einstellungen › Sichern › „Katalog prüfen“. Meldet die Prüfung Schäden, ein Backup wiederherstellen ([Abschnitt 14](#14-backups-und-wiederherstellung)) |
 
 Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem

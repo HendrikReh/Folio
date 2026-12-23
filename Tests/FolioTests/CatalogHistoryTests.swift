@@ -128,6 +128,7 @@ import Testing
         let model = model()
         await model.openCatalog()
         #expect(model.catalogProblem?.isMissing == false)
+        #expect(model.catalogProblem?.message == CatalogError.damagedCatalog(damaged).localizedDescription)
         #expect(try Data(contentsOf: damaged.appending(path: "catalog.sqlite")) == content)
 
         model.open(catalogAt: good)
@@ -177,10 +178,38 @@ import Testing
         model.output.cancel()
         try await until { !model.preventsSwitching }
         model.open(catalogAt: other)
+        await model.switching?.value
         #expect(log.quits == 1)
         #expect(await model.relaunchForNextCatalog())
         #expect(log.starts.count == 1 && CatalogHistory.isSame(history.start.url, other))
         #expect(model.errorMessage == nil)
+        await model.pendingWrite?.value
+    }
+
+    @Test func aDamagedCatalogDoesNotReplaceTheOpenOne() async throws {
+        defer { clean() }
+        history.note(try makeCatalog("Open"))
+        let damaged = place("Damaged")
+        try FileManager.default.createDirectory(at: damaged, withIntermediateDirectories: false)
+        try Data(repeating: 7, count: 8192).write(to: damaged.appending(path: "catalog.sqlite"))
+        let log = Log()
+        let model = model(log)
+        await model.openCatalog()
+        model.open(catalogAt: damaged)
+        await model.switching?.value
+        #expect(log.quits == 0 && model.nextCatalog == nil && model.catalog != nil)
+        #expect(model.errorMessage == CatalogError.damagedCatalog(damaged).localizedDescription)
+        #expect(names(history.recent) == ["Open"])
+
+        // Of two catalogs chosen in a row the second one counts, also without an error.
+        model.errorMessage = nil
+        model.open(catalogAt: damaged)
+        let first = model.switching
+        model.open(catalogAt: try makeCatalog("Other"))
+        await first?.value
+        await model.switching?.value
+        #expect(log.quits == 1 && model.errorMessage == nil)
+        #expect(model.nextCatalog.map(Catalog.name) == "Other")
         await model.pendingWrite?.value
     }
 
@@ -192,6 +221,7 @@ import Testing
         model.relaunch = { _ in throw CocoaError(.fileNoSuchFile) }
         await model.openCatalog()
         model.create(catalogAt: place("New"))
+        await model.switching?.value
         #expect(model.nextCatalog != nil && Catalog.exists(at: place("New")))
         #expect(await model.relaunchForNextCatalog() == false)
         #expect(model.nextCatalog == nil && model.errorMessage != nil)

@@ -158,6 +158,8 @@ and work apart.
   file in the Finder opens another one.
 - To switch, Folio quits as usual, with a backup if one is due, and starts again. While
   an import, an export or a backup is running, it does not switch.
+- If the other catalog is damaged or not a Folio catalog, Folio says so and keeps the
+  open one. [Section 14](#14-backups-and-restoring) explains how to restore it.
 - Folio starts with the catalog that was open last. If it is not there, for example
   because its volume is not connected, Folio says so and asks. It never puts an empty
   catalog in its place. Once the volume is connected, Folio opens it by itself.
@@ -762,6 +764,12 @@ The external developers stay as they are now.
 Close other instances and CLI jobs first. Folio checks that the database has
 a supported Folio schema before installing it.
 
+**If a catalog no longer opens**, its list of backups is out of reach. Quit Folio and
+use the [command line](#17-command-line):
+`folio-cli backup restore <file> --catalog <catalog>`. Unless you chose another folder,
+the backups are in the catalog itself: in the Finder, right-click the catalog, choose
+“Show Package Contents” and open `backups`. The damaged database is kept there too.
+
 ## 15. Settings
 
 “Folio › About Folio” gives the version, the copyright and, if known, the commit
@@ -883,6 +891,7 @@ Details are in [section 12](#12-previews-and-working-without-the-volume).
 | Results of an external developer do not arrive | “Photo › Collect Results”. If that does not help, check in the settings whether the result folder is right |
 | A photo that still exists is missing from the grid | Reset the filters. If it is inside a stack, S expands the stacks |
 | Folio reports “Catalog … Not Found” | Connect the volume with the catalog. If you moved or renamed the catalog, choose “Open Catalog …” ([section 3](#3-the-window)) |
+| Folio reports that a catalog is damaged or not a Folio catalog | Restore a backup from the command line ([section 14](#14-backups-and-restoring)) |
 | The catalog behaves oddly or reports errors | Settings › Safekeeping › “Check Catalog”. If the check reports damage, restore a backup ([section 14](#14-backups-and-restoring)) |
 
 If a problem remains, a report with the details from the

@@ -39,6 +39,46 @@ import Testing
         #expect(try String(contentsOf: file, encoding: .utf8) == "mine")
     }
 
+    /// `init` would make an empty catalog of the last two.
+    @Test(arguments: ["damaged", "empty", "foreign"])
+    func anythingButACatalogIsRefused(_ kind: String) throws {
+        defer { clean() }
+        let url = folder.appending(path: "Family.folio", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        let database = url.appending(path: "catalog.sqlite")
+        switch kind {
+        case "damaged": try Data(repeating: 7, count: 8192).write(to: database)
+        case "empty": try Data().write(to: database)
+        default:
+            let queue = try DatabaseQueue(path: database.path)
+            try queue.write { db in try db.execute(sql: "CREATE TABLE note (text TEXT)") }
+            try queue.close()
+        }
+        let content = try Data(contentsOf: database)
+        for open in [{ try Catalog.check(url) }, { _ = try Catalog.open(existing: url) }] {
+            #expect {
+                try open()
+            } throws: { error in
+                guard case CatalogError.damagedCatalog = error else { return false }
+                return error.localizedDescription.contains("Family")
+            }
+        }
+        #expect(try Data(contentsOf: database) == content)
+        #expect(!FileManager.default.fileExists(atPath: url.appending(path: "previews").path))
+    }
+
+    @Test func checkingAnOldCatalogDoesNotMigrateIt() throws {
+        defer { clean() }
+        let url = folder.appending(path: "Old.folio", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        let queue = try DatabaseQueue(path: url.appending(path: "catalog.sqlite").path)
+        try Catalog.migrator.migrate(queue, upTo: "v1-core")
+        try Catalog.check(url)
+        #expect(try queue.read(Catalog.migrator.appliedMigrations) == ["v1-core"])
+        try queue.close()
+        #expect(try Catalog.open(existing: url).dbPool.read(Catalog.migrator.hasCompletedMigrations))
+    }
+
     @Test func aCatalogThatWaitsForItsBackupCanBeOpened() throws {
         defer { clean() }
         let url = folder.appending(path: "Family.folio", directoryHint: .isDirectory)

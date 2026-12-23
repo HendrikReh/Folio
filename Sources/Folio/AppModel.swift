@@ -281,7 +281,13 @@ final class AppModel {
     @ObservationIgnored var requestedCatalog: URL?
     /// The catalog Folio starts again with when it quits.
     @ObservationIgnored var nextCatalog: URL?
-    @ObservationIgnored var quit: () -> Void = { NSApp.terminate(nil) }
+    /// Checks the catalog that was chosen, then quits for it.
+    @ObservationIgnored var switching: Task<Void, Never>?
+    /// Through the run loop: `terminate` waits for a task on the main actor, which could
+    /// never run if a task on the main actor were the one to call it.
+    @ObservationIgnored var quit: () -> Void = {
+        RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+    }
     @ObservationIgnored var relaunch: ([String: String]) async throws -> Void = AppModel.startAnotherInstance
     @ObservationIgnored var sidecarObservation: Task<Void, Never>?
     /// The app's model, for the app delegate.
