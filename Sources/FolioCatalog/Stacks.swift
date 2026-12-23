@@ -31,7 +31,7 @@ public enum PhotoStack {
     public static func group(_ db: Database, assetIds: [Int64], cover: Int64? = nil) throws -> Int64? {
         var members: [Int64] = []
         var stacks: [Int64] = []
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             let marks = databaseQuestionMarks(count: chunk.count)
             let arguments = StatementArguments(chunk)
             stacks += try Int64.fetchAll(
@@ -53,7 +53,7 @@ public enum PhotoStack {
             try db.execute(sql: "INSERT INTO stack (coverAssetId) VALUES (NULL)")
             stackId = db.lastInsertedRowID
         }
-        try Keyword.forEachChunk(of: Array(memberSet)) { chunk in
+        try Array(memberSet).forEachChunk { chunk in
             try db.execute(
                 sql: "UPDATE asset SET stackId = ? WHERE id IN (\(databaseQuestionMarks(count: chunk.count)))",
                 arguments: [stackId] + StatementArguments(chunk))
@@ -72,7 +72,7 @@ public enum PhotoStack {
     /// Dissolves every stack one of the photos is in. That a photo was developed from
     /// another stays known.
     public static func ungroup(_ db: Database, assetIds: [Int64]) throws {
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     DELETE FROM stack WHERE id IN (
@@ -114,7 +114,7 @@ public enum PhotoStack {
     /// How many of the photos are in a stack.
     public static func stackedCount(_ db: Database, assetIds: [Int64]) throws -> Int {
         var count = 0
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             count +=
                 try Int.fetchOne(
                     db,

@@ -136,7 +136,7 @@ graph TD
 | Modul | Aufgabe | Wichtige Dateien |
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile` |
+| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
 | `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
@@ -204,6 +204,9 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   `folderPath` und `fileName` erfüllt das Protokoll und bekommt `relativePath` von
   dort. Seine Abfrage nimmt Spalten und Joins aus `FileLocation`, statt sie
   auszuschreiben.
+- **Eine Liste von IDs in Blöcken binden.** Eine Auswahl kann der ganze Katalog
+  sein, und SQLite nimmt 32.766 Werte pro Anweisung. `ids.forEachChunk` gibt
+  jeweils 5.000 heraus.
 - **`PhotoFilter` baut die eine WHERE-Klausel**, die Raster, Zeitleiste und
   Filtermenüs teilen. Er hat zwei Schichten: den Bereich, den die Seitenleiste
   setzt (`folderId`, `collectionId`, `within`), und das, was die Filterleiste

@@ -66,11 +66,7 @@ extension PhotoCollection {
 
     /// Takes photos out of a manual collection. They stay in the catalog.
     public static func remove(_ db: Database, assetIds: [Int64], from collectionId: Int64) throws {
-        // In chunks, to stay below SQLite's limit on bound values in one statement.
-        var remaining = assetIds[...]
-        while !remaining.isEmpty {
-            let chunk = Array(remaining.prefix(5_000))
-            remaining = remaining.dropFirst(chunk.count)
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     DELETE FROM collectionAsset

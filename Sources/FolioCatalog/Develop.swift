@@ -55,7 +55,7 @@ public enum Edit {
     public static func reset(_ db: Database, assetIds: [Int64], now: Date = .now) throws -> Int {
         var changed = 0
         let neutral = DevelopSettings()
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     UPDATE edit SET settingsJSON = ?, isNeutral = 1, updatedAt = ?
@@ -70,7 +70,7 @@ public enum Edit {
     /// How many of the photos are developed.
     public static func editedCount(_ db: Database, assetIds: [Int64]) throws -> Int {
         var count = 0
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             count +=
                 try Int.fetchOne(
                     db,
@@ -139,7 +139,7 @@ public enum Edit {
     /// Notes that the previews of these photos were made without their settings, as
     /// an import does when a file changed.
     public static func markStale(_ db: Database, assetIds: [Int64]) throws {
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: "UPDATE edit SET renderedAt = NULL WHERE assetId IN (\(databaseQuestionMarks(count: chunk.count)))",
                 arguments: StatementArguments(chunk))

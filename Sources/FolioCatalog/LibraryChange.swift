@@ -65,7 +65,7 @@ public enum LibraryChange: Sendable {
         write: ([Int64], Value) throws -> Void
     ) throws -> [Int64: Value] {
         var old: [Int64: Value] = [:]
-        try Keyword.forEachChunk(of: Array(values.keys)) { ids in
+        try Array(values.keys).forEachChunk { ids in
             let rows = try Row.fetchAll(db, sql: """
                 SELECT id, \(column) FROM asset WHERE id IN (\(databaseQuestionMarks(count: ids.count)))
                 """, arguments: StatementArguments(ids))
@@ -80,7 +80,7 @@ public enum LibraryChange: Sendable {
     /// The common case is a large selection with very few edited photos.
     private static func snapshot(_ db: Database, _ ids: [Int64]) throws -> [Int64: DevelopSettings] {
         var settings: [Int64: DevelopSettings] = [:]
-        try Keyword.forEachChunk(of: ids) { chunk in
+        try ids.forEachChunk { chunk in
             let rows = try Row.fetchAll(db, sql: """
                 SELECT assetId, settingsJSON FROM edit WHERE NOT isNeutral
                 AND assetId IN (\(databaseQuestionMarks(count: chunk.count)))

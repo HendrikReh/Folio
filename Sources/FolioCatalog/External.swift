@@ -154,7 +154,7 @@ public struct ExternalHandoff: LocatedFile, Decodable, Sendable, Hashable, Fetch
     }
 
     public static func markCollected(_ db: Database, ids: [Int64], at date: Date = .now) throws {
-        try Keyword.forEachChunk(of: ids) { chunk in
+        try ids.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     UPDATE externalHandoff SET collectedAt = ?
@@ -218,7 +218,7 @@ public struct HandoffOriginal: LocatedFile, Decodable, Sendable, Hashable, Fetch
     public static func fetch(_ db: Database, assetIds: [Int64]) throws -> [HandoffOriginal] {
         var originals: [HandoffOriginal] = []
         var seen = Set<Int64>()
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             let rows = try HandoffOriginal.fetchAll(
                 db,
                 sql: """

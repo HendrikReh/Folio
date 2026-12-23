@@ -284,15 +284,12 @@ public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRe
 
     /// The photos with these ids, in the order of `assetIds`.
     public static func fetch(_ db: Database, assetIds: [Int64]) throws -> [AssetFile] {
-        guard !assetIds.isEmpty else { return [] }
         var found: [Int64: AssetFile] = [:]
-        // SQLite takes a limited number of values per statement.
-        for start in stride(from: 0, to: assetIds.count, by: 500) {
-            let chunk = assetIds[start..<min(start + 500, assetIds.count)]
-            let list = chunk.map(String.init).joined(separator: ",")
-            for file in try AssetFile.fetchAll(db, sql: selection + " WHERE asset.id IN (\(list))") {
-                found[file.assetId] = file
-            }
+        try assetIds.forEachChunk { chunk in
+            let files = try AssetFile.fetchAll(
+                db, sql: selection + " WHERE asset.id IN (\(databaseQuestionMarks(count: chunk.count)))",
+                arguments: StatementArguments(chunk))
+            for file in files { found[file.assetId] = file }
         }
         return assetIds.compactMap { found[$0] }
     }

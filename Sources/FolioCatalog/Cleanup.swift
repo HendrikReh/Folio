@@ -120,7 +120,7 @@ public struct PhotoLocation: LocatedFile, Decodable, Sendable, Hashable, Fetchab
     /// whose rejection was taken back in the meantime is left out.
     public static func fetchRejected(_ db: Database, assetIds: [Int64]) throws -> [PhotoLocation] {
         var locations: [PhotoLocation] = []
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             locations += try PhotoLocation.fetchAll(
                 db,
                 sql: """
@@ -142,7 +142,7 @@ extension Asset {
     /// its keywords, its places in collections and its row in the search index. The
     /// original on disk and the thumbnail are the caller's business.
     public static func remove(_ db: Database, assetIds: [Int64]) throws {
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     DELETE FROM file WHERE id IN (
