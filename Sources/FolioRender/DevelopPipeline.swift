@@ -565,9 +565,9 @@ public enum DevelopPipeline {
     }
 }
 
-/// Keeps the colour tables made last, so a render with the same colour settings (a
-/// second size of the same picture, a change of exposure) does not build its table again.
-final class CubeCache: @unchecked Sendable {
+/// The tables of `ColorGrade`: one for the photo and one for each mask that changes
+/// contrast, saturation or the curve.
+final class CubeCache: Sendable {
     static let shared = CubeCache()
 
     private struct Key: Equatable {
@@ -575,22 +575,12 @@ final class CubeCache: @unchecked Sendable {
         var dimension: Int
     }
 
-    private let lock = NSLock()
-    private var entries: [(key: Key, data: Data)] = []
+    /// 16 tables at the final size of 4 MiB each, or 128 of those for a moving slider.
+    private let tables = TableCache<Key>(byteLimit: 64 << 20)
 
     func data(for grade: ColorGrade, dimension: Int) -> Data {
-        let key = Key(grade: grade, dimension: dimension)
-        lock.lock()
-        if let hit = entries.first(where: { $0.key == key }) {
-            lock.unlock()
-            return hit.data
+        tables.table(for: Key(grade: grade, dimension: dimension)) {
+            ColorCube.data(for: grade, dimension: dimension)
         }
-        lock.unlock()
-        let data = ColorCube.data(for: grade, dimension: dimension)
-        lock.lock()
-        entries.insert((key, data), at: 0)
-        if entries.count > 6 { entries.removeLast() }
-        lock.unlock()
-        return data
     }
 }

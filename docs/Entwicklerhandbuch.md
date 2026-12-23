@@ -655,7 +655,10 @@ einen Core-Image-Graphen, immer in derselben Reihenfolge:
    reimportiertes DNG anders aus als die Entwicklung, aus der es kam.
 2. **Lichter und Tiefen.**
 3. **Eine Farbtabelle** für Weiß, Schwarz, Kontrast, Kurven, HSL, Dynamik und
-   Sättigung (`ColorGrade`, zwischengespeichert in `CubeCache`).
+   Sättigung (`ColorGrade`, zwischengespeichert in `CubeCache`). Jede Maske mit
+   eigenem Kontrast, eigener Sättigung oder Kurve braucht eine weitere. Ist die Grenze
+   in Byte erreicht, verwirft `TableCache` die am längsten nicht benutzte Tabelle. Bei
+   voller Tabellengröße passen 16 hinein.
 4. **Lokale Anpassungen** (Verläufe, Motiv, Himmel, Pinsel und Luminanzmasken).
 5. **Schärfen.**
 6. **Geometrie:** Vierteldrehung, Ausrichten, Ausschnitt.
