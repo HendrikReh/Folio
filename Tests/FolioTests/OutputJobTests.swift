@@ -12,8 +12,7 @@ import Testing
             return OutputNote(text: "Done", details: ["a.jpg"])
         }
         #expect(job.note == OutputNote(text: "Start", isRunning: true))
-        let limit = ContinuousClock.now + .seconds(20)
-        while job.note?.text != "1 of 2", ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
+        try await waitUntil { job.note?.text == "1 of 2" }
         #expect(job.note == OutputNote(text: "1 of 2", isRunning: true))
 
         // A second job does not start, and does not touch the first.

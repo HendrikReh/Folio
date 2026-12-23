@@ -110,7 +110,7 @@ import Testing
         // Its volume is back. Without an open catalog no restart is needed.
         try Catalog.create(at: lost)
         model.retryCatalog()
-        try await until { model.catalog != nil }
+        try await waitUntil { model.catalog != nil }
         #expect(model.catalogProblem == nil && model.errorMessage == nil)
         #expect(log.quits == 0 && log.starts.isEmpty)
         #expect(model.scopeSubtitle.hasSuffix("· Lost"))
@@ -132,7 +132,7 @@ import Testing
         #expect(try Data(contentsOf: damaged.appending(path: "catalog.sqlite")) == content)
 
         model.open(catalogAt: good)
-        try await until { model.catalog != nil }
+        try await waitUntil { model.catalog != nil }
         #expect(names(history.recent) == ["Good", "Damaged"])
         await model.pendingWrite?.value
     }
@@ -176,7 +176,7 @@ import Testing
 
         model.errorMessage = nil
         model.output.cancel()
-        try await until { !model.preventsSwitching }
+        try await waitUntil { !model.preventsSwitching }
         model.open(catalogAt: other)
         await model.switching?.value
         #expect(log.quits == 1)
@@ -236,10 +236,5 @@ import Testing
         #expect(model.menuTitle(of: place("B")) == "B")
         #expect(model.menuTitle(of: place("A")) != model.menuTitle(of: root.appending(path: "Sub/A.folio")))
         #expect(model.menuTitle(of: place("A")).hasPrefix("A – "))
-    }
-
-    private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(condition())
     }
 }

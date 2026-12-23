@@ -244,7 +244,9 @@ struct RawSampleTests {
     }
 
     /// What `PictureWork` is for: more RAW renders at once than the task pool has threads.
-    @Test(.timeLimit(.minutes(2)))
+    /// The limit only ends a run that hangs. It counts the time these renders queue behind
+    /// those of the other tests as well, which on a busy Mac has been more than a minute.
+    @Test(.timeLimit(.minutes(10)))
     func manyRawRendersAtOnceAllFinish() async throws {
         let files = RawSamples.files
         let sizes = await withTaskGroup(of: Int?.self) { group in

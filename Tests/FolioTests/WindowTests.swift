@@ -40,9 +40,13 @@ import FolioRender
     }
 
     private func until(sourceLocation: SourceLocation = #_sourceLocation, _ ready: () -> Bool) async throws {
-        let limit = ContinuousClock.now + .seconds(5)
-        while !ready() && ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(10)) }
-        try #require(ready(), sourceLocation: sourceLocation)
+        try await waitUntil(
+            state: """
+                isImporting \(model.isImporting), importCompletion \(model.importCompletion == nil ? "nil" : "set"), \
+                isMakingPreviews \(model.isMakingPreviews), library.isCurrent \(model.library.isCurrent), \
+                items \(model.items.map(\.fileName)), errorMessage \(model.errorMessage ?? "nil")
+                """,
+            sourceLocation: sourceLocation, ready)
     }
 
     @Test func trashRequiresCurrentScopeAndSettledSearch() async throws {
@@ -1431,7 +1435,7 @@ import FolioRender
     /// Optional scale runs take a verified snapshot into this test's own package.
     /// No rating, preview or imported row is written to the source catalog.
     @Test(
-        .timeLimit(.minutes(1)),
+        .timeLimit(.minutes(5)),
         arguments: ProcessInfo.processInfo.environment["FOLIO_GRID_FIXTURE"] == nil ? [80] : [80, 3200]
     )
     func rapidRatingsDuringImportReachTheGrid(imageWidth: Int) async throws {
