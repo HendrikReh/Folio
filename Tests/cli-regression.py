@@ -114,6 +114,18 @@ def check(binary, root):
         help_text = " ".join(run(*command, "--help").split())
         assert "people, title and description" in help_text, help_text
 
+    # A dry run names the photos in grid order and hands nothing over.
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute("""
+            INSERT INTO externalDeveloper (name, appPath, outputKind, outputPath, resultTypes)
+            VALUES ('Trial Developer', '/nowhere/Trial.app', 'subfolder', 'Trial', 'dng')
+        """)
+    selected = ("--search", "same.png")
+    listed = run("external", "send", *selected, "--developer", "Trial", "--dry-run")
+    assert listed == "same.png\nsame.png\n2 photos would be handed to Trial Developer.\n", listed
+    with closing(sqlite3.connect(database)) as db:
+        assert db.execute("SELECT COUNT(*) FROM externalHandoff").fetchone() == (0,)
+
     destination = root / "Shared"
     destination.mkdir()
     foreign = destination / "catalog-other.sqlite"

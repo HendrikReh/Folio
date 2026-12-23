@@ -108,10 +108,10 @@ struct ExternalSendCommand: AsyncParsableCommand {
                     en: "Please say which photos are meant with --search, --min-rating or --picked."))
         }
         let wanted = developer
-        let (target, photos) = try await catalog.dbPool.read { db in
+        let (target, ids) = try await catalog.dbPool.read { db in
             let all = try ExternalDeveloper.fetchAll(db)
             let target = try wanted.map { try ExternalDeveloper.find(db, named: $0) } ?? (all.count == 1 ? all[0] : nil)
-            return (target, try GridPhoto.fetchGrid(db, filter: filter))
+            return (target, try GridPhoto.fetchIds(db, filter: filter))
         }
         guard let target, let developerId = target.id else {
             throw ValidationError(
@@ -120,6 +120,7 @@ struct ExternalSendCommand: AsyncParsableCommand {
                     en: "No single developer fits. “folio-cli external list” shows which are set up."))
         }
         if dryRun {
+            let photos = try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: ids) }
             for photo in photos { print(photo.fileName) }
             print(
                 L10n.text(
@@ -127,7 +128,7 @@ struct ExternalSendCommand: AsyncParsableCommand {
                     en: "\(photos.count) photos would be handed to \(target.name)."))
             return
         }
-        let result = try await ExternalSender(catalog: catalog).send(assetIds: photos.map(\.id), developerId: developerId)
+        let result = try await ExternalSender(catalog: catalog).send(assetIds: ids, developerId: developerId)
         print(result.summary)
         for name in result.unreachable {
             print("  \(L10n.text("Nicht erreichbar", en: "Not reachable")): \(name)")

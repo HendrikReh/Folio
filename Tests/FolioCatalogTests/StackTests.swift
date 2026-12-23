@@ -18,9 +18,11 @@ import Testing
 
     /// Adds a photo taken `minute` minutes into the day.
     @discardableResult
-    private func add(_ name: String, minute: Int = 0, rating: Int = 0, flag: PhotoFlag = .unflagged) throws -> Int64 {
+    private func add(
+        _ name: String, in otherFolder: Int64? = nil, minute: Int = 0, rating: Int = 0, flag: PhotoFlag = .unflagged
+    ) throws -> Int64 {
         try catalog.dbPool.write { db in
-            var file = FileRecord(folderId: folder, name: name, size: 1, mtime: .now, partialHash: name)
+            var file = FileRecord(folderId: otherFolder ?? folder, name: name, size: 1, mtime: .now, partialHash: name)
             try file.insert(db)
             var asset = Asset(
                 uuid: UUID().uuidString.lowercased(),
@@ -63,6 +65,30 @@ import Testing
         #expect(expanded.map(\.fileName) == ["b.cr2", "a.cr2", "c.cr2", "d.cr2"])
         #expect(expanded.map(\.isStackCover) == [true, false, false, false])
         #expect(expanded.map(\.stackCount) == [3, 3, 3, 0])
+    }
+
+    /// The command line picks photos by their ids alone. They come in the order the grid
+    /// shows with open stacks, also for photos that share their time and name.
+    @Test func theIdsAloneComeInTheOrderOfTheGrid() throws {
+        let late = try add("late.cr2", minute: 9, rating: 5)
+        let twins = try ["A", "B", "C"].map { path in
+            let copies = try catalog.dbPool.write { db in
+                try Folder.findOrCreate(db, volumeId: Volume.findOrCreate(db, uuid: "VOL-T", name: "Extern"), path: path)
+            }
+            return try add("twin.cr2", in: copies, minute: 2)
+        }
+        let cover = try add("cover.dng", minute: 5, rating: 5)
+        let early = try add("early.cr2", minute: 0, rating: 5)
+        // The stack stands where its cover belongs, although one member is the earliest.
+        try catalog.dbPool.write { db in _ = try PhotoStack.group(db, assetIds: [early, late, cover], cover: cover) }
+
+        func ids(_ filter: PhotoFilter) throws -> [Int64] {
+            try catalog.dbPool.read { db in try GridPhoto.fetchIds(db, filter: filter) }
+        }
+        #expect(try ids(PhotoFilter()) == twins + [cover, early, late])
+        for filter in [PhotoFilter(), PhotoFilter(minimumRating: 5), PhotoFilter(text: "twin"), PhotoFilter(text: "nothing")] {
+            #expect(try ids(filter) == grid(filter, collapsed: false).map(\.id))
+        }
     }
 
     @Test func aStackNeverHidesAPhotoTheFilterLooksFor() throws {

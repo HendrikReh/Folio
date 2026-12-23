@@ -80,6 +80,29 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
         asset.colorLabel
         """
 
+    /// The photos `condition` leaves, sorted as the grid shows them with open stacks.
+    /// The id comes last, so that photos with the same time and name keep one order
+    /// whichever columns a query asks for.
+    private static func inGridOrder(_ condition: String) -> String {
+        """
+        \(PhotoFilter.source)
+        LEFT JOIN stack ON stack.id = asset.stackId
+        LEFT JOIN asset AS cover ON cover.id = stack.coverAssetId
+        LEFT JOIN file AS coverFile ON coverFile.id = cover.fileId
+        \(condition)
+        ORDER BY COALESCE(cover.captureTime, asset.captureTime), COALESCE(coverFile.name, file.name),
+                 asset.stackId, asset.id <> stack.coverAssetId, asset.captureTime, file.name, asset.id
+        """
+    }
+
+    /// The ids of everything the filter matches, in the order of `fetchGrid` with open
+    /// stacks, without reading the rest of the grid.
+    public static func fetchIds(_ db: Database, filter: PhotoFilter = PhotoFilter()) throws -> [Int64] {
+        let condition = filter.whereClause()
+        return try Int64.fetchAll(
+            db, sql: "SELECT asset.id \(inGridOrder(condition.sql))", arguments: condition.arguments)
+    }
+
     /// Fetches the grid for everything the filter matches. The default filter matches
     /// the whole catalog.
     ///
@@ -96,13 +119,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
                 db,
                 sql: """
                     SELECT \(columns)
-                    \(PhotoFilter.source)
-                    LEFT JOIN stack ON stack.id = asset.stackId
-                    LEFT JOIN asset AS cover ON cover.id = stack.coverAssetId
-                    LEFT JOIN file AS coverFile ON coverFile.id = cover.fileId
-                    \(condition.sql)
-                    ORDER BY COALESCE(cover.captureTime, asset.captureTime), COALESCE(coverFile.name, file.name),
-                             asset.stackId, asset.id <> stack.coverAssetId, asset.captureTime, file.name
+                    \(inGridOrder(condition.sql))
                     """,
                 arguments: condition.arguments
             )

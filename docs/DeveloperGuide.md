@@ -205,6 +205,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 - **`PhotoFilter` builds the one WHERE clause** that the grid, the timeline and the
   filter menus share. It has two layers: the scope, which the sidebar sets
   (`folderId`, `collectionId`, `within`), and what the filter bar sets.
+  `GridPhoto.fetchIds` reads only the ids a filter matches, in grid order with open
+  stacks. The CLI selects its photos that way.
 - **The search keeps itself up to date.** Triggers on `asset`, `file`, `folder`,
   `exif`, `assetKeyword`, `keyword`, `face` and `person` rewrite the affected rows
   of the index. View
