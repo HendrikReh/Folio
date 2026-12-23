@@ -31,7 +31,7 @@ def check(binary, root):
     def run(*args, expected=0, language="en"):
         result = subprocess.run(
             [binary, *args, "--catalog", catalog],
-            env={**os.environ, "FOLIO_LANGUAGE": language},
+            env={**os.environ, "FOLIO_LANGUAGE": language, "CFFIXED_USER_HOME": str(root)},
             capture_output=True, text=True, timeout=60,
         )
         output = result.stdout + result.stderr
@@ -93,6 +93,10 @@ def check(binary, root):
         assert "Ada" in run("people", "faces", second)
         run("similar", first)
         assert duplicates() == [(first, None, None), (second, "Right", "Ada")]
+        listed = run("people", "list")
+        assert listed == "Ada: 1\n2 faces, 1 of them without a name\n", listed
+        listed = run("stats")
+        assert "Faces: 2, people: 1\n" in listed and "With a place: 0\n" in listed, listed
         assert "Unique" in run("caption", "unique.png")
 
     broken = photos / "Second" / "same.png.xmp"
@@ -138,6 +142,8 @@ def check(binary, root):
     listed = run("backup", "list", "--folder", destination)
     backup, = destination.glob("Folio-*/catalog-*.sqlite")
     assert str(backup) in listed and foreign.name not in listed, listed
+    # The shell leaves the ~ of a quoted path for the program to expand.
+    assert run("backup", "list", "--folder", "~/Shared") == listed
     run("backup", "verify", backup)
     run("caption", "unique.png", "--title", "Later")
     run("backup", "restore", backup)

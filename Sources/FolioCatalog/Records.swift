@@ -156,4 +156,9 @@ public struct ExifRecord: Codable, Sendable, Equatable, FetchableRecord, Persist
         self.gpsLatitude = gpsLatitude
         self.gpsLongitude = gpsLongitude
     }
+
+    /// How many photos know where they were taken.
+    public static func withPlaceCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0
+    }
 }

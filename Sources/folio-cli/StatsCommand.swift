@@ -50,9 +50,9 @@ struct StatsCommand: AsyncParsableCommand {
         let (analysed, places, faces, people) = try await catalog.dbPool.read { db in
             (
                 try PhotoAnalysis.analysedCount(db),
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0,
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face") ?? 0,
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM person") ?? 0
+                try ExifRecord.withPlaceCount(db),
+                try People.faceCount(db),
+                try People.count(db)
             )
         }
         print("\(L10n.text("Analysiert:", en: "Analysed:")) \(analysed)")

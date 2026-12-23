@@ -23,7 +23,7 @@ struct BackupFolderOption: ParsableArguments {
     var folder: String?
 
     func directory(for catalogURL: URL) -> URL {
-        folder.map { URL(filePath: ($0 as NSString).expandingTildeInPath) } ?? CatalogBackup.directory(of: catalogURL)
+        folder.map(URL.init(typedPath:)) ?? CatalogBackup.directory(of: catalogURL)
     }
 }
 
@@ -57,8 +57,7 @@ struct BackupList: AsyncParsableCommand {
     @OptionGroup var folder: BackupFolderOption
 
     func run() async throws {
-        let catalogURL = URL(filePath: (options.catalog as NSString).expandingTildeInPath)
-        let backups = CatalogBackup.list(in: folder.directory(for: catalogURL), for: catalogURL)
+        let backups = CatalogBackup.list(in: folder.directory(for: options.url), for: options.url)
         if backups.isEmpty {
             print(L10n.text("Noch kein Backup.", en: "No backup yet."))
         }
@@ -84,7 +83,7 @@ struct BackupVerify: AsyncParsableCommand {
     func run() async throws {
         let problems: [String]
         if let file {
-            problems = try CatalogBackup.problems(inDatabaseAt: URL(filePath: (file as NSString).expandingTildeInPath))
+            problems = try CatalogBackup.problems(inDatabaseAt: URL(typedPath: file))
         } else {
             let catalog = try options.open()
             problems = try CatalogBackup.problems(of: catalog)
@@ -109,9 +108,7 @@ struct BackupRestore: AsyncParsableCommand {
     var file: String
 
     func run() async throws {
-        let catalogURL = URL(filePath: (options.catalog as NSString).expandingTildeInPath)
-        let catalog = try CatalogBackup.restore(
-            of: URL(filePath: (file as NSString).expandingTildeInPath), catalogURL: catalogURL)
+        let catalog = try CatalogBackup.restore(of: URL(typedPath: file), catalogURL: options.url)
         let stats = try await catalog.dbPool.read { db in try CatalogStats.fetch(db) }
         print(
             L10n.text(

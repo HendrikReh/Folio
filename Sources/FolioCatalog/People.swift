@@ -44,6 +44,18 @@ public enum People {
     /// in the loupe. Feature prints describe pictures in general, not faces in
     /// particular; the value was set from a few dozen faces of one family, not tuned.
     public static let defaultMinimumSimilarity = 0.8
+
+    public static func count(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM person") ?? 0
+    }
+
+    public static func faceCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face") ?? 0
+    }
+
+    public static func unnamedFaceCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face WHERE personId IS NULL") ?? 0
+    }
 }
 
 /// Someone whose face was named.

@@ -67,12 +67,12 @@ struct ExportCommand: AsyncParsableCommand {
         export.includesMetadata = !noMetadata
         export.includesLocation = !noLocation
         export.includesPeople = !noPeople
-        let folder = URL(filePath: (to as NSString).expandingTildeInPath)
+        let folder = URL(typedPath: to)
         let printer = ProgressPrinter()
         let result = try await Exporter(catalog: catalog).run(assetIds: ids, options: export, to: folder) { progress in
             printer.print("\(progress.exported + progress.offline + progress.failed)/\(progress.total)")
         }
-        print("\r\(result.summary)        ")
+        printer.finish(result.summary)
         try finishCommand(incomplete: result.failed > 0 || result.offline > 0, failures: result.failures)
     }
 }
@@ -99,7 +99,7 @@ struct SmartCommand: AsyncParsableCommand {
         let result = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: ids) { progress in
             printer.print("\(progress.created + progress.existing + progress.offline + progress.failed)/\(progress.total)")
         }
-        print("\r\(result.summary)        ")
+        printer.finish(result.summary)
         try finishCommand(incomplete: result.failed > 0 || result.offline > 0, failures: result.failures)
     }
 }
