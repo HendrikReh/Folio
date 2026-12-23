@@ -901,6 +901,9 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 1. Add the field to `DevelopSettings`, with a default value, and use
    `value(_:default:)` when reading. When writing, the default value is left out.
+   Write the default once, in the property: reading, writing (`unless: standard.…`)
+   and the slider's reset value take it from there. Never change a default afterwards.
+   Every photo that leaves the field out would change.
 2. Build it into `DevelopPipeline` at the place in the order where it belongs. If
    it acts on colour or tone as a whole, it belongs in `ColorGrade` and so in the
    colour table.

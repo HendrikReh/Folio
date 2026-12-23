@@ -143,7 +143,7 @@ final class DevelopModel {
         }
     }
     /// The width of the next stroke, as a share of the picture's long edge.
-    var brushSize = 0.05
+    var brushSize = DevelopSettings.BrushStroke.standardSize
     var brushTip = DevelopSettings.BrushTip()
     /// The next stroke takes away instead of painting. Holding Option does the same.
     var brushErases = false

@@ -310,8 +310,8 @@ private struct DetailControls: View {
             title: L10n.text("Schärfen", en: "Sharpening"), value: detail.sharpenAmount, range: 0...100, showsSign: false
         ) { value in develop.change { $0.detail.sharpenAmount = value } }
         DevelopSlider(
-            title: L10n.text("Radius", en: "Radius"), value: detail.sharpenRadius, range: 0.5...3, step: 0.1, neutral: 1,
-            fractionDigits: 1, showsSign: false
+            title: L10n.text("Radius", en: "Radius"), value: detail.sharpenRadius, range: 0.5...3, step: 0.1,
+            neutral: DevelopSettings.Detail().sharpenRadius, fractionDigits: 1, showsSign: false
         ) { value in develop.change { $0.detail.sharpenRadius = value } }
         .disabled(detail.sharpenAmount == 0)
         .help(L10n.text("Zum Ändern des Radius zuerst die Schärfe erhöhen.",
@@ -976,25 +976,25 @@ struct MaskEditor: View {
         DisclosureGroup(L10n.text("Lokale Gradationskurve", en: "Local Tone Curve")) {
             CurveControls(maskID: mask.id)
         }
-        look.slider(L10n.text("Belichtung", en: "Exposure"), \.exposure, -4...4, 0, step: 0.05, digits: 2, showsSign: true)
-        look.slider(L10n.text("Kontrast", en: "Contrast"), \.contrast, -100...100, 0, showsSign: true)
-        look.slider(L10n.text("Sättigung", en: "Saturation"), \.saturation, -100...100, 0, showsSign: true)
-        look.slider(L10n.text("Wärme", en: "Warmth"), \.warmth, -100...100, 0, showsSign: true)
+        look.slider(L10n.text("Belichtung", en: "Exposure"), \.exposure, -4...4, step: 0.05, digits: 2, showsSign: true)
+        look.slider(L10n.text("Kontrast", en: "Contrast"), \.contrast, -100...100, showsSign: true)
+        look.slider(L10n.text("Sättigung", en: "Saturation"), \.saturation, -100...100, showsSign: true)
+        look.slider(L10n.text("Wärme", en: "Warmth"), \.warmth, -100...100, showsSign: true)
         Divider()
         switch mask.kind {
         case .linear:
-            shape.slider(L10n.text("Anfang X", en: "Start X"), \.x1, 0...100, 50, scale: 100)
-            shape.slider(L10n.text("Anfang Y", en: "Start Y"), \.y1, 0...100, 0, scale: 100)
-            shape.slider(L10n.text("Ende X", en: "End X"), \.x2, 0...100, 50, scale: 100)
-            shape.slider(L10n.text("Ende Y", en: "End Y"), \.y2, 0...100, 50, scale: 100)
+            shape.slider(L10n.text("Anfang X", en: "Start X"), \.x1, 0...100, scale: 100)
+            shape.slider(L10n.text("Anfang Y", en: "Start Y"), \.y1, 0...100, scale: 100)
+            shape.slider(L10n.text("Ende X", en: "End X"), \.x2, 0...100, scale: 100)
+            shape.slider(L10n.text("Ende Y", en: "End Y"), \.y2, 0...100, scale: 100)
         case .radial:
-            shape.slider(L10n.text("Mitte X", en: "Center X"), \.x1, 0...100, 50, scale: 100)
-            shape.slider(L10n.text("Mitte Y", en: "Center Y"), \.y1, 0...100, 50, scale: 100)
-            shape.slider(L10n.text("Breite", en: "Width"), \.x2, 2...100, 30, scale: 100)
-            shape.slider(L10n.text("Höhe", en: "Height"), \.y2, 2...100, 30, scale: 100)
-            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100, 50)
+            shape.slider(L10n.text("Mitte X", en: "Center X"), \.x1, 0...100, scale: 100)
+            shape.slider(L10n.text("Mitte Y", en: "Center Y"), \.y1, 0...100, scale: 100)
+            shape.slider(L10n.text("Breite", en: "Width"), \.x2, 2...100, scale: 100)
+            shape.slider(L10n.text("Höhe", en: "Height"), \.y2, 2...100, scale: 100)
+            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100)
         case .sky:
-            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100, 50)
+            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100)
         case .subject:
             Text(
                 L10n.text(
@@ -1007,7 +1007,7 @@ struct MaskEditor: View {
             EmptyView()
         case .brush:
             BrushControls(mask: mask)
-            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100, 50)
+            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100)
         }
     }
 }
@@ -1053,7 +1053,7 @@ private struct BrushControls: View {
         .controlSize(.small)
         DevelopSlider(
             title: L10n.text("Größe", en: "Size"), value: develop.brushSize * 100, range: 0.5...40, step: 0.5,
-            neutral: 5, fractionDigits: 1, showsSign: false
+            neutral: DevelopSettings.BrushStroke.standardSize * 100, fractionDigits: 1, showsSign: false
         ) { develop.brushSize = $0 / 100 }
         BrushDynamics()
         Text(
