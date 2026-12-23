@@ -32,14 +32,6 @@ extension ImporterTests {
         return (sums.0 / count, sums.1 / count, sums.2 / count, w, h)
     }
 
-    /// Imports IMG_0000.jpg, IMG_0001.jpg and so on.
-    private func importPhotos(_ count: Int) async throws {
-        for index in 0..<count {
-            try makeJPEG(named: String(format: "IMG_%04d.jpg", index), date: "2016:08:14 10:00:0\(index)")
-        }
-        _ = try await Importer(catalog: catalog).addFolder(photos)
-    }
-
     private var renderer: EditRenderer { EditRenderer(catalog: catalog) }
 
     private func settings(_ change: (inout DevelopSettings) -> Void) -> DevelopSettings {
@@ -57,20 +49,11 @@ extension ImporterTests {
         #expect(pending == count, sourceLocation: sourceLocation)
     }
 
-    private func assetId(_ catalog: Catalog, named name: String) async throws -> Int64 {
-        try #require(
-            try await catalog.dbPool.read { db in
-                try Int64.fetchOne(
-                    db, sql: "SELECT asset.id FROM asset JOIN file ON file.id = asset.fileId WHERE file.name = ?",
-                    arguments: [name])
-            })
-    }
-
     /// The loupe passes over the cached previews of a pending photo and does not store
     /// what it decodes, so a photo without develop settings must not count as pending.
     @Test func aPhotoThatWasNeverDevelopedIsNotPending() async throws {
         try await importPhotos(1)
-        let id = try await assetId(catalog, named: "IMG_0000.jpg")
+        let id = try await assetId(named: "IMG_0000.jpg")
         let detail = try #require(try await catalog.dbPool.read { db in try PhotoDetail.fetch(db, assetId: id) })
         #expect(detail.editJSON == nil)
         #expect(!detail.editPending)
@@ -79,9 +62,9 @@ extension ImporterTests {
 
     @Test func settingsAreStoredPerPhotoAndPastingKeepsEachCrop() async throws {
         try await importPhotos(3)
-        let first = try await assetId(catalog, named: "IMG_0000.jpg")
-        let second = try await assetId(catalog, named: "IMG_0001.jpg")
-        let third = try await assetId(catalog, named: "IMG_0002.jpg")
+        let first = try await assetId(named: "IMG_0000.jpg")
+        let second = try await assetId(named: "IMG_0001.jpg")
+        let third = try await assetId(named: "IMG_0002.jpg")
 
         let developed = settings {
             $0.tone.exposure = 1
@@ -133,7 +116,7 @@ extension ImporterTests {
 
     @Test func developedPhotosGetTheirThumbnailAndPreviewMadeAgain() async throws {
         try await importPhotos(2)
-        let id = try await assetId(catalog, named: "IMG_0000.jpg")
+        let id = try await assetId(named: "IMG_0000.jpg")
         let uuid = try #require(try await catalog.dbPool.read { db in try Asset.fetchOne(db, key: id)?.uuid })
         let thumbnail = catalog.previews.thumbnailURL(for: uuid)
         let before = try meanColor(of: thumbnail)
@@ -186,7 +169,7 @@ extension ImporterTests {
 
     @Test func aPhotoOnAVolumeThatIsNotConnectedWaits() async throws {
         try await importPhotos(1)
-        let id = try await assetId(catalog, named: "IMG_0000.jpg")
+        let id = try await assetId(named: "IMG_0000.jpg")
         try await save(settings { $0.tone.contrast = 40 }, for: id)
 
         let offline = try await EditRenderer(catalog: catalog, volumeRoot: { _ in nil }).run()
@@ -201,7 +184,7 @@ extension ImporterTests {
 
     @Test func previewsOfDevelopedPhotosShowTheSettings() async throws {
         try await importPhotos(1)
-        let id = try await assetId(catalog, named: "IMG_0000.jpg")
+        let id = try await assetId(named: "IMG_0000.jpg")
         let uuid = try #require(try await catalog.dbPool.read { db in try Asset.fetchOne(db, key: id)?.uuid })
         try await save(settings { $0.crop = .init(x: 0, y: 0, w: 1, h: 1, turns: 1) }, for: id)
         try await catalog.dbPool.write { db in try PreviewRequest.add(db, assetIds: [id], level: .full) }
@@ -218,7 +201,7 @@ extension ImporterTests {
 
     @Test func aFileReadAgainHasItsDevelopedThumbnailMadeAgain() async throws {
         try await importPhotos(1)
-        let id = try await assetId(catalog, named: "IMG_0000.jpg")
+        let id = try await assetId(named: "IMG_0000.jpg")
         let grey = settings { $0.tone.saturation = -100 }
         try await save(grey, for: id)
         #expect(try await renderer.run().rendered == 1)

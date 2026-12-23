@@ -5,7 +5,7 @@ import Testing
 @testable import FolioCatalog
 
 /// Faces the analysis kept, named as people.
-@Suite struct PeopleTests {
+@Suite struct PeopleTests: CatalogSuite {
     let catalog: Catalog
 
     init() throws {
@@ -25,15 +25,6 @@ import Testing
                 try ExifRecord(assetId: try #require(asset.id)).insert(db)
             }
         }
-    }
-
-    private func id(_ name: String) throws -> Int64 {
-        let all = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
-        return try #require(all.first { $0.fileName == name }).id
-    }
-
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName)
     }
 
     private func faces(of name: String) throws -> [FaceInfo] {

@@ -8,7 +8,7 @@ import Testing
 
 /// Title and description, and the people a sidecar or a file names: migration
 /// `v13-captions`.
-@Suite struct CaptionTests {
+@Suite struct CaptionTests: CatalogSuite {
     let catalog: Catalog
 
     init() throws {
@@ -27,15 +27,6 @@ import Testing
                 try asset.insert(db)
             }
         }
-    }
-
-    private func id(_ name: String) throws -> Int64 {
-        let all = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
-        return try #require(all.first { $0.fileName == name }).id
-    }
-
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName).sorted()
     }
 
     private func pending() throws -> [Int64] {
@@ -87,13 +78,13 @@ import Testing
             try Asset.setTitle(db, assetIds: [a], title: "Sonnenuntergang")
             try Asset.setCaption(db, assetIds: [b], caption: "Großmutter am Fjord")
         }
-        #expect(try names(PhotoFilter(text: "sonnenunter")) == ["a.jpg"])
-        #expect(try names(PhotoFilter(text: "grossmutter fjord")) == ["b.jpg"])
+        #expect(try sortedNames(PhotoFilter(text: "sonnenunter")) == ["a.jpg"])
+        #expect(try sortedNames(PhotoFilter(text: "grossmutter fjord")) == ["b.jpg"])
 
         // A changed title replaces the old one in the index.
         try catalog.dbPool.write { db in try Asset.setTitle(db, assetIds: [a], title: "Morgenrot") }
-        #expect(try names(PhotoFilter(text: "sonnenunter")).isEmpty)
-        #expect(try names(PhotoFilter(text: "morgenrot")) == ["a.jpg"])
+        #expect(try sortedNames(PhotoFilter(text: "sonnenunter")).isEmpty)
+        #expect(try sortedNames(PhotoFilter(text: "morgenrot")) == ["a.jpg"])
     }
 
     @Test func theSummarySaysWhetherThePhotosShareTheirText() throws {

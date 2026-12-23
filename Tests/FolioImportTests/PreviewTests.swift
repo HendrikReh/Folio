@@ -22,10 +22,6 @@ extension ImporterTests {
         return generator
     }
 
-    private func photo(_ name: String) async throws -> GridPhoto {
-        try #require(try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }.first { $0.fileName == name })
-    }
-
     private func waiting() async throws -> Int {
         try await catalog.dbPool.read { db in try PreviewRequest.count(db) }
     }

@@ -55,15 +55,6 @@ extension ImporterTests {
         #expect(CGImageDestinationFinalize(destination))
     }
 
-    private func id(named name: String) async throws -> Int64 {
-        try #require(
-            try await catalog.dbPool.read { db in
-                try Int64.fetchOne(
-                    db, sql: "SELECT asset.id FROM asset JOIN file ON file.id = asset.fileId WHERE file.name = ?",
-                    arguments: [name])
-            })
-    }
-
     /// Unlike the other runs a cancelled analysis does not throw: it says how far it got.
     @Test func aCancelledAnalysisEndsQuietlyAndGoesOnLater() async throws {
         try makePicture(named: "streifen.jpg", .stripes)
@@ -91,8 +82,8 @@ extension ImporterTests {
         #expect(result.total == 3)
         #expect(result.analysed == 3)
         #expect(result.failed == 0)
-        let reference = try await id(named: "streifen-1.jpg")
-        let twin = try await id(named: "streifen-2.jpg")
+        let reference = try await assetId(named: "streifen-1.jpg")
+        let twin = try await assetId(named: "streifen-2.jpg")
         let similar = try await catalog.dbPool.read { db in
             try PhotoAnalysis.similar(db, to: reference, minimumSimilarity: -1)
         }

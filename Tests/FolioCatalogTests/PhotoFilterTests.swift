@@ -4,7 +4,7 @@ import Testing
 
 @testable import FolioCatalog
 
-@Suite struct PhotoFilterTests {
+@Suite struct PhotoFilterTests: CatalogSuite {
     let catalog: Catalog
     let islandFolderId: Int64
     let sportFolderId: Int64
@@ -63,10 +63,6 @@ import Testing
             try add("scan.jpg", folder: sport, captured: nil, camera: nil, lens: nil)
             return (island, sport)
         }
-    }
-
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName)
     }
 
     private func timeline(_ filter: PhotoFilter) throws -> [String] {

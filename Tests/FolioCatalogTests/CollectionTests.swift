@@ -4,7 +4,7 @@ import Testing
 
 @testable import FolioCatalog
 
-@Suite struct CollectionTests {
+@Suite struct CollectionTests: CatalogSuite {
     let catalog: Catalog
     let islandFolderId: Int64
 
@@ -40,15 +40,6 @@ import Testing
             try add("d.CR2", folder: sport, day: 4, camera: "Canon EOS-1D X Mark II")
             return island
         }
-    }
-
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName)
-    }
-
-    private func ids(_ names: String...) throws -> [Int64] {
-        let all = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
-        return names.map { name in all.first { $0.fileName == name }!.id }
     }
 
     private func summaries() throws -> [CollectionSummary] {
