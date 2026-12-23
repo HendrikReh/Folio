@@ -686,9 +686,12 @@ prüft die aktuelle Quelle über `PictureWork`, bevor es eine neutrale Maske
 anlegt. `SkyMask` dekodiert das aufrechte Bild mit neutralen Einstellungen
 und bis zu 1536 Pixeln Kantenlänge. Vision filtert wahrscheinliche Innenaufnahmen
 heraus. Core ML berechnet eine Maske mit 384 × 384 Pixeln. Core Image nutzt beim
-Vergrößern die Kanten des Fotos. Die Erkennung läuft seriell. Der Cache hält
-bis zu zwölf Ergebnisse nach Pfad, Dateigröße und Änderungszeit. Katalog und
-XMP speichern nur die Einstellungen. Die Pipeline zeichnet die Kante vor
+Vergrößern die Kanten des Fotos. Katalog und
+XMP speichern nur die Einstellungen. `SkyMask` und `SubjectMask` halten je bis zu
+zwölf Ergebnisse in einem `MaskCache`, nach Pfad, Dateigröße und Änderungszeit.
+Er durchsucht ein Bild nur einmal, auch wenn mehrere Renderings es gleichzeitig
+brauchen, und verschiedene Bilder nebeneinander. Die Himmelserkennung hat
+zusätzlich eine eigene Sperre und läuft seriell. Die Pipeline zeichnet die Kante vor
 Drehung und Zuschnitt weich. Fehlt der Himmel, bleibt die Auswahl auch beim
 Umkehren leer. Ein Modellfehler bricht das Rendern ab.
 

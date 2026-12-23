@@ -643,8 +643,11 @@ checks the current source through `PictureWork` before adding a neutral mask.
 `SkyMask` decodes the upright frame with neutral settings at up to 1536 px.
 Vision screens out likely indoor scenes. Core ML predicts a 384 × 384 mask.
 Core Image uses the photo to preserve edges when enlarging the mask.
-Detection runs serially. The cache holds up to twelve results keyed by path,
-size and modification time. The catalog and XMP store the settings only.
+The catalog and XMP store the settings only.
+`SkyMask` and `SubjectMask` each keep up to twelve results in a `MaskCache`, keyed
+by path, size and modification time. It searches a picture once even when several
+renders ask for it at the same time, and different pictures side by side. Sky
+detection has a lock of its own on top and runs serially.
 The pipeline feathers the selection before rotation and crop. An absent sky
 stays empty even when inverted. A model failure fails the render.
 

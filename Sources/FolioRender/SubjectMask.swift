@@ -6,53 +6,24 @@ import Vision
 
 /// Finds the subject in the foreground of a picture, for the mask kind "subject".
 /// Looking for it takes a moment, so the last results are kept.
-public final class SubjectMask: @unchecked Sendable {
+public final class SubjectMask: Sendable {
     public static let shared = SubjectMask()
 
     /// The long edge the picture is looked at with. The mask is scaled to the picture.
     static let analysisSize = 1536
-    private static let capacity = 12
-
-    private let lock = NSLock()
-    private var masks: [String: CIImage?] = [:]
-    private var order: [String] = []
+    private let cache = MaskCache()
 
     public init() {}
 
     /// White on the subject, black around it, upright like the picture and with its
     /// origin at zero. Nil if the picture has no subject that stands out.
     public func mask(for url: URL) -> CIImage? {
-        let key = Self.key(for: url)
-        lock.lock()
-        if let known = masks[key] {
-            lock.unlock()
-            return known
-        }
-        lock.unlock()
-        // Two renders may look at the same picture at once; the second result wins.
-        let found = Self.find(in: url)
-        remember(found, key: key)
-        return found
+        try? cache.mask(for: url) { Self.find(in: url) }
     }
 
     /// Sets the mask of a file by hand. Tests use it instead of the detector.
     public func set(_ mask: CIImage?, for url: URL) {
-        remember(mask, key: Self.key(for: url))
-    }
-
-    private func remember(_ mask: CIImage?, key: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        if masks.updateValue(mask, forKey: key) == nil { order.append(key) }
-        while order.count > Self.capacity {
-            masks.removeValue(forKey: order.removeFirst())
-        }
-    }
-
-    /// A file that changed is looked at again.
-    private static func key(for url: URL) -> String {
-        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        return "\(url.path)|\(modified?.timeIntervalSinceReferenceDate ?? 0)"
+        try? cache.set(mask, for: url)
     }
 
     static func find(in url: URL) -> CIImage? {
@@ -86,7 +57,7 @@ public final class SubjectMask: @unchecked Sendable {
         // A bitmap of its own, so the mask does not hold on to Vision's buffer.
         // The bias makes the picture endless, so it is cut back to its size.
         guard let image = grey.outputImage?.cropped(to: red.extent),
-            let bitmap = CIContext().createCGImage(
+            let bitmap = RenderEngine.shared.context.createCGImage(
                 image, from: image.extent, format: .L8, colorSpace: CGColorSpace(name: CGColorSpace.linearGray),
                 deferred: false)
         else { return nil }
