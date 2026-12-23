@@ -123,8 +123,9 @@ import Testing
 
         try catalog.dbPool.write { db in try PhotoStack.ungroup(db, assetIds: [ids[3]]) }
         #expect(try stackCount() == 0)
-        #expect(try grid(collapsed: true).count == 5)
-        #expect(try catalog.dbPool.read { db in try PhotoStack.stackedCount(db, assetIds: ids) } == 0)
+        let single = try grid(collapsed: true)
+        #expect(single.count == 5)
+        #expect(single.allSatisfy { $0.stackId == nil && $0.stackCount == 0 })
     }
 
     @Test func aStackSurvivesLosingAPhotoOnlyWithTwoLeft() throws {
