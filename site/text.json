@@ -31,13 +31,13 @@
   "source": ["Aus dem Quellcode bauen", "Build from source"],
   "organize": ["Fotos finden", "Find a photo"],
   "organize_text": [
-    "Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern.",
-    "Find a shot among 100,000 photos with ratings, keywords, and smart collections."
+    "Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern. Getrennte Projekte bekommen eigene Kataloge.",
+    "Find a shot among 100,000 photos with ratings, keywords, and smart collections. Keep separate projects in their own catalogs."
   ],
   "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
-    "Ein Doppelklick setzt einen Regler zurück. In der Entwicklungsversion kannst du mit „Himmel“ die Wolken abdunkeln, ohne den Vordergrund zu verändern.",
-    "Double-click a slider to reset it. In the development build, use Select Sky to darken clouds while keeping the foreground bright."
+    "Dunkle mit „Himmel“ die Wolken ab, ohne den Vordergrund zu verändern. Ein Doppelklick setzt einen Regler zurück, ein Pfeil den ganzen Abschnitt.",
+    "Use Select Sky to darken clouds while keeping the foreground bright. Double-click a slider to reset it, or click the arrow to reset its section."
   ],
   "offline": ["Offline arbeiten", "Offline previews"],
   "offline_text": [
@@ -54,11 +54,6 @@
     "Mit Xcode 16 oder neuer kannst du Folio im Terminal bauen und mit einem temporären Katalog starten.",
     "With Xcode 16 or later, run these commands in Terminal to build Folio and open a temporary catalog."
   ],
-  "try_sky": [
-    "Um die Himmelsauswahl auszuprobieren, ersetze im ersten Befehl",
-    "To try Select Sky, replace"
-  ],
-  "replace_with": ["durch", "with"],
   "try": [
     "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Der Katalog verweist auf die ausgewählten Dateien.",
     "Press ⇧⌘I to import copies of a few photos, individually or as a folder. The catalog points to the files you select."

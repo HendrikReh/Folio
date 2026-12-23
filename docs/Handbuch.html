@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Handbuch</title>
-  <meta name="description" content="Folio – Handbuch · 0.10.1">
+  <meta name="description" content="Folio – Handbuch · 0.11.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Handbuch">
-  <meta property="og:description" content="Folio – Handbuch · 0.10.1">
+  <meta property="og:description" content="Folio – Handbuch · 0.11.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -69,25 +69,25 @@
       </details>
       <article><h1 id="folio--handbuch">Folio – Handbuch</h1>
 
-<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.10.1. Neue Funktionen im Entwicklungsstand sind gekennzeichnet.</p>
+<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.11.0.</p>
 <p>Wer Folio prüft oder am Code arbeitet, findet im <a href="Testhandbuch.html">Testhandbuch</a> und im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>, was hier fehlt.</p>
 <p>Die <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Lizenz des aktuellen Quellstands</a> erlaubt nur die nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir. Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.</p>
 <h2 data-alternate="Manual.html#1-the-essentials-first" id="1-das-wichtigste-vorab">1. Das Wichtigste vorab</h2>
 <ul>
 <li><strong>Originale bleiben unberührt.</strong> Folio kopiert und verschiebt beim Import nichts und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen stehen im Katalog. Die einzige Stelle, an der Folio Originale anfasst, ist der Befehl, abgelehnte Fotos in den Papierkorb von macOS zu legen, und der fragt vorher.</li>
-<li><strong>Der Katalog</strong> ist ein Paket <code>~/Pictures/Folio/Folio.folio</code>. Darin liegen die Datenbank, die Vorschauen und die Backups.</li>
+<li><strong>Der Katalog</strong> ist ein Paket, anfangs <code>~/Pictures/Folio/Folio.folio</code>. Darin liegen die Datenbank, die Vorschauen und die Backups. Du kannst <a href="#3-das-fenster">mehrere Kataloge</a> führen.</li>
 <li><strong>Umstieg von 0.9.3.</strong> Folio sichert die Datenbank vor der Umstellung. Öffne den aktualisierten Katalog und neue Bearbeitungen mit Folio 0.10.0 oder neuer.</li>
 <li><strong>Laufwerke dürfen fehlen.</strong> Folio merkt sich jedes Laufwerk an seiner Kennung, nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine Fotos im Katalog sichtbar und lassen sich sichten. Wofür das Original nötig ist, steht in <a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>.</li>
 <li><strong>Sprache:</strong> Deutsch oder Englisch, umstellbar in den Einstellungen (⌘,).</li>
 </ul>
 <h2 data-alternate="Manual.html#2-first-steps" id="2-erste-schritte">2. Erste Schritte</h2>
-<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip">Folio für Mac laden</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS">SHA-256-Prüfsumme</a></p>
+<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip">Folio für Mac laden</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS">SHA-256-Prüfsumme</a></p>
 <p>Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die ZIP-Datei und ziehe <code>Folio.app</code> in den Ordner „Programme“. Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.</p>
 <p>Wenn du Folio selbst aus dem Quellcode bauen möchtest, installiere Xcode 16 oder neuer und führe im Projektordner diesen Befehl aus.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
 <ol type="1">
 <li>Folio öffnen.</li>
-<li>Unten links auf <strong>+ Import</strong> klicken oder ⇧⌘I drücken. Unter <strong>Fotos oder Ordner hinzufügen</strong> ein Foto auswählen oder mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch Ordner auswählen. Auf <strong>Hinzufügen</strong> klicken. Nur bei ausgewählten Ordnern liest Folio die Unterordner mit ein.</li>
+<li>Oben rechts auf <strong>+ Import</strong> klicken oder ⇧⌘I drücken. Unter <strong>Fotos oder Ordner hinzufügen</strong> ein Foto auswählen oder mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch Ordner auswählen. Auf <strong>Hinzufügen</strong> klicken. Nur bei ausgewählten Ordnern liest Folio die Unterordner mit ein.</li>
 <li>Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster läuft der Fortschritt mit.</li>
 </ol>
 <p>Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto (<code>IMG_0001.xmp</code> zu <code>IMG_0001.CR2</code>), übernimmt Folio daraus Stichwörter, Bewertung und, wenn sie von Folio stammt, Markierung und Entwicklung.</p>
@@ -98,16 +98,28 @@
 <p>Bei <strong>linearen DNGs mit Gleitkommawerten</strong> liest Folio Float16 unkomprimiert oder mit Deflate und Prädiktor 3. Ohne Vorhersage (Prädiktor fehlt oder hat den Wert 1) kann Deflate schwarze oder verzerrte Bilder liefern. Folio lehnt diese Kombination und Gleitkommadateien mit 24 oder 32 Bit ab, die macOS nicht entwickeln kann. Das gilt auch beim Export aus älteren Katalogen. Das Original aufbewahren und im ursprünglichen Programm eine Kopie als lineares DNG mit 16-Bit-Ganzzahlen oder als 16-Bit-TIFF speichern. Folios eigene DNG-Exporte verwenden 16-Bit-Ganzzahlen und sind davon unberührt.</p>
 <p>Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von 1 bis 5, auch in der Schreibweise <code>4.0</code>.</p>
 <h2 data-alternate="Manual.html#3-the-window" id="3-das-fenster">3. Das Fenster</h2>
-<p>Du klappst einen Abschnitt mit einem Klick auf die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest du ganze Leisten ein und aus. Ziehe am inneren Rand einer Seitenleiste oder an der Oberkante des Filmstreifens, um die Größe zu ändern. Die Miniaturen wachsen mit dem Filmstreifen. Die rechte Leiste in der Ansicht Entwickeln hat eine eigene Breite. Folio merkt sich die Größen und die geöffneten Bereiche. Bei wenig Platz begrenzt Folio die Größen vorübergehend, damit das Foto sichtbar bleibt.</p>
+<p>Die Titelleiste nennt den Ordner, die Sammlung, das Stichwort oder die Person, die du gerade siehst, und zählt die Fotos. Mit gesetzten Filtern steht dort „4 von 102 Fotos“. Dahinter folgt der Name des Katalogs. In der Mitte wechselst du zwischen Raster, Lupe, Entwickeln und Karte. Rechts findest du Import und Export.</p>
+<p>Du klappst einen Abschnitt mit einem Klick auf die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest du ganze Leisten ein und aus. Alle Leisten schaltest du auch im Menü „Darstellung“ um. Ziehe am inneren Rand einer Seitenleiste oder an der Oberkante des Filmstreifens, um die Größe zu ändern. Die Miniaturen wachsen mit dem Filmstreifen. Die rechte Leiste in der Ansicht Entwickeln hat eine eigene Breite. Folio merkt sich die Größen und die geöffneten Bereiche. Bei wenig Platz begrenzt Folio die Größen vorübergehend, damit das Foto sichtbar bleibt.</p>
 <ul>
-<li><strong>Bibliothek</strong> links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner, eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die Auswahl erhalten. Der Navigator zeigt das aktuelle Foto. Unten findest du Import und Export.</li>
-<li><strong>Raster</strong> in der Mitte. Mit dem Regler unten rechts änderst du die Größe der Miniaturen. Oben wechselst du zwischen Raster, Lupe, Entwickeln und Karte.</li>
-<li><strong>Fotodetails</strong> rechts im Raster und in der Lupe. Das Histogramm nutzt die gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.</li>
-<li><strong>Filterleiste</strong> unter dem Raster. Suche oder filtere nach Kamera, Objektiv, Stichwort, Bewertung und Markierung. Das Diagrammsymbol öffnet die Zeitleiste über dem Raster.</li>
-<li><strong>Filmstreifen</strong> unten. Scrolle durch die Fotos. Ein Klick wählt ein Foto aus, ein Doppelklick öffnet die Lupe. Das Filmsymbol unten links blendet den Streifen ein und aus.</li>
+<li><strong>Bibliothek</strong> links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner, eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.</li>
+<li><strong>Raster</strong> in der Mitte. Mit dem Regler unten rechts änderst du die Größe der Miniaturen. Unten links steht, wie viele Fotos ausgewählt sind.</li>
+<li><strong>Fotodetails</strong> rechts im Raster und in der Lupe. Die Überschrift nennt das Foto oder die Zahl der ausgewählten Fotos. Das Histogramm nutzt die gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.</li>
+<li><strong>Filterleiste</strong> über dem Raster und der Karte. Suche oder filtere nach Kamera, Objektiv, Stichwort, Bewertung und Markierung. Ein gesetzter Filter ist farbig hervorgehoben. Das Diagrammsymbol rechts öffnet die Zeitleiste unter der Leiste.</li>
+<li><strong>Filmstreifen</strong> unten in der Lupe und beim Entwickeln. Scrolle durch die Fotos. Ein Klick wählt ein Foto aus, ein Doppelklick öffnet die Lupe. Das Filmsymbol unten links blendet den Streifen ein und aus. Im Raster ist er zunächst ausgeblendet und hat einen eigenen Schalter.</li>
 <li><strong>Aktivität</strong> unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler bleibt der laufende Export bedienbar.</li>
 </ul>
-<p>Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet <strong>Filter</strong> die weiteren Optionen. Suche und Zurücksetzen bleiben in der Leiste. Über die Kalendertaste neben der Zeitleiste wählst du den ersten und letzten Monat mit der Tastatur.</p>
+<p>Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet <strong>Filter</strong> die weiteren Optionen und nennt die Zahl der gesetzten Filter, etwa „Filter (2)“. Suche und Zurücksetzen bleiben in der Leiste. Über die Kalendertaste neben der Zeitleiste wählst du den ersten und letzten Monat mit der Tastatur.</p>
+<p><strong>Mehrere Kataloge.</strong> Ein Katalog für alles ist der einfachste Weg: Suche, Personen und Sammlungen gelten nur innerhalb eines Katalogs. Ein zweiter hilft, etwa Familie und Arbeit zu trennen.</p>
+<ul>
+<li>„Ablage › Neuer Katalog …“ fragt nach Name und Ort und legt einen leeren Katalog an.</li>
+<li>„Ablage › Katalog öffnen …“, „Ablage › Letzte Kataloge“ oder ein Doppelklick auf die <code>.folio</code>-Datei im Finder öffnet einen anderen.</li>
+<li>Zum Wechseln beendet sich Folio wie sonst auch, mit Backup, falls eines fällig ist, und startet neu. Solange ein Import, Export oder Backup läuft, wechselt es nicht.</li>
+<li>Ist der andere Katalog beschädigt oder kein Folio-Katalog, sagt Folio das und behält den offenen. Wie du ihn wiederherstellst, steht in <a href="#14-backups-und-wiederherstellung">Abschnitt 14</a>.</li>
+<li>Folio beginnt mit dem Katalog, der zuletzt offen war. Ist er nicht da, etwa weil sein Laufwerk nicht angeschlossen ist, sagt Folio das und fragt nach. Es legt nie einen leeren Katalog an seine Stelle. Sobald das Laufwerk da ist, öffnet es ihn von selbst.</li>
+<li>Vorgaben, externe Entwickler und die Einstellungen gelten für alle Kataloge. XMP-Sidecars und Bildanalyse schaltest du für jeden Katalog einzeln ein, und der Platz für Vorschauen zählt je Katalog.</li>
+<li>Liegt dasselbe Foto in zwei Katalogen, die beide XMP-Sidecars schreiben, teilen sie sich das eine Sidecar, und die letzte Änderung gilt. Schreibe Sidecars nur aus einem von beiden.</li>
+<li>Zum Verschieben oder Umbenennen eines Katalogs beende Folio und öffne ihn danach am neuen Ort.</li>
+</ul>
 <h2 data-alternate="Manual.html#4-finding-photos" id="4-fotos-finden">4. Fotos finden</h2>
 <p><strong>Suchfeld (⌘F).</strong> Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern, den Namen der Personen, Titel und Beschreibung.</p>
 <table>
@@ -141,21 +153,21 @@
 <p><strong>Zeitleiste.</strong> Zeigt die Aufnahmen pro Monat. Ein Klick wählt einen Monat, Ziehen einen Zeitraum, ein weiterer Klick hebt die Wahl auf. Das Diagrammsymbol in der Filterleiste blendet die Zeitleiste ein und aus.</p>
 <h2 data-alternate="Manual.html#5-viewing-loupe-rating-flag" id="5-sichten-lupe-bewertung-markierung">5. Sichten: Lupe, Bewertung, Markierung</h2>
 <p><strong>Lupe.</strong> E, die Eingabetaste oder ein Doppelklick öffnen das Foto groß. Die Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und 100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.</p>
-<p>Du wechselst in der Lupe mit dem halb schwarzen Kreis zwischen schwarzem und weißem Hintergrund. Folio merkt sich die Wahl.</p>
-<p><strong>Zoom.</strong> Nutze die Lupensymbole oder + und −. Im Raster öffnet sich die Lupe. <strong>Einpassen</strong> (⌘0) hält das ganze Foto sichtbar, auch wenn du die Größe der Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben. Beim Freistellen und Malen bedienst du durch Ziehen das jeweilige Werkzeug.</p>
-<p><strong>Drehen.</strong> Die gebogenen Pfeile oben oder Foto › Links drehen und Rechts drehen rotieren das Foto um 90°. Der Ausschnitt dreht sich mit. Im Raster gilt das für die Auswahl, in der Lupe und beim Entwickeln für das angezeigte Bild. ⌘Z macht die Drehung rückgängig. Der Export übernimmt die Drehung. Das Original bleibt unverändert.</p>
+<p>Mit dem halb schwarzen Kreis in der Leiste unter dem Foto oder über Darstellung › Weißer Lupenhintergrund wechselst du zwischen schwarzem und weißem Hintergrund. Folio merkt sich die Wahl. Bei wenig Platz zeigt die Leiste weniger Knöpfe. Die übrigen Befehle findest du in den Menüs.</p>
+<p><strong>Zoom.</strong> Nutze die Lupensymbole unter dem Foto oder + und −. Im Raster öffnet sich die Lupe. <strong>Einpassen</strong> (⌘0) hält das ganze Foto sichtbar, auch wenn du die Größe der Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben. Beim Freistellen und Malen bedienst du durch Ziehen das jeweilige Werkzeug.</p>
+<p><strong>Drehen.</strong> Die gebogenen Pfeile in der unteren Leiste oder Foto › Links drehen und Rechts drehen rotieren das Foto um 90°. Der Ausschnitt dreht sich mit. Im Raster gilt das für die Auswahl, in der Lupe und beim Entwickeln für das angezeigte Bild. ⌘Z macht die Drehung rückgängig. Der Export übernimmt die Drehung. Das Original bleibt unverändert.</p>
 <p><strong>Farbmarkierungen.</strong> Wähle im Bereich Bewertung Rot, Blau, Gelb, Grün oder Cyan. Der durchgestrichene Kreis entfernt die Farbe. Dieselbe Auswahl findest du unter Foto › Farbmarkierung und im Kontextmenü des Rasters. Filtere nach Farbe oder speichere den Filter als Smart-Sammlung. Die Farbmarkierungen gehören zum Katalog und seinen Sicherungen. Folio schreibt sie weder in XMP noch in exportierte Dateien.</p>
 <p><strong>Bewerten.</strong> Die Tasten 1 bis 5 vergeben Sterne, 0 nimmt sie weg.</p>
 <p><strong>Markieren.</strong> P markiert als ausgewählt, X als abgelehnt, U entfernt die Markierung.</p>
 <p><strong>Titel und Beschreibung (T).</strong> T, „Foto › Titel und Beschreibung …“ oder die Sprechblase in der Infoleiste der Lupe öffnen zwei Felder: den Titel, eine Zeile, und die Beschreibung, die mehrere Zeilen haben darf. Die Eingabetaste im Titel oder ⌘ und Eingabetaste sichern. Haben mehrere Fotos verschiedene Texte, steht „Unterschiedlich“ im Feld; was du nicht änderst, bleibt bei jedem Foto, wie es ist, und ein Feld, das du leerst, löscht den Text bei allen. Die Lupe zeigt den Titel in der Infoleiste und die Beschreibung, wenn der Zeiger darauf ruht. Titel und Beschreibung, die schon in einer Datei oder ihrem Sidecar stehen (IPTC oder XMP, etwa aus Lightroom), übernimmt Folio beim Import, wo es selbst noch keine hat.</p>
-<p>Im Raster gelten die Tasten für alle ausgewählten Fotos, in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“.</p>
+<p>Im Raster gelten die Tasten für alle ausgewählten Fotos, in der Lupe für das gezeigte. Dieselben Befehle stehen im Menü „Foto“. Die Taste ? zeigt alle Tastaturkürzel.</p>
 <h2 data-alternate="Manual.html#6-organising-collections-keywords-stacks" id="6-ordnen-sammlungen-stichwörter-stapel">6. Ordnen: Sammlungen, Stichwörter, Stapel</h2>
 <p><strong>Sammlungen</strong> sind unabhängig von den Ordnern. Ein Foto kann in mehreren liegen.</p>
 <ul>
 <li><em>Sammlung:</em> mit dem <strong>+</strong> neben „Sammlungen“ anlegen, Fotos über „Foto › Zur Sammlung hinzufügen“ hineinlegen. Die Entf-Taste nimmt ein Foto wieder heraus; es bleibt im Katalog.</li>
 <li><em>Smart-Sammlung:</em> merkt sich die gesetzten Filter als Regel („Ablage › Neue Smart-Sammlung aus Filter …“) und zeigt immer, was dazu passt.</li>
 </ul>
-<p>Die Menüs „Ablage“ und „Bearbeiten“ liefert macOS. Sie heißen „File“ und „Edit“, wenn das System auf Englisch läuft.</p>
+<p>Die Menüs „Ablage“, „Bearbeiten“ und „Darstellung“ liefert macOS. Sie heißen „File“, „Edit“ und „View“, wenn das System auf Englisch läuft.</p>
 <p><strong>Stichwörter.</strong> K öffnet für die ausgewählten Fotos den Stichwort-Dialog: Namen eintippen (mehrere mit Komma getrennt), Vorschläge übernehmen, vorhandene entfernen. „Island“ und „island“ sind dasselbe Stichwort. Die Seitenleiste listet alle Stichwörter. Umbenennen gilt für alle Fotos; gibt es den neuen Namen schon, legt Folio beide zusammen.</p>
 <p><strong>Stichwörter in einer Hierarchie.</strong> Ein Stichwort kann unter einem anderen stehen, etwa „Island“ unter „Orte“:</p>
 <ul>
@@ -218,7 +230,7 @@
 </tr>
 <tr>
 <td>Lokale Anpassungen</td>
-<td>Verlauf, Radial, Motiv, Himmel (Entwicklungsstand), Pinsel und Luminanzmaske, siehe unten</td>
+<td>Verlauf, Radial, Motiv, Himmel, Pinsel und Luminanzmaske, siehe unten</td>
 </tr>
 </tbody>
 </table>
@@ -238,10 +250,10 @@
 <li><em>Verlauf:</em> läuft von einem Punkt (volle Wirkung) zu einem zweiten (keine), etwa für einen zu hellen Himmel.</li>
 <li><em>Radial:</em> eine Ellipse mit weicher Kante.</li>
 <li><em>Motiv:</em> Folio erkennt das Motiv im Vordergrund selbst. „Umkehren“ wirkt stattdessen auf den Hintergrund.</li>
-<li><em>Himmel</em> (Entwicklungsstand nach 0.10.1) erkennt den Himmel auf deinem Mac. Prüfe das magentafarbene <strong>Overlay</strong> am Horizont. Anfangs stehen alle Korrekturen auf null. Senke die <strong>Belichtung</strong> etwas, um Details in den Wolken hervorzuheben. <strong>Weiche Kante</strong> glättet den Übergang. <strong>Umkehren</strong> wählt den Rest des Fotos aus. <strong>Maske</strong> zeigt die Auswahl in Graustufen, <strong>Foto</strong> das Ergebnis.</li>
+<li><em>Himmel</em> erkennt den Himmel auf deinem Mac. Prüfe das magentafarbene <strong>Overlay</strong> am Horizont. Anfangs stehen alle Korrekturen auf null. Senke die <strong>Belichtung</strong> etwas, um Details in den Wolken hervorzuheben. <strong>Weiche Kante</strong> glättet den Übergang. <strong>Umkehren</strong> wählt den Rest des Fotos aus. <strong>Maske</strong> zeigt die Auswahl in Graustufen, <strong>Foto</strong> das Ergebnis.</li>
 <li><em>Pinsel:</em> Du malst die Maske mit der Maus. Der Kreis zeigt die Größe, die Tasten [ und ] oder der Regler „Größe“ ändern sie, „Weiche Kante“ den Übergang. Mit gedrückter Wahltaste oder mit „Radieren“ nimmt der Pinsel Gemaltes wieder weg, „Leeren“ nimmt alles weg. Esc beendet das Malen, „Malen“ setzt es fort. Jeder Strich lässt sich mit ⌘Z zurücknehmen. Die Striche liegen auf dem Foto, nicht auf dem Ausschnitt: Ein späterer Ausschnitt oder eine Drehung verschiebt sie nicht.</li>
 </ul>
-<p><strong>Himmelsauswahl prüfen.</strong> Achte auf feine Äste, Spiegelungen und offene Wasserflächen, besonders wenn der Horizont außerhalb des Bildes liegt. Erkennt Folio keinen Himmel, legt es keine Maske an. Du kannst den Bereich mit dem <strong>Pinsel</strong> auswählen. Beim Einfügen von Einstellungen sucht Folio den Himmel auf jedem Foto neu. Wo es keinen erkennt, bleibt die Himmelsmaske auch mit <strong>Umkehren</strong> wirkungslos. Hast du mit einer Smart-Vorschau gearbeitet, prüfe die Auswahl noch einmal am Original. Öffne diese Bearbeitungen mit dem Entwicklungsstand. Version 0.10.1 kann eine Himmelsmaske als Verlauf deuten.</p>
+<p><strong>Himmelsauswahl prüfen.</strong> Achte auf feine Äste, Spiegelungen und offene Wasserflächen, besonders wenn der Horizont außerhalb des Bildes liegt. Erkennt Folio keinen Himmel, legt es keine Maske an. Du kannst den Bereich mit dem <strong>Pinsel</strong> auswählen. Beim Einfügen von Einstellungen sucht Folio den Himmel auf jedem Foto neu. Wo es keinen erkennt, bleibt die Himmelsmaske auch mit <strong>Umkehren</strong> wirkungslos. Hast du mit einer Smart-Vorschau gearbeitet, prüfe die Auswahl noch einmal am Original. Öffne diese Bearbeitungen mit 0.11.0 oder neuer. Version 0.10.1 kann eine Himmelsmaske als Verlauf deuten.</p>
 <p><strong>Luminanzmaske.</strong> Um in einem hellen Himmel mehr Zeichnung sichtbar zu machen, öffne <strong>Lokale Anpassungen › Luminanzmaske</strong>. Zuerst siehst du die Auswahl in Graustufen. Bei Weiß wirkt die Anpassung voll, bei Schwarz gar nicht, bei Grau anteilig. Eine neue Maske lässt das Foto zunächst unverändert.</p>
 <ol type="1">
 <li>Wähle <strong>Lichter</strong> und probiere Stufe <strong>2</strong> oder <strong>3</strong>. Je höher die Stufe, desto stärker beschränkt sich die Auswahl auf die hellsten Stellen. <strong>Tiefen</strong> funktioniert entsprechend für dunkle Schatten. <strong>Mitteltöne</strong> wirkt anfangs sanft und erfasst bei höheren Stufen einen breiteren Bereich. <strong>Umkehren</strong> kehrt die Auswahl um.</li>
@@ -259,17 +271,18 @@
 </ul>
 <p><strong>Maske als TIFF sichern …</strong> schreibt die gedrehte und zugeschnittene Auswahl als eigene Graustufendatei mit 16 Bit. Ist das Original offline, begrenzt die Smart-Vorschau die Auflösung. Beim normalen Export erscheint das bearbeitete Foto. Folio speichert die Einstellungen bei der Entwicklung und auf Wunsch im XMP-Sidecar. Ältere Versionen können die neuen Masken und Mischungen übergehen oder falsch darstellen. Öffne sie mit derselben oder einer neueren Version.</p>
 <p><strong>Vergleichen.</strong> M oder die Taste <code>\</code> gedrückt halten zeigt das Foto, wie es kam.</p>
+<p>Ein Punkt neben dem Namen eines Abschnitts zeigt, dass du dort etwas geändert hast. Der gebogene Pfeil rechts setzt nur diesen Abschnitt zurück, auch wenn er zugeklappt ist. Ist dort nichts geändert, ist der Pfeil blass. Bei „Lokale Anpassungen“ entfernt er alle Masken. ⌘Z holt die Einstellungen wieder.</p>
 <p><strong>Auf andere Fotos übertragen.</strong></p>
 <ul>
 <li>„Kopieren“ (⇧⌘C) und „Einfügen“ (⇧⌘V) übertragen die Einstellungen auf das gezeigte oder die ausgewählten Fotos. Der Ausschnitt wird nicht übertragen.</li>
-<li><em>Vorgaben</em> sind benannte Einstellungen: „Als Vorgabe sichern …“ und „Vorgabe anwenden“ im Menü „Foto“ oder im Menü „Vorgaben“ über den Reglern.</li>
+<li><em>Vorgaben</em> sind benannte Einstellungen: „Als Vorgabe sichern …“ und „Vorgabe anwenden“ im Menü „Entwickeln“ oder im Menü „Vorgaben“ über den Reglern. Sie gelten für jeden Katalog auf diesem Mac. Folio übernimmt die Vorgaben eines Katalogs, wenn du ihn öffnest. Haben zwei denselben Namen, aber verschiedene Einstellungen, behält Folio beide und nummeriert eine davon.</li>
 <li>„Entwicklung zurücksetzen“ setzt die Fotos auf den Stand der Aufnahme.</li>
 </ul>
 <p>Entwickelte Fotos tragen im Raster ein Zeichen ◐. Miniatur und Vorschau folgen der Entwicklung kurz nach dem Verlassen der Ansicht.</p>
 <h2 data-alternate="Manual.html#9-external-raw-developers" id="9-externe-raw-entwickler">9. Externe RAW-Entwickler</h2>
 <p>Folio kann Fotos an ein anderes Programm übergeben, etwa DxO PureRAW, und dessen Ergebnis wieder einsammeln.</p>
 <ol type="1">
-<li><strong>Einrichten:</strong> Einstellungen › Externe Entwickler › „App hinzufügen …“. Dort steht auch, wo das Programm seine Ergebnisse ablegt (Unterordner beim Original, neben dem Original oder ein fester Ordner) und welche Dateitypen zählen. Ein installiertes DxO PureRAW trägt Folio selbst ein.</li>
+<li><strong>Einrichten:</strong> Einstellungen › Externe Entwickler › „App hinzufügen …“. Dort steht auch, wo das Programm seine Ergebnisse ablegt (Unterordner beim Original, neben dem Original oder ein fester Ordner) und welche Dateitypen zählen. Ein installiertes DxO PureRAW trägt Folio selbst ein. Die Liste gilt für alle Kataloge auf diesem Mac; ein anderer Katalog übernimmt Änderungen, wenn Folio ihn öffnet. Wartet er noch auf Ergebnisse eines entfernten Entwicklers, behält er ihn bis dahin.</li>
 <li><strong>Übergeben:</strong> „Foto › Bearbeiten in“ oder das Kontextmenü im Raster. Folio übergibt immer das Original, auch wenn eine entwickelte Fassung ausgewählt ist.</li>
 <li><strong>Abholen:</strong> Solange Übergaben offen sind, beobachtet Folio die Ergebnisordner und holt fertige Dateien von selbst ab. „Foto › Ergebnisse abholen“ tut dasselbe auf Knopfdruck.</li>
 </ol>
@@ -396,13 +409,13 @@
 </tr>
 </tbody>
 </table>
-<p>Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach Einstellung), beim Ansehen in der Lupe oder über „Foto › Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen belegen höchstens den eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.</p>
-<p><strong>Smart-Vorschauen</strong> entstehen nur auf Wunsch: „Foto › Smart-Vorschauen erstellen“, für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je Foto und werden nie von selbst gelöscht.</p>
-<p><strong>Miniaturen</strong> schreibt Folio beim Import und danach nur, wenn sich die Datei ändert oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Miniaturen neu erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein Foto ausgewählt ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt die neuen Miniaturen sofort.</p>
+<p>Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach Einstellung), beim Ansehen in der Lupe oder über „Foto › Vorschauen › Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen belegen höchstens den eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.</p>
+<p><strong>Smart-Vorschauen</strong> entstehen nur auf Wunsch: „Foto › Vorschauen › Smart-Vorschauen erstellen“, für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je Foto und werden nie von selbst gelöscht.</p>
+<p><strong>Miniaturen</strong> schreibt Folio beim Import und danach nur, wenn sich die Datei ändert oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Vorschauen › Miniaturen neu erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein Foto ausgewählt ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt die neuen Miniaturen sofort.</p>
 <ul>
 <li>Die Originale werden dafür gelesen und nicht verändert.</li>
 <li>Ein entwickeltes Foto bekommt wieder die Miniatur seiner Entwicklung.</li>
-<li>Zeigt der Katalog bei einem älteren DNG die Maße der Miniatur an, etwa 256 × 46 statt 320 × 58 Pixel, schließe das Laufwerk mit dem Original an. Wähle das Bild und dann „Foto › Miniaturen neu erstellen“. Folio korrigiert die Maße und entfernt veraltete Vorschauen. Erstelle bei Bedarf die Smart-Vorschau erneut.</li>
+<li>Zeigt der Katalog bei einem älteren DNG die Maße der Miniatur an, etwa 256 × 46 statt 320 × 58 Pixel, schließe das Laufwerk mit dem Original an. Wähle das Bild und dann „Foto › Vorschauen › Miniaturen neu erstellen“. Folio korrigiert die Maße und entfernt veraltete Vorschauen. Erstelle bei Bedarf die Smart-Vorschau erneut.</li>
 <li>Ein Hochformat einer Canon, das Version 0.7.0 oder älter liegend eingelesen hat, steht danach aufrecht. Seine größeren Vorschauen und seine Smart-Vorschau entfernt Folio dabei, weil sie das liegende Bild zeigen. Standard- und 1:1-Vorschau entstehen beim Ansehen neu, die Smart-Vorschau erstellst du bei Bedarf noch einmal.</li>
 <li>Fotos, deren Laufwerk nicht angeschlossen ist, werden übersprungen; die Statuszeile nennt ihre Zahl, und ihre Miniatur bleibt, wie sie ist. Dasselbe gilt für ein Foto, dessen Original fehlt oder nicht lesbar ist.</li>
 <li>Die Arbeit läuft im Hintergrund und lässt sich in der Statuszeile abbrechen. Was fertig ist, bleibt.</li>
@@ -460,7 +473,7 @@
 </ul>
 <p>Folio übernimmt benannte Personen aus passenden Gesichtsregionen. Namen allein, etwa nach Beschnitt oder Drehung, reichen dafür nicht aus. Behalte Katalog-Backups. Fehlgeschlagene Schreibvorgänge bleiben vorgemerkt. Folio versucht es nach einem Fehler einmal erneut und prüft beim Anschließen eines Laufwerks wieder. Nach der Korrektur von Dateien oder Zugriffsrechten wähle unter „Sichern“ <strong>Erneut versuchen</strong> oder starte <code>folio-cli sidecars write</code>. Bei Teilfehlern ist der Rückgabewert ungleich null. Änderungen während des Schreibens bleiben für den nächsten Durchgang vorgemerkt.</p>
 <h2 data-alternate="Manual.html#14-backups-and-restoring" id="14-backups-und-wiederherstellung">14. Backups und Wiederherstellung</h2>
-<p>Ein Backup ist eine Kopie der Katalog-Datenbank: Bewertungen, Stichwörter, Sammlungen und Entwicklungen. Fotos und Vorschauen gehören nicht dazu.</p>
+<p>Ein Backup ist eine Kopie der Katalog-Datenbank: Bewertungen, Stichwörter, Sammlungen und Entwicklungen. Fotos und Vorschauen gehören nicht dazu, eine Kopie deiner Vorgaben und externen Entwickler schon.</p>
 <p>Einstellungen › Sichern:</p>
 <ul>
 <li><strong>Automatisch sichern:</strong> nie, einmal am Tag, einmal in der Woche (Vorgabe) oder bei jedem Beenden. Das Backup entsteht beim Beenden von Folio.</li>
@@ -470,9 +483,10 @@
 <li><strong>Katalog prüfen</strong> prüft die Datenbank auf Schäden.</li>
 </ul>
 <p>Vor jeder Umstellung der Datenbank durch eine neue Folio-Version schreibt Folio von selbst ein Backup.</p>
-<p><strong>Wiederherstellen.</strong> In der Liste der Backups „Wiederherstellen …“ wählen. Folio prüft das Backup, beendet sich und arbeitet beim nächsten Start mit dem Katalog von damals. Was seither bewertet, verschlagwortet, entwickelt oder importiert wurde, fehlt dann. Der bisherige Katalog bleibt mit den zuletzt gespeicherten Änderungen bei den Backups liegen. Beende vorher andere Instanzen und CLI-Aufträge. Folio prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat.</p>
+<p><strong>Wiederherstellen.</strong> In der Liste der Backups „Wiederherstellen …“ wählen. Folio prüft das Backup, beendet sich und arbeitet beim nächsten Start mit dem Katalog von damals. Was seither bewertet, verschlagwortet, entwickelt oder importiert wurde, fehlt dann. Der bisherige Katalog bleibt mit den zuletzt gespeicherten Änderungen bei den Backups liegen. Beende vorher andere Instanzen und CLI-Aufträge. Folio prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat. Seither gesicherte Vorgaben bleiben, und was das Backup zusätzlich hat, kommt zurück. Die externen Entwickler bleiben, wie sie jetzt sind.</p>
+<p><strong>Wenn sich ein Katalog nicht mehr öffnen lässt</strong>, kommst du an seine Liste der Backups nicht heran. Beende Folio und nimm die <a href="#17-kommandozeile">Kommandozeile</a>: <code>folio-cli backup restore &lt;Datei&gt; --catalog &lt;Katalog&gt;</code>. Ohne eigenen Ordner liegen die Backups im Katalog selbst: Klicke ihn im Finder mit der rechten Maustaste an, wähle „Paketinhalt zeigen“ und öffne <code>backups</code>. Dort bleibt auch die beschädigte Datenbank.</p>
 <h2 data-alternate="Manual.html#15-settings" id="15-einstellungen">15. Einstellungen</h2>
-<p>„Folio › Über Folio“ nennt die Version, das Copyright und, wenn bekannt, den Commit, aus dem die App gebaut wurde. Bei einer Fehlermeldung gehört diese Angabe dazu.</p>
+<p>„Folio › Über Folio“ nennt die Version, den Commit, aus dem die App gebaut wurde, die Build-Art, macOS, den Mac und seinen Chip, das Katalogschema, das Copyright und die Lizenz. „Angaben kopieren“ übernimmt alles außer Copyright und Lizenz als Text für eine Fehlermeldung. Der Text enthält keine Namen und keine Ordner. „danach geändert“ hinter dem Commit heißt, dass der Build nicht eingecheckte Änderungen enthielt; „unbekannt“ heißt, dass er ohne Git entstand.</p>
 <p>Die Einstellungen (⌘,) haben drei Reiter.</p>
 <p><strong>Allgemein</strong></p>
 <ul>
@@ -584,12 +598,16 @@
 <td>⌘,</td>
 <td>Einstellungen</td>
 </tr>
+<tr>
+<td>?</td>
+<td>Alle Tastaturkürzel zeigen</td>
+</tr>
 </tbody>
 </table>
 <p>Die Tasten ohne ⌘ wirken nur, wenn der Cursor nicht im Suchfeld steht.</p>
 <h2 data-alternate="Manual.html#17-command-line" id="17-kommandozeile">17. Kommandozeile</h2>
 <p><code>caption</code>, <code>similar</code>, <code>people faces</code> und <code>people name</code> nehmen Dateinamen oder Foto-UUIDs an. Bei mehreren Treffern nennt Folio die Pfade und UUIDs und beendet den Befehl ohne Änderung. Wiederhole ihn mit der gewünschten UUID. Skripte sollten den Rückgabewert auch bei Teilerfolgen prüfen.</p>
-<p><code>folio-cli</code> erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder Skripte. Ohne <code>--catalog</code> arbeitet es mit dem Katalog <code>~/Pictures/Folio/Folio.folio</code>.</p>
+<p><code>folio-cli</code> erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder Skripte. Ohne <code>--catalog</code> arbeitet es mit dem Katalog <code>~/Pictures/Folio/Folio.folio</code>, gleich welcher Katalog in der App offen ist.</p>
 <p>Die Befehle <code>import</code> und <code>export</code> arbeiten den Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale ohne Smart-Vorschau. Übersprungene unveränderte Dateien beim Import und erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg. Nummerierte DNGs ohne Metadaten des Originals schreibt <code>--format dng --no-metadata --name '{seq}'</code>.</p>
 <pre class="bash"><code>folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
 folio-cli stats                                 # Zahlen zum Katalog
@@ -625,7 +643,7 @@ folio-cli external list                         # externe Entwickler und offene 
 <tbody>
 <tr>
 <td>Ein Hochformat einer Canon (CR2 oder DNG daraus) liegt auf der Seite</td>
-<td>Version 0.7.0 oder älter hat es eingelesen. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Canon wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“</td>
+<td>Version 0.7.0 oder älter hat es eingelesen. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Canon wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“</td>
 </tr>
 <tr>
 <td>Ein anderes Hochformat liegt auf der Seite</td>
@@ -637,11 +655,11 @@ folio-cli external list                         # externe Entwickler und offene 
 </tr>
 <tr>
 <td>Miniaturen von Sony-RAWs sind gestaucht</td>
-<td>Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: <code>folio-cli thumbnails --all</code>. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren</td>
+<td>Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: <code>folio-cli thumbnails --all</code>. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren</td>
 </tr>
 <tr>
 <td>Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild</td>
-<td>Foto auswählen, „Foto › Miniaturen neu erstellen“ (<a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>)</td>
+<td>Foto auswählen, „Foto › Vorschauen › Miniaturen neu erstellen“ (<a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>)</td>
 </tr>
 <tr>
 <td>Die Lupe bleibt unscharf</td>
@@ -674,6 +692,14 @@ folio-cli external list                         # externe Entwickler und offene 
 <tr>
 <td>Ein Foto, das es noch gibt, fehlt im Raster</td>
 <td>Filter zurücksetzen. Liegt es im Inneren eines Stapels, klappt S die Stapel auf</td>
+</tr>
+<tr>
+<td>Folio meldet „Katalog … nicht gefunden“</td>
+<td>Das Laufwerk mit dem Katalog anschließen. Hast du den Katalog verschoben oder umbenannt, wähle „Katalog öffnen …“ (<a href="#3-das-fenster">Abschnitt 3</a>)</td>
+</tr>
+<tr>
+<td>Folio meldet, ein Katalog sei beschädigt oder kein Folio-Katalog</td>
+<td>Auf der Kommandozeile ein Backup wiederherstellen (<a href="#14-backups-und-wiederherstellung">Abschnitt 14</a>)</td>
 </tr>
 <tr>
 <td>Der Katalog verhält sich seltsam oder meldet Fehler</td>

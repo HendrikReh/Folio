@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Manual</title>
-  <meta name="description" content="Folio – Manual · 0.10.1">
+  <meta name="description" content="Folio – Manual · 0.11.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Manual">
-  <meta property="og:description" content="Folio – Manual · 0.10.1">
+  <meta property="og:description" content="Folio – Manual · 0.11.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Manual.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -69,25 +69,25 @@
       </details>
       <article><h1 id="folio--manual">Folio – Manual</h1>
 
-<p>Folio manages a large library of photos on the Mac: viewing, rating, tagging, developing and exporting. The originals stay where they are and are never changed. This manual describes version 0.10.1 and marks features added in the development build.</p>
+<p>Folio manages a large library of photos on the Mac: viewing, rating, tagging, developing and exporting. The originals stay where they are and are never changed. This manual describes version 0.11.0.</p>
 <p>Anyone who tests Folio or works on the code finds what is missing here in the <a href="TestManual.html">Test Manual</a> and the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <p>The <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">license for the current source tree</a> allows noncommercial use only. You keep your rights in your photos. Using Folio for paid client work requires separate permission.</p>
 <h2 data-alternate="Handbuch.html#1-das-wichtigste-vorab" id="1-the-essentials-first">1. The essentials first</h2>
 <ul>
 <li><strong>Originals stay untouched.</strong> Folio copies and moves nothing on import and never writes to an image file. Ratings, keywords and develop settings are kept in the catalog. The only place where Folio touches originals is the command that moves rejected photos to the macOS Trash, and it asks first.</li>
-<li><strong>The catalog</strong> is a package, <code>~/Pictures/Folio/Folio.folio</code>. It holds the database, the previews and the backups.</li>
+<li><strong>The catalog</strong> is a package, at first <code>~/Pictures/Folio/Folio.folio</code>. It holds the database, the previews and the backups. You can keep <a href="#3-the-window">several catalogs</a>.</li>
 <li><strong>Upgrading from 0.9.3.</strong> Folio saves a backup before updating the database. Open the updated catalog and its new edits with Folio 0.10.0 or later.</li>
 <li><strong>Volumes may be missing.</strong> Folio remembers every volume by its identifier, not by its name or path. If one is not connected, its photos stay visible in the catalog and can be viewed. What needs the original is listed in <a href="#12-previews-and-working-without-the-volume">section 12</a>.</li>
 <li><strong>Language:</strong> German or English, switched in the settings (⌘,).</li>
 </ul>
 <h2 data-alternate="Handbuch.html#2-erste-schritte" id="2-first-steps">2. First steps</h2>
-<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip">Download Folio for Mac</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS">SHA-256 checksum</a></p>
+<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip">Download Folio for Mac</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS">SHA-256 checksum</a></p>
 <p>You need Apple Silicon and macOS 15 or later. Unzip the download and drag <code>Folio.app</code> to Applications. The Mac app is signed with Developer ID and notarized by Apple.</p>
 <p>To build from source instead, install Xcode 16 or later and run this command in the project folder.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
 <ol type="1">
 <li>Open Folio.</li>
-<li>Click <strong>+ Import</strong> at bottom left or press ⇧⌘I. In <strong>Add Photos or Folders</strong>, select one photo or hold ⌘ to select several. You can also select folders in the same dialog. Click <strong>Add</strong>. Folio includes subfolders only for folders you select.</li>
+<li>Click <strong>+ Import</strong> at top right or press ⇧⌘I. In <strong>Add Photos or Folders</strong>, select one photo or hold ⌘ to select several. You can also select folders in the same dialog. Click <strong>Add</strong>. Folio includes subfolders only for folders you select.</li>
 <li>Photos appear in the grid during import. Progress appears at the bottom of the window.</li>
 </ol>
 <p>On import Folio reads capture data, camera, lens, the place where the photo was taken and keywords from the file and makes a thumbnail. If an XMP file lies next to the photo (<code>IMG_0001.xmp</code> for <code>IMG_0001.CR2</code>), Folio takes keywords, rating and, if the file comes from Folio, flag and develop settings from it.</p>
@@ -98,16 +98,28 @@
 <p>For <strong>floating-point linear DNGs</strong>, Folio accepts uncompressed Float16 and Float16 compressed with Deflate and Predictor 3. Without prediction (Predictor absent or 1), Deflate can produce black or distorted pictures. Folio rejects that combination and 24-bit or 32-bit floating-point files that macOS cannot develop. This also protects exports from older catalogs. Keep the original and use the source application to save a separate 16-bit integer linear DNG or 16-bit TIFF. Folio's own DNG exports use 16-bit integers and are unaffected.</p>
 <p>Folio ignores malformed XMP ratings and accepts whole stars from 1 to 5, including values written as <code>4.0</code>.</p>
 <h2 data-alternate="Handbuch.html#3-das-fenster" id="3-the-window">3. The window</h2>
-<p>Click a section heading to fold or expand it. The two sidebar buttons at the top hide or show entire panels. Drag the inside edge of either sidebar or the top edge of the filmstrip to resize it. The thumbnails grow with the strip. Develop has its own right panel width. Folio remembers the sizes and which panels are open. A smaller window temporarily limits their size so the photo stays visible.</p>
+<p>The title bar names the folder, collection, keyword or person you are looking at and counts its photos. With filters set it reads “4 of 102 photos”. The name of the catalog follows. Switch between Grid, Loupe, Develop and Map in the middle. Import and Export are on the right.</p>
+<p>Click a section heading to fold or expand it. The two sidebar buttons at the top hide or show entire panels. The “View” menu switches every panel as well. Drag the inside edge of either sidebar or the top edge of the filmstrip to resize it. The thumbnails grow with the strip. Develop has its own right panel width. Folio remembers the sizes and which panels are open. A smaller window temporarily limits their size so the photo stays visible.</p>
 <ul>
-<li><strong>Library</strong> on the left. Choose All Photos, Rejected, Duplicates, a folder, collection, keyword or person. Folding a section keeps your selection. Expand Navigator to see the focused photo. Import and Export are at the bottom.</li>
-<li><strong>Grid</strong> in the middle. Drag the slider at bottom right to change thumbnail size. Switch between Grid, Loupe, Develop and Map at the top.</li>
-<li><strong>Photo details</strong> on the right in Grid and Loupe. The histogram uses the cached thumbnail, so it works offline. Check fine tonal changes in Develop. Rating and Quick Develop act on the selection in Grid and on the current photo in Loupe. You can also view metadata and edit keywords, title and caption.</li>
-<li><strong>Filter bar</strong> below the grid. Search or filter by camera, lens, keyword, rating and flag. The chart button opens the timeline above the grid.</li>
-<li><strong>Filmstrip</strong> along the bottom. Scroll to browse, click to select or double-click to open the loupe. The film icon at bottom left toggles the strip.</li>
+<li><strong>Library</strong> on the left. Choose All Photos, Rejected, Duplicates, a folder, collection, keyword or person. Folding a section keeps your selection. Expand Navigator to see the focused photo.</li>
+<li><strong>Grid</strong> in the middle. Drag the slider at bottom right to change thumbnail size. The number of selected photos is at bottom left.</li>
+<li><strong>Photo details</strong> on the right in Grid and Loupe. The heading names the photo or says how many are selected. The histogram uses the cached thumbnail, so it works offline. Check fine tonal changes in Develop. Rating and Quick Develop act on the selection in Grid and on the current photo in Loupe. You can also view metadata and edit keywords, title and caption.</li>
+<li><strong>Filter bar</strong> above the grid and the map. Search or filter by camera, lens, keyword, rating and flag. A filter that is set stands out in color. The chart button at the right opens the timeline below the bar.</li>
+<li><strong>Filmstrip</strong> along the bottom in Loupe and Develop. Scroll to browse, click to select or double-click to open the loupe. The film icon at bottom left toggles the strip. In Grid it starts hidden and has a switch of its own.</li>
 <li><strong>Activity</strong> at the bottom shows progress. Open it for all jobs, error details, retries and cancellation. An XMP failure leaves export controls available.</li>
 </ul>
-<p>Folio has one library window. In a narrow window, <strong>Filters</strong> opens the secondary choices. Search and Reset remain on the bar. The calendar button beside the timeline lets you choose the first and last month with the keyboard.</p>
+<p>Folio has one library window. In a narrow window, <strong>Filters</strong> opens the secondary choices and shows how many are set, as in “Filters (2)”. Search and Reset remain on the bar. The calendar button beside the timeline lets you choose the first and last month with the keyboard.</p>
+<p><strong>Several catalogs.</strong> One catalog for everything is the simplest way: search, people and collections work within one catalog only. A second one helps to keep, say, family and work apart.</p>
+<ul>
+<li>“File › New Catalog …” asks for a name and a place and creates an empty catalog.</li>
+<li>“File › Open Catalog …”, “File › Recent Catalogs” or a double-click on the <code>.folio</code> file in the Finder opens another one.</li>
+<li>To switch, Folio quits as usual, with a backup if one is due, and starts again. While an import, an export or a backup is running, it does not switch.</li>
+<li>If the other catalog is damaged or not a Folio catalog, Folio says so and keeps the open one. <a href="#14-backups-and-restoring">Section 14</a> explains how to restore it.</li>
+<li>Folio starts with the catalog that was open last. If it is not there, for example because its volume is not connected, Folio says so and asks. It never puts an empty catalog in its place. Once the volume is connected, Folio opens it by itself.</li>
+<li>Presets, external developers and the settings apply to all catalogs. Writing XMP sidecars and image analysis are switched on for each catalog separately, and the room for previews counts per catalog.</li>
+<li>If the same photo is in two catalogs that both write XMP sidecars, they share its one sidecar, and the last change wins. Write sidecars from only one of them.</li>
+<li>To move or rename a catalog, quit Folio first and open it at the new place afterwards.</li>
+</ul>
 <h2 data-alternate="Handbuch.html#4-fotos-finden" id="4-finding-photos">4. Finding photos</h2>
 <p><strong>Search field (⌘F).</strong> Searches file name, folder, camera, lens, keywords, the names of people, title and description.</p>
 <table>
@@ -141,21 +153,21 @@
 <p><strong>Timeline.</strong> Shows the photos taken per month. A click selects a month, dragging selects a range, another click clears the selection. The chart button in the filter bar shows or hides the timeline.</p>
 <h2 data-alternate="Handbuch.html#5-sichten-lupe-bewertung-markierung" id="5-viewing-loupe-rating-flag">5. Viewing: loupe, rating, flag</h2>
 <p><strong>Loupe.</strong> E, Return or a double-click open the photo large. The arrow keys page through the photos. Space, Z or a click switch between fitted and 100 %, dragging moves the part shown. G or Esc lead back to the grid.</p>
-<p>The half-black circle in Loupe switches the background between black and white. Folio remembers this preference.</p>
-<p><strong>Zoom.</strong> Use the magnifying glasses or + and −. From Grid this opens Loupe. <strong>Fit to Screen</strong> (⌘0) keeps the entire photo visible as you resize the viewing area. Zooming and panning also work in Develop. When cropping or painting, dragging controls the tool instead of moving the photo.</p>
-<p><strong>Rotation.</strong> The curved arrows at the top or Photo › Rotate Left and Rotate Right turn the photo by 90°. The crop turns with it. In Grid this affects the selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z. The rotation appears in exports and leaves the original unchanged.</p>
+<p>The half-black circle in the bar below the photo, or View › White Loupe Background, switches the background between black and white. Folio remembers this preference. In a narrow window the bar shows fewer buttons. The rest stays in the menus.</p>
+<p><strong>Zoom.</strong> Use the magnifying glasses below the photo or + and −. From Grid this opens Loupe. <strong>Fit to Screen</strong> (⌘0) keeps the entire photo visible as you resize the viewing area. Zooming and panning also work in Develop. When cropping or painting, dragging controls the tool instead of moving the photo.</p>
+<p><strong>Rotation.</strong> The curved arrows in the bottom bar or Photo › Rotate Left and Rotate Right turn the photo by 90°. The crop turns with it. In Grid this affects the selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z. The rotation appears in exports and leaves the original unchanged.</p>
 <p><strong>Color labels.</strong> In the Rating section, choose red, blue, yellow, green or cyan, or click the slashed circle to clear the label. Photo › Color Label and the grid context menu offer the same choices. Filter by color or save the filter as a smart collection. Labels belong to the catalog and its backups. Folio does not write them to XMP or exported files.</p>
 <p><strong>Rating.</strong> The keys 1 to 5 give stars, 0 takes them away.</p>
 <p><strong>Flagging.</strong> P flags a photo as picked, X as rejected, U removes the flag.</p>
 <p><strong>Title and description (T).</strong> T, “Photo › Title and Description …” or the speech bubble in the loupe's info bar open two fields: the title, one line, and the description, which may have several. Return in the title or ⌘ and Return save. If several photos have different texts, the field says “Mixed”; what you leave unchanged stays as it is on each photo, and a field you empty removes the text from all of them. The loupe shows the title in the info bar and the description when the pointer rests on it. Titles and descriptions that a file or its sidecar holds already (IPTC or XMP, from Lightroom for instance) are taken over on import where Folio has none of its own.</p>
-<p>In the grid the keys apply to all selected photos, in the loupe to the one shown. The same commands are in the “Photo” menu.</p>
+<p>In the grid the keys apply to all selected photos, in the loupe to the one shown. The same commands are in the “Photo” menu. Press ? for a list of all keys.</p>
 <h2 data-alternate="Handbuch.html#6-ordnen-sammlungen-stichwörter-stapel" id="6-organising-collections-keywords-stacks">6. Organising: collections, keywords, stacks</h2>
 <p><strong>Collections</strong> do not depend on the folders. A photo can be in several.</p>
 <ul>
 <li><em>Collection:</em> create one with the <strong>+</strong> next to “Collections” and put photos into it with “Photo › Add to Collection”. The Delete key takes a photo out again; it stays in the catalog.</li>
 <li><em>Smart collection:</em> remembers the filters that are set as a rule (“File › New Smart Collection from Filter …”) and always shows what matches it.</li>
 </ul>
-<p>macOS supplies the “File” and “Edit” menus. They are called “Ablage” and “Bearbeiten” when the system runs in German.</p>
+<p>macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”, “Bearbeiten” and “Darstellung” when the system runs in German.</p>
 <p><strong>Keywords.</strong> K opens the keyword dialog for the selected photos: type names (several separated by commas), take suggestions, remove existing ones. “Island” and “island” are the same keyword. The sidebar lists all keywords. Renaming applies to all photos; if the new name exists already, Folio merges the two.</p>
 <p><strong>Keywords in a hierarchy.</strong> A keyword can stand below another one, such as “Iceland” below “Places”:</p>
 <ul>
@@ -218,7 +230,7 @@
 </tr>
 <tr>
 <td>Local Adjustments</td>
-<td>Gradient, Radial, Subject, Select Sky (development build), Brush and Luminosity Mask, see below</td>
+<td>Gradient, Radial, Subject, Select Sky, Brush and Luminosity Mask, see below</td>
 </tr>
 </tbody>
 </table>
@@ -238,10 +250,10 @@
 <li><em>Gradient:</em> runs from one point (full effect) to a second one (none), for example for a sky that is too bright.</li>
 <li><em>Radial:</em> an ellipse with a soft edge.</li>
 <li><em>Subject:</em> Folio finds the subject in the foreground by itself. “Invert” makes it work on the background instead.</li>
-<li><em>Select Sky</em> (development build after 0.10.1) finds the sky on your Mac. Check the magenta <strong>Overlay</strong> along the horizon. The new mask starts with all adjustments at zero. Try lowering <strong>Exposure</strong> to bring out cloud detail. <strong>Feather</strong> softens the edge. <strong>Invert</strong> selects the rest of the photo. Use <strong>Mask</strong> for a grayscale view or <strong>Photo</strong> to see the result.</li>
+<li><em>Select Sky</em> finds the sky on your Mac. Check the magenta <strong>Overlay</strong> along the horizon. The new mask starts with all adjustments at zero. Try lowering <strong>Exposure</strong> to bring out cloud detail. <strong>Feather</strong> softens the edge. <strong>Invert</strong> selects the rest of the photo. Use <strong>Mask</strong> for a grayscale view or <strong>Photo</strong> to see the result.</li>
 <li><em>Brush:</em> you paint the mask with the mouse. The circle shows the size; the keys [ and ] or the “Size” control change it, “Feather” the transition. With Option held down or with “Erase”, the brush takes paint away again; “Clear” takes all of it away. Esc stops painting, “Paint” takes it up again. Every stroke can be undone with ⌘Z. The strokes lie on the photo, not on the crop: a later crop or turn does not move them.</li>
 </ul>
-<p><strong>Checking a sky selection.</strong> Inspect fine branches, reflections and open water, especially when the horizon is out of frame. If Folio finds no sky, it adds no mask. You can still paint the area with <strong>Brush</strong>. When you paste settings, Folio finds the sky separately in each photo. A sky mask has no effect where no sky is detected, even with <strong>Invert</strong> on. If you worked on a smart preview, check the selection again with the original connected. Use the development build to reopen these edits. Version 0.10.1 can interpret a sky mask as a gradient.</p>
+<p><strong>Checking a sky selection.</strong> Inspect fine branches, reflections and open water, especially when the horizon is out of frame. If Folio finds no sky, it adds no mask. You can still paint the area with <strong>Brush</strong>. When you paste settings, Folio finds the sky separately in each photo. A sky mask has no effect where no sky is detected, even with <strong>Invert</strong> on. If you worked on a smart preview, check the selection again with the original connected. Use 0.11.0 or later to reopen these edits. Version 0.10.1 can interpret a sky mask as a gradient.</p>
 <p><strong>Luminosity Mask.</strong> To bring out detail in a bright sky, open <strong>Local Adjustments › Luminosity Mask</strong>. The first view shows the selection in grey. White receives the full adjustment, black receives none and grey receives a share. A new mask leaves the photo unchanged.</p>
 <ol type="1">
 <li>Choose <strong>Lights</strong> and try level <strong>2</strong> or <strong>3</strong>. Higher levels progressively isolate the brightest tones. <strong>Darks</strong> works the same way for deep shadows. <strong>Midtones</strong> starts with a gentle effect and covers a wider range at higher levels. <strong>Invert</strong> reverses the selection.</li>
@@ -259,17 +271,18 @@
 </ul>
 <p><strong>Save Mask as TIFF…</strong> writes the cropped, rotated coverage as a separate 16-bit grayscale file. With an offline original the smart preview limits the resolution. Ordinary exports always show the adjusted photo. Folio stores the settings with the edits, including in its XMP sidecar if enabled. Older versions may ignore or misinterpret new masks and mixes. Use the same or a newer version when reopening these edits.</p>
 <p><strong>Comparing.</strong> Holding M or the <code>\</code> key down shows the photo as it came.</p>
+<p>Next to the name of a section, a dot marks changed settings. The curved arrow at the right resets this section only, also while it is folded. The arrow is dimmed while nothing in the section has changed. In “Local Adjustments” it removes all masks. ⌘Z brings the settings back.</p>
 <p><strong>Applying to other photos.</strong></p>
 <ul>
 <li>“Copy” (⇧⌘C) and “Paste” (⇧⌘V) carry the settings over to the photo shown or the selected photos. The crop is not carried over.</li>
-<li><em>Presets</em> are named settings: “Save as Preset …” and “Apply Preset” in the “Photo” menu, or the “Presets” menu above the controls.</li>
+<li><em>Presets</em> are named settings: “Save as Preset …” and “Apply Preset” in the “Develop” menu, or the “Presets” menu above the controls. They apply to every catalog on this Mac. Folio takes over the presets of a catalog when you open it. If two have the same name but different settings, it keeps both and numbers one of them.</li>
 <li>“Reset Develop Settings” puts the photos back to how they were taken.</li>
 </ul>
 <p>Developed photos carry a sign ◐ in the grid. Thumbnail and preview follow the develop settings shortly after you leave the view.</p>
 <h2 data-alternate="Handbuch.html#9-externe-raw-entwickler" id="9-external-raw-developers">9. External RAW developers</h2>
 <p>Folio can hand photos to another program, such as DxO PureRAW, and collect its result again.</p>
 <ol type="1">
-<li><strong>Setting up:</strong> Settings › External Developers › “Add App …”. This is also where you say where the program puts its results (a subfolder next to the original, beside the original or one fixed folder) and which file types count. Folio enters an installed DxO PureRAW by itself.</li>
+<li><strong>Setting up:</strong> Settings › External Developers › “Add App …”. This is also where you say where the program puts its results (a subfolder next to the original, beside the original or one fixed folder) and which file types count. Folio enters an installed DxO PureRAW by itself. The list applies to all catalogs on this Mac; another catalog takes over changes when Folio opens it. If it still waits for results of a developer you removed, it keeps that one until then.</li>
 <li><strong>Handing over:</strong> “Photo › Edit In” or the context menu in the grid. Folio always hands over the original, even when a developed version is selected.</li>
 <li><strong>Collecting:</strong> as long as hand-overs are open, Folio watches the result folders and collects finished files by itself. “Photo › Collect Results” does the same at the press of a button.</li>
 </ol>
@@ -396,13 +409,13 @@
 </tr>
 </tbody>
 </table>
-<p>Standard and 1:1 previews are made in the background after the import (depending on the setting), when a photo is viewed in the loupe, or with “Photo › Make Standard Previews” and “Make 1:1 Previews”. Standard previews take up no more than the room set for them; when it is full, the ones not viewed for longest go. 1:1 previews are deleted a few days after they were last viewed.</p>
-<p><strong>Smart previews</strong> are made on request only: “Photo › Make Smart Previews”, for the selection or for every photo shown. They take about 1 MB per photo and are never deleted by themselves.</p>
-<p><strong>Thumbnails</strong> are written by Folio on import and after that only when the file changes or the photo is developed. If a thumbnail is wrong, for instance because it is squeezed or damaged or lies on its side, “Photo › Make Thumbnails Again” makes it again from the original: for the selection or, if no photo is selected, after a confirmation for every photo shown. The grid shows the new thumbnails at once.</p>
+<p>Standard and 1:1 previews are made in the background after the import (depending on the setting), when a photo is viewed in the loupe, or with “Photo › Previews › Make Standard Previews” and “Make 1:1 Previews”. Standard previews take up no more than the room set for them; when it is full, the ones not viewed for longest go. 1:1 previews are deleted a few days after they were last viewed.</p>
+<p><strong>Smart previews</strong> are made on request only: “Photo › Previews › Make Smart Previews”, for the selection or for every photo shown. They take about 1 MB per photo and are never deleted by themselves.</p>
+<p><strong>Thumbnails</strong> are written by Folio on import and after that only when the file changes or the photo is developed. If a thumbnail is wrong, for instance because it is squeezed or damaged or lies on its side, “Photo › Previews › Make Thumbnails Again” makes it again from the original: for the selection or, if no photo is selected, after a confirmation for every photo shown. The grid shows the new thumbnails at once.</p>
 <ul>
 <li>The originals are read for this and not changed.</li>
 <li>A developed photo gets the thumbnail of its develop settings again.</li>
-<li>If the catalog shows an older DNG at thumbnail size, for example 256 × 46 instead of 320 × 58, select it and use “Photo › Make Thumbnails Again” with the original connected. Folio corrects the dimensions and removes outdated previews. Make a new smart preview if you need one.</li>
+<li>If the catalog shows an older DNG at thumbnail size, for example 256 × 46 instead of 320 × 58, select it and use “Photo › Previews › Make Thumbnails Again” with the original connected. Folio corrects the dimensions and removes outdated previews. Make a new smart preview if you need one.</li>
 <li>A Canon portrait photo that version 0.7.0 or earlier read in lying on its side stands upright afterwards. Folio removes its larger previews and its smart preview in the process, because they show the picture lying down. Standard and 1:1 preview are made again when the photo is viewed; you make the smart preview again if you need it.</li>
 <li>Photos whose volume is not connected are skipped; the status line gives their number, and their thumbnail stays as it is. The same goes for a photo whose original is missing or cannot be read.</li>
 <li>The work runs in the background and can be cancelled in the status line. What is done stays.</li>
@@ -460,7 +473,7 @@
 </ul>
 <p>Folio reimports named people from compatible face regions. Names alone, for example after a crop or rotation, cannot reconstruct them. Keep catalog backups. Failed writes stay pending. Folio retries once after an error and checks again when a volume mounts. After correcting a file or permissions, use <strong>Retry</strong> in Safekeeping or run <code>folio-cli sidecars write</code>. A partial failure returns a nonzero exit status. An edit made during a write stays queued for the next pass.</p>
 <h2 data-alternate="Handbuch.html#14-backups-und-wiederherstellung" id="14-backups-and-restoring">14. Backups and restoring</h2>
-<p>A backup is a copy of the catalog database: ratings, keywords, collections and develop settings. Photos and previews are not part of it.</p>
+<p>A backup is a copy of the catalog database: ratings, keywords, collections and develop settings. Photos and previews are not part of it. A copy of your presets and external developers is.</p>
 <p>Settings › Safekeeping:</p>
 <ul>
 <li><strong>Back up automatically:</strong> never, once a day, once a week (the default) or every time Folio quits. The backup is written when Folio quits.</li>
@@ -470,9 +483,10 @@
 <li><strong>Check Catalog</strong> checks the database for damage.</li>
 </ul>
 <p>Before a new version of Folio changes the database, Folio writes a backup by itself.</p>
-<p><strong>Restoring.</strong> Choose “Restore …” in the list of backups. Folio checks the backup, quits, and at the next start works with the catalog of that time. What has been rated, tagged, developed or imported since then is missing. The previous catalog stays as a file with the backups, including its latest committed changes. Close other instances and CLI jobs first. Folio checks that the database has a supported Folio schema before installing it.</p>
+<p><strong>Restoring.</strong> Choose “Restore …” in the list of backups. Folio checks the backup, quits, and at the next start works with the catalog of that time. What has been rated, tagged, developed or imported since then is missing. The previous catalog stays as a file with the backups, including its latest committed changes. Presets saved since then stay, and those the backup has in addition come back. The external developers stay as they are now. Close other instances and CLI jobs first. Folio checks that the database has a supported Folio schema before installing it.</p>
+<p><strong>If a catalog no longer opens</strong>, its list of backups is out of reach. Quit Folio and use the <a href="#17-command-line">command line</a>: <code>folio-cli backup restore &lt;file&gt; --catalog &lt;catalog&gt;</code>. Unless you chose another folder, the backups are in the catalog itself: in the Finder, right-click the catalog, choose “Show Package Contents” and open <code>backups</code>. The damaged database is kept there too.</p>
 <h2 data-alternate="Handbuch.html#15-einstellungen" id="15-settings">15. Settings</h2>
-<p>“Folio › About Folio” gives the version, the copyright and, if known, the commit the app was built from. This belongs in a bug report.</p>
+<p>“Folio › About Folio” gives the version, the commit the app was built from, the kind of build, macOS, the Mac and its chip, the catalog schema, the copyright and the license. “Copy Details” copies all but the copyright and license as text for a bug report. The text contains no names and no folders. “modified since” after the commit means that the build contained uncommitted changes; “unknown” means that it was made without Git.</p>
 <p>The settings (⌘,) have three tabs.</p>
 <p><strong>General</strong></p>
 <ul>
@@ -584,12 +598,16 @@
 <td>⌘,</td>
 <td>Settings</td>
 </tr>
+<tr>
+<td>?</td>
+<td>List of all keyboard shortcuts</td>
+</tr>
 </tbody>
 </table>
 <p>The keys without ⌘ only work when the cursor is not in the search field.</p>
 <h2 data-alternate="Handbuch.html#17-kommandozeile" id="17-command-line">17. Command line</h2>
 <p><code>caption</code>, <code>similar</code>, <code>people faces</code> and <code>people name</code> accept a filename or an asset UUID. If several photos share a filename, Folio lists the paths and UUIDs and exits without changes. Repeat the command with the desired UUID. Scripts should check the exit code even if some files succeeded.</p>
-<p><code>folio-cli</code> does the same jobs without a window, for instance for large imports or scripts. Without <code>--catalog</code> it works with the catalog <code>~/Pictures/Folio/Folio.folio</code>.</p>
+<p><code>folio-cli</code> does the same jobs without a window, for instance for large imports or scripts. Without <code>--catalog</code> it works with the catalog <code>~/Pictures/Folio/Folio.folio</code>, whichever catalog is open in the app.</p>
 <p>The <code>import</code> and <code>export</code> commands finish the batch and print a summary. They return status 1 if any file failed. An unreachable original without a smart preview also counts as a failed export for this status. Skipped unchanged imports and successful exports from smart previews count as success. For a numbered DNG export without source metadata, use <code>--format dng --no-metadata --name '{seq}'</code>.</p>
 <pre class="bash"><code>folio-cli import /Volumes/Photos/2016           # import a folder, timed
 folio-cli stats                                 # figures about the catalog
@@ -625,7 +643,7 @@ folio-cli external list                         # external developers and open h
 <tbody>
 <tr>
 <td>A Canon portrait photo (CR2 or a DNG made from it) lies on its side</td>
-<td>Version 0.7.0 or earlier read it in. Connect the volume, choose the Canon under “Camera” in the filter bar and, without selecting a photo, “Photo › Make Thumbnails Again”</td>
+<td>Version 0.7.0 or earlier read it in. Connect the volume, choose the Canon under “Camera” in the filter bar and, without selecting a photo, “Photo › Previews › Make Thumbnails Again”</td>
 </tr>
 <tr>
 <td>Another portrait photo lies on its side</td>
@@ -637,11 +655,11 @@ folio-cli external list                         # external developers and open h
 </tr>
 <tr>
 <td>Thumbnails of Sony RAWs are squeezed</td>
-<td>They come from version 0.6.0. Connect the volume, choose the Sony under “Camera” in the filter bar and, without selecting a photo, “Photo › Make Thumbnails Again”. For the whole library from the command line: <code>folio-cli thumbnails --all</code>. If the loupe shows a photo squeezed too, also empty the standard previews in the settings</td>
+<td>They come from version 0.6.0. Connect the volume, choose the Sony under “Camera” in the filter bar and, without selecting a photo, “Photo › Previews › Make Thumbnails Again”. For the whole library from the command line: <code>folio-cli thumbnails --all</code>. If the loupe shows a photo squeezed too, also empty the standard previews in the settings</td>
 </tr>
 <tr>
 <td>A thumbnail is empty, damaged or shows another picture</td>
-<td>Select the photo, “Photo › Make Thumbnails Again” (<a href="#12-previews-and-working-without-the-volume">section 12</a>)</td>
+<td>Select the photo, “Photo › Previews › Make Thumbnails Again” (<a href="#12-previews-and-working-without-the-volume">section 12</a>)</td>
 </tr>
 <tr>
 <td>The loupe stays blurred</td>
@@ -674,6 +692,14 @@ folio-cli external list                         # external developers and open h
 <tr>
 <td>A photo that still exists is missing from the grid</td>
 <td>Reset the filters. If it is inside a stack, S expands the stacks</td>
+</tr>
+<tr>
+<td>Folio reports “Catalog … Not Found”</td>
+<td>Connect the volume with the catalog. If you moved or renamed the catalog, choose “Open Catalog …” (<a href="#3-the-window">section 3</a>)</td>
+</tr>
+<tr>
+<td>Folio reports that a catalog is damaged or not a Folio catalog</td>
+<td>Restore a backup from the command line (<a href="#14-backups-and-restoring">section 14</a>)</td>
 </tr>
 <tr>
 <td>The catalog behaves oddly or reports errors</td>
