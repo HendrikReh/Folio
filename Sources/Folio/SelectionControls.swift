@@ -7,30 +7,32 @@ import SwiftUI
 private typealias Mask = DevelopSettings.LocalAdjustment
 
 /// Buttons commit a whole edit, sliders reuse the panel's drag/commit cycle.
-private struct MaskEdit {
+struct MaskEdit {
     let model: DevelopModel
-    let mask: Mask
+    let mask: DevelopSettings.LocalAdjustment
     var keepPreview = true
 
-    @MainActor func set<Value>(_ key: WritableKeyPath<Mask, Value>, _ value: Value, name: String? = nil) {
-        model.change(keepingMaskPreview: keepPreview) { settings in
-            if let i = settings.masks.firstIndex(where: { $0.id == mask.id }) {
-                settings.masks[i][keyPath: key] = value
-            }
-        }
+    @MainActor func set<Value>(
+        _ key: WritableKeyPath<DevelopSettings.LocalAdjustment, Value>, _ value: Value, name: String? = nil
+    ) {
+        model.change(keepingMaskPreview: keepPreview) { $0.updateMask(mask.id) { $0[keyPath: key] = value } }
         if let name { model.commit(name) }
     }
 
-    @MainActor func binding<Value>(_ key: WritableKeyPath<Mask, Value>, _ name: String) -> Binding<Value> {
+    @MainActor func binding<Value>(
+        _ key: WritableKeyPath<DevelopSettings.LocalAdjustment, Value>, _ name: String
+    ) -> Binding<Value> {
         Binding(get: { mask[keyPath: key] }, set: { set(key, $0, name: name) })
     }
 
+    /// `range`, `neutral` and `step` are what the slider shows: the stored value times `scale`.
     @MainActor func slider(
-        _ title: String, _ key: WritableKeyPath<Mask, Double>, _ range: ClosedRange<Double>, _ neutral: Double,
-        step: Double = 1
+        _ title: String, _ key: WritableKeyPath<DevelopSettings.LocalAdjustment, Double>,
+        _ range: ClosedRange<Double>, _ neutral: Double,
+        scale: Double = 1, step: Double = 1, digits: Int? = nil, showsSign: Bool = false
     ) -> some View {
-        DevelopSlider(title: title, value: mask[keyPath: key], range: range, step: step, neutral: neutral,
-                      fractionDigits: step < 1 ? 1 : 0, showsSign: false) { set(key, $0) }
+        DevelopSlider(title: title, value: mask[keyPath: key] * scale, range: range, step: step, neutral: neutral,
+                      fractionDigits: digits ?? (step < 1 ? 1 : 0), showsSign: showsSign) { set(key, $0 / scale) }
     }
 }
 
@@ -328,10 +330,11 @@ private struct BlendControls: View {
     }
 
     private func use(_ mode: Blend) {
-        model.develop.apply(label) { settings in
-            guard let index = settings.masks.firstIndex(where: { $0.id == mask.id }) else { return }
-            settings.masks[index].effect.blend = mode
-            if let opacity = values[mode.rawValue] { settings.masks[index].effect.opacity = opacity }
+        model.develop.apply(label) {
+            $0.updateMask(mask.id) { mask in
+                mask.effect.blend = mode
+                if let opacity = values[mode.rawValue] { mask.effect.opacity = opacity }
+            }
         }
     }
 

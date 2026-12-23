@@ -436,8 +436,7 @@ private struct CurveControls: View {
                            commit name: String? = nil) {
         model.develop.change { settings in
             if let maskID {
-                guard let i = settings.masks.firstIndex(where: { $0.id == maskID }) else { return }
-                settings.masks[i].effect.curve[channel] = points
+                settings.updateMask(maskID) { $0.effect.curve[channel] = points }
             } else {
                 settings.curve[channel] = points
             }
@@ -630,7 +629,7 @@ private struct CropControls: View {
 
     var body: some View {
         @Bindable var develop = model.develop
-        let crop = develop.settings.crop ?? DevelopSettings.Crop()
+        let crop = develop.settings.cropOrFull
         VStack(alignment: .leading, spacing: 6) {
             Text(L10n.text("Freistellen", en: "Crop")).font(.headline)
             Picker(L10n.text("Seitenverhältnis", en: "Aspect Ratio"), selection: $develop.aspect) {
@@ -649,7 +648,7 @@ private struct CropControls: View {
                 fractionDigits: 1
             ) { value in
                 develop.change { settings in
-                    var crop = settings.crop ?? DevelopSettings.Crop()
+                    var crop = settings.cropOrFull
                     crop.angle = value
                     settings.crop = crop
                 }
@@ -695,7 +694,7 @@ private struct CropControls: View {
             width = shareRatio
         }
         develop.apply(L10n.text("Seitenverhältnis", en: "Aspect Ratio")) { settings in
-            var crop = settings.crop ?? DevelopSettings.Crop()
+            var crop = settings.cropOrFull
             crop.rect = CGRect(x: (1 - width) / 2, y: (1 - height) / 2, width: width, height: height)
             settings.crop = crop.normalized
         }
@@ -888,10 +887,8 @@ struct MaskControls: View {
                     .buttonStyle(.plain)
                     Spacer()
                     Button {
-                        develop.apply(L10n.text("Maske umschalten", en: "Toggle Mask")) { settings in
-                            if let i = settings.masks.firstIndex(where: { $0.id == mask.id }) {
-                                settings.masks[i].effect.enabled.toggle()
-                            }
+                        develop.apply(L10n.text("Maske umschalten", en: "Toggle Mask")) {
+                            $0.updateMask(mask.id) { $0.effect.enabled.toggle() }
                         }
                     } label: {
                         Image(systemName: mask.effect.enabled ? "eye" : "eye.slash")
@@ -966,36 +963,38 @@ struct MaskControls: View {
     }
 }
 
-private struct MaskEditor: View {
+struct MaskEditor: View {
     @Environment(AppModel.self) private var model
     let mask: DevelopSettings.LocalAdjustment
 
     var body: some View {
+        let look = MaskEdit(model: model.develop, mask: mask, keepPreview: false)
+        let shape = MaskEdit(model: model.develop, mask: mask)
         SelectionControls(mask: mask)
         Divider()
         MaskEffectControls(mask: mask)
         DisclosureGroup(L10n.text("Lokale Gradationskurve", en: "Local Tone Curve")) {
             CurveControls(maskID: mask.id)
         }
-        slider(L10n.text("Belichtung", en: "Exposure"), mask.exposure, -4...4, step: 0.05, digits: 2) { $0.exposure = $1 }
-        slider(L10n.text("Kontrast", en: "Contrast"), mask.contrast, -100...100) { $0.contrast = $1 }
-        slider(L10n.text("Sättigung", en: "Saturation"), mask.saturation, -100...100) { $0.saturation = $1 }
-        slider(L10n.text("Wärme", en: "Warmth"), mask.warmth, -100...100) { $0.warmth = $1 }
+        look.slider(L10n.text("Belichtung", en: "Exposure"), \.exposure, -4...4, 0, step: 0.05, digits: 2, showsSign: true)
+        look.slider(L10n.text("Kontrast", en: "Contrast"), \.contrast, -100...100, 0, showsSign: true)
+        look.slider(L10n.text("Sättigung", en: "Saturation"), \.saturation, -100...100, 0, showsSign: true)
+        look.slider(L10n.text("Wärme", en: "Warmth"), \.warmth, -100...100, 0, showsSign: true)
         Divider()
         switch mask.kind {
         case .linear:
-            slider(L10n.text("Anfang X", en: "Start X"), mask.x1 * 100, 0...100, neutral: 50, geometry: true) { $0.x1 = $1 / 100 }
-            slider(L10n.text("Anfang Y", en: "Start Y"), mask.y1 * 100, 0...100, neutral: 0, geometry: true) { $0.y1 = $1 / 100 }
-            slider(L10n.text("Ende X", en: "End X"), mask.x2 * 100, 0...100, neutral: 50, geometry: true) { $0.x2 = $1 / 100 }
-            slider(L10n.text("Ende Y", en: "End Y"), mask.y2 * 100, 0...100, neutral: 50, geometry: true) { $0.y2 = $1 / 100 }
+            shape.slider(L10n.text("Anfang X", en: "Start X"), \.x1, 0...100, 50, scale: 100)
+            shape.slider(L10n.text("Anfang Y", en: "Start Y"), \.y1, 0...100, 0, scale: 100)
+            shape.slider(L10n.text("Ende X", en: "End X"), \.x2, 0...100, 50, scale: 100)
+            shape.slider(L10n.text("Ende Y", en: "End Y"), \.y2, 0...100, 50, scale: 100)
         case .radial:
-            slider(L10n.text("Mitte X", en: "Center X"), mask.x1 * 100, 0...100, neutral: 50, geometry: true) { $0.x1 = $1 / 100 }
-            slider(L10n.text("Mitte Y", en: "Center Y"), mask.y1 * 100, 0...100, neutral: 50, geometry: true) { $0.y1 = $1 / 100 }
-            slider(L10n.text("Breite", en: "Width"), mask.x2 * 100, 2...100, neutral: 30, geometry: true) { $0.x2 = $1 / 100 }
-            slider(L10n.text("Höhe", en: "Height"), mask.y2 * 100, 2...100, neutral: 30, geometry: true) { $0.y2 = $1 / 100 }
-            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
+            shape.slider(L10n.text("Mitte X", en: "Center X"), \.x1, 0...100, 50, scale: 100)
+            shape.slider(L10n.text("Mitte Y", en: "Center Y"), \.y1, 0...100, 50, scale: 100)
+            shape.slider(L10n.text("Breite", en: "Width"), \.x2, 2...100, 30, scale: 100)
+            shape.slider(L10n.text("Höhe", en: "Height"), \.y2, 2...100, 30, scale: 100)
+            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100, 50)
         case .sky:
-            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
+            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100, 50)
         case .subject:
             Text(
                 L10n.text(
@@ -1008,23 +1007,7 @@ private struct MaskEditor: View {
             EmptyView()
         case .brush:
             BrushControls(mask: mask)
-            slider(L10n.text("Weiche Kante", en: "Feather"), mask.feather, 0...100, neutral: 50, geometry: true) { $0.feather = $1 }
-        }
-    }
-
-    private func slider(
-        _ title: String, _ value: Double, _ range: ClosedRange<Double>, step: Double = 1, neutral: Double = 0,
-        digits: Int = 0, geometry: Bool = false, _ set: @escaping (inout DevelopSettings.LocalAdjustment, Double) -> Void
-    ) -> some View {
-        DevelopSlider(
-            title: title, value: value, range: range, step: step, neutral: neutral, fractionDigits: digits,
-            showsSign: !geometry
-        ) { newValue in
-            model.develop.change(keepingMaskPreview: geometry) { settings in
-                if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
-                    set(&settings.masks[index], newValue)
-                }
-            }
+            shape.slider(L10n.text("Weiche Kante", en: "Feather"), \.feather, 0...100, 50)
         }
     }
 }
@@ -1061,10 +1044,8 @@ private struct BrushControls: View {
             .help(L10n.text("Nimmt Gemaltes weg; Wahltaste gedrückt halten tut dasselbe", en: "Takes paint away; holding Option does the same"))
             Spacer()
             Button(L10n.text("Leeren", en: "Clear")) {
-                develop.apply(L10n.text("Pinselmaske leeren", en: "Clear Brush Mask"), keepingMaskPreview: true) { settings in
-                    if let index = settings.masks.firstIndex(where: { $0.id == mask.id }) {
-                        settings.masks[index].strokes = []
-                    }
+                develop.apply(L10n.text("Pinselmaske leeren", en: "Clear Brush Mask"), keepingMaskPreview: true) {
+                    $0.updateMask(mask.id) { $0.strokes = [] }
                 }
             }
             .disabled(mask.strokes.isEmpty)

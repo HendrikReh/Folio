@@ -153,7 +153,7 @@ private struct CropOverlay: View {
     }
 
     var body: some View {
-        let rect = (model.develop.settings.crop ?? DevelopSettings.Crop()).rect
+        let rect = model.develop.settings.cropOrFull.rect
         let shown = CGRect(
             x: rect.minX * size.width, y: rect.minY * size.height,
             width: rect.width * size.width, height: rect.height * size.height)
@@ -220,13 +220,13 @@ private struct CropOverlay: View {
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .onChanged { value in
                 let develop = model.develop
-                let from = start ?? (develop.settings.crop ?? DevelopSettings.Crop()).rect
+                let from = start ?? develop.settings.cropOrFull.rect
                 start = from
                 let delta = CGSize(
                     width: value.translation.width / size.width, height: value.translation.height / size.height)
                 let rect = change(from, delta)
                 develop.change { settings in
-                    var crop = settings.crop ?? DevelopSettings.Crop()
+                    var crop = settings.cropOrFull
                     crop.rect = rect
                     settings.crop = crop.normalized
                 }

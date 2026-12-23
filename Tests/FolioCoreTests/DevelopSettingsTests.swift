@@ -172,6 +172,27 @@ import Testing
         #expect(straightened.width * sin(radians) + straightened.height * cos(radians) <= 4000.001)
     }
 
+    @Test func updatingAMaskChangesOnlyTheOneWithItsId() {
+        var settings = DevelopSettings()
+        settings.masks = [.init(kind: .linear), .init(kind: .brush), .init(kind: .linear)]
+        var expected = settings
+        expected.masks[1].exposure = 1
+        settings.updateMask(settings.masks[1].id) { $0.exposure = 1 }
+        #expect(settings == expected)
+
+        // A mask that was deleted meanwhile is no mask to change.
+        settings.updateMask(UUID()) { $0.exposure = 2 }
+        #expect(settings == expected)
+    }
+
+    @Test func askingForTheCropDoesNotStoreOne() {
+        var settings = DevelopSettings()
+        #expect(settings.cropOrFull == DevelopSettings.Crop())
+        #expect(settings.crop == nil && settings.isNeutral)
+        settings.crop = .init(x: 0.1, y: 0.1, w: 0.5, h: 0.5)
+        #expect(settings.cropOrFull == settings.crop)
+    }
+
     @Test func pastingKeepsTheCropOfThePhotoItGoesTo() {
         var copied = DevelopSettings()
         copied.tone.exposure = 1

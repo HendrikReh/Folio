@@ -706,6 +706,129 @@ import FolioRender
         #expect(saved.last == develop.settings)
     }
 
+    @Test func drawingAndPaintingChangeOnlyTheirOwnMask() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
+        develop.apply("Add") {
+            $0.masks = [.init(kind: .linear), .init(kind: .radial), .init(kind: .brush), .init(kind: .brush)]
+        }
+        let masks = develop.settings.masks
+        develop.drawingGradientID = masks[0].id
+        develop.drawGradient(from: CGPoint(x: 0.25, y: 0.125), to: CGPoint(x: 0.75, y: 0.5))
+        develop.drawingGradientID = masks[1].id
+        develop.drawGradient(from: CGPoint(x: 0.5, y: 0.5), to: CGPoint(x: 0.25, y: 0.75))
+        develop.paintingMaskID = masks[3].id
+        develop.brushSize = 0.1
+        develop.beginStroke(at: CGPoint(x: 0.25, y: 0.5), erases: false)
+        develop.continueStroke(to: CGPoint(x: 0.75, y: 0.5))
+        // Too close to the last point to change anything.
+        develop.continueStroke(to: CGPoint(x: 0.751, y: 0.5))
+        develop.endStroke()
+
+        var expected = masks
+        (expected[0].x1, expected[0].y1, expected[0].x2, expected[0].y2) = (0.25, 0.125, 0.75, 0.5)
+        (expected[1].x1, expected[1].y1, expected[1].x2, expected[1].y2) = (0.5, 0.5, 0.25, 0.25)
+        #expect(develop.settings.masks[0] == expected[0])
+        #expect(develop.settings.masks[1] == expected[1])
+        #expect(develop.settings.masks[2] == expected[2])
+        let strokes = develop.settings.masks[3].strokes
+        #expect(strokes.count == 1)
+        #expect(strokes.first?.points.map(\.x) == [0.25, 0.75])
+
+        // Without a crop the frame is the whole picture.
+        #expect(develop.settings.crop == nil)
+        #expect(develop.frameSize == develop.source?.size)
+        await model.pendingWrite?.value
+    }
+
+    @Test(arguments: DevelopSettings.LocalAdjustment.Kind.allCases)
+    func maskSlidersShowSetAndResetTheirOwnValue(kind: DevelopSettings.LocalAdjustment.Kind) async throws {
+        typealias Mask = DevelopSettings.LocalAdjustment
+        struct Editor: View {
+            @Environment(AppModel.self) var model
+            var body: some View {
+                VStack { if let mask = model.develop.settings.masks.last { MaskEditor(mask: mask) } }
+            }
+        }
+        struct Expected {
+            var name: String, key: WritableKeyPath<Mask, Double>, range: ClosedRange<Double>, neutral: Double
+            var scale = 1.0, keepsPreview = true
+        }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
+        develop.apply("Add") { $0.masks = [.init(kind: kind), .init(kind: kind)] }
+        let untouched = develop.settings.masks[0]
+        let id = develop.settings.masks[1].id
+
+        _ = NSApplication.shared
+        let content = NSHostingView(rootView: Editor().environment(model))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 1400),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = content
+        window.setFrameOrigin(NSPoint(x: -3000, y: -3000))
+        window.orderBack(nil)
+        defer { window.orderOut(nil); window.contentView = nil }
+        window.display()
+        func tracks(_ view: NSView) -> [NSSlider] {
+            if let slider = view as? NSSlider { return [slider] }
+            return view.subviews.flatMap { tracks($0) }
+        }
+        func track(_ name: String) -> NSSlider? { tracks(content).first { $0.accessibilityLabel() == name } }
+
+        var sliders = [
+            Expected(name: L10n.text("Belichtung", en: "Exposure"), key: \.exposure, range: -4...4, neutral: 0, keepsPreview: false),
+            Expected(name: L10n.text("Kontrast", en: "Contrast"), key: \.contrast, range: -100...100, neutral: 0, keepsPreview: false),
+            Expected(name: L10n.text("Sättigung", en: "Saturation"), key: \.saturation, range: -100...100, neutral: 0, keepsPreview: false),
+            Expected(name: L10n.text("Wärme", en: "Warmth"), key: \.warmth, range: -100...100, neutral: 0, keepsPreview: false),
+            Expected(name: L10n.text("Deckkraft", en: "Opacity"), key: \.effect.opacity, range: 0...100, neutral: 100, keepsPreview: false),
+        ]
+        switch kind {
+        case .linear:
+            sliders += [
+                Expected(name: L10n.text("Anfang X", en: "Start X"), key: \.x1, range: 0...100, neutral: 50, scale: 100),
+                Expected(name: L10n.text("Anfang Y", en: "Start Y"), key: \.y1, range: 0...100, neutral: 0, scale: 100),
+                Expected(name: L10n.text("Ende X", en: "End X"), key: \.x2, range: 0...100, neutral: 50, scale: 100),
+                Expected(name: L10n.text("Ende Y", en: "End Y"), key: \.y2, range: 0...100, neutral: 50, scale: 100),
+            ]
+        case .radial:
+            sliders += [
+                Expected(name: L10n.text("Mitte X", en: "Center X"), key: \.x1, range: 0...100, neutral: 50, scale: 100),
+                Expected(name: L10n.text("Mitte Y", en: "Center Y"), key: \.y1, range: 0...100, neutral: 50, scale: 100),
+                Expected(name: L10n.text("Breite", en: "Width"), key: \.x2, range: 2...100, neutral: 30, scale: 100),
+                Expected(name: L10n.text("Höhe", en: "Height"), key: \.y2, range: 2...100, neutral: 30, scale: 100),
+            ]
+        default: break
+        }
+        if [.radial, .sky, .brush].contains(kind) {
+            sliders.append(Expected(name: L10n.text("Weiche Kante", en: "Feather"), key: \.feather, range: 0...100, neutral: 50))
+        }
+
+        for slider in sliders {
+            try await until { track(slider.name) != nil }
+            let shown = try #require(track(slider.name))
+            #expect(shown.minValue == slider.range.lowerBound && shown.maxValue == slider.range.upperBound, "\(slider.name)")
+            for reset in [false, true] {
+                develop.maskPreviewID = id
+                let before = develop.settings.masks[1]
+                let value = reset ? slider.neutral : (slider.range.upperBound * 0.75).rounded()
+                if reset {
+                    shown.perform(try #require(shown.gestureRecognizers.first?.action))
+                } else {
+                    shown.doubleValue = value
+                    shown.sendAction(shown.action, to: shown.target)
+                    // Only the panel can move it back, once it shows the new settings.
+                    shown.doubleValue = slider.range.lowerBound
+                }
+                var expected = before
+                expected[keyPath: slider.key] = value / slider.scale
+                #expect(develop.settings.masks == [untouched, expected], "\(slider.name), reset: \(reset)")
+                #expect((develop.maskPreviewID == id) == slider.keepsPreview, "\(slider.name)")
+                try await until { shown.doubleValue == value }
+            }
+        }
+        await model.pendingWrite?.value
+    }
+
     @Test func sliderResetWithOfflineRawUsesRecordedCameraValues() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         _ = try await openDevelopStripes()

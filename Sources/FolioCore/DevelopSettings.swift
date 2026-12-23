@@ -45,6 +45,15 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         return result
     }
 
+    /// The crop, or one that shows the whole picture. Changing it means setting `crop`.
+    public var cropOrFull: Crop { crop ?? Crop() }
+
+    /// Changes the mask with this id. Does nothing if it is gone.
+    public mutating func updateMask(_ id: UUID, _ change: (inout LocalAdjustment) -> Void) {
+        guard let index = masks.firstIndex(where: { $0.id == id }) else { return }
+        change(&masks[index])
+    }
+
     public enum QuarterTurn: Int, Sendable, CaseIterable {
         case left = -1
         case right = 1
@@ -53,7 +62,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     /// The crop is measured in the turned frame. Carry it around with the
     /// photo, leaving the straightening angle and source-relative masks alone.
     public mutating func rotate(_ direction: QuarterTurn) {
-        var next = crop ?? Crop()
+        var next = cropOrFull
         let r = next.rect
         next.rect = direction == .right
             ? CGRect(x: 1 - r.maxY, y: r.minX, width: r.height, height: r.width)
