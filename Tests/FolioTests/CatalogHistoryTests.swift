@@ -1,0 +1,215 @@
+import FolioCatalog
+import FolioCore
+import Foundation
+import GRDB
+import Testing
+
+@testable import Folio
+
+/// Which catalog Folio starts with, and switching to another one. Nothing here quits or
+/// starts an app, and the settings are in a domain of their own.
+@MainActor
+@Suite struct CatalogHistoryTests {
+    let root: URL
+    let domain = "folio-tests-\(UUID().uuidString)"
+    let history: CatalogHistory
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appending(path: domain, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        history = CatalogHistory(
+            environment: ["FOLIO_SHARED": root.appending(path: "Shared.sqlite").path],
+            defaults: try #require(UserDefaults(suiteName: domain)),
+            defaultURL: root.appending(path: "Folio.folio", directoryHint: .isDirectory))
+    }
+
+    private func clean() {
+        history.defaults.removePersistentDomain(forName: domain)
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func place(_ name: String) -> URL { root.appending(path: "\(name).folio", directoryHint: .isDirectory) }
+
+    private func makeCatalog(_ name: String) throws -> URL {
+        try Catalog.create(at: place(name))
+        return place(name)
+    }
+
+    private func names(_ urls: [URL]) -> [String] { urls.map(Catalog.name) }
+
+    /// A model that notes quitting and restarting instead of doing it.
+    private func model(_ log: Log = Log(), _ history: CatalogHistory? = nil) -> AppModel {
+        let model = AppModel(history: history ?? self.history)
+        model.quit = { log.quits += 1 }
+        model.relaunch = { log.starts.append($0) }
+        return model
+    }
+
+    @MainActor final class Log {
+        var quits = 0
+        var starts: [[String: String]] = []
+    }
+
+    @Test func onlyTheVeryFirstStartMakesACatalog() throws {
+        defer { clean() }
+        #expect(history.start == .create(history.defaultURL))
+        // Someone who updates has the catalog but no list yet.
+        try Catalog.create(at: history.defaultURL)
+        #expect(history.start == .open(history.defaultURL))
+        history.note(place("Family"))
+        #expect(CatalogHistory.isSame(history.start.url, place("Family")))
+        #expect(history.start != .create(history.start.url))
+    }
+
+    @Test func theListHasEachCatalogOnceAndTheLatestFirst() throws {
+        defer { clean() }
+        let first = try makeCatalog("First")
+        history.note(first)
+        history.note(place("Second"))
+        let link = root.appending(path: "Link.folio")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: first)
+        history.note(link)
+        #expect(names(history.recent) == ["Link", "Second"])
+        for number in 1...20 { history.note(place("\(number)")) }
+        #expect(history.recent.count == CatalogHistory.limit)
+        #expect(names(history.recent).first == "20")
+        history.clear(keeping: first)
+        #expect(names(history.recent) == ["First"])
+    }
+
+    @Test func aTrialRemembersNothing() throws {
+        defer { clean() }
+        history.note(place("Real"))
+        var trial = history
+        trial.environment = ["FOLIO_CATALOG": place("Demo").path, "FOLIO_LANGUAGE": "de", "HOME": "/tmp"]
+        #expect(trial.recent.isEmpty)
+        #expect(CatalogHistory.isSame(trial.start.url, place("Demo")))
+        trial.note(place("Demo"))
+        trial.clear(keeping: nil)
+        #expect(names(history.recent) == ["Real"])
+
+        // The next instance stays a trial, and a normal one stays normal.
+        let passed = trial.environment(for: place("Next"))
+        #expect(passed.keys.sorted() == ["FOLIO_CATALOG", "FOLIO_LANGUAGE"])
+        #expect(CatalogHistory.isSame(URL(filePath: passed["FOLIO_CATALOG"] ?? ""), place("Next")))
+        #expect(history.environment(for: place("Next")).keys.sorted() == ["FOLIO_SHARED"])
+    }
+
+    @Test func aMissingCatalogIsAskedAboutAndNotMade() async throws {
+        defer { clean() }
+        let lost = place("Lost")
+        history.note(lost)
+        let log = Log()
+        let model = model(log)
+        await model.openCatalog()
+        #expect(model.catalog == nil && model.catalogProblem?.isMissing == true)
+        #expect(model.scopeTitle == AppInfo.name)
+        #expect(!FileManager.default.fileExists(atPath: lost.path))
+        #expect(names(history.recent) == ["Lost"])
+
+        // Its volume is back. Without an open catalog no restart is needed.
+        try Catalog.create(at: lost)
+        model.retryCatalog()
+        try await until { model.catalog != nil }
+        #expect(model.catalogProblem == nil && model.errorMessage == nil)
+        #expect(log.quits == 0 && log.starts.isEmpty)
+        #expect(model.scopeSubtitle.hasSuffix("· Lost"))
+        await model.pendingWrite?.value
+    }
+
+    @Test func aDamagedCatalogIsNamedAndAnotherCanBeOpened() async throws {
+        defer { clean() }
+        let damaged = place("Damaged")
+        try FileManager.default.createDirectory(at: damaged, withIntermediateDirectories: false)
+        let content = Data(repeating: 7, count: 8192)
+        try content.write(to: damaged.appending(path: "catalog.sqlite"))
+        history.note(damaged)
+        let good = try makeCatalog("Good")
+        let model = model()
+        await model.openCatalog()
+        #expect(model.catalogProblem?.isMissing == false)
+        #expect(try Data(contentsOf: damaged.appending(path: "catalog.sqlite")) == content)
+
+        model.open(catalogAt: good)
+        try await until { model.catalog != nil }
+        #expect(names(history.recent) == ["Good", "Damaged"])
+        await model.pendingWrite?.value
+    }
+
+    @Test func aCatalogFromTheFinderIsOpenedAtLaunch() async throws {
+        defer { clean() }
+        history.note(try makeCatalog("Last"))
+        let log = Log()
+        let model = model(log)
+        model.open(catalogAt: try makeCatalog("Clicked"))
+        await model.openCatalog()
+        #expect(model.catalog.map { Catalog.name(of: $0.url) } == "Clicked")
+        #expect(log.quits == 0)
+        await model.pendingWrite?.value
+    }
+
+    @Test func switchingStartsFolioAgainWithTheOtherCatalog() async throws {
+        defer { clean() }
+        let other = try makeCatalog("Other")
+        history.note(other)
+        history.note(try makeCatalog("Open"))
+        let log = Log()
+        let model = model(log)
+        await model.openCatalog()
+        #expect(names(model.otherCatalogs) == ["Other"])
+
+        model.open(catalogAt: place("Open"))
+        #expect(log.quits == 0)
+        model.open(catalogAt: place("Nowhere"))
+        #expect(log.quits == 0 && model.errorMessage != nil)
+
+        model.errorMessage = nil
+        // An export that goes on until it is cancelled.
+        model.output.start("Exporting", cancelled: OutputNote(text: "Cancelled")) { _ in
+            try await Task.sleep(for: .seconds(60))
+            return OutputNote(text: "Done")
+        }
+        #expect(model.preventsSwitching)
+        model.open(catalogAt: other)
+        #expect(log.quits == 0 && model.nextCatalog == nil && model.errorMessage != nil)
+
+        model.errorMessage = nil
+        model.output.cancel()
+        try await until { !model.preventsSwitching }
+        model.open(catalogAt: other)
+        #expect(log.quits == 1)
+        #expect(await model.relaunchForNextCatalog())
+        #expect(log.starts.count == 1 && CatalogHistory.isSame(history.start.url, other))
+        #expect(model.errorMessage == nil)
+        await model.pendingWrite?.value
+    }
+
+    @Test func aFailedRestartKeepsTheOpenCatalog() async throws {
+        defer { clean() }
+        let open = try makeCatalog("Open")
+        history.note(open)
+        let model = model()
+        model.relaunch = { _ in throw CocoaError(.fileNoSuchFile) }
+        await model.openCatalog()
+        model.create(catalogAt: place("New"))
+        #expect(model.nextCatalog != nil && Catalog.exists(at: place("New")))
+        #expect(await model.relaunchForNextCatalog() == false)
+        #expect(model.nextCatalog == nil && model.errorMessage != nil)
+        #expect(CatalogHistory.isSame(history.start.url, open))
+        await model.pendingWrite?.value
+    }
+
+    @Test func catalogsOfOneNameShowTheirFolder() throws {
+        defer { clean() }
+        let model = model()
+        model.recentCatalogs = [place("A"), place("B"), root.appending(path: "Sub/A.folio")]
+        #expect(model.menuTitle(of: place("B")) == "B")
+        #expect(model.menuTitle(of: place("A")) != model.menuTitle(of: root.appending(path: "Sub/A.folio")))
+        #expect(model.menuTitle(of: place("A")).hasPrefix("A – "))
+    }
+
+    private func until(_ condition: () -> Bool) async throws {
+        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(condition())
+    }
+}

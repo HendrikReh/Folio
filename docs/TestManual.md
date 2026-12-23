@@ -160,7 +160,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 478 of the 483
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 490 of the 495
 tests run by default in the development build. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
@@ -168,10 +168,10 @@ tests that read real files.
 | Test target | Tests | What is checked |
 | --- | --- | --- |
 | `FolioCoreTests` | 51 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, reading older versions, crop, brush strokes and the way from the picture shown back onto the photo), language, looking up each volume once, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
-| `FolioCatalogTests` | 171 | Schema and migrations, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
+| `FolioCatalogTests` | 174 | Schema and migrations, making and opening catalogs, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 83 | Sky detection, inversion, crop and mask TIFF, every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 130 | Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 48 | Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list |
+| `FolioTests` | 57 | Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, which catalog Folio starts with, switching catalogs |
 
 **DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -459,6 +459,19 @@ For these checks the test photos lie on an external volume or a USB stick.
 | BAK-4 | Schedule “Every time Folio quits”, quit Folio | A new backup has been written; older ones beyond the number set are gone |
 | BAK-5 | Use a shared folder with two catalogs and an unrelated SQLite file, keeping one backup each | Both latest backups and the unrelated file remain |
 | BAK-6 | Repeat BAK-3 and inspect the archived database separately | The archive contains the latest committed rating. A non-Folio database is refused |
+
+### Catalogs
+
+Start without `FOLIO_CATALOG`, but only with a copy of the app that has a bundle
+identifier of its own. Otherwise the list of recent catalogs is the real one.
+
+| No. | Steps | Expected |
+| --- | --- | --- |
+| KAT-1 | “File › New Catalog …”, choose a name and a place | Folio starts again with an empty catalog; the title bar names it |
+| KAT-2 | “File › Recent Catalogs”, choose the first one | Folio starts again and shows its photos |
+| KAT-3 | Quit, rename the open catalog in the Finder, start | “Catalog … Not Found”; no new catalog has been made. After renaming it back, “Try Again” opens it |
+| KAT-4 | Double-click another catalog in the Finder, once with Folio quit and once with it running | Folio opens that catalog each time |
+| KAT-5 | Start an export of many photos, open the File menu | The catalog commands are disabled until the export is done |
 
 ### Language
 

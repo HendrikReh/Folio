@@ -84,7 +84,7 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/TestPh
 
 | Environment variable | Effect |
 | --- | --- |
-| `FOLIO_CATALOG` | Path of the catalog for this start of the app. The command line takes `--catalog` instead |
+| `FOLIO_CATALOG` | Path of the catalog for this start of the app, which makes it if needed and neither remembers it nor lists others. The command line takes `--catalog` instead |
 | `FOLIO_LANGUAGE` | `de` or `en`, for the app and the command line. Without it, the app goes by the choice in the settings, otherwise by the system language |
 | `FOLIO_SHARED` | File with the presets and external developers shared by all catalogs, for this start of the app or of `folio-cli external`. Without it, a catalog named by `FOLIO_CATALOG` uses only its own, so a trial leaves the real ones alone |
 
@@ -827,6 +827,15 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   menus at once.
 - **Quitting.** `AppDelegate` holds quitting back while a backup that is due is
   being written.
+- **One catalog per run.** Everything in `AppModel` belongs to the open catalog, so
+  switching starts Folio anew (`CatalogHistory.swift`): `open(catalogAt:)` notes
+  `nextCatalog` and quits, and `AppDelegate` starts the new instance before it lets
+  the old one go, so a failed start changes nothing. The latest entry of
+  `recentCatalogs` in `UserDefaults` is what the next start opens. Only
+  `CatalogHistory.Start.create` may make a catalog: at the very first start and for
+  `FOLIO_CATALOG`. Everywhere else use `Catalog.open(existing:)`, because
+  `Catalog.init` puts an empty catalog wherever none is. `scripts/release.py` declares
+  the `.folio` type; without it, as with `swift run`, the Finder shows a folder.
 
 ## 9. Rules
 

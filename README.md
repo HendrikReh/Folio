@@ -68,7 +68,8 @@ swift run folio-cli stats --catalog "$catalog"
 ```
 
 The app reads `FOLIO_CATALOG`. Pass `--catalog` separately to each CLI command.
-Both use `~/Pictures/Folio/Folio.folio` by default. A temporary catalog isolates
+The CLI uses `~/Pictures/Folio/Folio.folio` by default. The app starts there too and
+later opens the catalog used last. A temporary catalog isolates
 the database and previews. XMP sidecars still go beside the source files when
 enabled, and confirming Trash can move those files and their sidecars.
 
@@ -108,6 +109,8 @@ depends on the camera and macOS support.
   or gradient by luminosity, combine selections, preview blends and save a
   mask as a 16-bit grayscale TIFF. Save presets, copy settings between
   photos and undo edits. The originals stay unchanged.
+- **Several catalogs.** Create, open and switch catalogs in the File menu. Presets
+  and external developers are shared by all of them.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW.
   Folio collects the results and stacks them with the originals.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar

@@ -42,8 +42,9 @@ work requires separate permission.
   writes to an image file. Ratings, keywords and develop settings are kept in the
   catalog. The only place where Folio touches originals is the command that moves
   rejected photos to the macOS Trash, and it asks first.
-- **The catalog** is a package, `~/Pictures/Folio/Folio.folio`. It holds the
-  database, the previews and the backups.
+- **The catalog** is a package, at first `~/Pictures/Folio/Folio.folio`. It holds the
+  database, the previews and the backups. You can keep
+  [several catalogs](#3-the-window).
 - **Upgrading from 0.9.3.** Folio saves a backup before updating the database.
   Open the updated catalog and its new edits with Folio 0.10.0 or later.
 - **Volumes may be missing.** Folio remembers every volume by its identifier, not
@@ -112,7 +113,8 @@ including values written as `4.0`.
 ## 3. The window
 
 The title bar names the folder, collection, keyword or person you are looking at
-and counts its photos. With filters set it reads “4 of 102 photos”. Switch between
+and counts its photos. With filters set it reads “4 of 102 photos”. The name of the
+catalog follows. Switch between
 Grid, Loupe, Develop and Map in the middle. Import and Export are on the right.
 
 Click a section heading to fold or
@@ -146,6 +148,26 @@ Folio has one library window. In a narrow window, **Filters** opens the secondar
 choices and shows how many are set, as in “Filters (2)”. Search and Reset remain on
 the bar. The calendar button beside the timeline lets you choose the first and last
 month with the keyboard.
+
+**Several catalogs.** One catalog for everything is the simplest way: search, people
+and collections work within one catalog only. A second one helps to keep, say, family
+and work apart.
+
+- “File › New Catalog …” asks for a name and a place and creates an empty catalog.
+- “File › Open Catalog …”, “File › Recent Catalogs” or a double-click on the `.folio`
+  file in the Finder opens another one.
+- To switch, Folio quits as usual, with a backup if one is due, and starts again. While
+  an import, an export or a backup is running, it does not switch.
+- Folio starts with the catalog that was open last. If it is not there, for example
+  because its volume is not connected, Folio says so and asks. It never puts an empty
+  catalog in its place. Once the volume is connected, Folio opens it by itself.
+- Presets, external developers and the settings apply to all catalogs. Writing XMP
+  sidecars and image analysis are switched on for each catalog separately, and the
+  room for previews counts per catalog.
+- If the same photo is in two catalogs that both write XMP sidecars, they share its one
+  sidecar, and the last change wins. Write sidecars from only one of them.
+- To move or rename a catalog, quit Folio first and open it at the new place
+  afterwards.
 
 ## 4. Finding photos
 
@@ -799,7 +821,8 @@ and exits without changes. Repeat the command with the desired UUID. Scripts
 should check the exit code even if some files succeeded.
 
 `folio-cli` does the same jobs without a window, for instance for large imports or
-scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`.
+scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`,
+whichever catalog is open in the app.
 
 The `import` and `export` commands finish the batch
 and print a summary. They return status 1 if any file failed. An unreachable
@@ -859,6 +882,7 @@ Details are in [section 12](#12-previews-and-working-without-the-volume).
 | The map stays empty or grey | It needs an internet connection |
 | Results of an external developer do not arrive | “Photo › Collect Results”. If that does not help, check in the settings whether the result folder is right |
 | A photo that still exists is missing from the grid | Reset the filters. If it is inside a stack, S expands the stacks |
+| Folio reports “Catalog … Not Found” | Connect the volume with the catalog. If you moved or renamed the catalog, choose “Open Catalog …” ([section 3](#3-the-window)) |
 | The catalog behaves oddly or reports errors | Settings › Safekeeping › “Check Catalog”. If the check reports damage, restore a backup ([section 14](#14-backups-and-restoring)) |
 
 If a problem remains, a report with the details from the

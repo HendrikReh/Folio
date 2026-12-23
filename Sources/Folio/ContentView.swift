@@ -28,42 +28,10 @@ struct ContentView: View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
-            GeometryReader { area in
-                let width = area.size.width
-                let right = browsing && showsInspector
-                // Leave space for the picture even with both panels at their limits.
-                let sideLimit = right && showsLibrary ? (width - 372) / 2 : width - 366
-                let leftLimit = model.viewMode == .develop ? width - 654 : sideLimit
-                VStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        if showsLibrary {
-                            ResizablePanel(.left, key: "libraryWidth", label: L10n.text("Bibliothek", en: "Library"),
-                                           initial: min(280, max(205, width * 0.19)),
-                                           limits: 190...max(190, min(500, leftLimit))) {
-                                LibrarySidebar()
-                            }
-                        }
-                        // Keep the grid mounted behind other modes to preserve its scroll position.
-                        workspace
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
-                        if right {
-                            ResizablePanel(.right, key: "inspectorWidth", label: L10n.text("Fotodetails", en: "Photo details"),
-                                           initial: min(300, max(215, width * 0.19)),
-                                           limits: 205...max(205, min(500, sideLimit))) {
-                                PhotoInspector()
-                            }
-                        }
-                    }
-                    if model.viewMode == .grid { LibraryFooter(gridSize: $gridSize) }
-                    // One view for all modes, so the strip keeps its position.
-                    if showsStrip {
-                        ResizablePanel(.bottom, key: "filmstripHeight", label: L10n.text("Filmstreifen", en: "Filmstrip"),
-                                       initial: 94, limits: 76...max(76, min(300, area.size.height * 0.4))) {
-                            thumbnails(filmstrip: true)
-                        }
-                    }
-                }
+            if let problem = model.catalogProblem {
+                CatalogProblemView(problem: problem)
+            } else {
+                library
             }
             ActivityBar()
         }
@@ -86,6 +54,8 @@ struct ContentView: View {
         .task { await model.openCatalog() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
             model.sidecars.schedule(after: .zero)
+            // The volume may be the one with the missing catalog.
+            if let problem = model.catalogProblem, Catalog.exists(at: problem.url) { model.retryCatalog() }
         }
         .onChange(of: undoManager, initial: true) { _, manager in model.undoManager = manager }
         .sheet(isPresented: $model.showsKeywordEditor, onDismiss: { model.keywordEditorDidClose() }) {
@@ -111,6 +81,46 @@ struct ContentView: View {
             Button("OK") {}
         } message: {
             Text(model.errorMessage ?? "")
+        }
+    }
+
+    private var library: some View {
+        GeometryReader { area in
+            let width = area.size.width
+            let right = browsing && showsInspector
+            // Leave space for the picture even with both panels at their limits.
+            let sideLimit = right && showsLibrary ? (width - 372) / 2 : width - 366
+            let leftLimit = model.viewMode == .develop ? width - 654 : sideLimit
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    if showsLibrary {
+                        ResizablePanel(.left, key: "libraryWidth", label: L10n.text("Bibliothek", en: "Library"),
+                                       initial: min(280, max(205, width * 0.19)),
+                                       limits: 190...max(190, min(500, leftLimit))) {
+                            LibrarySidebar()
+                        }
+                    }
+                    // Keep the grid mounted behind other modes to preserve its scroll position.
+                    workspace
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                    if right {
+                        ResizablePanel(.right, key: "inspectorWidth", label: L10n.text("Fotodetails", en: "Photo details"),
+                                       initial: min(300, max(215, width * 0.19)),
+                                       limits: 205...max(205, min(500, sideLimit))) {
+                            PhotoInspector()
+                        }
+                    }
+                }
+                if model.viewMode == .grid { LibraryFooter(gridSize: $gridSize) }
+                // One view for all modes, so the strip keeps its position.
+                if showsStrip {
+                    ResizablePanel(.bottom, key: "filmstripHeight", label: L10n.text("Filmstreifen", en: "Filmstrip"),
+                                   initial: 94, limits: 76...max(76, min(300, area.size.height * 0.4))) {
+                        thumbnails(filmstrip: true)
+                    }
+                }
+            }
         }
     }
 
