@@ -119,10 +119,10 @@ depends on the camera and macOS support.
   Mac. You decide which names to accept. Names and face regions
   (IPTC Person Shown, MWG regions) go into sidecars and exports and are read on
   import.
-- **Export.** JPEG, HEIC, TIFF (16 bit), PNG and linear DNG, with size, colour
-  profile, output sharpening, a metadata filter (location and people can stay
-  home), name templates and a watermark. The DNG holds the developed picture, for
-  further work in a RAW developer.
+- **Export.** JPEG, HEIC, TIFF (16 bit), PNG (8 or 16 bit) and linear DNG, with
+  size, colour profile, output sharpening, a metadata filter (location and people
+  can stay home), name templates and a watermark. The DNG holds the developed
+  picture, for further work in a RAW developer.
 - **Working without the volume.** Standard and 1:1 previews for the loupe, smart
   previews to develop and export while the original is not connected. Thumbnails
   can be made again from the originals.

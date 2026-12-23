@@ -419,17 +419,17 @@ hat, oder für eine beschädigte.
   einer geänderten Datei: Die Analyse hat das alte Bild gesehen.
 - Einige Fotos laufen gleichzeitig, jedes über `PictureWork.run`.
 
-**Export** (`Exporter.run`). Rendert jedes Foto mit seinen Einstellungen (16 Bit
-für TIFF und DNG) und schreibt JPEG, HEIC, TIFF, PNG oder DNG. Er überschreibt nie,
-säubert den Namen, damit eine Vorlage den Ordner nicht verlassen kann, schreibt in
-eine vorläufige Datei und benennt um. Fehlt das Original, nimmt er die
-Smart-Vorschau. Für DNG rendert er in linearem Rec. 2020 (`LinearDNG.colorSpace`,
-das Farbprofil der Optionen gilt dafür nicht) und gibt das Bild `LinearDNG.write`,
-denn ImageIO liest DNG, schreibt es aber nicht. Die Metadaten gehen zweifach mit:
-als Eigenschaften (EXIF, TIFF, IPTC, GPS) und als XMP (`Exporter.xmp`: Titel,
-Beschreibung, Stichwörter mit Hierarchie, Bewertung, Personen), zusammen über
-`CGImageDestinationAddImageAndMetadata`. HEIC kennt keinen IPTC-Block; dort
-stehen die Stichwörter nur im XMP.
+**Export** (`Exporter.run`). Rendert jedes Foto mit seinen Einstellungen (16 Bit für
+TIFF und DNG, für PNG auf Wunsch, `ExportOptions.isDeep`) und schreibt JPEG, HEIC,
+TIFF, PNG oder DNG. Er überschreibt nie, säubert den Namen, damit eine Vorlage den
+Ordner nicht verlassen kann, schreibt in eine vorläufige Datei und benennt um. Fehlt
+das Original, nimmt er die Smart-Vorschau. Für DNG rendert er in linearem Rec. 2020
+(`LinearDNG.colorSpace`, das Farbprofil der Optionen gilt dafür nicht) und gibt das
+Bild `LinearDNG.write`, denn ImageIO liest DNG, schreibt es aber nicht. Die
+Metadaten gehen zweifach mit: als Eigenschaften (EXIF, TIFF, IPTC, GPS) und als XMP
+(`Exporter.xmp`: Titel, Beschreibung, Stichwörter mit Hierarchie, Bewertung,
+Personen), zusammen über `CGImageDestinationAddImageAndMetadata`. HEIC kennt keinen
+IPTC-Block; dort stehen die Stichwörter nur im XMP.
 
 **DNG lesen.** `ImageReader` und `RenderSource`
 nutzen beide `DNGInput`. Es blendet die klassische TIFF-Datei in den Speicher

@@ -586,6 +586,7 @@ gezeigten, so wie sie entwickelt sind.
 | --- | --- |
 | Format | JPEG, HEIC, TIFF (16 Bit), PNG oder DNG |
 | Qualität | Für JPEG und HEIC |
+| Farbtiefe | Für PNG: 8 Bit je Farbkanal fürs Web, 16 Bit zum Weiterbearbeiten |
 | Farbprofil | sRGB für Web und Druckdienste, Display P3 für Apple-Geräte; nicht für DNG |
 | Größe | Originalgröße oder eine lange Kante in Pixeln |
 | Nachschärfen | Gleicht die Unschärfe des Verkleinerns aus |
@@ -598,6 +599,11 @@ gezeigten, so wie sie entwickelt sind.
 Platzhalter im Dateinamen: `{name}` Originalname, `{date}` Datum, `{time}` Uhrzeit,
 `{seq}` laufende Nummer, `{rating}` Sterne. Beispiel: `{date}_{name}` ergibt
 `2025-03-02_IMG_0042.jpg`.
+
+**PNG mit 16 Bit** enthält dasselbe Bild wie ein TIFF, verlustfrei komprimiert. Bei
+18 Megapixeln hat eine Datei rund 100 MB statt 27 MB mit 8 Bit, und ein Foto
+dauert etwa drei Sekunden. JPEG und HEIC haben immer 8 Bit je Farbkanal, TIFF und
+DNG 16.
 
 **DNG** ist zum Weiterbearbeiten in einem RAW-Entwickler gedacht. Geprüft ist das
 mit RawTherapee; Lightroom und Adobe Camera Raw lesen lineare DNGs ebenfalls, mit
@@ -896,6 +902,7 @@ folio-cli thumbnails --search sony              # Miniaturen neu erstellen
 folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
 folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name "{date}_{name}"
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # lineare DNGs
+folio-cli export --to ~/Desktop/PNG --picked --format png --png-depth 16   # PNGs mit 16 Bit
 folio-cli sidecars on                           # Sidecars einschalten
 folio-cli sidecars write --all                  # alle Sidecars neu schreiben
 folio-cli backup create --keep 10               # Backup schreiben, zehn behalten

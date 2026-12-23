@@ -401,6 +401,7 @@ extension ImporterTests {
         #expect(options.colorProfile == .displayP3)
         #expect(!options.includesLocation)
         #expect(options.includesPeople)
+        #expect(options.pngDepth == .eight)
         #expect(options.nameTemplate == "{date}_{name}")
         #expect(options.watermark == "© H")
         #expect(try JSONDecoder().decode(ExportOptions.self, from: JSONEncoder().encode(options)) == options)
