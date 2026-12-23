@@ -196,7 +196,7 @@ struct PersonSuggestionsSheet: View {
                 .font(.headline)
             Text(
                 L10n.text(
-                    "Die Gesichter ohne Namen, die den benannten Gesichtern von \(person.name) am ähnlichsten sehen, die ähnlichsten zuerst. Folio vergleicht Bildmerkmale, nicht Gesichter im Besonderen: Prüfen Sie jedes.",
+                    "Die Gesichter ohne Namen, die den benannten Gesichtern von \(person.name) am ähnlichsten sehen, die ähnlichsten zuerst. Folio vergleicht Bildmerkmale, nicht Gesichter im Besonderen: Prüfe jedes.",
                     en: "The faces without a name that look most like the named faces of \(person.name), the most alike first. Folio compares picture features, not faces in particular: check each one.")
             )
             .font(.caption)
