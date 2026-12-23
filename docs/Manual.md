@@ -457,7 +457,9 @@ newer version when reopening these edits.
 **Comparing.** Holding M or the `\` key down shows the photo as it came.
 
 Next to the name of a section, a dot marks changed settings. The curved arrow at
-the right resets this section only. ⌘Z brings the settings back.
+the right resets this section only, also while it is folded. The arrow is dimmed
+while nothing in the section has changed. In “Local Adjustments” it removes all
+masks. ⌘Z brings the settings back.
 
 **Applying to other photos.**
 

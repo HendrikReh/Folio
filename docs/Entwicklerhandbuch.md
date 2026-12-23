@@ -891,8 +891,9 @@ Sidecars.
   behandelt und sind absichtlich keine Tastenkürzel von Menüpunkten. Sonst
   verschluckten die Menüs Ziffern, die jemand ins Suchfeld tippt.
 - **Abschnitte beim Entwickeln.** `DevelopSection` weiß, welche Einstellungen zu
-  einem Abschnitt der Leiste gehören. Der Punkt in der Überschrift (`isEdited`) und
-  der Pfeil (`reset`) nutzen das.
+  einem Abschnitt der Leiste gehören, auch die Masken der Lokalen Anpassungen. Der
+  Punkt in der Überschrift und der Pfeil, blass ohne Änderung, nutzen `isEdited`; ein
+  Klick auf den Pfeil ruft `reset` auf.
 - **Entwickeln.** `DevelopModel` hält die Einstellungen des gezeigten Fotos:
   `change` rendert einen Entwurf, während ein Regler bewegt wird, `commit`
   speichert und meldet den Schritt beim `UndoManager` des Fensters an, `apply` tut

@@ -542,6 +542,7 @@ import FolioRender
         edited.curve[.luma] = [.init(x: 0, y: 0.1), .init(x: 1, y: 1)]
         edited.hsl[.red].hue = 20
         edited.detail.sharpenAmount = 75
+        edited.masks = [.init(kind: .radial), .init(kind: .brush)]
         edited.crop = .init()
         edited.crop?.angle = 3
         var reset = edited
@@ -734,6 +735,13 @@ import FolioRender
         let strokes = develop.settings.masks[3].strokes
         #expect(strokes.count == 1)
         #expect(strokes.first?.points.map(\.x) == [0.25, 0.75])
+
+        // Resetting the section takes every mask away, the one being painted too.
+        develop.drawingGradientID = masks[0].id
+        develop.apply("Reset") { DevelopSection.masks.reset(&$0) }
+        #expect(develop.settings.masks.isEmpty)
+        #expect(develop.paintingMaskID == nil)
+        #expect(develop.drawingGradientID == nil)
 
         // Without a crop the frame is the whole picture.
         #expect(develop.settings.crop == nil)

@@ -38,36 +38,29 @@ struct DevelopPanel: View {
                 section(.curve, isOpen: $showsCurve) { CurveControls() }
                 section(.hsl, isOpen: $showsHSL) { HSLControls() }
                 section(.detail, isOpen: $showsDetail) { DetailControls() }
-                section(L10n.text("Lokale Anpassungen", en: "Local Adjustments"), isOpen: $showsMasks,
-                        isEdited: !develop.settings.masks.isEmpty) { MaskControls() }
+                section(.masks, isOpen: $showsMasks) { MaskControls() }
             }
             .padding(12)
         }
         .disabled(develop.status != .ready)
     }
 
+    /// The heading of every section carries a button that takes its changes back, also
+    /// while the section is folded. It is dimmed while there is nothing to take back; a
+    /// changed section shows a dot as well.
     private func section<Content: View>(
         _ part: DevelopSection, isOpen: Binding<Bool>, @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        section(part.title, isOpen: isOpen, isEdited: part.isEdited(model.develop.settings), reset: {
-            model.develop.apply(L10n.text("\(part.title) zurücksetzen", en: "Reset \(part.title)")) { part.reset(&$0) }
-        }, content: content)
-    }
-
-    /// The heading of a section that was changed carries a dot and a button that takes
-    /// the changes back, also while the section is folded.
-    private func section<Content: View>(
-        _ title: String, isOpen: Binding<Bool>, isEdited: Bool, reset: (() -> Void)? = nil,
-        @ViewBuilder content: @escaping () -> Content
-    ) -> some View {
-        DisclosureGroup(isExpanded: isOpen) {
+        let isEdited = part.isEdited(model.develop.settings)
+        let resetTitle = L10n.text("\(part.title) zurücksetzen", en: "Reset \(part.title)")
+        return DisclosureGroup(isExpanded: isOpen) {
             VStack(alignment: .leading, spacing: 6) { content() }
                 .padding(.top, 6)
         } label: {
             HStack(spacing: 6) {
                 // The whole line opens and closes the section, not the triangle alone.
                 HStack(spacing: 6) {
-                    Text(title).font(.headline)
+                    Text(part.title).font(.headline)
                     if isEdited {
                         Circle().fill(Color.accentColor).frame(width: 6, height: 6)
                             .help(L10n.text("Geändert", en: "Changed"))
@@ -77,13 +70,13 @@ struct DevelopPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { isOpen.wrappedValue.toggle() }
-                if isEdited, let reset {
-                    let name = L10n.text("\(title) zurücksetzen", en: "Reset \(title)")
-                    Button(action: reset) { Image(systemName: "arrow.counterclockwise") }
-                        .buttonStyle(BarButtonStyle())
-                        .help(name)
-                        .accessibilityLabel(name)
+                Button { model.develop.apply(resetTitle) { part.reset(&$0) } } label: {
+                    Image(systemName: "arrow.counterclockwise")
                 }
+                .buttonStyle(BarButtonStyle())
+                .disabled(!isEdited)
+                .help(resetTitle)
+                .accessibilityLabel(resetTitle)
             }
             .frame(height: 24)
         }
