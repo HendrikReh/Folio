@@ -104,6 +104,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Startet gerade ein anderes Programm, etwa ein externer Entwickler, meldet Folio
   nicht mehr fälschlich, dass bereits Sidecars geschrieben werden oder der Katalog
   geöffnet ist.
+- Zwei deutsche Hinweise siezten: der zu den lokalen Anpassungen und der zu den
+  vorgeschlagenen Gesichtern. Folio duzt jetzt überall.
 
 ## [0.10.1] – 2026-12-18
 

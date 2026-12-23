@@ -938,7 +938,7 @@ struct MaskControls: View {
         if masks.isEmpty {
             Text(
                 L10n.text(
-                    "Ein Verlauf oder eine Maske ändert nur einen Teil des Bildes, etwa einen zu hellen Himmel. Mit dem Pinsel malen Sie die Stelle selbst.",
+                    "Ein Verlauf oder eine Maske ändert nur einen Teil des Bildes, etwa einen zu hellen Himmel. Mit dem Pinsel malst du die Stelle selbst.",
                     en: "A gradient or mask changes one part of the picture only, such as a sky that is too bright. With the brush you paint the area yourself.")
             )
             .font(.caption)
