@@ -1133,6 +1133,9 @@ Wie die Tests laufen und was sie abdecken, steht im
   laufen zu lassen.
 - Ein Test, der rendert, tut das über `PictureWork.run`. Die Tests laufen selbst im
   Aufgaben-Pool, für sie gilt dieselbe Regel wie für die App.
+- Ein Test der App, der auf etwas wartet, tut das mit `waitUntil`. Eine Zeitgrenze ist
+  für das da, was nie kommt, und großzügig: Sie zählt auch die Zeit mit, die ein Test
+  hinter anderen Tests und Programmen ansteht.
 - Tests mit echten RAW-Dateien stehen in den beiden `RawSampleTests` und sind mit
   `.enabled(if:)` an Dateien in `assets/RAW` gebunden, die mit PureRAW-DNGs an
   Dateien in `assets/PureRAW…`. Sie lesen die Dateien nur und prüfen am Ende, dass

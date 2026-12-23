@@ -1054,6 +1054,9 @@ How the tests run and what they cover is in the
   detection.
 - A test that renders does so through `PictureWork.run`. The tests themselves run in
   the task pool, so the same rule applies to them as to the app.
+- A test of the app that waits for something does so with `waitUntil`. A time limit is
+  there for what never comes and is generous: it counts the time spent queueing behind
+  other tests and programs too.
 - Tests with real RAW files are in the two `RawSampleTests` and are tied with
   `.enabled(if:)` to files in `assets/RAW`, those with PureRAW DNGs to files in
   `assets/PureRAW…`. They only read the files and check at the end that the folders
