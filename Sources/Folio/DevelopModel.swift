@@ -101,18 +101,17 @@ final class DevelopModel {
         guard let id = drawingGradientID, let a = sourcePoint(of: start), let b = sourcePoint(of: end),
               hypot(a.x - b.x, a.y - b.y) > 0.001 else { return }
         change(keepingMaskPreview: true) { settings in
-            guard let index = settings.masks.firstIndex(where: { $0.id == id }) else { return }
-            var mask = settings.masks[index]
-            mask.x1 = a.x
-            mask.y1 = a.y
-            if mask.kind == .radial {
-                mask.x2 = max(0.01, abs(b.x - a.x))
-                mask.y2 = max(0.01, abs(b.y - a.y))
-            } else {
-                mask.x2 = b.x
-                mask.y2 = b.y
+            settings.updateMask(id) { mask in
+                mask.x1 = a.x
+                mask.y1 = a.y
+                if mask.kind == .radial {
+                    mask.x2 = max(0.01, abs(b.x - a.x))
+                    mask.y2 = max(0.01, abs(b.y - a.y))
+                } else {
+                    mask.x2 = b.x
+                    mask.y2 = b.y
+                }
             }
-            settings.masks[index] = mask
         }
     }
     /// Presentation only. The actual frame can lag the controls during rendering.
@@ -173,7 +172,7 @@ final class DevelopModel {
     /// The size of the frame the crop lies in, in pixels of the original.
     var frameSize: CGSize {
         guard let source else { return .zero }
-        return (settings.crop ?? DevelopSettings.Crop()).frameSize(for: source.size)
+        return settings.cropOrFull.frameSize(for: source.size)
     }
 
     /// Keep the recorded camera values for this session even after both
@@ -363,8 +362,7 @@ final class DevelopModel {
     /// Read the selected source at the displayed crop and zoom. This frame is
     /// either the pre-mix colour original or the source channel encoded as grey.
     func sampleMask(at point: CGPoint) {
-        guard sampleReady, let id = maskPreviewID, let picture,
-            let index = settings.masks.firstIndex(where: { $0.id == id })
+        guard sampleReady, let id = maskPreviewID, let picture, settings.masks.contains(where: { $0.id == id })
         else { return }
         let x = min(picture.width - 1, max(0, Int(point.x * Double(picture.width))))
         let y = min(picture.height - 1, max(0, Int(point.y * Double(picture.height))))
@@ -378,17 +376,17 @@ final class DevelopModel {
         let color = NSColor(srgbRed: Double(data[0]) / 255, green: Double(data[1]) / 255,
                             blue: Double(data[2]) / 255, alpha: 1)
         apply(L10n.text("Auswahl aufnehmen", en: "Sample Selection"), keepingMaskPreview: true) { settings in
-            var selection = settings.masks[index].selection
-            if selection.source == .hue {
-                selection.hue = (color.hueComponent * 360).rounded()
-                selection.shape = .series
-                settings.masks[index].tones = .lights
-                settings.masks[index].level = 1
-            } else {
-                selection.center = (Double(data[0]) * 100 / 255).rounded()
-                selection.shape = .zone
+            settings.updateMask(id) { mask in
+                if mask.selection.source == .hue {
+                    mask.selection.hue = (color.hueComponent * 360).rounded()
+                    mask.selection.shape = .series
+                    mask.tones = .lights
+                    mask.level = 1
+                } else {
+                    mask.selection.center = (Double(data[0]) * 100 / 255).rounded()
+                    mask.selection.shape = .zone
+                }
             }
-            settings.masks[index].selection = selection
         }
         preview(id, as: .overlay)
     }
@@ -404,7 +402,7 @@ final class DevelopModel {
     /// How wide the brush is on a picture shown `viewWidth` points wide.
     func brushDiameter(inViewOfWidth viewWidth: CGFloat) -> CGFloat {
         guard let source, source.size.width > 0, source.size.height > 0 else { return 0 }
-        let output = (settings.crop ?? DevelopSettings.Crop()).outputSize(for: source.size)
+        let output = settings.cropOrFull.outputSize(for: source.size)
         guard output.width > 0 else { return 0 }
         return brushSize * max(source.size.width, source.size.height) * viewWidth / output.width
     }
@@ -415,11 +413,7 @@ final class DevelopModel {
         var stroke = DevelopSettings.BrushStroke(points: [start], size: brushSize, erases: erases || brushErases)
         stroke.tip = brushTip
         if straight, let previous = paintingMask?.strokes.last?.points.last { stroke.points.insert(previous, at: 0) }
-        change(keepingMaskPreview: true) { settings in
-            if let index = settings.masks.firstIndex(where: { $0.id == id }) {
-                settings.masks[index].strokes.append(stroke)
-            }
-        }
+        change(keepingMaskPreview: true) { $0.updateMask(id) { $0.strokes.append(stroke) } }
     }
 
     /// Carries the stroke on. Points closer than a sixth of the brush to the last one
@@ -432,8 +426,9 @@ final class DevelopModel {
         let distance = hypot((next.x - last.x) * source.size.width, (next.y - last.y) * source.size.height)
         guard distance >= brushSize * longEdge / 6 else { return }
         change(keepingMaskPreview: true) { settings in
-            if let index = settings.masks.firstIndex(where: { $0.id == mask.id }), !settings.masks[index].strokes.isEmpty {
-                settings.masks[index].strokes[settings.masks[index].strokes.count - 1].points.append(next)
+            settings.updateMask(mask.id) { mask in
+                guard let last = mask.strokes.indices.last else { return }
+                mask.strokes[last].points.append(next)
             }
         }
     }
@@ -450,7 +445,7 @@ final class DevelopModel {
     private func sourcePoint(of point: CGPoint) -> CGPoint? {
         guard let source else { return nil }
         let shown = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
-        return (settings.crop ?? DevelopSettings.Crop()).sourcePoint(of: shown, size: source.size)
+        return settings.cropOrFull.sourcePoint(of: shown, size: source.size)
     }
 
     private func restore(_ old: DevelopSettings, name: String?) {
@@ -487,9 +482,11 @@ final class DevelopModel {
                 self.pendingRender = nil
                 guard let session = self.session else { break }
                 var settings = self.showsOriginal ? DevelopSettings() : self.settings
-                if let audition = self.audition, let index = settings.masks.firstIndex(where: { $0.id == audition.id }) {
-                    settings.masks[index].effect.blend = audition.blend
-                    settings.masks[index].effect.opacity = audition.opacity
+                if let audition = self.audition {
+                    settings.updateMask(audition.id) { mask in
+                        mask.effect.blend = audition.blend
+                        mask.effect.opacity = audition.opacity
+                    }
                 }
                 let options = RenderOptions(
                     maxPixelSize: self.canvasPixelSize, draft: request.draft,

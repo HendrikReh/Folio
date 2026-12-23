@@ -976,7 +976,10 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
    die Farbtabelle.
 3. In `DevelopPanel` den Regler ergänzen; `change` beim Ziehen, `commit` beim
    Loslassen. Das Feld in seinen `DevelopSection` aufnehmen, in `isEdited` und in
-   `reset`.
+   `reset`. Ein Regler einer Maske ist ein `MaskEdit.slider`; andere Änderungen an
+   einer Maske gehen über `settings.updateMask(id)`, das nichts tut, wenn es die Maske
+   nicht mehr gibt. Den Ausschnitt mit `cropOrFull` lesen: `crop` bleibt nil, bis
+   einer gesetzt ist.
 4. Prüfen, ob `Edit.paste` und Vorgaben das Feld übertragen sollen (der Ausschnitt
    wird nicht übertragen).
 5. Tests in `RenderTests` (die Wirkung an einem erzeugten Bild) und in

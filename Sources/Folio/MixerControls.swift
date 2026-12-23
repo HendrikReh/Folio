@@ -16,8 +16,7 @@ struct MixerControls: View {
     private func edit(_ name: String? = nil, _ body: (inout Mix) -> Void) {
         model.develop.change { settings in
             if let maskID {
-                guard let index = settings.masks.firstIndex(where: { $0.id == maskID }) else { return }
-                body(&settings.masks[index].effect.mix)
+                settings.updateMask(maskID) { body(&$0.effect.mix) }
             } else {
                 body(&settings.monochrome)
             }
