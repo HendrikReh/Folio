@@ -24,6 +24,13 @@ struct AppInfoTests {
         #expect(try text(path).lowercased().contains("version \(AppInfo.version)"))
     }
 
+    @Test func theLicenseNamesTheSameCopyright() throws {
+        let license = try text("LICENSE")
+        #expect(license.hasPrefix(AppInfo.license + "\n"))
+        #expect(license.contains("\nCopyright \(AppInfo.copyright)\n"))
+        #expect(try text("scripts/release.py").contains("NSHumanReadableCopyright=\"\(AppInfo.copyright)\""))
+    }
+
     @Test func theBadgeShowsTheVersion() throws {
         #expect(try text("README.md").contains("badge/Version-\(AppInfo.version)-"))
     }

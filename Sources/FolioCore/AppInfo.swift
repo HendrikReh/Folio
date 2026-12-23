@@ -5,8 +5,11 @@ public enum AppInfo {
     /// The last release. A test compares it with the changelog and the README.
     public static let version = "0.10.1"
     public static let copyright = "© 2026 Hendrik Reh"
+    /// The title of `LICENSE`.
+    public static let license = "Folio Noncommercial License 1.0"
 
-    /// The key in a bundle's Info.plist that names the commit it was built from.
+    /// The key in a bundle's Info.plist that names the commit it was built from. The app
+    /// asks it only if the build itself knows none, as from a source archive without Git.
     public static let commitKey = "FolioCommit"
 
     /// One line about what Folio is, for the About dialog.

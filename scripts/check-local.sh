@@ -23,6 +23,7 @@ set -x
 ./scripts/check-branding.sh
 python3 Tests/branding-regression.py
 python3 Tests/release-regression.py
+python3 Tests/build-commit-regression.py
 python3 -B scripts/test_macos_release.py
 python3 -B scripts/test_configure_macos.py
 swift build --disable-automatic-resolution

@@ -148,13 +148,16 @@ Grafikprüfung selbst mit umgewandelten Zeilenenden, geänderten Grafiken und
 fehlenden oder zusätzlichen Ausgabedateien. Die ZIP-Tests prüfen, ob das
 Skript die eingecheckten Grafiken und das Banner verwendet, bei wiederholten
 Läufen bytegleiche Archive erzeugt und lokale Exporte behält. Bei Fehlern
-muss das bisherige Archiv erhalten bleiben. Dann baut das Skript Folio,
+muss das bisherige Archiv erhalten bleiben. Tests in temporären Git-Repositories
+prüfen auch [den Commit im Über-Dialog](Entwicklerhandbuch.md#der-commit-im-über-dialog).
+Dann baut das Skript Folio,
 startet die Debug-Tests, prüft die Kommandozeile mit Python 3 und führt die
 Release-Tests aus. Während der Entwicklung lassen sich die Prüfungen einzeln starten.
 
 ```bash
 ./scripts/check-branding.sh                                             # Grafiken im temporären Ordner erzeugen und vergleichen
 python3 Tests/branding-regression.py                                    # Grafikprüfung und ZIP-Erstellung testen
+python3 Tests/build-commit-regression.py                                # den in die App geschriebenen Commit testen
 swift test                                                               # alle Debug-Tests
 swift test --filter FolioImportTests                                     # ein Testziel
 swift build
@@ -166,17 +169,17 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
 RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Entwicklungsstand im Normalfall 503 der 508 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+Entwicklungsstand im Normalfall 508 der 513 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
 | Testziel | Tests | Was geprüft wird |
 | --- | --- | --- |
-| `FolioCoreTests` | 55 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, der gespeicherte Text jedes Felds, Standardwerte bleiben weg, Lesen alter Stände, Ausschnitt, eine Maske ändern, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, jedes Laufwerk nur einmal suchen, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
+| `FolioCoreTests` | 56 | EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, der gespeicherte Text jedes Felds, Standardwerte bleiben weg, Lesen alter Stände, Ausschnitt, eine Maske ändern, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, jedes Laufwerk nur einmal suchen, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, Copyright und Lizenz wie in `LICENSE`, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt |
 | `FolioCatalogTests` | 176 | Schema und Migrationen, Kataloge anlegen und öffnen, beschädigte und fremde ablehnen, wo ein Original liegt, Auswahlen, die nicht in eine Anweisung passen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben und externe Entwickler für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit `FOLIO_SCALE`: Lasttest mit einem erfundenen Katalog |
 | `FolioRenderTests` | 87 | Himmelserkennung, Umkehren, Zuschnitt und Masken-TIFF, wann ein Bild erneut nach Motiv oder Himmel durchsucht wird, jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück |
 | `FolioImportTests` | 130 | Fehler zählen und die ersten Meldungen behalten, Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch während ein Programm startet, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original |
-| `FolioTests` | 60 | Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, was Export, Smart-Vorschauen und Miniaturen melden, während sie laufen, am Ende und nach einem Abbruch, Befehle ohne Auswahl, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, die Regler jeder Art von Maske, Verläufe ziehen und Malen, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste, mit welchem Katalog Folio startet, Kataloge wechseln |
+| `FolioTests` | 64 | Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, was Export, Smart-Vorschauen und Miniaturen melden, während sie laufen, am Ende und nach einem Abbruch, Befehle ohne Auswahl, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, die Regler jeder Art von Maske, Verläufe ziehen und Malen, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste, mit welchem Katalog Folio startet, Kataloge wechseln, die Angaben im Über-Dialog in beiden Sprachen, ihr Kopieren, ein Build ohne bekannten Commit |
 
 **DNG-Regressionstests.** Für
 `swift test --filter ImporterTests/dng` sind keine Kameradateien nötig.
@@ -492,7 +495,7 @@ Bundle-Kennung hat. Sonst ist die Liste der letzten Kataloge die echte.
 | SPR-1 | In den Einstellungen auf Englisch und zurück stellen | Fenster und Menüs wechseln sofort, ohne Neustart |
 | SPR-2 | Alle Ansichten in beiden Sprachen durchsehen | Kein Text bleibt in der anderen Sprache stehen; Zahlen und Daten folgen der Sprache |
 | SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | Englische Ausgabe |
-| SPR-4 | „Folio › Über Folio“ in beiden Sprachen | Name, Version, Beschreibung und Copyright; in einem Paket mit `FolioCommit` steht der Commit in Klammern hinter der Version |
+| SPR-4 | „Folio › Über Folio“ in beiden Sprachen | Mittig, im hellen und dunklen Modus lesbar. Name, Beschreibung, Version, Commit, Build, macOS, Mac, Katalogschema, Copyright und Lizenz. „Angaben kopieren“ legt Version bis Katalogschema als Text in die Zwischenablage. Ein Wert lässt sich markieren. Der Commit entspricht `git rev-parse HEAD` beim Bauen, mit „danach geändert“ nach einem Build mit nicht eingecheckten Änderungen und „unbekannt“ ohne Git |
 | UI-1 | Fenster 900 Punkte breit, lange Kamera und Objektiv, Zeitraum und alle Filter, beide Sprachen | Suche, Filter und Zurücksetzen sind erreichbar. D wählt „Entwickeln“ |
 | UI-2 | Mit Tastatursteuerung und VoiceOver Zeitraum, Kurvenpunkte und Ausschnitt ändern | Namen und Werte werden vorgelesen, alle Schritte gelingen ohne Maus |
 | UI-3 | Auswahl treffen, ⌘N drücken und Einstellungen öffnen. Nach Einfügen den Filter ändern, ⌘Z und ⇧⌘Z drücken | Es bleibt ein Bibliotheksfenster. Nur die ursprüngliche Auswahl ändert sich |
@@ -667,7 +670,7 @@ Die Datei gehört in die Fehlermeldung. Zwei Muster sind bekannt:
 
 Fehler kommen als Issue ins Repository auf GitHub. Eine brauchbare Meldung enthält:
 
-- Version von Folio („Folio › Über Folio“, mit dem Commit in Klammern) und von macOS.
+- Der Text aus „Folio › Über Folio › Angaben kopieren“: Version, Commit, macOS und Mac.
 - Schritte, die zum Fehler führen, vom Start an.
 - Was erwartet war und was stattdessen geschah. Ein Bildschirmfoto hilft.
 - Bei Fotos: Kamera, Dateiformat, Hoch- oder Querformat, und ob das Original auf

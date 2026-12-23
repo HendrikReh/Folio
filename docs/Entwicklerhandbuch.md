@@ -111,6 +111,7 @@ Sources/FolioRender     Entwicklungs-Pipeline
 Sources/FolioImport     alles, was Dateien liest und schreibt
 Sources/Folio           die App
 Sources/folio-cli       die Kommandozeile
+Plugins/BuildCommit     schreibt vor jedem Build den Commit in die App
 Tests/…Tests            je ein Testziel für die Bibliotheken und die App
 docs/                   Handbuch, Testhandbuch, dieses Handbuch, je Deutsch und Englisch
 assets/                 eigene Testdateien, von git ignoriert
@@ -1086,11 +1087,26 @@ GitHub speichert das Bild separat. Lade es nach Änderungen an der Datei erneut 
 
 SwiftPM baut kein App-Bundle, `swift run Folio` zeigt deshalb das allgemeine Icon.
 Ein Bundle bekommt das Icon über `Contents/Resources/Folio.icns` und den Eintrag
-`CFBundleIconFile` mit dem Wert `Folio` in seiner `Info.plist`. Der Über-Dialog
-(`AboutPanel`) nimmt Version und Copyright aus `AppInfo`, nicht aus der `Info.plist`,
-damit sie auch unter `swift run` stimmen. Trägt die `Info.plist` den Eintrag
-`FolioCommit`, etwa mit `git rev-parse --short HEAD` beim Zusammenbauen, steht
-dieser Commit in Klammern hinter der Version.
+`CFBundleIconFile` mit dem Wert `Folio` in seiner `Info.plist`.
+
+### Der Commit im Über-Dialog
+
+Der Über-Dialog (`AboutPanel`) nimmt Version, Copyright und Lizenz aus `AppInfo`,
+nicht aus der `Info.plist`, damit sie auch unter `swift run` stimmen. `AboutInfo`
+sammelt die Angaben und den Text, den „Angaben kopieren“ übernimmt. Lass dort alles
+Persönliche weg: Benutzernamen, Ordner, Seriennummern.
+
+Vor jedem Build der App startet das Plugin `BuildCommit`
+[write-build-commit.sh](../scripts/write-build-commit.sh). Es schreibt den Commit in
+`BuildCommit.swift` im Build-Ordner, nie in den Checkout, und nur, wenn sich etwas
+geändert hat; ein unveränderter Commit übersetzt also nichts neu. `isModified` ist
+wahr, wenn `Package.swift`, `Package.resolved`, `Plugins` oder `Sources` vom Commit
+abweichen. `Context.gitInformation` in `Package.swift` ist kein Ersatz: SwiftPM
+merkt sich das ausgewertete Manifest und würde weiter einen alten Commit nennen.
+
+Ohne Git, in einem ausgepackten Quellarchiv oder innerhalb eines anderen Repositorys
+bleibt der Commit leer. Dann zeigt der Dialog den Eintrag `FolioCommit` aus der
+`Info.plist`, den `release.py` schreibt, und ohne ihn „unbekannt“.
 
 ## 11. Tests schreiben
 
