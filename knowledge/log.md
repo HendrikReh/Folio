@@ -1,5 +1,13 @@
 # Folio knowledge base history
 
+## 2026-12-24
+
+* Updated the bundle to [release 0.11.0 at `5b569f1`](https://github.com/HendrikReh/Folio/commit/5b569f1d9ced940b8c2002c822ff992c06192640). Rechecked all source links and line ranges and rewrote the [version guide](reference/status.md). Select Sky, the reworked window and the faster background work are now part of a release.
+* Added [several catalogs and shared settings](catalog/switching.md) for [PR #59](https://github.com/HendrikReh/Folio/pull/59), [PR #60](https://github.com/HendrikReh/Folio/pull/60), [PR #63](https://github.com/HendrikReh/Folio/pull/63) and [PR #66](https://github.com/HendrikReh/Folio/pull/66). Updated [setup](playbooks/setup.md), [backups](workflows/backups.md), [sidecars](workflows/sidecars.md), [external developers](workflows/stacks.md) and the [CLI reference](reference/cli.md) to match.
+* Documented how a [catalog lock](catalog/storage.md) is released while another program starts, from [PR #57](https://github.com/HendrikReh/Folio/pull/57), and the shared [mask cache](workflows/masks.md) from [PR #67](https://github.com/HendrikReh/Folio/pull/67).
+* Added the [section arrows](workflows/development.md) from [PR #74](https://github.com/HendrikReh/Folio/pull/74), the About window from [PR #68](https://github.com/HendrikReh/Folio/pull/68) to the [version guide](reference/status.md) and [troubleshooting](playbooks/troubleshooting.md), and the rule that [export, smart previews and thumbnails](architecture/library-window.md) run one at a time.
+* Corrected the time limits in the [grid timing test](playbooks/scale.md) and the test counts and check IDs in the [local checks](playbooks/testing.md).
+
 ## 2026-12-22
 
 * Updated the bundle to [main at `f3c88d3`](https://github.com/HendrikReh/Folio/commit/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6), which includes versions 0.10.0 and 0.10.1 and the work after them. Refreshed all source links and line ranges and rewrote the [version guide](reference/status.md).

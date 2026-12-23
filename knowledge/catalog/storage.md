@@ -3,41 +3,50 @@ type: Data model
 title: "Catalog package and photo identity"
 description: "Trace photo identity from volume to asset and see which SQLite connections keep the catalog locked."
 tags: [sqlite, grdb, schema, migrations, volumes, locking, snapshots]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:16:46Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: schema
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift"
     title: "Sources/FolioCatalog/Catalog.swift"
   - id: paths
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/VolumeLocator.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/VolumeLocator.swift"
     title: "Sources/FolioCore/VolumeLocator.swift"
   - id: reader
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Queries.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Queries.swift"
     title: "Sources/FolioCatalog/Queries.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L145-L229"
-    title: "docs/DeveloperGuide.md lines 145–229"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L141-L240"
+    title: "docs/DeveloperGuide.md lines 141–240"
   - id: lookup
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/AssetLookup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/AssetLookup.swift"
     title: "Sources/FolioCatalog/AssetLookup.swift"
   - id: preview
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/PreviewStore.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/PreviewStore.swift"
     title: "Sources/FolioCore/PreviewStore.swift"
   - id: agent
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md"
     title: "AGENTS.md"
   - id: lock
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/CatalogRestore.swift#L7-L45"
-    title: "Sources/FolioCatalog/CatalogRestore.swift lines 7–45"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/CatalogRestore.swift#L7-L50"
+    title: "Sources/FolioCatalog/CatalogRestore.swift lines 7–50"
   - id: lifetime
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L223-L253"
-    title: "Tests/FolioCatalogTests/BackupTests.swift lines 223–253"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/BackupTests.swift#L224-L254"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 224–254"
   - id: pr8
     resource: "https://github.com/HendrikReh/Folio/pull/8"
     title: "PR #8 – release the catalog lock when the last SQLite connection closes"
 ---
 
-The default catalog at `~/Pictures/Folio/Folio.folio` is a package containing `catalog.sqlite` and [preview files](../workflows/previews.md). The database stores references to originals. `VolumeLocator` resolves the stored volume UUID against mounted volumes and appends the relative path. The mount point can change. A missing volume prevents resolution.[^schema][^paths][^guide]
+A catalog, at first `~/Pictures/Folio/Folio.folio`, is a package containing `catalog.sqlite` and [preview files](../workflows/previews.md). The database stores references to originals. `VolumeLocator` resolves the stored volume UUID against mounted volumes and appends the relative path. The mount point can change. A missing volume prevents resolution. Folio can keep [several catalogs](switching.md).[^schema][^paths][^guide]
+
+# Opening or making a catalog
+
+| Call | What it does |
+| --- | --- |
+| `Catalog.init(url:)` | Opens the catalog or makes an empty one. It also takes an empty or foreign database for a new catalog. [^schema] |
+| `Catalog.open(existing:)` | Checks first and never makes a catalog. Use it wherever a catalog has to be there. [^schema] |
+| `Catalog.check` | Reads the list of applied migrations and changes nothing. It refuses a missing, foreign or damaged catalog. A staged backup passes. [^schema] |
+| `Catalog.create(at:)` | Makes an empty catalog and refuses a name that is taken. [^schema] |
 
 # Schema
 
@@ -61,7 +70,7 @@ Folio and `folio-cli` can open the same package under shared locks on `.catalog.
 | A snapshot reader after `pool.close()` | No. The snapshot owns a separate SQLite connection. [^lifetime] |
 | No connections, but the closed pool and snapshot objects still exist | Yes, if no other session holds the lock. Restore can start immediately. [^lifetime][^guide] |
 
-`Catalog` keeps `access` alive while it constructs the pool. The GRDB `prepareDatabase` closure captures it weakly because GRDB can keep the configuration after closing connections. For each new connection, `CatalogLock.holdUntilClose` registers the private SQLite function `_folio_catalog_lock`. Its destructor releases that connection’s reference. Releasing the final reference closes the lock’s file descriptor.[^schema][^lock][^agent]
+`Catalog` keeps `access` alive while it constructs the pool. The GRDB `prepareDatabase` closure captures it weakly because GRDB can keep the configuration after closing connections. For each new connection, `CatalogLock.holdUntilClose` registers the private SQLite function `_folio_catalog_lock`. Its destructor releases that connection’s reference. Releasing the final reference unlocks the file with `flock(…, LOCK_UN)` and then closes its descriptor. Closing alone is not enough: a program being started holds a copy of the descriptor for a moment, and the lock with it.[^schema][^lock][^agent][^guide]
 
 The nonblocking lock request retries an interrupted call (`EINTR`). A conflicting lock (`EWOULDBLOCK`) raises `CatalogError.catalogInUse` immediately. PR #8 removed the wait for a busy lock. The [regression test](../playbooks/testing.md) checks both refusal and immediate reuse.[^lock][^pr8][^lifetime]
 
@@ -71,13 +80,15 @@ Add a migration after the existing steps. The schema reaches `v16-color-labels`.
 
 `Records.swift` defines persistence. `Queries.swift` defines read models. Keep `GridPhoto.columns` and positional `init(row:)` aligned when changing a grid field. These rows feed the [window snapshot](../architecture/library-window.md) after writes.[^reader][^guide]
 
-[^schema]: [Sources/FolioCatalog/Catalog.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift)
-[^paths]: [Sources/FolioCore/VolumeLocator.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/VolumeLocator.swift)
-[^reader]: [Sources/FolioCatalog/Queries.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Queries.swift)
-[^guide]: [docs/DeveloperGuide.md lines 145–229](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L145-L229)
-[^lookup]: [Sources/FolioCatalog/AssetLookup.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/AssetLookup.swift)
-[^preview]: [Sources/FolioCore/PreviewStore.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/PreviewStore.swift)
-[^agent]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md)
-[^lock]: [Sources/FolioCatalog/CatalogRestore.swift lines 7–45](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/CatalogRestore.swift#L7-L45)
-[^lifetime]: [Tests/FolioCatalogTests/BackupTests.swift lines 223–253](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L223-L253)
+A record with `volumeUUID`, `folderPath` and `fileName` conforms to `LocatedFile`, which gives its `relativePath`. Pass a long list of IDs through `ids.forEachChunk`. SQLite takes 32,766 values per statement, and a selection can be the whole catalog.[^guide]
+
+[^schema]: [Sources/FolioCatalog/Catalog.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift)
+[^paths]: [Sources/FolioCore/VolumeLocator.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/VolumeLocator.swift)
+[^reader]: [Sources/FolioCatalog/Queries.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Queries.swift)
+[^guide]: [docs/DeveloperGuide.md lines 141–240](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L141-L240)
+[^lookup]: [Sources/FolioCatalog/AssetLookup.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/AssetLookup.swift)
+[^preview]: [Sources/FolioCore/PreviewStore.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/PreviewStore.swift)
+[^agent]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md)
+[^lock]: [Sources/FolioCatalog/CatalogRestore.swift lines 7–50](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/CatalogRestore.swift#L7-L50)
+[^lifetime]: [Tests/FolioCatalogTests/BackupTests.swift lines 224–254](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/BackupTests.swift#L224-L254)
 [^pr8]: [PR #8 – release the catalog lock when the last SQLite connection closes](https://github.com/HendrikReh/Folio/pull/8)

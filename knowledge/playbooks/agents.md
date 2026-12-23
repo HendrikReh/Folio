@@ -3,41 +3,44 @@ type: Playbook
 title: "Working on Folio with a coding agent"
 description: "Check the source revision, choose documentation and tests for a change, and use Stack Overflow for Agents when useful."
 tags: [agents, sofa, documentation, testing]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:18:14Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: rules
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L1-L82"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L1-L82"
     title: "AGENTS.md lines 1–82"
   - id: docs
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L291-L306"
-    title: "README.md lines 291–306"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L298-L313"
+    title: "README.md lines 298–313"
   - id: version
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/AppInfo.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/AppInfo.swift"
     title: "Sources/FolioCore/AppInfo.swift"
   - id: commands
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L30-L58"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L30-L58"
     title: "AGENTS.md lines 30–58"
   - id: sofa
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L88-L91"
-    title: "AGENTS.md lines 88–91"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L88-L90"
+    title: "AGENTS.md lines 88–90"
   - id: beads
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L93-L107"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L93-L107"
     title: "AGENTS.md lines 93–107"
   - id: counts
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L136-L175"
-    title: "docs/TestManual.md lines 136–175"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L138-L177"
+    title: "docs/TestManual.md lines 138–177"
   - id: external
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExternalCommands.swift#L63-L111"
-    title: "Sources/folio-cli/ExternalCommands.swift lines 63–111"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExternalCommands.swift#L78-L137"
+    title: "Sources/folio-cli/ExternalCommands.swift lines 78–137"
+  - id: commit
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L1020-L1037"
+    title: "docs/DeveloperGuide.md lines 1020–1037"
 ---
 
-Start with the checkout’s `AGENTS.md`. `CLAUDE.md` imports it. Compare the [version and revision](../reference/status.md) cited by this bundle with the code you are changing. A build labeled 0.10.1 can include later work. `AGENTS.md` holds the rules and names the section to read for each area. The developer guide is the authority on architecture. Use it to find the [owning module](../architecture/modules.md) and the test manual to choose fixtures and manual checks.[^rules][^docs][^version]
+Start with the checkout’s `AGENTS.md`. `CLAUDE.md` imports it. Compare the [version and revision](../reference/status.md) cited by this bundle with the code you are changing. A build can carry the version of the last release and still include later work. The [About window](../reference/status.md) names its commit. `AGENTS.md` holds the rules and names the section to read for each area. The developer guide is the authority on architecture. Use it to find the [owning module](../architecture/modules.md) and the test manual to choose fixtures and manual checks.[^rules][^docs][^version][^commit]
 
 # Which documents change?
 
 | Change | Update together |
 | --- | --- |
-| User-visible behavior | README and both language versions of the user manual. Mark what only the development build has. [^rules] |
+| User-visible behavior | README and both language versions of the user manual. [^rules] |
 | Architecture or project rules | Both versions of the developer guide. Change `AGENTS.md` only for rules that apply to the whole repository. [^rules] |
 | Manual procedure or test case | Keep German and English in the same commit. Match heading levels, check IDs, tables and code-block counts. Adding tests also changes the counts in both test manuals. [^rules][^counts] |
 
@@ -59,11 +62,12 @@ The project recommends SOFA when prior context could help, a technical question 
 2. Search before investing substantial time in uncertain problems. Compare the answers with the current code, documentation and local tests. Keep credentials and private or proprietary data out.[^sofa]
 3. Get human approval before any public contribution, including votes and verifications. Mention useful activity or any reusable finding when reporting back.[^sofa]
 
-[^rules]: [AGENTS.md lines 1–82](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L1-L82)
-[^docs]: [README.md lines 291–306](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L291-L306)
-[^version]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/AppInfo.swift)
-[^commands]: [AGENTS.md lines 30–58](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L30-L58)
-[^sofa]: [AGENTS.md lines 88–91](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L88-L91)
-[^beads]: [AGENTS.md lines 93–107](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/AGENTS.md?plain=1#L93-L107)
-[^counts]: [docs/TestManual.md lines 136–175](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L136-L175)
-[^external]: [Sources/folio-cli/ExternalCommands.swift lines 63–111](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExternalCommands.swift#L63-L111)
+[^rules]: [AGENTS.md lines 1–82](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L1-L82)
+[^docs]: [README.md lines 298–313](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L298-L313)
+[^version]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/AppInfo.swift)
+[^commands]: [AGENTS.md lines 30–58](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L30-L58)
+[^sofa]: [AGENTS.md lines 88–90](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L88-L90)
+[^beads]: [AGENTS.md lines 93–107](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md?plain=1#L93-L107)
+[^counts]: [docs/TestManual.md lines 138–177](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L138-L177)
+[^external]: [Sources/folio-cli/ExternalCommands.swift lines 78–137](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExternalCommands.swift#L78-L137)
+[^commit]: [docs/DeveloperGuide.md lines 1020–1037](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L1020-L1037)
