@@ -52,22 +52,6 @@ extension ImporterTests {
         abs(a.r - b.r) <= tolerance && abs(a.g - b.g) <= tolerance && abs(a.b - b.b) <= tolerance
     }
 
-    private func assetId(named name: String) async throws -> Int64 {
-        try #require(
-            try await catalog.dbPool.read { db in
-                try Int64.fetchOne(
-                    db, sql: "SELECT asset.id FROM asset JOIN file ON file.id = asset.fileId WHERE file.name = ?",
-                    arguments: [name])
-            })
-    }
-
-    private func properties(of url: URL) throws -> [CFString: Any] {
-        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
-        return try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
-    }
-
-    private var exportFolder: URL { root.appending(path: "Export", directoryHint: .isDirectory) }
-
     // MARK: Import
 
     @Test func importsJpegsByEveryNameAndPngs() async throws {

@@ -154,25 +154,6 @@ struct RawSampleImportTests {
         abs(Double(size.width) / Double(size.height) / photo.ratio - 1) < 0.02
     }
 
-    /// The mean brightness of an image file, 0 … 255.
-    private func brightness(of url: URL) throws -> Double {
-        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
-        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        let (w, h) = (image.width, image.height)
-        var buffer = [UInt8](repeating: 0, count: w * h * 4)
-        buffer.withUnsafeMutableBytes { raw in
-            let context = CGContext(
-                data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-            context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        }
-        var sum = 0.0
-        for pixel in stride(from: 0, to: buffer.count, by: 4) {
-            sum += Double(buffer[pixel]) + Double(buffer[pixel + 1]) + Double(buffer[pixel + 2])
-        }
-        return sum / Double(w * h * 3)
-    }
-
     @Test func importAlongsideLoupeDecodesAndExport() async throws {
         let files = RawSamples.files
         let photo = try #require(files.first)

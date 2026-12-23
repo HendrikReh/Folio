@@ -4,7 +4,7 @@ import Testing
 
 @testable import FolioCatalog
 
-@Suite struct SearchTests {
+@Suite struct SearchTests: CatalogSuite {
     let catalog: Catalog
     let egyptFolderId: Int64
 
@@ -56,16 +56,6 @@ import Testing
         filter.text = text
         return try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }
             .map(\.fileName).sorted()
-    }
-
-    private func id(_ name: String) throws -> Int64 {
-        try #require(
-            try catalog.dbPool.read { db in
-                try Int64.fetchOne(
-                    db,
-                    sql: "SELECT asset.id FROM asset JOIN file ON file.id = asset.fileId WHERE file.name = ?",
-                    arguments: [name])
-            })
     }
 
     /// The index must hold exactly what the catalog says, for every asset.

@@ -4,7 +4,7 @@ import Testing
 
 @testable import FolioCatalog
 
-@Suite struct AnalysisTests {
+@Suite struct AnalysisTests: CatalogSuite {
     let catalog: Catalog
 
     init() throws {
@@ -31,10 +31,6 @@ import Testing
         }
     }
 
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter).map(\.fileName).sorted() }
-    }
-
     @Test func anAreaMatchesThePhotosTakenInside() throws {
         try add("reykjavik.jpg", latitude: 64.15, longitude: -21.94)
         try add("akureyri.jpg", latitude: 65.68, longitude: -18.09)
@@ -42,7 +38,7 @@ import Testing
         try add("ohne-ort.jpg")
 
         let iceland = GeoArea(minLatitude: 63, maxLatitude: 67, minLongitude: -25, maxLongitude: -13)
-        #expect(try names(PhotoFilter(area: iceland)) == ["akureyri.jpg", "reykjavik.jpg"])
+        #expect(try sortedNames(PhotoFilter(area: iceland)) == ["akureyri.jpg", "reykjavik.jpg"])
         #expect(PhotoFilter(area: iceland).narrowsWithinScope)
 
         // The map asks without the area and gets every photo that has a place.
@@ -59,7 +55,7 @@ import Testing
         let coarse = GeoCluster.make(points, cellSize: 5)
         #expect(coarse.map(\.count).sorted() == [1, 2])
         let pair = try #require(coarse.first { $0.count == 2 })
-        #expect(try names(PhotoFilter(area: pair.area)) == ["a.jpg", "b.jpg"])
+        #expect(try sortedNames(PhotoFilter(area: pair.area)) == ["a.jpg", "b.jpg"])
         #expect(abs(pair.latitude - 64.155) < 0.001)
 
         // Zoomed in far enough, every photo stands by itself.
@@ -78,11 +74,11 @@ import Testing
             try PhotoAnalysis.save(db, assetId: landscape, featurePrint: nil, faceCount: 0)
         }
 
-        #expect(try names(PhotoFilter(hasFaces: true)) == ["gruppe.jpg", "portrait.jpg"])
+        #expect(try sortedNames(PhotoFilter(hasFaces: true)) == ["gruppe.jpg", "portrait.jpg"])
         // A photo nobody looked at is neither with nor without faces.
-        #expect(try names(PhotoFilter(hasFaces: false)) == ["landschaft.jpg"])
-        #expect(try names(PhotoFilter(assetIds: [portrait, landscape])) == ["landschaft.jpg", "portrait.jpg"])
-        #expect(try names(PhotoFilter(assetIds: [])) == [])
+        #expect(try sortedNames(PhotoFilter(hasFaces: false)) == ["landschaft.jpg"])
+        #expect(try sortedNames(PhotoFilter(assetIds: [portrait, landscape])) == ["landschaft.jpg", "portrait.jpg"])
+        #expect(try sortedNames(PhotoFilter(assetIds: [])) == [])
     }
 
     @Test func rulesStoredBeforeTheNewPartsStillLoadAndNewOnesSurvive() throws {

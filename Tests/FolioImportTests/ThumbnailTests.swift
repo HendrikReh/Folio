@@ -49,10 +49,6 @@ extension ImporterTests {
         #expect(spoiled.width == 320 && spoiled.height == 100 && spoiled.brightness > 250)
     }
 
-    private func gridPhoto(_ name: String) async throws -> GridPhoto {
-        try #require(try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }.first { $0.fileName == name })
-    }
-
     /// Size and modification date of everything in the folder of originals.
     private func originals() throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: photos.path).sorted().map { name in
@@ -66,7 +62,7 @@ extension ImporterTests {
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
         let importer = Importer(catalog: catalog)
         _ = try await importer.addFolder(photos)
-        let (a, b) = (try await gridPhoto("a.jpg"), try await gridPhoto("b.jpg"))
+        let (a, b) = (try await photo("a.jpg"), try await photo("b.jpg"))
         let thumbnail = catalog.previews.thumbnailURL(for: a.uuid)
         let right = try look(of: thumbnail)
         let before = try originals()
@@ -107,7 +103,7 @@ extension ImporterTests {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
         _ = try await Importer(catalog: catalog).addFolder(photos)
-        let both = [try await gridPhoto("a.jpg"), try await gridPhoto("b.jpg")]
+        let both = [try await photo("a.jpg"), try await photo("b.jpg")]
         for photo in both { try spoilThumbnail(of: photo.uuid) }
         let rebuilder = ThumbnailRebuilder(
             catalog: catalog,
@@ -128,7 +124,7 @@ extension ImporterTests {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
         _ = try await Importer(catalog: catalog).addFolder(photos)
-        let (a, b) = (try await gridPhoto("a.jpg"), try await gridPhoto("b.jpg"))
+        let (a, b) = (try await photo("a.jpg"), try await photo("b.jpg"))
         try spoilThumbnail(of: a.uuid)
         try spoilThumbnail(of: b.uuid)
         let thumbnailA = catalog.previews.thumbnailURL(for: a.uuid)
@@ -161,7 +157,7 @@ extension ImporterTests {
     @Test func aDevelopedPhotoGetsItsDevelopedThumbnailAgain() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         _ = try await Importer(catalog: catalog).addFolder(photos)
-        let photo = try await gridPhoto("a.jpg")
+        let photo = try await self.photo("a.jpg")
         let thumbnail = catalog.previews.thumbnailURL(for: photo.uuid)
         let plain = try look(of: thumbnail)
 
@@ -175,7 +171,7 @@ extension ImporterTests {
         let developed = try look(of: thumbnail)
         #expect(developed.brightness < plain.brightness * 0.7)
         #expect(developed.width < developed.height)
-        let stamp = try await gridPhoto("a.jpg").renderStamp
+        let stamp = try await self.photo("a.jpg").renderStamp
         // A full-size preview of the developed picture is there.
         let full = try #require(PreviewRenderer.render(photos.appending(path: "a.jpg"), level: .full, settings: settings))
         try PreviewRenderer.store(full, as: .full, for: photo.uuid, in: catalog.previews)

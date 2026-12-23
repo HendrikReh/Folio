@@ -5,7 +5,7 @@ import Testing
 @testable import FolioCatalog
 
 /// Keywords under keywords: "Animals › Birds › Eagle".
-@Suite struct KeywordTreeTests {
+@Suite struct KeywordTreeTests: CatalogSuite {
     let catalog: Catalog
 
     init() throws {
@@ -25,15 +25,6 @@ import Testing
                 try ExifRecord(assetId: try #require(asset.id)).insert(db)
             }
         }
-    }
-
-    private func ids(_ names: String...) throws -> [Int64] {
-        let all = try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }
-        return names.map { name in all.first { $0.fileName == name }!.id }
-    }
-
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName)
     }
 
     private func keyword(_ name: String) throws -> KeywordSummary {

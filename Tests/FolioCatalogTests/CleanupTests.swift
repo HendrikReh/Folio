@@ -4,7 +4,7 @@ import Testing
 
 @testable import FolioCatalog
 
-@Suite struct CleanupTests {
+@Suite struct CleanupTests: CatalogSuite {
     let catalog: Catalog
     let archive: Int64
     let copies: Int64
@@ -51,10 +51,6 @@ import Testing
         return try Duplicates.rejectSurplus(db, verified: Set(hashes))
     }
 
-    private func names(_ filter: PhotoFilter) throws -> [String] {
-        try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: filter) }.map(\.fileName).sorted()
-    }
-
     private func photo(_ id: Int64) throws -> GridPhoto {
         try #require(try catalog.dbPool.read { db in try GridPhoto.fetchGrid(db) }.first { $0.id == id })
     }
@@ -78,13 +74,13 @@ import Testing
         try add("x.CR2", folder: archive, content: "X", flag: .rejected)
 
         let duplicates = PhotoFilter(duplicatesOnly: true)
-        #expect(try names(duplicates) == ["a (2).CR2", "a Kopie.CR2", "a.CR2", "b.CR2", "b.CR2"])
+        #expect(try sortedNames(duplicates) == ["a (2).CR2", "a Kopie.CR2", "a.CR2", "b.CR2", "b.CR2"])
         #expect(duplicates.narrowsWithinScope)
         // As a scope, the way the sidebar sets it, narrowed by the filter bar.
         let scope = PhotoFilter(within: [duplicates])
         #expect(!scope.narrowsWithinScope)
-        #expect(try names(PhotoFilter(folderId: copies, within: [duplicates])) == ["a (2).CR2", "a Kopie.CR2", "b.CR2"])
-        #expect(try names(PhotoFilter(within: [duplicates], text: "kopie")) == ["a (2).CR2", "a Kopie.CR2", "b.CR2"])
+        #expect(try sortedNames(PhotoFilter(folderId: copies, within: [duplicates])) == ["a (2).CR2", "a Kopie.CR2", "b.CR2"])
+        #expect(try sortedNames(PhotoFilter(within: [duplicates], text: "kopie")) == ["a (2).CR2", "a Kopie.CR2", "b.CR2"])
 
         #expect(
             try summary()
@@ -146,10 +142,10 @@ import Testing
 
         let detail = try #require(try catalog.dbPool.read { db in try PhotoDetail.fetch(db, assetId: keeper) })
         #expect(detail.keywords == ["Gletscher", "Island"])
-        #expect(try names(PhotoFilter(collectionId: collection)) == ["a.CR2", "a.CR2"])
-        #expect(try names(PhotoFilter(collectionId: collection, flag: .unflagged)) == ["a.CR2"])
+        #expect(try sortedNames(PhotoFilter(collectionId: collection)) == ["a.CR2", "a.CR2"])
+        #expect(try sortedNames(PhotoFilter(collectionId: collection, flag: .unflagged)) == ["a.CR2"])
         // The search knows the inherited keyword at once.
-        #expect(try names(PhotoFilter(text: "gletscher", flag: .unflagged)) == ["a.CR2"])
+        #expect(try sortedNames(PhotoFilter(text: "gletscher", flag: .unflagged)) == ["a.CR2"])
     }
 
     @Test func aGroupThatIsRejectedAsAWholeStaysThatWay() throws {
@@ -182,8 +178,8 @@ import Testing
             try Asset.remove(db, assetIds: [gone])
         }
 
-        #expect(try names(PhotoFilter()) == ["b.CR2"])
-        #expect(try names(PhotoFilter(text: "island")) == ["b.CR2"])
+        #expect(try sortedNames(PhotoFilter()) == ["b.CR2"])
+        #expect(try sortedNames(PhotoFilter(text: "island")) == ["b.CR2"])
         let counts = try catalog.dbPool.read { db in
             try ["file", "asset", "exif", "assetKeyword", "collectionAsset", "assetSearch"].map {
                 try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \($0)") ?? -1
