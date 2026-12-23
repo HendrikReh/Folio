@@ -127,13 +127,13 @@ public struct ExternalHandoff: LocatedFile, Decodable, Sendable, Hashable, Fetch
     /// Notes that these originals went to the developer. Sending one again starts its
     /// wait afresh.
     public static func record(_ db: Database, assetIds: [Int64], developerId: Int64, at date: Date = .now) throws {
+        let statement = try db.cachedStatement(
+            sql: """
+                INSERT INTO externalHandoff (assetId, developerId, sentAt) VALUES (?, ?, ?)
+                ON CONFLICT(assetId, developerId) DO UPDATE SET sentAt = excluded.sentAt, collectedAt = NULL
+                """)
         for assetId in assetIds {
-            try db.execute(
-                sql: """
-                    INSERT INTO externalHandoff (assetId, developerId, sentAt) VALUES (?, ?, ?)
-                    ON CONFLICT(assetId, developerId) DO UPDATE SET sentAt = excluded.sentAt, collectedAt = NULL
-                    """,
-                arguments: [assetId, developerId, date])
+            try statement.execute(arguments: [assetId, developerId, date])
         }
     }
 

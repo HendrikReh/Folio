@@ -156,8 +156,10 @@ public enum PhotoAnalysis {
 
     /// Photos whose picture changed are looked at again.
     public static func forget(_ db: Database, assetIds: [Int64]) throws {
-        for assetId in assetIds {
-            try db.execute(sql: "DELETE FROM analysis WHERE assetId = ?", arguments: [assetId])
+        try assetIds.forEachChunk { chunk in
+            try db.execute(
+                sql: "DELETE FROM analysis WHERE assetId IN (\(databaseQuestionMarks(count: chunk.count)))",
+                arguments: StatementArguments(chunk))
         }
     }
 

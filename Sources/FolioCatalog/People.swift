@@ -276,10 +276,11 @@ extension People {
 
     /// Names faces as a person who exists.
     public static func name(_ db: Database, faceIds: [Int64], personId: Int64) throws {
+        let update = try db.cachedStatement(sql: "UPDATE face SET personId = ? WHERE id = ?")
+        let forgive = try db.cachedStatement(sql: "DELETE FROM faceRejection WHERE faceId = ? AND personId = ?")
         for faceId in faceIds {
-            try db.execute(sql: "UPDATE face SET personId = ? WHERE id = ?", arguments: [personId, faceId])
-            try db.execute(
-                sql: "DELETE FROM faceRejection WHERE faceId = ? AND personId = ?", arguments: [faceId, personId])
+            try update.execute(arguments: [personId, faceId])
+            try forgive.execute(arguments: [faceId, personId])
         }
     }
 
@@ -291,11 +292,11 @@ extension People {
     /// "This is not that person": the face loses the name if it had it, and is not
     /// suggested as that person again.
     public static func reject(_ db: Database, faceIds: [Int64], personId: Int64) throws {
+        let unname = try db.cachedStatement(sql: "UPDATE face SET personId = NULL WHERE id = ? AND personId = ?")
+        let remember = try db.cachedStatement(sql: "INSERT OR IGNORE INTO faceRejection (faceId, personId) VALUES (?, ?)")
         for faceId in faceIds {
-            try db.execute(
-                sql: "UPDATE face SET personId = NULL WHERE id = ? AND personId = ?", arguments: [faceId, personId])
-            try db.execute(
-                sql: "INSERT OR IGNORE INTO faceRejection (faceId, personId) VALUES (?, ?)", arguments: [faceId, personId])
+            try unname.execute(arguments: [faceId, personId])
+            try remember.execute(arguments: [faceId, personId])
         }
     }
 
