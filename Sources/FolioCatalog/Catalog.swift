@@ -103,6 +103,9 @@ public final class Catalog: Sendable {
         if isRestoring { try dbPool.write(SharedSettings.forgetCopy) }
     }
 
+    /// The newest step of the schema, e.g. for a bug report. Every open catalog has it.
+    public static var schemaVersion: String { migrator.migrations.last ?? "" }
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 

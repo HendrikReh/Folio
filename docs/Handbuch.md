@@ -817,8 +817,12 @@ Backups im Katalog selbst: Klicke ihn im Finder mit der rechten Maustaste an, w�
 
 ## 15. Einstellungen
 
-„Folio › Über Folio“ nennt die Version, das Copyright und, wenn bekannt, den Commit,
-aus dem die App gebaut wurde. Bei einer Fehlermeldung gehört diese Angabe dazu.
+„Folio › Über Folio“ nennt die Version, den Commit, aus dem die App gebaut wurde, die
+Build-Art, macOS, den Mac und seinen Chip, das Katalogschema, das Copyright und die
+Lizenz. „Angaben kopieren“ übernimmt alles außer Copyright und Lizenz als Text für
+eine Fehlermeldung. Der Text enthält keine Namen und keine Ordner. „danach geändert“
+hinter dem Commit heißt, dass der Build nicht eingecheckte Änderungen enthielt;
+„unbekannt“ heißt, dass er ohne Git entstand.
 
 Die Einstellungen (⌘,) haben drei Reiter.
 

@@ -27,6 +27,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Folio nach, statt einen leeren anzulegen.
 - Vor dem Wechseln prüft Folio, ob sich der andere Katalog öffnen lässt. Ist er
   beschädigt oder kein Folio-Katalog, sagt Folio das, und der offene bleibt offen.
+- „Folio › Über Folio“ nennt jetzt auch Build-Art, macOS, Mac und Katalogschema.
+  „Angaben kopieren“ übernimmt alles als Text für eine Fehlermeldung.
 - Die Taste ? und „Hilfe › Tastaturkürzel“ zeigen alle Tastaturkürzel auf einen Blick.
 - Beim Entwickeln zeigt ein Punkt neben der Überschrift, in welchem Abschnitt
   etwas geändert ist. Ein Pfeil setzt nur diesen Abschnitt zurück.
@@ -35,6 +37,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- „Folio › Über Folio“ kennt den Commit auch bei `swift build` und `swift run`, nicht
+  nur im fertigen Paket. Enthielt der Build nicht eingecheckte Änderungen, steht
+  „danach geändert“ dabei, ohne Git steht dort „unbekannt“.
 - Entwicklungsvorgaben gelten jetzt für alle Kataloge auf diesem Mac statt nur für
   einen. Folio übernimmt die vorhandenen Vorgaben beim Öffnen eines Katalogs. Gleich
   benannte Vorgaben mit verschiedenen Einstellungen bleiben beide erhalten. Jeder

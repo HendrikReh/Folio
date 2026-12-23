@@ -772,8 +772,12 @@ the backups are in the catalog itself: in the Finder, right-click the catalog, c
 
 ## 15. Settings
 
-“Folio › About Folio” gives the version, the copyright and, if known, the commit
-the app was built from. This belongs in a bug report.
+“Folio › About Folio” gives the version, the commit the app was built from, the kind
+of build, macOS, the Mac and its chip, the catalog schema, the copyright and the
+license. “Copy Details” copies all but the copyright and license as text for a bug
+report. The text contains no names and no folders. “modified since” after the commit
+means that the build contained uncommitted changes; “unknown” means that it was made
+without Git.
 
 The settings (⌘,) have three tabs.
 

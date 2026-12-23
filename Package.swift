@@ -30,8 +30,10 @@ let package = Package(
             dependencies: [
                 "FolioCore", "FolioCatalog", "FolioImport", "FolioRender",
                 .product(name: "GRDB", package: "GRDB.swift"),
-            ]
+            ],
+            plugins: ["BuildCommit"]
         ),
+        .plugin(name: "BuildCommit", capability: .buildTool()),
         .executableTarget(
             name: "folio-cli",
             dependencies: [

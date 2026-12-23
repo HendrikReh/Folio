@@ -143,13 +143,16 @@ against the committed files. It tests the check itself in temporary Git
 repositories with converted line endings, changed artwork and missing or extra
 outputs. The ZIP tests check that repeated builds use the committed graphics
 and banner, produce identical bytes and keep local exports. They also check
-that a failed build leaves the archive intact. The script then builds Folio,
+that a failed build leaves the archive intact. Tests in temporary Git
+repositories also check [the commit the About dialog names](DeveloperGuide.md#the-commit-in-the-about-dialog).
+The script then builds Folio,
 runs the debug tests, checks the CLI with Python 3 and runs the release tests.
 To run individual checks, use these commands.
 
 ```bash
 ./scripts/check-branding.sh                                             # regenerate and compare in a temporary folder
 python3 Tests/branding-regression.py                                    # test the branding check and ZIP packaging
+python3 Tests/build-commit-regression.py                                # test the commit written into the app
 swift test                                                               # all debug tests
 swift test --filter FolioImportTests                                     # one test target
 swift build
@@ -160,18 +163,18 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 ```
 
 At the end every test target reports a line “Test run with … tests … passed”. With
-RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 503 of the 508
+RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 508 of the 513
 tests run by default in the development build. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
 
 | Test target | Tests | What is checked |
 | --- | --- | --- |
-| `FolioCoreTests` | 55 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, the stored text of every field, defaults left out, reading older versions, crop, changing one mask, brush strokes and the way from the picture shown back onto the photo), language, looking up each volume once, the limit for picture work at the same time, version number in the changelog, README, badge and documents, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
+| `FolioCoreTests` | 56 | EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, the stored text of every field, defaults left out, reading older versions, crop, changing one mask, brush strokes and the way from the picture shown back onto the photo), language, looking up each volume once, the limit for picture work at the same time, version number in the changelog, README, badge and documents, copyright and license as in `LICENSE`, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist |
 | `FolioCatalogTests` | 176 | Schema and migrations, making and opening catalogs, refusing damaged and foreign ones, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with `FOLIO_SCALE`: a scale test with a made-up catalog |
 | `FolioRenderTests` | 87 | Sky detection, inversion, crop and mask TIFF, when a picture is searched again for a subject or sky, every develop control on generated pictures, curve and colour table, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back |
 | `FolioImportTests` | 130 | Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original |
-| `FolioTests` | 60 | Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, the sliders of every kind of mask, drawing gradients and painting, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, which catalog Folio starts with, switching catalogs |
+| `FolioTests` | 64 | Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, the sliders of every kind of mask, drawing gradients and painting, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, which catalog Folio starts with, switching catalogs, the details in the About dialog in both languages, copying them, a build without a known commit |
 
 **DNG regressions.** Run
 `swift test --filter ImporterTests/dng` without any camera files. The tests
@@ -481,7 +484,7 @@ identifier of its own. Otherwise the list of recent catalogs is the real one.
 | SPR-1 | In the settings, switch the language to “English” and back to “Deutsch” | Window and menus change at once, without a restart |
 | SPR-2 | Look through all views in both languages | No text stays in the other language; numbers and dates follow the language |
 | SPR-3 | `FOLIO_LANGUAGE=en folio-cli stats` | English output |
-| SPR-4 | “Folio › About Folio” (“Folio › Über Folio” in German) in both languages | Name, version, description and copyright; in a bundle with `FolioCommit` the commit stands in brackets after the version |
+| SPR-4 | “Folio › About Folio” (“Folio › Über Folio” in German) in both languages | Centred, readable in light and dark mode. Name, description, version, commit, build, macOS, Mac, catalog schema, copyright and license. “Copy Details” puts version to catalog schema on the clipboard as text. A value can be selected. The commit matches `git rev-parse HEAD` at build time, with “modified since” after a build with uncommitted changes and “unknown” without Git |
 | UI-1 | At 900 pt window width set long camera and lens names, dates and all filters in both languages | Search, Filters and Reset remain reachable. D selects Develop |
 | UI-2 | With Full Keyboard Access and VoiceOver change months, curve points and crop | Controls announce names and values. Every step works without the mouse |
 | UI-3 | Select photos, press ⌘N and open Settings. Paste, change filter, undo and redo | One library window remains. Only the original targets change |
@@ -652,8 +655,7 @@ The file belongs in the bug report. Two patterns are known:
 
 Bugs go into the repository on GitHub as issues. A useful report contains:
 
-- The version of Folio (“Folio › About Folio”, with the commit in brackets) and of
-  macOS.
+- The text from “Folio › About Folio › Copy Details”: version, commit, macOS and Mac.
 - The steps that lead to the bug, from the start.
 - What was expected and what happened instead. A screenshot helps.
 - For photos: camera, file format, portrait or landscape, and whether the original
