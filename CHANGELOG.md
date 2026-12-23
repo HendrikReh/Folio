@@ -31,6 +31,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   einen. Folio übernimmt die vorhandenen Vorgaben beim Öffnen eines Katalogs. Gleich
   benannte Vorgaben mit verschiedenen Einstellungen bleiben beide erhalten. Jeder
   Katalog und seine Backups enthalten weiterhin eine Kopie.
+- Auch externe Entwickler gelten für alle Kataloge auf diesem Mac. Was du in den
+  Einstellungen hinzufügst, änderst oder entfernst, übernimmt ein anderer Katalog,
+  sobald Folio ihn öffnet. Wartet er noch auf Ergebnisse eines entfernten
+  Entwicklers, behält er ihn bis dahin.
 - Das Fenster hat nur noch eine Kopfleiste. Sie nennt den gewählten Ordner oder
   die Sammlung und zählt die Fotos. Die Ansichtswahl bleibt in der Mitte. Import
   und Export stehen rechts oben statt unten in der Bibliothek.

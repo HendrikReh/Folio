@@ -90,7 +90,7 @@ swift run -c release folio-cli import --catalog /tmp/Demo.folio ~/Desktop/Testfo
 | --- | --- |
 | `FOLIO_CATALOG` | Pfad des Katalogs für diesen Start der App. Die Kommandozeile nimmt stattdessen `--catalog` |
 | `FOLIO_LANGUAGE` | `de` oder `en`, für App und Kommandozeile. Ohne sie gilt in der App die Wahl aus den Einstellungen, sonst die Systemsprache |
-| `FOLIO_SHARED` | Datei mit den Vorgaben, die sich alle Kataloge teilen, für diesen Start der App. Ohne sie nutzt ein mit `FOLIO_CATALOG` genannter Katalog nur seine eigenen Vorgaben, damit ein Versuch die echten nicht berührt |
+| `FOLIO_SHARED` | Datei mit den Vorgaben und externen Entwicklern, die sich alle Kataloge teilen, für diesen Start der App oder von `folio-cli external`. Ohne sie nutzt ein mit `FOLIO_CATALOG` genannter Katalog nur seine eigenen, damit ein Versuch die echten nicht berührt |
 
 Zeigt `xcode-select` auf die separaten Kommandozeilen-Werkzeuge, sucht das Skript
 `Xcode.app` zuerst in `/Applications` und dann in `Applications` auf dem externen
@@ -294,11 +294,22 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Mac oder aus einem Backup und kommen hinzu. `Catalog.init` löscht den Vermerk nach
   einer Wiederherstellung. Vorgaben nur über `AppModel.writePresets` ändern, das beide
   Orte nachführt.
+- **Externe Entwickler ebenso** (`SharedDevelopers.swift`), aber hier ist die Tabelle
+  des Katalogs keine bloße Kopie: `externalHandoff` verweist auf ihre Zeilen, und
+  `folio-cli` liest sie. `SharedSettings.syncDevelopers` vergleicht drei Stände: die
+  Liste, die Zeilen des Katalogs und was beide beim letzten Abgleich enthielten
+  (Einstellung `externalDevelopers.copy`, die auch sagt, welche Zeile zu welchem
+  Eintrag gehört). Eine Änderung auf einer Seite geht auf die andere über; Änderungen
+  auf beiden Seiten ergeben zwei Entwickler. Zeilen werden an Ort und Stelle geändert
+  und nie gelöscht, solange eine Übergabe auf sie verweist, denn das Löschen nähme sie
+  mit. Entwickler nur über `AppModel.writeDevelopers` ändern. `folio-cli external`
+  gleicht ebenfalls ab, aber nur einen Katalog, den die App schon mit dieser Liste
+  zusammengebracht hat. Testkataloge bleiben so für sich.
 - **Einstellungen an drei Orten.** Was die Kommandozeile auch wissen muss, steht
-  im Katalog (`setting`, `externalDeveloper`: externe Entwickler, Sidecar-Schalter,
-  Bildanalyse-Schalter). Was nur die App angeht, steht in `UserDefaults` (Sprache,
+  im Katalog (`setting`: Sidecar-Schalter, Bildanalyse-Schalter;
+  `externalDeveloper`). Was nur die App angeht, steht in `UserDefaults` (Sprache,
   Vorschau-Grenzen, Backup-Zeitplan, Export-Vorgaben, aufgeklappte Bereiche). Die
-  Entwicklungsvorgaben stehen in der gemeinsamen Liste.
+  Entwicklungsvorgaben und externen Entwickler stehen in der gemeinsamen Liste.
 
 ## 5. Vom Ordner zum Bild: die Abläufe
 

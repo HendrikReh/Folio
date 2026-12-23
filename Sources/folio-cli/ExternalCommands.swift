@@ -15,6 +15,27 @@ struct ExternalCommand: AsyncParsableCommand {
     )
 }
 
+extension CatalogOptions {
+    /// Opens the catalog with the external developers as they are now, also if they were
+    /// changed in the app while another catalog was open.
+    fileprivate func openWithDevelopers() async throws -> Catalog {
+        let catalog = try open()
+        let path = ProcessInfo.processInfo.environment["FOLIO_SHARED", default: ""]
+        do {
+            try SharedSettings.syncDevelopers(
+                ofJoined: catalog, url: path.isEmpty ? SharedSettings.defaultURL : URL(filePath: path))
+        } catch {
+            // The catalog's own developers still work.
+            let note = L10n.text(
+                "Die gemeinsamen externen Entwickler konnten nicht gelesen werden. Es gelten die aus dem Katalog: \(error.localizedDescription)",
+                en: "Could not read the shared external developers. Using the ones in the catalog: \(error.localizedDescription)")
+            FileHandle.standardError.write(Data((note + "\n").utf8))
+        }
+        try await PureRAW.registerIfNeeded(in: catalog)
+        return catalog
+    }
+}
+
 struct ExternalListCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "list",
@@ -27,8 +48,7 @@ struct ExternalListCommand: AsyncParsableCommand {
     @OptionGroup var options: CatalogOptions
 
     func run() async throws {
-        let catalog = try options.open()
-        try await PureRAW.registerIfNeeded(in: catalog)
+        let catalog = try await options.openWithDevelopers()
         let (developers, handoffs) = try await catalog.dbPool.read { db in
             (try ExternalDeveloper.fetchAll(db), try ExternalHandoff.fetchAll(db))
         }
@@ -79,8 +99,7 @@ struct ExternalSendCommand: AsyncParsableCommand {
     var dryRun = false
 
     func run() async throws {
-        let catalog = try options.open()
-        try await PureRAW.registerIfNeeded(in: catalog)
+        let catalog = try await options.openWithDevelopers()
         let filter = filters.filter
         guard filter.narrowsWithinScope else {
             throw ValidationError(
@@ -136,8 +155,7 @@ struct ExternalCollectCommand: AsyncParsableCommand {
     var all = false
 
     func run() async throws {
-        let catalog = try options.open()
-        try await PureRAW.registerIfNeeded(in: catalog)
+        let catalog = try await options.openWithDevelopers()
         let collector = ExternalCollector(catalog: catalog)
         let result = try await all ? collector.collectAll() : collector.collect()
         print(result.summary)

@@ -131,10 +131,6 @@ public struct ExternalSender: Sendable {
 
 /// Finds an installed DxO PureRAW and how it is set up.
 public enum PureRAW {
-    /// Set in the catalog once it was looked at, so a developer the user removed does
-    /// not come back at the next launch.
-    static let seededKey = "externalDevelopersSeeded"
-
     /// The newest PureRAW in the applications folders, with the place its own settings
     /// name for results: a fixed folder, a subfolder next to the originals, or the
     /// originals' folder. Without settings the subfolder `DxO` is assumed.
@@ -183,11 +179,11 @@ public enum PureRAW {
         in catalog: Catalog,
         detect: @Sendable () -> ExternalDeveloper? = { PureRAW.detect() }
     ) async throws -> ExternalDeveloper? {
-        let seeded = try await catalog.dbPool.read { db in try CatalogSetting.value(db, key: seededKey) != nil }
+        let seeded = try await catalog.dbPool.read { db in try CatalogSetting.value(db, key: ExternalDeveloper.seededKey) != nil }
         guard !seeded else { return nil }
         let found = detect()
         return try await catalog.dbPool.write { db in
-            try CatalogSetting.set(db, key: seededKey, value: "1")
+            try CatalogSetting.set(db, key: ExternalDeveloper.seededKey, value: "1")
             guard var developer = found, try ExternalDeveloper.fetchCount(db) == 0 else { return nil }
             try developer.insert(db)
             return developer

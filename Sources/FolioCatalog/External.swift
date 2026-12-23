@@ -43,6 +43,10 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
 
     public static let defaultSubfolder = "DxO"
 
+    /// Set in the catalog once it was looked at for PureRAW, so a developer the user
+    /// removed does not come back at the next launch.
+    public static let seededKey = "externalDevelopersSeeded"
+
     public init(
         id: Int64? = nil,
         name: String,

@@ -456,7 +456,9 @@ result again.
 1. **Setting up:** Settings › External Developers › “Add App …”. This is also where
    you say where the program puts its results (a subfolder next to the original,
    beside the original or one fixed folder) and which file types count. Folio
-   enters an installed DxO PureRAW by itself.
+   enters an installed DxO PureRAW by itself. The list applies to all catalogs on
+   this Mac; another catalog takes over changes when Folio opens it. If it still
+   waits for results of a developer you removed, it keeps that one until then.
 2. **Handing over:** “Photo › Edit In” or the context menu in the grid. Folio always
    hands over the original, even when a developed version is selected.
 3. **Collecting:** as long as hand-overs are open, Folio watches the result folders
@@ -711,7 +713,8 @@ exit status. An edit made during a write stays queued for the next pass.
 ## 14. Backups and restoring
 
 A backup is a copy of the catalog database: ratings, keywords, collections and
-develop settings. Photos and previews are not part of it. A copy of your presets is.
+develop settings. Photos and previews are not part of it. A copy of your
+presets and external developers is.
 
 Settings › Safekeeping:
 
@@ -733,6 +736,7 @@ quits, and at the next start works with the catalog of that time. What has been
 rated, tagged, developed or imported since then is missing. The previous catalog
 stays as a file with the backups, including its latest committed changes.
 Presets saved since then stay, and those the backup has in addition come back.
+The external developers stay as they are now.
 Close other instances and CLI jobs first. Folio checks that the database has
 a supported Folio schema before installing it.
 

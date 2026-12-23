@@ -66,8 +66,8 @@ struct PreviewOrder: Equatable {
 final class AppModel {
     private(set) var isOpeningCatalog = false
     private(set) var catalog: Catalog?
-    /// Where the presets are kept that every catalog shares. Without it, the catalog's
-    /// own are used.
+    /// Where the presets and external developers are kept that every catalog shares.
+    /// Without it, the catalog's own are used.
     @ObservationIgnored private(set) var shared: SharedSettings?
     private(set) var folders: [FolderSummary] = []
     private(set) var collections: [CollectionSummary] = []
@@ -488,8 +488,8 @@ final class AppModel {
             }.value
         } catch {
             errorMessage = L10n.text(
-                "Die gemeinsamen Vorgaben konnten nicht geöffnet werden. Folio verwendet die Vorgaben, die im Katalog liegen: \(error.localizedDescription)",
-                en: "Could not open the shared presets. Folio uses the ones kept in the catalog: \(error.localizedDescription)"
+                "Die gemeinsamen Vorgaben und externen Entwickler konnten nicht geöffnet werden. Folio verwendet die aus dem Katalog: \(error.localizedDescription)",
+                en: "Could not open the shared presets and external developers. Folio uses the ones in the catalog: \(error.localizedDescription)"
             )
         }
     }
@@ -542,8 +542,8 @@ final class AppModel {
         return Catalog.defaultURL
     }
 
-    /// The file named by `FOLIO_SHARED`, else the one for all catalogs of this Mac. Nil
-    /// for a catalog named by `FOLIO_CATALOG`: a trial must not touch the real presets.
+    /// The file named by `FOLIO_SHARED`, else the list for all catalogs of this Mac. Nil
+    /// for a catalog named by `FOLIO_CATALOG`: a trial must not touch the real list.
     static func sharedSettingsURL(
         _ environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> URL? {
