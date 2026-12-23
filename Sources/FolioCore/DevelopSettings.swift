@@ -131,26 +131,27 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            exposure = c.value(.exposure, default: 0)
-            contrast = c.value(.contrast, default: 0)
-            highlights = c.value(.highlights, default: 0)
-            shadows = c.value(.shadows, default: 0)
-            whites = c.value(.whites, default: 0)
-            blacks = c.value(.blacks, default: 0)
-            vibrance = c.value(.vibrance, default: 0)
-            saturation = c.value(.saturation, default: 0)
+            exposure = c.value(.exposure, default: exposure)
+            contrast = c.value(.contrast, default: contrast)
+            highlights = c.value(.highlights, default: highlights)
+            shadows = c.value(.shadows, default: shadows)
+            whites = c.value(.whites, default: whites)
+            blacks = c.value(.blacks, default: blacks)
+            vibrance = c.value(.vibrance, default: vibrance)
+            saturation = c.value(.saturation, default: saturation)
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(exposure, .exposure, unless: 0)
-            try c.put(contrast, .contrast, unless: 0)
-            try c.put(highlights, .highlights, unless: 0)
-            try c.put(shadows, .shadows, unless: 0)
-            try c.put(whites, .whites, unless: 0)
-            try c.put(blacks, .blacks, unless: 0)
-            try c.put(vibrance, .vibrance, unless: 0)
-            try c.put(saturation, .saturation, unless: 0)
+            try c.put(exposure, .exposure, unless: standard.exposure)
+            try c.put(contrast, .contrast, unless: standard.contrast)
+            try c.put(highlights, .highlights, unless: standard.highlights)
+            try c.put(shadows, .shadows, unless: standard.shadows)
+            try c.put(whites, .whites, unless: standard.whites)
+            try c.put(blacks, .blacks, unless: standard.blacks)
+            try c.put(vibrance, .vibrance, unless: standard.vibrance)
+            try c.put(saturation, .saturation, unless: standard.saturation)
         }
     }
 
@@ -220,18 +221,19 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            luma = c.value(.luma, default: [])
-            red = c.value(.red, default: [])
-            green = c.value(.green, default: [])
-            blue = c.value(.blue, default: [])
+            luma = c.value(.luma, default: luma)
+            red = c.value(.red, default: red)
+            green = c.value(.green, default: green)
+            blue = c.value(.blue, default: blue)
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(luma, .luma, unless: [])
-            try c.put(red, .red, unless: [])
-            try c.put(green, .green, unless: [])
-            try c.put(blue, .blue, unless: [])
+            try c.put(luma, .luma, unless: standard.luma)
+            try c.put(red, .red, unless: standard.red)
+            try c.put(green, .green, unless: standard.green)
+            try c.put(blue, .blue, unless: standard.blue)
         }
     }
 
@@ -260,16 +262,17 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            hue = c.value(.hue, default: 0)
-            saturation = c.value(.saturation, default: 0)
-            luminance = c.value(.luminance, default: 0)
+            hue = c.value(.hue, default: hue)
+            saturation = c.value(.saturation, default: saturation)
+            luminance = c.value(.luminance, default: luminance)
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(hue, .hue, unless: 0)
-            try c.put(saturation, .saturation, unless: 0)
-            try c.put(luminance, .luminance, unless: 0)
+            try c.put(hue, .hue, unless: standard.hue)
+            try c.put(saturation, .saturation, unless: standard.saturation)
+            try c.put(luminance, .luminance, unless: standard.luminance)
         }
     }
 
@@ -325,26 +328,27 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             if let sharpen = try? c.nestedContainer(keyedBy: SharpenKeys.self, forKey: .sharpen) {
-                sharpenAmount = sharpen.value(.amount, default: 0)
-                sharpenRadius = sharpen.value(.radius, default: 1)
+                sharpenAmount = sharpen.value(.amount, default: sharpenAmount)
+                sharpenRadius = sharpen.value(.radius, default: sharpenRadius)
             }
             if let denoise = try? c.nestedContainer(keyedBy: DenoiseKeys.self, forKey: .denoise) {
-                noiseReduction = denoise.value(.strength, default: 0)
-                colorNoiseReduction = denoise.value(.color, default: 0)
+                noiseReduction = denoise.value(.strength, default: noiseReduction)
+                colorNoiseReduction = denoise.value(.color, default: colorNoiseReduction)
             }
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            if sharpenAmount != 0 || sharpenRadius != 1 {
+            if sharpenAmount != standard.sharpenAmount || sharpenRadius != standard.sharpenRadius {
                 var sharpen = c.nestedContainer(keyedBy: SharpenKeys.self, forKey: .sharpen)
-                try sharpen.put(sharpenAmount, .amount, unless: 0)
-                try sharpen.put(sharpenRadius, .radius, unless: 1)
+                try sharpen.put(sharpenAmount, .amount, unless: standard.sharpenAmount)
+                try sharpen.put(sharpenRadius, .radius, unless: standard.sharpenRadius)
             }
-            if noiseReduction != 0 || colorNoiseReduction != 0 {
+            if noiseReduction != standard.noiseReduction || colorNoiseReduction != standard.colorNoiseReduction {
                 var denoise = c.nestedContainer(keyedBy: DenoiseKeys.self, forKey: .denoise)
-                try denoise.put(noiseReduction, .strength, unless: 0)
-                try denoise.put(colorNoiseReduction, .color, unless: 0)
+                try denoise.put(noiseReduction, .strength, unless: standard.noiseReduction)
+                try denoise.put(colorNoiseReduction, .color, unless: standard.colorNoiseReduction)
             }
         }
     }
@@ -382,23 +386,24 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            x = c.value(.x, default: 0)
-            y = c.value(.y, default: 0)
-            w = c.value(.w, default: 1)
-            h = c.value(.h, default: 1)
-            angle = c.value(.angle, default: 0)
-            turns = c.value(.turns, default: 0)
+            x = c.value(.x, default: x)
+            y = c.value(.y, default: y)
+            w = c.value(.w, default: w)
+            h = c.value(.h, default: h)
+            angle = c.value(.angle, default: angle)
+            turns = c.value(.turns, default: turns)
             self = normalized
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.put(x, .x, unless: 0)
-            try c.put(y, .y, unless: 0)
-            try c.put(w, .w, unless: 1)
-            try c.put(h, .h, unless: 1)
-            try c.put(angle, .angle, unless: 0)
-            try c.put(turns, .turns, unless: 0)
+            try c.put(x, .x, unless: standard.x)
+            try c.put(y, .y, unless: standard.y)
+            try c.put(w, .w, unless: standard.w)
+            try c.put(h, .h, unless: standard.h)
+            try c.put(angle, .angle, unless: standard.angle)
+            try c.put(turns, .turns, unless: standard.turns)
         }
 
         /// The crop as a rectangle inside the frame.
@@ -482,7 +487,10 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         public var erases: Bool
         public var tip = BrushTip()
 
-        public init(points: [CGPoint] = [], size: Double = 0.05, erases: Bool = false) {
+        /// How wide the brush is until the user changes it.
+        public static let standardSize = 0.05
+
+        public init(points: [CGPoint] = [], size: Double = standardSize, erases: Bool = false) {
             self.points = points
             self.size = size
             self.erases = erases
@@ -496,20 +504,21 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         /// holds hundreds of them, and a ten-thousandth of the picture is finer than a
         /// pixel of a 40-megapixel RAW at the brush sizes there are.
         public func encode(to encoder: any Encoder) throws {
+            let standard = Self()
             var c = encoder.container(keyedBy: CodingKeys.self)
             try c.encode(points.flatMap { [Self.rounded($0.x), Self.rounded($0.y)] }, forKey: .points)
             try c.encode(Self.rounded(size), forKey: .size)
-            try c.put(erases, .erases, unless: false)
-            try c.put(tip, .tip, unless: BrushTip())
+            try c.put(erases, .erases, unless: standard.erases)
+            try c.put(tip, .tip, unless: standard.tip)
         }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             let flat: [Double] = c.value(.points, default: [])
             points = stride(from: 0, to: flat.count - 1, by: 2).map { CGPoint(x: flat[$0], y: flat[$0 + 1]) }
-            size = c.value(.size, default: 0.05)
+            size = c.value(.size, default: Self.standardSize)
             erases = c.value(.erases, default: false)
-            tip = c.value(.tip, default: BrushTip())
+            tip = c.value(.tip, default: tip)
         }
 
         private static func rounded(_ value: Double) -> Double {
@@ -589,11 +598,12 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public func encode(to encoder: any Encoder) throws {
+            let standard = LocalAdjustment(kind: kind)
             var c = encoder.container(keyedBy: CodingKeys.self)
             try c.encode(id, forKey: .id)
             try c.encode(kind, forKey: .kind)
-            try c.put(tones, .tones, unless: .lights)
-            try c.put(level, .level, unless: 1)
+            try c.put(tones, .tones, unless: standard.tones)
+            try c.put(level, .level, unless: standard.level)
             try c.encode(invert, forKey: .invert)
             try c.encode(x1, forKey: .x1)
             try c.encode(y1, forKey: .y1)
@@ -604,30 +614,30 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             try c.encode(contrast, forKey: .contrast)
             try c.encode(saturation, forKey: .saturation)
             try c.encode(warmth, forKey: .warmth)
-            try c.put(strokes, .strokes, unless: [])
-            try c.put(selection, .selection, unless: Selection())
-            try c.put(effect, .effect, unless: LocalEffect())
+            try c.put(strokes, .strokes, unless: standard.strokes)
+            try c.put(selection, .selection, unless: standard.selection)
+            try c.put(effect, .effect, unless: standard.effect)
         }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            id = c.value(.id, default: UUID())
-            kind = c.value(.kind, default: .linear)
-            tones = c.value(.tones, default: .lights)
-            level = Self.bounded(c.value(.level, default: 1))
-            invert = c.value(.invert, default: false)
-            x1 = c.value(.x1, default: 0.5)
-            y1 = c.value(.y1, default: 0)
-            x2 = c.value(.x2, default: 0.5)
-            y2 = c.value(.y2, default: 0.5)
-            feather = c.value(.feather, default: 50)
-            exposure = c.value(.exposure, default: 0)
-            contrast = c.value(.contrast, default: 0)
-            saturation = c.value(.saturation, default: 0)
-            warmth = c.value(.warmth, default: 0)
-            strokes = c.value(.strokes, default: [])
-            selection = c.value(.selection, default: Selection())
-            effect = c.value(.effect, default: LocalEffect())
+            id = c.value(.id, default: id)
+            kind = c.value(.kind, default: kind)
+            tones = c.value(.tones, default: tones)
+            level = Self.bounded(c.value(.level, default: level))
+            invert = c.value(.invert, default: invert)
+            x1 = c.value(.x1, default: x1)
+            y1 = c.value(.y1, default: y1)
+            x2 = c.value(.x2, default: x2)
+            y2 = c.value(.y2, default: y2)
+            feather = c.value(.feather, default: feather)
+            exposure = c.value(.exposure, default: exposure)
+            contrast = c.value(.contrast, default: contrast)
+            saturation = c.value(.saturation, default: saturation)
+            warmth = c.value(.warmth, default: warmth)
+            strokes = c.value(.strokes, default: strokes)
+            selection = c.value(.selection, default: selection)
+            effect = c.value(.effect, default: effect)
         }
     }
 
@@ -641,29 +651,30 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        processVersion = c.value(.processVersion, default: DevelopSettings.currentProcessVersion)
+        processVersion = c.value(.processVersion, default: processVersion)
         whiteBalance = try? c.decodeIfPresent(WhiteBalance.self, forKey: .whiteBalance)
-        tone = c.value(.tone, default: Tone())
-        curve = c.value(.curve, default: Curves())
-        hsl = c.value(.hsl, default: HSL())
-        monochrome = c.value(.monochrome, default: Monochrome())
-        detail = c.value(.detail, default: Detail())
+        tone = c.value(.tone, default: tone)
+        curve = c.value(.curve, default: curve)
+        hsl = c.value(.hsl, default: hsl)
+        monochrome = c.value(.monochrome, default: monochrome)
+        detail = c.value(.detail, default: detail)
         crop = try? c.decodeIfPresent(Crop.self, forKey: .crop)
         if crop?.isIdentity == true { crop = nil }
-        masks = c.value(.masks, default: [])
+        masks = c.value(.masks, default: masks)
     }
 
     public func encode(to encoder: any Encoder) throws {
+        let standard = Self()
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(processVersion, forKey: .processVersion)
         try c.encodeIfPresent(whiteBalance, forKey: .whiteBalance)
-        try c.put(tone, .tone, unless: Tone())
-        try c.put(curve, .curve, unless: Curves())
-        try c.put(hsl, .hsl, unless: HSL())
-        try c.put(monochrome, .monochrome, unless: Monochrome())
-        try c.put(detail, .detail, unless: Detail())
+        try c.put(tone, .tone, unless: standard.tone)
+        try c.put(curve, .curve, unless: standard.curve)
+        try c.put(hsl, .hsl, unless: standard.hsl)
+        try c.put(monochrome, .monochrome, unless: standard.monochrome)
+        try c.put(detail, .detail, unless: standard.detail)
         if let crop, !crop.isIdentity { try c.encode(crop, forKey: .crop) }
-        try c.put(masks, .masks, unless: [])
+        try c.put(masks, .masks, unless: standard.masks)
     }
 
     /// The settings as the JSON the catalog and the sidecars hold, keys sorted.

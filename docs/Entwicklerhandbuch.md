@@ -971,6 +971,10 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 1. In `DevelopSettings` das Feld anlegen, mit Standardwert, und beim Lesen
    `value(_:default:)` verwenden. Beim Schreiben bleibt der Standardwert weg.
+   Den Standardwert nur einmal schreiben, in der Eigenschaft: Lesen, Schreiben
+   (`unless: standard.…`) und das Zurücksetzen des Reglers nehmen ihn von dort. Einen
+   Standardwert später nie ändern. Jedes Foto, bei dem das Feld fehlt, sähe sonst
+   anders aus.
 2. In `DevelopPipeline` an der Stelle der Reihenfolge einbauen, an die er gehört.
    Wirkt er auf Farbe oder Ton als Ganzes, gehört er in `ColorGrade` und damit in
    die Farbtabelle.

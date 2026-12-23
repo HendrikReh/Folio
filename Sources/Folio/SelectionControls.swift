@@ -25,13 +25,14 @@ struct MaskEdit {
         Binding(get: { mask[keyPath: key] }, set: { set(key, $0, name: name) })
     }
 
-    /// `range`, `neutral` and `step` are what the slider shows: the stored value times `scale`.
+    /// `range` and `step` are what the slider shows: the stored value times `scale`. It
+    /// resets to what a new mask of this kind has.
     @MainActor func slider(
         _ title: String, _ key: WritableKeyPath<DevelopSettings.LocalAdjustment, Double>,
-        _ range: ClosedRange<Double>, _ neutral: Double,
-        scale: Double = 1, step: Double = 1, digits: Int? = nil, showsSign: Bool = false
+        _ range: ClosedRange<Double>, scale: Double = 1, step: Double = 1, digits: Int? = nil, showsSign: Bool = false
     ) -> some View {
-        DevelopSlider(title: title, value: mask[keyPath: key] * scale, range: range, step: step, neutral: neutral,
+        DevelopSlider(title: title, value: mask[keyPath: key] * scale, range: range, step: step,
+                      neutral: Mask(kind: mask.kind)[keyPath: key] * scale,
                       fractionDigits: digits ?? (step < 1 ? 1 : 0), showsSign: showsSign) { set(key, $0 / scale) }
     }
 }
@@ -70,8 +71,8 @@ struct SelectionControls: View {
             }.disabled(writing || d.source == nil)
             DisclosureGroup(L10n.text("Maske verfeinern", en: "Refine Mask")) {
                 VStack(spacing: 5) {
-                    edit.slider(L10n.text("Verstärkung", en: "Gain"), \.selection.gain, 0.1...8, 1, step: 0.1)
-                    edit.slider(L10n.text("Weichzeichner", en: "Blur"), \.selection.blur, 0...100, 0)
+                    edit.slider(L10n.text("Verstärkung", en: "Gain"), \.selection.gain, 0.1...8, step: 0.1)
+                    edit.slider(L10n.text("Weichzeichner", en: "Blur"), \.selection.blur, 0...100)
                 }.padding(.top, 4)
             }
             if d.settings.masks.first?.id != mask.id { calculator }
@@ -146,8 +147,8 @@ struct SelectionControls: View {
                 LinearGradient(colors: [.red, .yellow, .green, .cyan, .blue, .pink, .red],
                                startPoint: .leading, endPoint: .trailing)
                     .frame(height: 5).clipShape(Capsule())
-                edit.slider(L10n.text("Farbton", en: "Hue"), \.selection.hue, 0...360, 210)
-                edit.slider(L10n.text("Toleranz", en: "Tolerance"), \.selection.tolerance, 5...180, 40)
+                edit.slider(L10n.text("Farbton", en: "Hue"), \.selection.hue, 0...360)
+                edit.slider(L10n.text("Toleranz", en: "Tolerance"), \.selection.tolerance, 5...180)
             }
             Picker(mode, selection: edit.binding(\.selection.shape, mode)) {
                 Text(L10n.text("Stufen", en: "Levels")).tag(DevelopSettings.SelectionShape.series)
@@ -158,9 +159,9 @@ struct SelectionControls: View {
             case .series: series
             case .zone: zones
             case .range:
-                edit.slider(L10n.text("Von", en: "From"), \.selection.low, 0...100, 25)
-                edit.slider(L10n.text("Bis", en: "To"), \.selection.high, 0...100, 75)
-                edit.slider(L10n.text("Übergang", en: "Falloff"), \.selection.softness, 0...100, 15)
+                edit.slider(L10n.text("Von", en: "From"), \.selection.low, 0...100)
+                edit.slider(L10n.text("Bis", en: "To"), \.selection.high, 0...100)
+                edit.slider(L10n.text("Übergang", en: "Falloff"), \.selection.softness, 0...100)
             }
         }
     }
@@ -204,8 +205,8 @@ struct SelectionControls: View {
                     }.buttonStyle(.plain)
                 }
             }
-            edit.slider(center, \.selection.center, 0...100, 50)
-            edit.slider(L10n.text("Breite", en: "Width"), \.selection.width, 1...100, 20)
+            edit.slider(center, \.selection.center, 0...100)
+            edit.slider(L10n.text("Breite", en: "Width"), \.selection.width, 1...100)
         }
     }
 
@@ -242,7 +243,7 @@ struct SelectionControls: View {
                 Text(L10n.text("Band", en: "Band")).tag(DevelopSettings.GradientShape.band)
                 Text(L10n.text("Gestuft", en: "Stepped")).tag(DevelopSettings.GradientShape.stepped)
             }
-            edit.slider(L10n.text("Mittelpunkt", en: "Midpoint"), \.selection.midpoint, 5...95, 50)
+            edit.slider(L10n.text("Mittelpunkt", en: "Midpoint"), \.selection.midpoint, 5...95)
             Toggle(L10n.text("Im Foto ziehen", en: "Draw on Photo"), isOn: Binding(
                 get: { d.drawingGradientID == mask.id },
                 set: {
@@ -283,7 +284,7 @@ struct MaskEffectControls: View {
         let restore = L10n.text("Quellfarbe verwenden", en: "Use Source Color")
         return VStack(alignment: .leading, spacing: 6) {
             BlendControls(mask: mask, label: blend)
-            edit.slider(L10n.text("Deckkraft", en: "Opacity"), \.effect.opacity, 0...100, 100)
+            edit.slider(L10n.text("Deckkraft", en: "Opacity"), \.effect.opacity, 0...100)
             fillControl(edit)
             Toggle(restore, isOn: edit.binding(\.effect.restoreColor, restore))
                 .disabled(mask.effect.fill != nil)
@@ -461,6 +462,6 @@ struct BrushDynamics: View {
     private func slider(_ label: String, _ key: WritableKeyPath<Tip, Double>) -> some View {
         let d = model.develop
         return DevelopSlider(title: label, value: d.brushTip[keyPath: key], range: 0...100,
-                             neutral: 100, showsSign: false) { d.brushTip[keyPath: key] = $0 }
+                             neutral: Tip()[keyPath: key], showsSign: false) { d.brushTip[keyPath: key] = $0 }
     }
 }
