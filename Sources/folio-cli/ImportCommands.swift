@@ -20,7 +20,7 @@ struct ImportCommand: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.open()
-        let root = URL(filePath: (folder as NSString).expandingTildeInPath)
+        let root = URL(typedPath: folder)
         let clock = ContinuousClock()
         let start = clock.now
         let printer = ProgressPrinter()
@@ -29,7 +29,8 @@ struct ImportCommand: AsyncParsableCommand {
             printer.print(progress)
         }
 
-        printRate(result.summary, count: result.imported + result.updated, elapsed: clock.now - start)
+        printer.finish(result.summary)
+        printRate(count: result.imported + result.updated, elapsed: clock.now - start)
         try finishCommand(incomplete: result.failed > 0, failures: result.failures)
     }
 }
@@ -87,7 +88,8 @@ struct PreviewsCommand: AsyncParsableCommand {
             printer.print(progress.summary)
         }
 
-        printRate(result.summary, count: result.created, elapsed: clock.now - start)
+        printer.finish(result.summary)
+        printRate(count: result.created, elapsed: clock.now - start)
         try finishCommand(
             incomplete: result.failed > 0 || result.offline > 0 || result.stop == .diskFull,
             failures: result.failures)
@@ -116,15 +118,15 @@ struct ThumbnailsCommand: AsyncParsableCommand {
             printer.print(progress.summary)
         }
 
-        printRate(result.summary, count: result.rebuilt, elapsed: clock.now - start)
+        printer.finish(result.summary)
+        printRate(count: result.rebuilt, elapsed: clock.now - start)
         try finishCommand(incomplete: result.failed > 0 || result.offline > 0, failures: result.failures)
     }
 }
 
-private func printRate(_ summary: String, count: Int, elapsed: Duration) {
+private func printRate(count: Int, elapsed: Duration) {
     let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
     let rate = seconds > 0 ? Double(count) / seconds : 0
-    print("\r\(summary)        ")
     print(
         String(
             format: L10n.text("Dauer: %.1f s, %.1f Bilder/s", en: "Time: %.1f s, %.1f images/s"),

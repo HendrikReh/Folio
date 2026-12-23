@@ -25,8 +25,16 @@ struct CatalogOptions: ParsableArguments {
     @Option(name: .shortAndLong, help: ArgumentHelp(L10n.text("Pfad zum .folio-Katalog.", en: "Path to the .folio catalog.")))
     var catalog: String = Catalog.defaultURL.path
 
-    func open() throws -> Catalog {
-        try Catalog(url: URL(filePath: (catalog as NSString).expandingTildeInPath))
+    var url: URL { URL(typedPath: catalog) }
+
+    func open() throws -> Catalog { try Catalog(url: url) }
+}
+
+extension URL {
+    /// A path as someone typed it. The shell leaves a `~` alone inside quotes and
+    /// after `--option=`.
+    init(typedPath path: String) {
+        self.init(filePath: (path as NSString).expandingTildeInPath)
     }
 }
 
@@ -69,7 +77,7 @@ struct SelectionOptions: ParsableArguments {
     }
 }
 
-/// Prints at most one progress line per half second.
+/// Prints at most one progress line per half second, and the summary over the last one.
 final class ProgressPrinter: @unchecked Sendable {
     private let lock = NSLock()
     private var lastPrint = Date.distantPast
@@ -84,6 +92,11 @@ final class ProgressPrinter: @unchecked Sendable {
         guard Date.now.timeIntervalSince(lastPrint) > 0.5 else { return }
         lastPrint = .now
         FileHandle.standardOutput.write(Data("\r\(line)    ".utf8))
+    }
+
+    /// Ends the progress line with what came of the run.
+    func finish(_ summary: String) {
+        Swift.print("\r\(summary)        ")
     }
 }
 

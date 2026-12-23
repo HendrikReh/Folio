@@ -32,12 +32,9 @@ struct AnalyzeCommand: AsyncParsableCommand {
         let result = try await PhotoAnalyzer(catalog: catalog).run { progress in
             printer.print("\(progress.analysed + progress.failed)/\(progress.total)")
         }
-        print("\r\(result.summary)        ")
+        printer.finish(result.summary)
         let (faces, places) = try await catalog.dbPool.read { db in
-            (
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM analysis WHERE faceCount > 0") ?? 0,
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM exif WHERE gpsLatitude IS NOT NULL") ?? 0
-            )
+            (try PhotoAnalysis.withFacesCount(db), try ExifRecord.withPlaceCount(db))
         }
         print("\(L10n.text("Fotos mit Gesichtern:", en: "Photos with faces:")) \(faces)")
         print("\(L10n.text("Fotos mit Ort:", en: "Photos with a place:")) \(places)")
@@ -112,11 +109,7 @@ struct PeopleList: AsyncParsableCommand {
     func run() async throws {
         let catalog = try options.open()
         let (people, faces, unnamed) = try await catalog.dbPool.read { db in
-            (
-                try PersonSummary.fetchAll(db),
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face") ?? 0,
-                try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM face WHERE personId IS NULL") ?? 0
-            )
+            (try PersonSummary.fetchAll(db), try People.faceCount(db), try People.unnamedFaceCount(db))
         }
         for person in people {
             print("\(person.name): \(person.photoCount)")

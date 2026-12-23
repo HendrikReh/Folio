@@ -57,6 +57,29 @@ import Testing
         }
     }
 
+    @Test func countsTellFacesPeopleAndPlacesApart() throws {
+        func counts() throws -> [Int] {
+            try catalog.dbPool.read { db in
+                [
+                    try PhotoAnalysis.withFacesCount(db), try People.faceCount(db), try People.unnamedFaceCount(db),
+                    try People.count(db), try ExifRecord.withPlaceCount(db),
+                ]
+            }
+        }
+        #expect(try counts() == [0, 0, 0, 0, 0])
+        let place = CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.3)
+        try keep("a.jpg", [(place, nil), (place.offsetBy(dx: 0.4, dy: 0), nil)])
+        try keep("b.jpg", [(place, nil)])
+        try keep("c.jpg", [])
+        let (face, photo) = (try faces(of: "a.jpg")[0], try id("d.jpg"))
+        try catalog.dbPool.write { db in
+            _ = try People.name(db, faceId: face.id, as: "Anna")
+            try db.execute(
+                sql: "UPDATE exif SET gpsLatitude = 0, gpsLongitude = 0 WHERE assetId = ?", arguments: [photo])
+        }
+        #expect(try counts() == [2, 3, 2, 1, 1])
+    }
+
     @Test func namedFacesMakePeopleThatFilterAndSearchFind() throws {
         try keep("a.jpg", [(CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.3), print(0))])
         try keep("b.jpg", [(CGRect(x: 0.5, y: 0.2, width: 0.2, height: 0.3), print(0))])

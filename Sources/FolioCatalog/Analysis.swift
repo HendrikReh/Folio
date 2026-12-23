@@ -143,6 +143,11 @@ public enum PhotoAnalysis {
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM analysis") ?? 0
     }
 
+    /// How many photos show at least one face.
+    public static func withFacesCount(_ db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM analysis WHERE faceCount > 0") ?? 0
+    }
+
     /// `featurePrint` is nil for a photo whose thumbnail could not be read: it counts
     /// as looked at and is never similar to anything.
     public static func save(_ db: Database, assetId: Int64, featurePrint: Data?, faceCount: Int) throws {
