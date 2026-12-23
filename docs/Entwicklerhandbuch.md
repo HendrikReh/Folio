@@ -5,7 +5,7 @@
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
-Version 0.10.1 und kennzeichnet Änderungen im Entwicklungsstand.
+Version 0.11.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
 im [Testhandbuch](Testhandbuch.md). Kompakte Regeln und Einstiegspunkte für
@@ -56,7 +56,7 @@ Bestand von etwa 100.000 RAW-Dateien gedacht. Vier Entscheidungen prägen den Co
 Die beiden Swift-Paketabhängigkeiten sind [GRDB](https://github.com/groue/GRDB.swift)
 (ab 7.0) für SQLite und
 [swift-argument-parser](https://github.com/apple/swift-argument-parser) (ab 1.5)
-für die Kommandozeile. Der Entwicklungsstand enthält auch ein Modell zur
+für die Kommandozeile. Folio enthält auch ein Modell zur
 Himmelserkennung. macOS liefert Core ML, ImageIO, Core Image, Vision, MapKit,
 AppKit und SwiftUI.
 
@@ -688,7 +688,7 @@ ein Kamera-RAW behandeln würde.
 bleibt weg, was dem Standard entspricht, sodass ein unberührtes Foto fast nichts
 speichert.
 
-**Himmelsmasken (Entwicklungsstand nach 0.10.1).** `DevelopModel.selectSky()`
+**Himmelsmasken (seit 0.11.0).** `DevelopModel.selectSky()`
 prüft die aktuelle Quelle über `PictureWork`, bevor es eine neutrale Maske
 anlegt. `SkyMask` dekodiert das aufrechte Bild mit neutralen Einstellungen
 und bis zu 1536 Pixeln Kantenlänge. Vision filtert wahrscheinliche Innenaufnahmen
@@ -897,7 +897,7 @@ Sidecars.
 - **Entwickeln.** `DevelopModel` hält die Einstellungen des gezeigten Fotos:
   `change` rendert einen Entwurf, während ein Regler bewegt wird, `commit`
   speichert und meldet den Schritt beim `UndoManager` des Fensters an, `apply` tut
-  beides in einem Schritt. In 0.10.1 wartet `DevelopTrack` beim ersten
+  beides in einem Schritt. `DevelopTrack` wartet beim ersten
   Klick auf die Reglerbahn ab, ob AppKit einen Doppelklick erkennt. Beim
   Zurücksetzen speichert Folio den exakten Ausgangswert einmal, auch wenn
   die Schrittweite beim Ziehen den Weißabgleich oder die Kanalgewichte

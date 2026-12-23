@@ -5,7 +5,7 @@
 For everyone who checks Folio: before a release, after a change or with a new
 camera. This manual describes how to set up a safe test environment, what the
 automated tests cover and what has to be checked by hand. It applies to
-version 0.10.1 and flags additions in the development build.
+version 0.11.0.
 
 How Folio is used is in the [Manual](Manual.md). How the code is laid out is in the
 [Developer Guide](DeveloperGuide.md).
@@ -164,7 +164,7 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # writi
 
 At the end every test target reports a line “Test run with … tests … passed”. With
 RAW samples in `assets/RAW` and PureRAW DNGs in `assets/PureRAW4`, 518 of the 523
-tests run by default in the development build. The other five are scale tests that need `FOLIO_SCALE`
+tests run by default. The other five are scale tests that need `FOLIO_SCALE`
 ([section 8](#8-measuring-speed)). Without samples the suite skips another 24
 tests that read real files.
 
@@ -353,7 +353,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | ENT-20 | Use Hue and the eyedropper on a monochrome photo. Select Overlay, then Use Source Color. | The color source is visible during sampling. The overlay marks the hue. Only the selection regains its color. |
 | ENT-21 | Paint with low flow and 50% opacity. Shift-click, then restrict by Lights and intersect with a gradient. | Each stroke has a ceiling. Repeated strokes build up. The straight segment follows both restrictions. |
 | ENT-22 | Hover over blend modes. Leave without clicking. Save Mask as TIFF after a turn and crop. | The previous blend returns. The TIFF has one 16-bit gray channel and follows the crop. |
-| ENT-23 | Development build after 0.10.1. Open a landscape with a tree line. Choose Local Adjustments › Select Sky. Try Feather, Exposure and Invert. Paste the settings onto a second landscape, then try Select Sky indoors. | The magenta overlay follows the skyline before any adjustment. The selection follows the new horizon on paste. When no sky is detected, Folio reports it and adds no mask. |
+| ENT-23 | Open a landscape with a tree line. Choose Local Adjustments › Select Sky. Try Feather, Exposure and Invert. Paste the settings onto a second landscape, then try Select Sky indoors. | The magenta overlay follows the skyline before any adjustment. The selection follows the new horizon on paste. When no sky is detected, Folio reports it and adds no mask. |
 | ENT-24 | With the same `FOLIO_SHARED` file for every start: save a preset in a first catalog, quit, start with a second one. Delete the preset there, quit, start with the first | The second catalog offers the preset. Back in the first it is gone |
 
 ### External developers

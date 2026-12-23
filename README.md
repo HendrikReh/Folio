@@ -1,7 +1,7 @@
 # ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
-  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.10.1"><img src="https://img.shields.io/badge/Version-0.10.1-9B5DE5" alt="Version 0.10.1"></a>
+  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.11.0"><img src="https://img.shields.io/badge/Version-0.11.0-9B5DE5" alt="Version 0.11.0"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -18,9 +18,9 @@ Your originals stay in their folders. Folio saves edits in a local catalog,
 and smart previews let you keep working when a drive is disconnected. Folio
 was designed around a library of about 100,000 Canon and Sony RAW files.
 
-**[Download Folio 0.10.1 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip)** ·
-[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS) ·
-[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1)
+**[Download Folio 0.11.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip)** ·
+[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS) ·
+[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0)
 
 Folio runs on **Apple Silicon with macOS 15 or later**. Unzip the download,
 drag `Folio.app` to Applications and open it. Press ⇧⌘I to add your first photos.
@@ -47,7 +47,7 @@ before building. The app needs the SwiftUI macros that ship with Xcode.
 
 ## Try Folio with a temporary catalog
 
-Download the [0.10.1 source](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1)
+Download the [0.11.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0)
 or clone the repository. Open Terminal in the project folder and keep the same
 shell open for the CLI examples.
 
@@ -103,7 +103,7 @@ depends on the camera and macOS support.
   is a separate action that requires confirmation.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
-  linear, radial, subject and brush masks. Use the global or local
+  linear, radial, subject, sky and brush masks. Use the global or local
   [black-and-white mixer](docs/Manual.md#8-developing) with color
   filters and split toning. Sample a tonal zone or hue, constrain a brush
   or gradient by luminosity, combine selections, preview blends and save a
@@ -155,26 +155,30 @@ output names.
 
 ## Status
 
-**Development build after 0.10.1.** In **Develop › Local Adjustments**, choose
-**Select Sky** beside **Subject**. Check the magenta overlay, then lower
-**Exposure** to recover cloud detail or use **Invert** to adjust the foreground.
-Folio runs the [sky model](https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing/tree/1f7811b32b64ddc957269defff84bc87a3f0b74f)
-on your Mac and recalculates the selection for each photo. See the
-[manual](docs/Manual.md#8-developing) for examples and limitations.
-The model is included under its [MIT license](Sources/FolioRender/SkyModel/LICENSE.txt).
+[Version 0.11.0](CHANGELOG.md) selects the sky for you, keeps several catalogs
+and gives the window a clearer layout.
 
-[Version 0.10.1](CHANGELOG.md) fixes individual slider resets in
-[Develop](docs/Manual.md#8-developing). Double-click the handle, track, label or
-value to reset one setting. For example, resetting **Sharpening** keeps the
-**Radius** you chose. Press ⌘Z to undo the reset.
+- **Sky masks.** In **Develop › Local Adjustments**, choose **Select Sky** beside
+  **Subject**. Check the magenta overlay, then lower **Exposure** to recover cloud
+  detail or use **Invert** to adjust the foreground. Folio runs the
+  [sky model](https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing/tree/1f7811b32b64ddc957269defff84bc87a3f0b74f)
+  on your Mac and recalculates the selection for each photo. The
+  [manual](docs/Manual.md#8-developing) has examples and limitations. The model is
+  included under its [MIT license](Sources/FolioRender/SkyModel/LICENSE.txt).
+- **Several catalogs.** Create, open and switch catalogs in the **File** menu.
+  Presets and external developers now apply to every catalog on the Mac. Folio
+  adopts the ones you already have.
+- **One header.** Import and export sit at top right. Search, filters and the
+  timeline stay above the grid and the map, and the filmstrip also appears while
+  developing. Press **?** to see all keyboard shortcuts.
+- **Resetting a section.** The arrow in each Develop heading resets only that
+  section, and a dot shows where something has changed.
 
-**Temperature** and **Tint** each return to their own starting value. When
-the original RAW is offline, Folio uses the camera values recorded with the
-edit if available. Choose **As Shot** to reset both. Catalogs from 0.10.0
-open without a migration.
+Catalogs from 0.10.0 and 0.10.1 open without a migration. When opening a 0.9.3
+catalog, Folio backs up the database before upgrading it. Use 0.11.0 or later for
+photos with sky masks, because 0.10.1 can interpret them as gradients. Luminosity
+masks need 0.10.0 or later.
 
-When opening a 0.9.3 catalog, Folio backs up the database before upgrading it.
-Use 0.10.0 or later for luminosity masks and the development build for sky masks.
 Folio tracks backups per catalog and keeps failed XMP writes
 queued for retry. Keep [catalog backups](docs/Manual.md#14-backups-and-restoring)
 even with sidecars enabled. Names alone cannot restore face regions after a crop.

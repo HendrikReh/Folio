@@ -6,11 +6,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.11.0] – 2026-12-24
+
 ### Hinzugefügt
 
 - Der Release-Mac signiert die App mit Developer ID, lässt sie von Apple
   beglaubigen und prüft das fertige Paket mit Gatekeeper.
-
 - Das Release-Skript baut und prüft die Mac-App und liefert das ZIP mit
   SHA-256-Prüfsumme aus. GitHub prüft die Dateien bei jeder Veröffentlichung.
 - Unter „Entwickeln › Lokale Anpassungen“ wählt „Himmel“ den Himmel auf
@@ -18,7 +19,6 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Korrektur. Beim Einfügen von Einstellungen ermittelt Folio die Auswahl
   für jedes Foto neu. Erkennt Folio keinen Himmel, bleibt das Foto auch
   bei umgekehrter Himmelsmaske unverändert.
-
 - Folio kann mehrere Kataloge führen. Im Menü „Ablage“ legst du neue an, öffnest
   andere und wechselst zu den zuletzt benutzten. Ein Doppelklick auf einen Katalog
   im Finder öffnet ihn. Zum Wechseln startet Folio neu; es beginnt mit dem Katalog,
@@ -73,7 +73,6 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Der Import läuft auch dann zügig, wenn andere Programme den Mac auslasten.
 - Beim schnellen Scrollen liest Folio keine Miniaturen mehr für Fotos, die
   schon nicht mehr zu sehen sind.
-
 - Folio liest die Vorschau eines Fotos nur noch einmal, um alle Gesichter
   darauf zu zeigen, und behält davon nur die Ausschnitte im Speicher.
 - Folio sucht nur noch in der Lupe nach Namen für Gesichter, nicht mehr bei jedem
@@ -496,7 +495,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.10.1...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.11.0
 [0.10.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.1
 [0.10.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.0
 [0.9.3]: https://github.com/HendrikReh/Folio/releases/tag/v0.9.3

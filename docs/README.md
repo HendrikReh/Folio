@@ -5,8 +5,7 @@
 ## Deutsch
 
 Drei Handbücher, je eines für die Frage, mit der man kommt, jedes auf Deutsch und
-auf Englisch. Alle gelten für Version 0.10.1. Die Himmelsauswahl ist als
-Neuerung im Entwicklungsstand gekennzeichnet.
+auf Englisch. Alle gelten für Version 0.11.0.
 
 | Wer | Dokument | Inhalt |
 | --- | --- | --- |
@@ -36,7 +35,7 @@ Außerhalb dieses Ordners:
 ## English
 
 Three manuals, one for each question you come with, each in German and English.
-All describe version 0.10.1 and mark Select Sky as a development feature.
+All describe version 0.11.0.
 
 | For | Document | Content |
 | --- | --- | --- |

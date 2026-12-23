@@ -4,8 +4,7 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It covers version 0.10.1
-and identifies changes in the development build.
+catalog, a filter, a control, a text, a release. It covers version 0.11.0.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). Concise rules and navigation pointers for coding
@@ -55,7 +54,7 @@ RAW files. Four decisions shape the code:
 The two Swift package dependencies are [GRDB](https://github.com/groue/GRDB.swift)
 (7.0 or later) for SQLite and
 [swift-argument-parser](https://github.com/apple/swift-argument-parser) (1.5 or later)
-for the command line. The development build also includes a sky segmentation
+for the command line. Folio also includes a sky segmentation
 model. macOS supplies Core ML, ImageIO, Core Image, Vision, MapKit, AppKit and SwiftUI.
 
 ## 2. Setting up
@@ -645,7 +644,7 @@ instead of through ImageIO, which would treat it like a camera RAW.
 `DevelopSettings` is versioned JSON (`process_version`). Saving leaves out whatever
 matches the default, so an untouched photo stores almost nothing.
 
-**Sky masks (development build after 0.10.1).** `DevelopModel.selectSky()`
+**Sky masks (since 0.11.0).** `DevelopModel.selectSky()`
 checks the current source through `PictureWork` before adding a neutral mask.
 `SkyMask` decodes the upright frame with neutral settings at up to 1536 px.
 Vision screens out likely indoor scenes. Core ML predicts a 384 × 384 mask.
@@ -829,7 +828,7 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   the arrow, dimmed without a change, use `isEdited`; a click on the arrow calls `reset`.
 - **Developing.** `DevelopModel` holds the settings of the photo shown: `change`
   renders a draft while a control is moved, `commit` saves and registers the step
-  with the window's `UndoManager`, `apply` does both in one step. In 0.10.1,
+  with the window's `UndoManager`, `apply` does both in one step.
   `DevelopTrack` uses an AppKit double-click recognizer to defer the first
   track click. A reset commits the exact starting value once, bypassing
   drag rounding for camera white balance and mixer weights.

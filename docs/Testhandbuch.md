@@ -5,7 +5,7 @@
 Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
 neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
 was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
-Version 0.10.1 und kennzeichnet Ergänzungen im Entwicklungsstand.
+Version 0.11.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie der Code aufgebaut
 ist, steht im [Entwicklerhandbuch](Entwicklerhandbuch.md).
@@ -168,8 +168,8 @@ swift test --filter "LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng"   # DNG s
 ```
 
 Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit
-RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen im
-Entwicklungsstand im Normalfall 518 der 523 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
+RAW-Beispielen in `assets/RAW` und PureRAW-DNGs in `assets/PureRAW4` laufen
+im Normalfall 518 der 523 Tests. Die fünf Lasttests brauchen `FOLIO_SCALE`
 ([Abschnitt 8](#8-tempo-messen)). Ohne Beispiele entfallen weitere 24 Tests
 mit echten Dateien.
 
@@ -364,7 +364,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | ENT-20 | Im Schwarzweißbild Farbton und Pipette nutzen. Overlay und dann Quellfarbe verwenden wählen. | Die Pipette zeigt das Farbbild. Das Overlay markiert den Farbton. Nur die Auswahl bekommt Farbe zurück. |
 | ENT-21 | Mit wenig Fluss und 50 % Deckkraft malen. Umschalt-Klick, auf Lichter beschränken und Schnittmenge mit Verlauf bilden. | Die Deckung ist je Strich begrenzt. Weitere Striche verstärken sie. Die Gerade folgt beiden Einschränkungen. |
 | ENT-22 | Mischmodi mit der Maus prüfen und ohne Klick verlassen. Nach Drehung und Zuschnitt Maske als TIFF sichern. | Der vorherige Modus gilt wieder. Das TIFF hat einen Graukanal mit 16 Bit und folgt dem Ausschnitt. |
-| ENT-23 | Entwicklungsstand nach 0.10.1. Landschaft mit Baumreihe öffnen. Unter „Lokale Anpassungen“ auf „Himmel“ klicken. Weiche Kante, Belichtung und Umkehren testen. Einstellungen in eine zweite Landschaft einfügen. „Himmel“ bei einer Innenaufnahme testen. | Das magentafarbene Overlay folgt vor der ersten Änderung der Baumreihe. Nach dem Einfügen folgt die Auswahl dem neuen Horizont. Erkennt Folio keinen Himmel, meldet es das und legt keine Maske an. |
+| ENT-23 | Landschaft mit Baumreihe öffnen. Unter „Lokale Anpassungen“ auf „Himmel“ klicken. Weiche Kante, Belichtung und Umkehren testen. Einstellungen in eine zweite Landschaft einfügen. „Himmel“ bei einer Innenaufnahme testen. | Das magentafarbene Overlay folgt vor der ersten Änderung der Baumreihe. Nach dem Einfügen folgt die Auswahl dem neuen Horizont. Erkennt Folio keinen Himmel, meldet es das und legt keine Maske an. |
 | ENT-24 | Mit derselben Datei `FOLIO_SHARED` für alle Starts: im ersten Katalog eine Vorgabe sichern, beenden, mit einem zweiten Katalog starten. Die Vorgabe dort löschen, beenden, mit dem ersten starten | Der zweite Katalog bietet die Vorgabe an. Zurück im ersten ist sie weg |
 
 ### Externe Entwickler
