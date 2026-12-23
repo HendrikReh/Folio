@@ -4,8 +4,7 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.10.1 and marks features added in the
-development build.
+changed. This manual describes version 0.11.0.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
@@ -55,7 +54,7 @@ work requires separate permission.
 
 ## 2. First steps
 
-**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/Folio-0.10.1-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.10.1/SHA256SUMS)
+**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS)
 
 You need Apple Silicon and macOS 15 or later. Unzip the download and drag
 `Folio.app` to Applications. The Mac app is signed with Developer ID and notarized by Apple.
@@ -325,7 +324,7 @@ edit if available. Choose **As Shot** to reset both together.
 | Tone Curve | For all channels or Red, Green, Blue. Dragging on the curve sets a point and moves it; dragged out of the field it disappears |
 | Color (HSL) | Hue, Saturation and Luminance for eight colours |
 | Detail | Sharpening with Radius, Noise, Color Noise |
-| Local Adjustments | Gradient, Radial, Subject, Select Sky (development build), Brush and Luminosity Mask, see below |
+| Local Adjustments | Gradient, Radial, Subject, Select Sky, Brush and Luminosity Mask, see below |
 
 **DNG from DxO PureRAW.** These files are denoised already and no longer split into
 the single colour points of the sensor (linear DNG). The “Noise” control works on
@@ -377,7 +376,7 @@ Contrast, Saturation and Warmth:
 - *Radial:* an ellipse with a soft edge.
 - *Subject:* Folio finds the subject in the foreground by itself. “Invert” makes it
   work on the background instead.
-- *Select Sky* (development build after 0.10.1) finds the sky on your Mac.
+- *Select Sky* finds the sky on your Mac.
   Check the magenta **Overlay** along the horizon. The new mask starts with
   all adjustments at zero. Try lowering **Exposure** to bring out cloud
   detail. **Feather** softens the edge. **Invert** selects the rest of the
@@ -395,7 +394,7 @@ it adds no mask. You can still paint the area with **Brush**. When you
 paste settings, Folio finds the sky separately in each photo. A sky mask
 has no effect where no sky is detected, even with **Invert** on. If you
 worked on a smart preview, check the selection again with the original
-connected. Use the development build to reopen these edits. Version 0.10.1
+connected. Use 0.11.0 or later to reopen these edits. Version 0.10.1
 can interpret a sky mask as a gradient.
 
 **Luminosity Mask.** To bring out detail in a

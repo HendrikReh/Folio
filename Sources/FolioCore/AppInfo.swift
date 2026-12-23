@@ -3,7 +3,7 @@
 public enum AppInfo {
     public static let name = "Folio"
     /// The last release. A test compares it with the changelog and the README.
-    public static let version = "0.10.1"
+    public static let version = "0.11.0"
     public static let copyright = "© 2026 Hendrik Reh"
     /// The title of `LICENSE`.
     public static let license = "Folio Noncommercial License 1.0"
