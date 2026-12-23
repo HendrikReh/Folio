@@ -19,10 +19,7 @@ private struct NameAlerts: ViewModifier {
         content
             .alert(
                 title(for: model.namePrompt),
-                isPresented: Binding(
-                    get: { model.namePrompt != nil },
-                    set: { if !$0 { model.namePrompt = nil } }
-                ),
+                isPresented: $model.namePrompt.isPresent(),
                 presenting: model.namePrompt
             ) { prompt in
                 TextField(L10n.text("Name", en: "Name"), text: $model.nameDraft)
@@ -40,10 +37,7 @@ private struct NameAlerts: ViewModifier {
                             "Person „\(model.personPendingDeletion?.name ?? "")“ löschen?",
                             en: "Delete the person “\(model.personPendingDeletion?.name ?? "")”?"
                         ),
-                        isPresented: Binding(
-                            get: { model.personPendingDeletion != nil },
-                            set: { if !$0 { model.personPendingDeletion = nil } }
-                        ),
+                        isPresented: $model.personPendingDeletion.isPresent(),
                         presenting: model.personPendingDeletion
                     ) { person in
                         Button(L10n.text("Löschen", en: "Delete"), role: .destructive) {
@@ -64,10 +58,7 @@ private struct NameAlerts: ViewModifier {
                             "Sammlung „\(model.collectionPendingDeletion?.name ?? "")“ löschen?",
                             en: "Delete the collection “\(model.collectionPendingDeletion?.name ?? "")”?"
                         ),
-                        isPresented: Binding(
-                            get: { model.collectionPendingDeletion != nil },
-                            set: { if !$0 { model.collectionPendingDeletion = nil } }
-                        ),
+                        isPresented: $model.collectionPendingDeletion.isPresent(),
                         presenting: model.collectionPendingDeletion
                     ) { collection in
                         Button(L10n.text("Löschen", en: "Delete"), role: .destructive) {
@@ -90,10 +81,7 @@ private struct NameAlerts: ViewModifier {
                             "Stichwort „\(model.keywordPendingDeletion?.name ?? "")“ löschen?",
                             en: "Delete the keyword “\(model.keywordPendingDeletion?.name ?? "")”?"
                         ),
-                        isPresented: Binding(
-                            get: { model.keywordPendingDeletion != nil },
-                            set: { if !$0 { model.keywordPendingDeletion = nil } }
-                        ),
+                        isPresented: $model.keywordPendingDeletion.isPresent(),
                         presenting: model.keywordPendingDeletion
                     ) { keyword in
                         Button(L10n.text("Löschen", en: "Delete"), role: .destructive) {

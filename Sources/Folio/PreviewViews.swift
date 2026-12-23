@@ -13,15 +13,13 @@ private struct PreviewAlerts: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
+        @Bindable var model = model
         // In a background of its own: a view shows only one of the alerts attached to it.
         content.background {
             Color.clear
                 .alert(
                     title,
-                    isPresented: Binding(
-                        get: { model.previewsPendingConfirmation != nil },
-                        set: { if !$0 { model.previewsPendingConfirmation = nil } }
-                    ),
+                    isPresented: $model.previewsPendingConfirmation.isPresent(),
                     presenting: model.previewsPendingConfirmation
                 ) { order in
                     Button(

@@ -73,10 +73,7 @@ struct ContentView: View {
         }
         .alert(
             L10n.text("Fehler", en: "Error"),
-            isPresented: Binding(
-                get: { model.errorMessage != nil },
-                set: { if !$0 { model.errorMessage = nil } }
-            )
+            isPresented: $model.errorMessage.isPresent()
         ) {
             Button("OK") {}
         } message: {
