@@ -17,18 +17,11 @@ package final class SkyMask: @unchecked Sendable {
         }
     }
 
-    private final class Entry {
-        let image: CIImage?
-        init(_ image: CIImage?) { self.image = image }
-    }
-
-    private let cache = NSCache<NSString, Entry>()
+    private let cache = MaskCache()
     private let lock = NSLock()
     private var model: MLModel?
 
-    private init() {
-        cache.countLimit = 12
-    }
+    private init() {}
 
     /// Check before creating an edit. A miss is a normal result, not a model failure.
     package func hasSky(in source: RenderSource) throws -> Bool {
@@ -36,16 +29,9 @@ package final class SkyMask: @unchecked Sendable {
     }
 
     func mask(for source: RenderSource) throws -> CIImage? {
-        let url = URL(fileURLWithPath: source.url.path)
-        let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-        let key = "\(url.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSinceReferenceDate ?? 0)" as NSString
-        if let hit = cache.object(forKey: key) { return hit.image }
-        // Keep a single inference in flight even during a parallel export.
-        return try lock.withLock {
-            if let hit = cache.object(forKey: key) { return hit.image }
-            let image = try autoreleasepool { try find(in: source) }
-            cache.setObject(Entry(image), forKey: key)
-            return image
+        try cache.mask(for: source.url) {
+            // Keep a single inference in flight even during a parallel export.
+            try lock.withLock { try find(in: source) }
         }
     }
 
