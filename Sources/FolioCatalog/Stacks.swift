@@ -110,20 +110,4 @@ public enum PhotoStack {
                 """,
             arguments: ["original": original, "result": result])
     }
-
-    /// How many of the photos are in a stack.
-    public static func stackedCount(_ db: Database, assetIds: [Int64]) throws -> Int {
-        var count = 0
-        try assetIds.forEachChunk { chunk in
-            count +=
-                try Int.fetchOne(
-                    db,
-                    sql: """
-                        SELECT COUNT(*) FROM asset
-                        WHERE stackId IS NOT NULL AND id IN (\(databaseQuestionMarks(count: chunk.count)))
-                        """,
-                    arguments: StatementArguments(chunk)) ?? 0
-        }
-        return count
-    }
 }

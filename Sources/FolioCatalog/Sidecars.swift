@@ -293,9 +293,4 @@ public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRe
         }
         return assetIds.compactMap { found[$0] }
     }
-
-    /// Every photo a filter matches, in grid order.
-    public static func fetch(_ db: Database, matching filter: PhotoFilter) throws -> [AssetFile] {
-        try fetch(db, assetIds: GridPhoto.fetchGrid(db, filter: filter).map(\.id))
-    }
 }
