@@ -68,4 +68,9 @@ public enum L10n {
         case .english: english
         }
     }
+
+    /// Why a picture, a DNG or a sidecar was not written.
+    public static func cannotWrite(_ url: URL) -> String {
+        text("\(url.lastPathComponent) konnte nicht geschrieben werden.", en: "\(url.lastPathComponent) could not be written.")
+    }
 }

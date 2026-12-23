@@ -154,11 +154,11 @@ enum XMPPeople {
         var names: [String] = []
         for person in people where !names.contains(person.name) { names.append(person.name) }
         let ownPath = "\(Sidecar.folioPrefix):people"
-        let written = remembering ? strings(at: ownPath, in: metadata) : []
+        let written = remembering ? XMPList.strings(at: ownPath, in: metadata) : []
         let ours = Set((written + names).map(fold))
 
         let namesPath = "\(iptcPrefix):PersonInImage"
-        let others = strings(at: namesPath, in: metadata).filter { !ours.contains(fold($0)) }
+        let others = XMPList.strings(at: namesPath, in: metadata).filter { !ours.contains(fold($0)) }
         XMPList.setList(others + names, at: namesPath, namespace: iptcNamespace, in: metadata)
         if remembering {
             XMPList.setList(names, at: ownPath, namespace: Sidecar.folioNamespace, in: metadata)
@@ -197,13 +197,6 @@ enum XMPPeople {
         Keyword.fold(Keyword.clean(name))
     }
 
-    private static func strings(at path: String, in metadata: CGImageMetadata) -> [String] {
-        guard let tag = CGImageMetadataCopyTagWithPath(metadata, nil, path as CFString),
-            let entries = CGImageMetadataTagCopyValue(tag) as? [CGImageMetadataTag]
-        else { return [] }
-        return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
-    }
-
     /// One face region: centre, width and height in shares of the stored picture.
     private static func region(name: String, rect: CGRect) -> CGImageMetadataTag {
         func number(_ value: Double) -> String { String(format: "%.6f", locale: Locale(identifier: "en_US_POSIX"), value) }
@@ -237,6 +230,14 @@ enum XMPPeople {
 }
 
 enum XMPList {
+    /// The entries of a list, empty if there is none.
+    static func strings(at path: String, in metadata: CGImageMetadata) -> [String] {
+        guard let tag = CGImageMetadataCopyTagWithPath(metadata, nil, path as CFString),
+            let entries = CGImageMetadataTagCopyValue(tag) as? [CGImageMetadataTag]
+        else { return [] }
+        return entries.compactMap { CGImageMetadataTagCopyValue($0) as? String }
+    }
+
     static func setKeywords(_ keywords: FileKeywords, in metadata: CGMutableImageMetadata) {
         setList(keywords.names, at: "dc:subject",
                 namespace: kCGImageMetadataNamespaceDublinCore as String, in: metadata)

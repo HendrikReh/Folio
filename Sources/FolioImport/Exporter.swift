@@ -409,9 +409,7 @@ public enum ExportError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .cannotWrite(let url):
-            L10n.text(
-                "\(url.lastPathComponent) konnte nicht geschrieben werden.",
-                en: "\(url.lastPathComponent) could not be written.")
+            L10n.cannotWrite(url)
         }
     }
 }

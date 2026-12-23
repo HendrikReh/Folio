@@ -126,8 +126,7 @@ public struct EditRenderer: Sendable {
         guard !settings.isNeutral else {
             // Back to how it came: the same thumbnail an import writes.
             let file = try ImageReader(source.url).source
-            try ImageReader.writeThumbnail(
-                from: file, url: source.url, to: previews.thumbnailURL(for: pending.uuid), maxPixelSize: 320)
+            try ImageReader.writeThumbnail(from: file, url: source.url, to: previews.thumbnailURL(for: pending.uuid))
             previews.remove([.standard, .full], for: pending.uuid)
             return
         }
@@ -144,7 +143,7 @@ public struct EditRenderer: Sendable {
             let standard = PreviewRenderer.developed(
                 source.url, settings: settings, maxPixelSize: PreviewStore.standardPixelSize,
                 isStandIn: source.isStandIn),
-            let thumbnail = PreviewRenderer.scaled(standard, maxPixelSize: 320)
+            let thumbnail = PreviewRenderer.scaled(standard, maxPixelSize: PreviewStore.thumbnailPixelSize)
         else {
             throw ImportError.unreadableImage(source.url)
         }

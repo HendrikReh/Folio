@@ -1,7 +1,6 @@
 import FolioCatalog
 import FolioCore
 import FolioImport
-import ImageIO
 import SwiftUI
 
 /// The sidebar's people. Selecting one shows every photo with a face named as them.
@@ -290,7 +289,7 @@ struct FaceImage: View {
     /// two pixels each.
     nonisolated static let maxPixelSize = 256.0
 
-    init(decode: @escaping @Sendable (URL) -> CGImage? = FaceCrops.decode) {
+    init(decode: @escaping @Sendable (URL) -> CGImage? = PreviewRenderer.facePicture(at:)) {
         self.decode = decode
         cache.countLimit = 300
     }
@@ -315,17 +314,6 @@ struct FaceImage: View {
         pictures[url] = task
         defer { pictures[url] = nil }
         return await task.value
-    }
-
-    nonisolated static func decode(_ url: URL) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateThumbnailAtIndex(
-            source, 0,
-            [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 4096,
-            ] as CFDictionary)
     }
 
     /// A square around the face, with some of the head and shoulders. It is drawn into

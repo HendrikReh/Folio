@@ -34,6 +34,8 @@ public enum PreviewLevel: Int, Sendable, CaseIterable, Comparable, Codable {
 public struct PreviewStore: Sendable, Hashable {
     public let root: URL
 
+    /// Long edge of a thumbnail.
+    public static let thumbnailPixelSize = 320
     /// Long edge of a standard preview.
     public static let standardPixelSize = 2560
 
