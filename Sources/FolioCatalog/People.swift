@@ -358,7 +358,7 @@ extension People {
             .sorted { $0.similarity > $1.similarity }
         let chosen = Array(ranked.prefix(limit))
         var faces: [Int64: FaceInfo] = [:]
-        try Keyword.forEachChunk(of: chosen.map(\.faceId)) { chunk in
+        try chosen.map(\.faceId).forEachChunk { chunk in
             for face in try FaceInfo.fetchAll(
                 db, sql: FaceInfo.selection + " WHERE face.id IN (\(databaseQuestionMarks(count: chunk.count)))",
                 arguments: StatementArguments(chunk))

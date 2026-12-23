@@ -246,7 +246,7 @@ extension Keyword {
 
     /// Takes a keyword off photos. The keyword itself stays in the catalog.
     public static func remove(_ db: Database, keywordId: Int64, from assetIds: [Int64]) throws {
-        try forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     DELETE FROM assetKeyword
@@ -303,16 +303,6 @@ extension Keyword {
             arguments: [id, id])
         for child in children { try queueSidecars(db, below: child) }
         try Keyword.deleteOne(db, key: id)
-    }
-
-    /// In chunks, to stay below SQLite's limit on bound values in one statement.
-    static func forEachChunk(of ids: [Int64], _ body: ([Int64]) throws -> Void) rethrows {
-        var remaining = ids[...]
-        while !remaining.isEmpty {
-            let chunk = Array(remaining.prefix(5_000))
-            remaining = remaining.dropFirst(chunk.count)
-            try body(chunk)
-        }
     }
 }
 
@@ -379,7 +369,7 @@ public struct KeywordSummary: Decodable, Sendable, Hashable, Identifiable, Fetch
     /// so a keyword that only some have can be told apart.
     public static func fetch(_ db: Database, assetIds: [Int64]) throws -> [KeywordSummary] {
         var byId: [Int64: KeywordSummary] = [:]
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             let part = try KeywordSummary.fetchAll(
                 db,
                 sql: """

@@ -28,7 +28,7 @@ public struct PreviewRequest: LocatedFile, Decodable, Sendable, Hashable, Fetcha
     /// the larger of the two levels.
     public static func add(_ db: Database, assetIds: [Int64], level: PreviewLevel) throws {
         guard level > .thumbnail else { return }
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: """
                     INSERT INTO previewRequest (assetId, level)
@@ -70,7 +70,7 @@ public struct PreviewRequest: LocatedFile, Decodable, Sendable, Hashable, Fetcha
     /// The given photos as requests for `level`, without putting them on the list.
     public static func locate(_ db: Database, assetIds: [Int64], level: PreviewLevel) throws -> [PreviewRequest] {
         var requests: [PreviewRequest] = []
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             requests += try PreviewRequest.fetchAll(
                 db,
                 sql: """
@@ -89,7 +89,7 @@ public struct PreviewRequest: LocatedFile, Decodable, Sendable, Hashable, Fetcha
     }
 
     public static func remove(_ db: Database, assetIds: [Int64]) throws {
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             try db.execute(
                 sql: "DELETE FROM previewRequest WHERE assetId IN (\(databaseQuestionMarks(count: chunk.count)))",
                 arguments: StatementArguments(chunk))

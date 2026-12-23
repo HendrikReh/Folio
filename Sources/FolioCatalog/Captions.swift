@@ -53,7 +53,7 @@ public struct CaptionSummary: Sendable, Equatable {
     public static func fetch(_ db: Database, assetIds: [Int64]) throws -> CaptionSummary {
         var titles = Set<String?>()
         var captions = Set<String?>()
-        try Keyword.forEachChunk(of: assetIds) { chunk in
+        try assetIds.forEachChunk { chunk in
             let rows = try Row.fetchAll(
                 db, sql: "SELECT DISTINCT title, caption FROM asset WHERE id IN (\(databaseQuestionMarks(count: chunk.count)))",
                 arguments: StatementArguments(chunk))

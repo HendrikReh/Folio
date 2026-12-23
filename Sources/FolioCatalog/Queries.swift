@@ -245,16 +245,11 @@ extension Asset {
         try update(db, assetIds: assetIds, Column("flag").set(to: flag.rawValue))
     }
 
-    /// Updates in chunks, so a selection of the whole catalog stays below SQLite's
-    /// limit on the number of bound values in one statement.
     static func update(
         _ db: Database, assetIds: [Int64], _ assignment: ColumnAssignment
     ) throws {
-        var remaining = assetIds[...]
-        while !remaining.isEmpty {
-            let chunk = Array(remaining.prefix(5_000))
-            remaining = remaining.dropFirst(chunk.count)
-            try Asset.filter(keys: chunk).updateAll(db, assignment)
+        try assetIds.forEachChunk { chunk in
+            _ = try Asset.filter(keys: chunk).updateAll(db, assignment)
         }
     }
 }
