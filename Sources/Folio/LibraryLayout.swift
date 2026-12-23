@@ -161,10 +161,16 @@ struct LibrarySection<Rows: View>: View {
 
     var body: some View {
         PanelHeading(title: title, expanded: $expanded, inset: PanelHeading.insetInList)
-            .selectionDisabled()
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets())
+            .sectionHeadingRow()
         if expanded { rows() }
+    }
+}
+
+extension View {
+    /// The row a section of the sidebar starts with: not a choice in the list, and
+    /// without the list's own lines and margins.
+    func sectionHeadingRow() -> some View {
+        selectionDisabled().listRowSeparator(.hidden).listRowInsets(EdgeInsets())
     }
 }
 

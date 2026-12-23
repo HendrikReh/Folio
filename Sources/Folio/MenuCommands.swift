@@ -222,9 +222,7 @@ private struct DevelopMenu: View {
             .disabled(!model.canPasteSettings)
         Divider()
         Menu(L10n.text("Vorgabe anwenden", en: "Apply Preset")) {
-            ForEach(model.presets) { preset in
-                Button(preset.name) { model.applyPreset(preset) }
-            }
+            PresetButtons(model: model)
         }
         .disabled(!model.canRate || model.presets.isEmpty)
         Button(L10n.text("Als Vorgabe sichern …", en: "Save as Preset …")) { model.promptForNewPreset() }

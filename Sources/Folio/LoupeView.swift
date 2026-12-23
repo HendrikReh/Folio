@@ -460,17 +460,18 @@ final class LoupeNSView: NSView {
             super.keyDown(with: event)
             return
         }
-        switch event.keyCode {
-        case 123, 126: onCommand?(.previous)  // left, up
-        case 124, 125: onCommand?(.next)  // right, down
-        case 53: onCommand?(.showGrid)  // Escape
-        case 49: toggleZoom()  // Space
-        default:
-            switch event.charactersIgnoringModifiers?.lowercased() {
-            case "g": onCommand?(.showGrid)
-            case "z": toggleZoom()
-            default: super.keyDown(with: event)
-            }
+        if let command = PhotoCommand.browsing(for: event) {
+            onCommand?(command)
+            return
+        }
+        if event.key == .space {
+            toggleZoom()
+            return
+        }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "g": onCommand?(.showGrid)
+        case "z": toggleZoom()
+        default: super.keyDown(with: event)
         }
     }
 

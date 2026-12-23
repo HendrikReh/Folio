@@ -13,9 +13,7 @@ struct KeywordsSection: View {
     var body: some View {
         PanelHeading(title: L10n.text("Stichwörter", en: "Keywords"), expanded: $isExpanded,
                      inset: PanelHeading.insetInList)
-            .selectionDisabled()
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets())
+            .sectionHeadingRow()
             .contextMenu {
                 Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
                     model.promptForNewKeyword(under: nil)

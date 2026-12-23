@@ -52,8 +52,7 @@ enum PhotoCommand: Equatable {
     /// search field.
     static func keyCommand(for event: NSEvent) -> PhotoCommand? {
         guard event.hasNoCommandModifiers else { return nil }
-        // Delete and forward delete.
-        if event.keyCode == 51 || event.keyCode == 117 { return .removeFromCollection }
+        if event.key == .delete || event.key == .forwardDelete { return .removeFromCollection }
         guard let key = event.charactersIgnoringModifiers?.lowercased() else { return nil }
         switch key {
         case "0", "1", "2", "3", "4", "5": return Int(key).map(PhotoCommand.rate)
@@ -71,9 +70,38 @@ enum PhotoCommand: Equatable {
         default: return nil
         }
     }
+
+    /// What the arrows and Escape do wherever one photo fills the window.
+    static func browsing(for event: NSEvent) -> PhotoCommand? {
+        switch event.key {
+        case .leftArrow, .upArrow: .previous
+        case .rightArrow, .downArrow: .next
+        case .escape: .showGrid
+        default: nil
+        }
+    }
 }
 
 extension NSEvent {
+    /// Keys told apart by their place on the keyboard, whatever they type.
+    enum Key: UInt16 {
+        case rightBracket = 30
+        case leftBracket = 33
+        case `return` = 36
+        case space = 49
+        case delete = 51
+        case escape = 53
+        /// Return on the number pad.
+        case enter = 76
+        case forwardDelete = 117
+        case leftArrow = 123
+        case rightArrow = 124
+        case downArrow = 125
+        case upArrow = 126
+    }
+
+    var key: Key? { Key(rawValue: keyCode) }
+
     /// True for plain keys and Shift. Arrow keys carry `.numericPad` and `.function`,
     /// which do not count.
     var hasNoCommandModifiers: Bool {

@@ -14,9 +14,7 @@ struct CollectionsSection: View {
                          inset: PanelHeading.insetInList)
             addCollection.padding(.trailing, 10)
         }
-        .selectionDisabled()
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets())
+        .sectionHeadingRow()
         if isExpanded {
             ForEach(model.collections, id: \.sidebarRow) { collection in
                 Label(collection.name, systemImage: Self.symbol(for: collection.kind))

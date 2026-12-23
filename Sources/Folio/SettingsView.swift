@@ -190,15 +190,7 @@ private struct GeneralSettings: View {
         }
     }
 
-    /// E.g. „1.204 Dateien · 812 MB“.
     private func usageText(for level: PreviewLevel) -> String {
-        guard let usage = model.previewUsage[level] else { return "…" }
-        let count = usage.fileCount.formatted(.number.locale(L10n.locale))
-        let files = L10n.text(
-            usage.fileCount == 1 ? "1 Datei" : "\(count) Dateien",
-            en: usage.fileCount == 1 ? "1 file" : "\(count) files"
-        )
-        let size = usage.bytes.formatted(.byteCount(style: .file).locale(L10n.locale))
-        return "\(files) · \(size)"
+        model.previewUsage[level].map(Texts.usage) ?? "…"
     }
 }
