@@ -13,9 +13,16 @@ public enum PhotoColor: Int, Sendable, Codable, CaseIterable, DatabaseValueConve
     case unlabeled = 0, red, blue, yellow, green, cyan
 }
 
+/// How the conditions of a rule are joined.
+public enum RuleMatch: String, Sendable, Codable, CaseIterable {
+    case all, any
+    /// Not called `none`, which an optional would take for nil.
+    case noneOf = "none"
+}
+
 /// What the grid shows. The scope comes from the sidebar: a folder, a collection or the
 /// rule of a smart collection. The filter bar and the timeline narrow it further. All
-/// parts combine with AND.
+/// parts combine with AND; only among the filters in `within` does `match` decide.
 ///
 /// A filter is also what a smart collection stores as its rule, encoded as JSON.
 public struct PhotoFilter: Sendable, Equatable, Codable {
@@ -25,6 +32,9 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// Filters that must match as well. A smart collection's rule goes here, so the
     /// filter bar can narrow it without changing it.
     public var within: [PhotoFilter]
+    /// How many of the filters in `within` must match. The rule editor sets it; a scope
+    /// always needs all.
+    public var match: RuleMatch
     /// Free text, searched in the full-text index: file name, folder path, camera make
     /// and model, lens and keywords. `SearchQuery` says how it is read.
     public var text: String
@@ -36,9 +46,13 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var captureRange: Range<Date>?
     /// Photos need at least this many stars. 0 matches every photo.
     public var minimumRating: Int
+    /// Photos may have this many stars at most, so 0 leaves those without any.
+    public var maximumRating: Int?
     /// Only photos with exactly this flag. `.unflagged` means photos without a flag.
     public var flag: PhotoFlag?
     public var colorLabel: PhotoColor?
+    /// Only photos with one of these labels. Empty matches every photo.
+    public var colors: [PhotoColor]
     /// Only photos whose file content is in the catalog more than once, see `Duplicates`.
     public var duplicatesOnly: Bool
     /// Only photos taken inside this area. Photos without a place never match it.
@@ -55,14 +69,17 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         folderId: Int64? = nil,
         collectionId: Int64? = nil,
         within: [PhotoFilter] = [],
+        match: RuleMatch = .all,
         text: String = "",
         cameraModel: String? = nil,
         lens: String? = nil,
         keywordId: Int64? = nil,
         captureRange: Range<Date>? = nil,
         minimumRating: Int = 0,
+        maximumRating: Int? = nil,
         flag: PhotoFlag? = nil,
         colorLabel: PhotoColor? = nil,
+        colors: [PhotoColor] = [],
         duplicatesOnly: Bool = false,
         area: GeoArea? = nil,
         assetIds: [Int64]? = nil,
@@ -72,14 +89,17 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.folderId = folderId
         self.collectionId = collectionId
         self.within = within
+        self.match = match
         self.text = text
         self.cameraModel = cameraModel
         self.lens = lens
         self.keywordId = keywordId
         self.captureRange = captureRange
         self.minimumRating = minimumRating
+        self.maximumRating = maximumRating
         self.flag = flag
         self.colorLabel = colorLabel
+        self.colors = colors
         self.duplicatesOnly = duplicatesOnly
         self.area = area
         self.assetIds = assetIds
@@ -94,14 +114,17 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         folderId = try container.decodeIfPresent(Int64.self, forKey: .folderId)
         collectionId = try container.decodeIfPresent(Int64.self, forKey: .collectionId)
         within = try container.decodeIfPresent([PhotoFilter].self, forKey: .within) ?? []
+        match = try container.decodeIfPresent(RuleMatch.self, forKey: .match) ?? .all
         text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
         cameraModel = try container.decodeIfPresent(String.self, forKey: .cameraModel)
         lens = try container.decodeIfPresent(String.self, forKey: .lens)
         keywordId = try container.decodeIfPresent(Int64.self, forKey: .keywordId)
         captureRange = try container.decodeIfPresent(Range<Date>.self, forKey: .captureRange)
         minimumRating = try container.decodeIfPresent(Int.self, forKey: .minimumRating) ?? 0
+        maximumRating = try container.decodeIfPresent(Int.self, forKey: .maximumRating)
         flag = try container.decodeIfPresent(PhotoFlag.self, forKey: .flag)
         colorLabel = try container.decodeIfPresent(PhotoColor.self, forKey: .colorLabel)
+        colors = try container.decodeIfPresent([PhotoColor].self, forKey: .colors) ?? []
         duplicatesOnly = try container.decodeIfPresent(Bool.self, forKey: .duplicatesOnly) ?? false
         area = try container.decodeIfPresent(GeoArea.self, forKey: .area)
         assetIds = try container.decodeIfPresent([Int64].self, forKey: .assetIds)
@@ -112,8 +135,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// True when anything besides the scope narrows the result.
     public var narrowsWithinScope: Bool {
         !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
-            || captureRange != nil || minimumRating > 0 || flag != nil || colorLabel != nil || duplicatesOnly
-            || area != nil || assetIds != nil || hasFaces != nil || personId != nil
+            || captureRange != nil || minimumRating > 0 || maximumRating != nil || flag != nil || colorLabel != nil
+            || !colors.isEmpty || duplicatesOnly || area != nil || assetIds != nil || hasFaces != nil || personId != nil
     }
 
     /// The same filter without the area. The map uses it, so it keeps showing every
@@ -127,7 +150,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     /// Only the scope: the folder, the collection and the rules, without what the filter
     /// bar and the timeline set.
     public var scope: PhotoFilter {
-        PhotoFilter(folderId: folderId, collectionId: collectionId, within: within)
+        PhotoFilter(folderId: folderId, collectionId: collectionId, within: within, match: match)
     }
 
     /// The same filter without the capture range. The timeline uses it, so the histogram
@@ -169,9 +192,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
             conditions.append("asset.id IN (SELECT assetId FROM collectionAsset WHERE collectionId = ?)")
             arguments += [collectionId]
         }
-        for rule in within {
-            rule.appendConditions(to: &conditions, arguments: &arguments)
-        }
+        appendRules(to: &conditions, arguments: &arguments)
         query.appendConditions(to: &conditions, arguments: &arguments)
         if let cameraModel {
             conditions.append("exif.cameraModel = ?")
@@ -195,9 +216,17 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
             conditions.append("asset.rating >= ?")
             arguments += [minimumRating]
         }
+        if let maximumRating {
+            conditions.append("asset.rating <= ?")
+            arguments += [maximumRating]
+        }
         if let colorLabel {
             conditions.append("asset.colorLabel = ?")
             arguments += [colorLabel.rawValue]
+        }
+        if !colors.isEmpty {
+            // Fixed numbers, like the ids below.
+            conditions.append("asset.colorLabel IN (\(colors.map { String($0.rawValue) }.joined(separator: ",")))")
         }
         if let flag {
             conditions.append("asset.flag = ?")
@@ -222,6 +251,81 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
             conditions.append("asset.id IN (SELECT assetId FROM face WHERE personId = ?)")
             arguments += [personId]
         }
+    }
+
+    private func appendRules(to conditions: inout [String], arguments: inout StatementArguments) {
+        if match == .all {
+            for rule in within { rule.appendConditions(to: &conditions, arguments: &arguments) }
+            return
+        }
+        var rules: [String] = []
+        for rule in within {
+            var parts: [String] = []
+            rule.appendConditions(to: &parts, arguments: &arguments)
+            if !parts.isEmpty { rules.append("(" + parts.joined(separator: " AND ") + ")") }
+        }
+        guard !rules.isEmpty else { return }
+        if match == .any {
+            conditions.append("(" + rules.joined(separator: " OR ") + ")")
+        } else {
+            // Not `NOT`: a photo without a camera is not from this camera either, but
+            // comparing its NULL gives NULL, and so would the negation.
+            conditions += rules.map { "\($0) IS NOT TRUE" }
+        }
+    }
+}
+
+extension PhotoFilter {
+    /// True when no photo is left out, as for a condition that is not filled in yet.
+    public var matchesEverything: Bool { whereClause().sql.isEmpty }
+
+    /// How many photos match, for the rule editor and the sidebar.
+    public func count(_ db: Database) throws -> Int {
+        let condition = whereClause()
+        return try Int.fetchOne(
+            db, sql: "SELECT COUNT(*) \(Self.source) \(condition.sql)", arguments: condition.arguments
+        ) ?? 0
+    }
+
+    /// The rule taken apart for the editor: each condition is a filter of its own, with a
+    /// single part where possible. `PhotoFilter(within: conditions, match: match)` shows
+    /// the same photos.
+    public var takenApart: (match: RuleMatch, conditions: [PhotoFilter]) {
+        if match == .all {
+            // Rules inside that need all of their conditions add nothing but a bracket.
+            return (.all, parts + within.flatMap { $0.match == .all ? $0.takenApart.conditions : [$0] })
+        }
+        guard !parts.isEmpty else { return (match, within) }
+        return (.all, parts + [PhotoFilter(within: within, match: match)])
+    }
+
+    /// One filter for each part that is set, without `within`.
+    private var parts: [PhotoFilter] {
+        var parts: [PhotoFilter] = []
+        if let folderId { parts.append(PhotoFilter(folderId: folderId)) }
+        if let collectionId { parts.append(PhotoFilter(collectionId: collectionId)) }
+        if !query.isEmpty { parts.append(PhotoFilter(text: text)) }
+        if let cameraModel { parts.append(PhotoFilter(cameraModel: cameraModel)) }
+        if let lens { parts.append(PhotoFilter(lens: lens)) }
+        if let keywordId { parts.append(PhotoFilter(keywordId: keywordId)) }
+        if let captureRange { parts.append(PhotoFilter(captureRange: captureRange)) }
+        if minimumRating > 0 || maximumRating != nil {
+            parts.append(PhotoFilter(minimumRating: minimumRating, maximumRating: maximumRating))
+        }
+        if let flag { parts.append(PhotoFilter(flag: flag)) }
+        if let colorLabel { parts.append(PhotoFilter(colorLabel: colorLabel)) }
+        if !colors.isEmpty { parts.append(PhotoFilter(colors: colors)) }
+        if duplicatesOnly { parts.append(PhotoFilter(duplicatesOnly: true)) }
+        if let area { parts.append(PhotoFilter(area: area)) }
+        if let assetIds { parts.append(PhotoFilter(assetIds: assetIds)) }
+        if let hasFaces { parts.append(PhotoFilter(hasFaces: hasFaces)) }
+        if let personId { parts.append(PhotoFilter(personId: personId)) }
+        return parts
+    }
+
+    /// Whether a Folio before 0.12 would leave out part of this rule.
+    var needsNewerFolio: Bool {
+        match != .all || maximumRating != nil || !colors.isEmpty || within.contains(where: \.needsNewerFolio)
     }
 }
 

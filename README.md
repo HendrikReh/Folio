@@ -93,7 +93,9 @@ depends on the camera and macOS support.
   panel edges and filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
   out, fit the picture to the window and switch the loupe background between
   black and white. The histogram switches show clipped shadows and highlights.
-- **Organising.** Stars and flags, collections and smart collections, keywords in a
+- **Organising.** Stars and flags, with an optional jump to the next photo,
+  collections, and smart collections with rules you can edit (all, any or none of the
+  conditions), keywords in a
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
   a description per photo, stacks. Use red, blue,
   yellow, green and cyan catalog labels for filtering and smart collections.

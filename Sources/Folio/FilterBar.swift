@@ -48,13 +48,7 @@ struct FilterBar: View {
         filter.folderId = nil
         filter.collectionId = nil
         filter.text = ""
-        var parts = [model.ruleSummary(filter)]
-        if let faces = filter.hasFaces {
-            parts.append(faces ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces"))
-        }
-        if filter.assetIds != nil { parts.append(L10n.text("Ähnliche Fotos", en: "Similar Photos")) }
-        if filter.area != nil { parts.append(L10n.text("Ort", en: "Place")) }
-        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+        return model.ruleSummary(filter)
     }
 
     private func row(compact: Bool) -> some View {
@@ -206,13 +200,11 @@ struct FilterBar: View {
                 title: L10n.text("Personen", en: "People"),
                 options: [
                     (nil, L10n.text("Mit und ohne Gesichter", en: "With and without Faces")),
-                    (true, L10n.text("Mit Gesichtern", en: "With Faces")),
-                    (false, L10n.text("Ohne Gesichter", en: "Without Faces")),
+                    (true, Texts.title(forFaces: true)),
+                    (false, Texts.title(forFaces: false)),
                 ],
                 selection: $model.filter.hasFaces,
-                selectedTitle: {
-                    $0.map { $0 ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces") }
-                }
+                selectedTitle: { $0.map(Texts.title(forFaces:)) }
             )
             .help(
                 L10n.text(
@@ -348,7 +340,8 @@ private struct ChoiceMenu<Value: Hashable>: View {
     }
 }
 
-/// Formats a capture range for the filter bar, e.g. „August 2016“ or „Aug. 2016 – Jan. 2017“.
+/// Formats a capture range, e.g. „August 2016“, „Aug. 2016 – Jan. 2017“ or „3. Aug. 2016 –
+/// 5. Aug. 2016“.
 enum CaptureRangeFormat {
     private static var locale: Locale { L10n.locale }
 
@@ -356,6 +349,14 @@ enum CaptureRangeFormat {
         let calendar = TimelineBucket.calendar
         // The range is half-open, so step back to land in its last month.
         let last = range.upperBound.addingTimeInterval(-1)
+        // The rule editor sets single days, the timeline whole months.
+        let isWholeMonths = [range.lowerBound, range.upperBound].allSatisfy {
+            calendar.dateInterval(of: .month, for: $0)?.start == $0
+        }
+        if !isWholeMonths {
+            let days = [range.lowerBound, last].map { $0.formatted(style(.abbreviated).day()) }
+            return days[0] == days[1] ? days[0] : days.joined(separator: " – ")
+        }
         if calendar.isDate(range.lowerBound, equalTo: last, toGranularity: .month) {
             return range.lowerBound.formatted(style(.wide))
         }

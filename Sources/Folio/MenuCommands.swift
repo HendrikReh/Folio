@@ -46,10 +46,14 @@ private struct FileMenu: View {
         Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
             model.promptForNewCollection()
         }
-        Button(L10n.text("Neue Smart-Sammlung aus Filter …", en: "New Smart Collection from Filter …")) {
-            model.promptForNewSmartCollection()
+        Button(L10n.text("Neue Smart-Sammlung …", en: "New Smart Collection …")) {
+            model.editNewSmartCollection()
         }
-        .disabled(!model.canCreateSmartCollection)
+        .disabled(model.catalog == nil)
+        Button(L10n.text("Smart-Sammlung bearbeiten …", en: "Edit Smart Collection …")) {
+            if let collection = model.selectedCollection { model.editRule(of: collection) }
+        }
+        .disabled(model.selectedCollection?.rule == nil)
         Button(L10n.text("Sammlung umbenennen …", en: "Rename Collection …")) {
             if let collection = model.selectedCollection { model.promptToRename(collection) }
         }
@@ -128,6 +132,7 @@ private struct ViewMenu: View {
 /// The commands for the selected photos, or for the one in the loupe.
 private struct PhotoMenu: View {
     let model: AppModel
+    @AppStorage(PhotoCommand.autoAdvanceKey) private var autoAdvance = false
 
     var body: some View {
         Group {
@@ -152,6 +157,8 @@ private struct PhotoMenu: View {
             }
         }
         .disabled(!model.canRate)
+        Divider()
+        Toggle(L10n.text("Automatisch weiter", en: "Auto Advance"), isOn: $autoAdvance)
         Divider()
         ForEach(DevelopSettings.QuarterTurn.allCases, id: \.self) { turn in
             Button(turn.title) { model.perform(.rotate(turn)) }

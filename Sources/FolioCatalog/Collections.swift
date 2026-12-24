@@ -39,6 +39,12 @@ extension PhotoCollection {
         return id
     }
 
+    /// Gives a smart collection another name and rule.
+    public static func update(_ db: Database, id: Int64, name: String, rule: PhotoFilter) throws {
+        try PhotoCollection.filter(key: id).filter(Column("kind") == CollectionKind.smart)
+            .updateAll(db, Column("name").set(to: name), Column("ruleJSON").set(to: encode(rule)))
+    }
+
     public static func rename(_ db: Database, id: Int64, name: String) throws {
         try PhotoCollection.filter(key: id).updateAll(db, Column("name").set(to: name))
     }
@@ -77,17 +83,27 @@ extension PhotoCollection {
         }
     }
 
+    /// A rule with parts that a Folio before 0.12 does not know. That version would skip
+    /// them and show the wrong photos. `within` is a list there, so a text makes it say
+    /// that it cannot read the rule.
+    private struct NewerRule: Codable {
+        var within = ""
+        var rule: PhotoFilter
+    }
+
     static func encode(_ rule: PhotoFilter) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         encoder.dateEncodingStrategy = .secondsSince1970
-        return String(decoding: try encoder.encode(rule), as: UTF8.self)
+        let data = try rule.needsNewerFolio ? encoder.encode(NewerRule(rule: rule)) : encoder.encode(rule)
+        return String(decoding: data, as: UTF8.self)
     }
 
     static func decodeRule(_ json: String) -> PhotoFilter? {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        return try? decoder.decode(PhotoFilter.self, from: Data(json.utf8))
+        let data = Data(json.utf8)
+        return (try? decoder.decode(NewerRule.self, from: data))?.rule ?? (try? decoder.decode(PhotoFilter.self, from: data))
     }
 }
 
@@ -129,17 +145,10 @@ public struct CollectionSummary: Sendable, Equatable, Identifiable {
                 rule: ruleJSON.flatMap(PhotoCollection.decodeRule), photoCount: row["memberCount"]
             )
             if summary.kind == .smart {
-                summary.photoCount = try count(db, matching: summary.scope)
+                summary.photoCount = try summary.scope.count(db)
             }
             return summary
         }
         return summaries.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    }
-
-    static func count(_ db: Database, matching filter: PhotoFilter) throws -> Int {
-        let condition = filter.whereClause()
-        return try Int.fetchOne(
-            db, sql: "SELECT COUNT(*) \(PhotoFilter.source) \(condition.sql)", arguments: condition.arguments
-        ) ?? 0
     }
 }

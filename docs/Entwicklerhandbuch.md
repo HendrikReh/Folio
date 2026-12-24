@@ -214,8 +214,17 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 - **`PhotoFilter` baut die eine WHERE-Klausel**, die Raster, Zeitleiste und
   Filtermenüs teilen. Er hat zwei Schichten: den Bereich, den die Seitenleiste
   setzt (`folderId`, `collectionId`, `within`), und das, was die Filterleiste
-  setzt. `GridPhoto.fetchIds` liest nur die IDs, auf die ein Filter passt, in der
+  setzt. Alle Teile sind mit AND verbunden; nur für die Filter in `within` sagt `match`,
+  ob alle, einer oder keiner passen muss. „Keiner“ steht als `IS NOT TRUE` in der
+  Abfrage, denn mit `NOT` fielen Fotos heraus, deren Kamera oder Datum NULL ist.
+  `GridPhoto.fetchIds` liest nur die IDs, auf die ein Filter passt, in der
   Reihenfolge des Rasters mit offenen Stapeln. So wählt die CLI ihre Fotos aus.
+- **Der Regeleditor arbeitet mit einer zerlegten Regel.** `PhotoFilter.takenApart`
+  liefert für jede Bedingung einen Filter, `RuleDraft` hält sie als Zeilen, und
+  `RuleCriterion` sagt, welches Bedienelement eine Zeile bekommt. Was keines hat, bleibt,
+  wie es ist. Eine Regel mit Teilen, die Folio 0.11 nicht kennt, liegt in einem Umschlag
+  (`needsNewerFolio`): Jene Version nennt sie dann nicht lesbar, statt falsche Fotos zu
+  zeigen.
 - **Die Suche führt sich selbst nach.** Trigger auf `asset`, `file`, `folder`,
   `exif`, `assetKeyword`, `keyword`, `face` und `person` schreiben die betroffenen
   Zeilen des Index neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
@@ -1033,10 +1042,13 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 1. In `PhotoFilter` die Eigenschaft anlegen und in `init(from:)` mit
    `decodeIfPresent` lesen.
-2. In `appendConditions` die Bedingung für die WHERE-Klausel ergänzen.
+2. In `appendConditions` die Bedingung für die WHERE-Klausel ergänzen und in
+   `takenApart` den Teil; ohne ihn ließe der Regeleditor ihn fallen. Ein älteres Folio
+   übergeht einen unbekannten Schlüssel, also auch `needsNewerFolio` ergänzen.
 3. Entscheiden, zu welcher Schicht der Filter gehört. Ein Teil des Bereichs kommt
    in `scope`, ein Teil der Filterleiste in `narrowsWithinScope`.
-4. In `FilterBar` das Bedienelement ergänzen.
+4. In `FilterBar` das Bedienelement ergänzen, dazu ein `RuleCriterion` mit seinem
+   Bedienelement in `RuleEditor` und die Worte in `ruleSummary`.
 5. Tests: der Filter selbst, die Verbindung mit anderen Filtern, und dass eine
    Regel, die vor dem neuen Feld gespeichert wurde, noch lädt (Muster:
    `rulesFromBeforeAFilterPartExistedStillLoad`).

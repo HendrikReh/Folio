@@ -22,7 +22,6 @@ enum SidebarSelection: Hashable {
 /// What the alert that asks for a name is for.
 enum NamePrompt: Equatable {
     case newCollection
-    case newSmartCollection
     case renameCollection(Int64)
     case renameKeyword(Int64)
     /// A keyword without photos, under the given one or at the top.
@@ -349,6 +348,9 @@ final class AppModel {
     var collectionPendingDeletion: CollectionSummary?
     var keywordPendingDeletion: KeywordSummary?
 
+    /// The smart collection in the rule editor, while that is open.
+    var ruleDraft: RuleDraft?
+
     /// The rejected photos the Trash confirmation asks about: those shown when it opened.
     var photosPendingTrash: [Int64]?
     var showsSurplusConfirmation = false
@@ -633,9 +635,6 @@ final class AppModel {
 
     var manualCollections: [CollectionSummary] { collections.filter { $0.kind == .manual } }
 
-    /// A smart collection needs a rule, so there must be something in the filter bar.
-    var canCreateSmartCollection: Bool { filter.narrowsWithinScope }
-
     var canRemoveFromCollection: Bool { selectedCollection?.kind == .manual && canRate }
 
     /// How many photos a new collection would start with: the selection in the grid, or
@@ -645,12 +644,6 @@ final class AppModel {
     func promptForNewCollection() {
         nameDraft = ""
         namePrompt = .newCollection
-    }
-
-    func promptForNewSmartCollection() {
-        guard canCreateSmartCollection else { return }
-        nameDraft = ""
-        namePrompt = .newSmartCollection
     }
 
     func promptToRename(_ collection: CollectionSummary) {
@@ -669,10 +662,6 @@ final class AppModel {
                 let id = try PhotoCollection.create(db, name: name)
                 try PhotoCollection.add(db, assetIds: ids, to: id)
             }
-        case .newSmartCollection:
-            // The whole view as it is now becomes the rule: the scope and the filter bar.
-            let rule = filter
-            writeCatalog { db in try PhotoCollection.create(db, name: name, rule: rule) }
         case .renameCollection(let id):
             writeCatalog { db in try PhotoCollection.rename(db, id: id, name: name) }
         case .renameKeyword(let id):
@@ -699,41 +688,6 @@ final class AppModel {
         guard let collection = selectedCollection, collection.kind == .manual else { return }
         let id = collection.id
         write { db, ids in try PhotoCollection.remove(db, assetIds: ids, from: id) }
-    }
-
-    /// Describes a rule in words, for the sidebar's tooltip and the name alert.
-    func ruleSummary(_ rule: PhotoFilter) -> String {
-        var parts: [String] = []
-        if let folderId = rule.folderId {
-            let name = folders.first { $0.id == folderId }?.displayName ?? "?"
-            parts.append(L10n.text("Ordner „\(name)“", en: "folder “\(name)”"))
-        }
-        if let collectionId = rule.collectionId {
-            let name = collections.first { $0.id == collectionId }?.name ?? "?"
-            parts.append(L10n.text("Sammlung „\(name)“", en: "collection “\(name)”"))
-        }
-        parts += rule.within.map(ruleSummary).filter { !$0.isEmpty }
-        if !rule.text.trimmingCharacters(in: .whitespaces).isEmpty {
-            parts.append(L10n.text("Text „\(rule.text)“", en: "text “\(rule.text)”"))
-        }
-        if let camera = rule.cameraModel { parts.append(camera) }
-        if let lens = rule.lens { parts.append(lens) }
-        if let keywordId = rule.keywordId {
-            let name = keywordTree.path(of: keywordId).isEmpty ? "?" : keywordTree.pathText(of: keywordId)
-            parts.append(L10n.text("Stichwort „\(name)“", en: "keyword “\(name)”"))
-        }
-        if let personId = rule.personId {
-            let name = people.first { $0.id == personId }?.name ?? "?"
-            parts.append(L10n.text("Person „\(name)“", en: "person “\(name)”"))
-        }
-        if let range = rule.captureRange { parts.append(CaptureRangeFormat.string(for: range)) }
-        if rule.minimumRating > 0 {
-            parts.append("≥ " + RatingText.stars(rule.minimumRating))
-        }
-        if let color = rule.colorLabel { parts.append(color.title) }
-        if let flag = rule.flag { parts.append(Texts.title(for: flag)) }
-        if rule.duplicatesOnly { parts.append(L10n.text("Duplikate", en: "duplicates")) }
-        return parts.joined(separator: " · ")
     }
 
     // MARK: Cleaning up
@@ -1123,6 +1077,12 @@ final class AppModel {
         case .showMap: viewMode = .map
         case .showSimilar: showSimilar()
         case .showShortcuts: showsShortcuts = true
+        case .andNext(let command):
+            // With several photos selected there is no next one. The focus moves before the
+            // grid hears of the change: a filter may hide the photo then.
+            let isOnePhoto = commandTargets.count == 1 && commandTargets.first == focusedID
+            perform(command)
+            if isOnePhoto { moveFocus(by: 1) }
         case .next: moveFocus(by: 1)
         case .previous: moveFocus(by: -1)
         case .removeFromCollection: removeTargetsFromCollection()

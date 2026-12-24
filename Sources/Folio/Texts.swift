@@ -67,6 +67,10 @@ enum Texts {
         }
     }
 
+    static func title(forFaces hasFaces: Bool) -> String {
+        hasFaces ? L10n.text("Mit Gesichtern", en: "With Faces") : L10n.text("Ohne Gesichter", en: "Without Faces")
+    }
+
     /// E.g. „1.204 Dateien · 812 MB“.
     static func usage(_ usage: PreviewStore.Usage) -> String {
         let count = number(usage.fileCount)
