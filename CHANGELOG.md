@@ -8,9 +8,26 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Hinzugefügt
 
+- „Foto › Bearbeiten in › Affinity“ öffnet das entwickelte Foto in der
+  Bildbearbeitung: Folio schreibt daneben ein TIFF mit 16 Bit in Display P3, stapelt
+  es sofort auf das Foto und öffnet es. Ein installiertes Affinity trägt Folio selbst
+  ein; andere Bildbearbeitungen lassen sich unter „Einstellungen › Externe
+  Entwickler“ mit „Bekommt: das entwickelte Foto als TIFF“ einrichten.
+- Sichert die Bildbearbeitung das TIFF, zeigt Folio das neue Bild von selbst, auch
+  Wochen später. Was geschah, während Folio geschlossen war, holt es beim nächsten
+  Start nach. Bewertung, Stichwörter und Texte aus Folio bleiben dabei, wie sie sind.
+  „Bearbeiten in“ für ein solches TIFF öffnet es selbst wieder, mit seinen Ebenen.
+- `folio-cli external send` und `collect` können das auch. `external list` sagt, was
+  eine App bekommt.
 - PNG lässt sich auch mit 16 Bit je Farbkanal exportieren: im Export-Dialog unter
   „Farbtiefe“ und mit `folio-cli export --format png --png-depth 16`. Ohne diese
   Wahl bleibt es bei 8 Bit.
+
+### Geändert
+
+- „Bearbeiten in“ für ein RAW-Programm geht jetzt auch von einem TIFF aus der
+  Bildbearbeitung bis zum ersten Original zurück, also bis zum RAW und nicht nur bis
+  zum DNG davor.
 
 ## [0.11.0] – 2026-12-24
 

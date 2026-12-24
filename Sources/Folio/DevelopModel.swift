@@ -227,6 +227,18 @@ final class DevelopModel {
         settings = detail.settings ?? DevelopSettings()
         committed = settings
         status = .loading
+        load(detail, previews: previews)
+    }
+
+    /// Another app saved the file of the photo that is open. Its settings, the zoom and
+    /// what can be undone stay, and so does the picture until the new one is there.
+    func reload(_ detail: PhotoDetail, previews: PreviewStore?) {
+        guard detail.id == assetId else { return }
+        load(detail, previews: previews)
+    }
+
+    private func load(_ detail: PhotoDetail, previews: PreviewStore?) {
+        loadTask?.cancel()
         generation += 1
         let id = detail.id
         let smart = previews?.smartURL(for: detail.uuid)

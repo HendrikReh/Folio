@@ -137,9 +137,9 @@ graph TD
 | Modul | Aufgabe | Wichtige Dateien |
 | --- | --- | --- |
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
+| `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -188,6 +188,7 @@ löscht das Foto mit allem, was daran hängt.
 | `v14-sidecar-revisions` | `sidecarClock`, `sidecarRequest` und Revision pro Auftrag, vorhandene Einträge starten bei 0 |
 | `v15-sidecar-regions` | Geänderte Gesichtsregionen, Ausrichtung oder Bildmaße lösen einen neuen Auftrag für benannte Gesichter aus |
 | `v16-color-labels` | `asset.colorLabel` speichert 0 für Fotos ohne Farbe und 1–5 für die fünf Katalogfarben |
+| `v17-image-editors` | `externalDeveloper.input` (`original` oder `developed`: was die App bekommt), `editedCopy`: die TIFFs, die Folio für eine Bildbearbeitung erstellt hat |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -311,7 +312,9 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   und nie gelöscht, solange eine Übergabe auf sie verweist, denn das Löschen nähme sie
   mit. Entwickler nur über `AppModel.writeDevelopers` ändern. `folio-cli external`
   gleicht ebenfalls ab, aber nur einen Katalog, den die App schon mit dieser Liste
-  zusammengebracht hat. Testkataloge bleiben so für sich.
+  zusammengebracht hat. Testkataloge bleiben so für sich. In einem Vermerk von
+  Folio 0.11.0 oder älter fehlt den Zeilen `input`; sie zählen als `original`, sonst
+  gälte jeder Entwickler als auf beiden Seiten geändert.
 - **Einstellungen an drei Orten.** Was die Kommandozeile auch wissen muss, steht
   im Katalog (`setting`: Sidecar-Schalter, Bildanalyse-Schalter;
   `externalDeveloper`). Was nur die App angeht, steht in `UserDefaults` (Sprache,
@@ -633,7 +636,26 @@ schreibt Sprachvarianten (`dc:title`) nur über den Pfad `dc:title[x-default]`.
 <Dateien>` und notiert die Übergabe. `ExternalCollector.collect` sieht in die
 Ergebnisordner, nimmt nur Dateien, die nach der Übergabe entstanden und seit 5
 Sekunden unverändert sind, ordnet jede einem Original zu (`ResultMatcher`),
-importiert sie und stapelt sie auf ihr Original.
+importiert sie und stapelt sie auf ihr Original. Was in `editedCopy` steht, lässt er
+in Ruhe.
+
+**Bildbearbeitungen.** Ein Entwickler mit `input == .developed` bekommt kein Original.
+`ExternalSender.send` lässt `EditedCopyMaker` jedes Foto über `Exporter` als TIFF mit
+16 Bit in Display P3 schreiben, importieren und stapeln (`EditedCopy.record`) und
+öffnet die Dateien erst dann. Eine Übergabe, auf die gewartet würde, gibt es nicht. Ein
+Foto, das schon eine bearbeitete Kopie ist, wird geöffnet, wie es ist, denn ein
+erneuter Export würde seine Ebenen zusammenrechnen. `EditedCopyTracker.refresh`
+vergleicht Größe und Änderungszeit jeder Zeile in `editedCopy` mit der Datei und lässt
+`Importer` die geänderten neu lesen. Dabei übernimmt `Importer` nur das Bild und seine
+Größe: Was sonst in der Datei steht, hat Folio einst selbst hineingeschrieben, oder es
+ist Affinitys Dateiname als Titel. Eine Datei, die sich vor weniger als 2 Sekunden
+geändert hat, wartet, und eine unlesbare gilt eine Minute lang als unfertig. In der App
+beobachtet `EditedCopyFollower` die Ordner mit FSEvents und ruft `refresh` beim Start,
+beim Anschließen eines Laufwerks und nach Änderungen auf. Solange hält er App Nap fern
+(`AppNapPause`): Die Bildbearbeitung verdeckt Folios Fenster, macOS bremst verdeckte
+Apps, und auf einem ausgelasteten Mac war ein gesichertes TIFF nach fünf Minuten noch
+nicht gelesen; jetzt dauert es vier Sekunden. An `PhotoDetail.fileStamp` erkennt die
+Lupe, dass die Datei eine andere ist.
 
 **Bildanalyse** (`PhotoAnalyzer.run`). Sieht sich die Miniatur jedes Fotos ohne
 Zeile in `analysis` an: Merkmalsvektor mit Vision, vier Fotos gleichzeitig.
@@ -801,6 +823,10 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   `PictureWork.runUnlessCancelled` überspringt Arbeit, deren Task abgebrochen wurde,
   bevor sie an der Reihe war: Das Raster nutzt es für die Miniaturen von Zellen, an
   denen schon vorbeigescrollt wurde.
+- **Eine verdeckte App wird gebremst, was auch immer `qos` sagt.** App Nap drosselt den
+  ganzen Prozess. Bisher hält ihn nur die Arbeit für eine Bildbearbeitung fern
+  (`AppNapPause`); Import, Vorschauen und Export hinter einem anderen Fenster tun es
+  nicht.
 
 Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
 `PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,
@@ -816,8 +842,8 @@ Sidecars.
   aktuelle Foto-ID. Der Papierkorb wartet auf eine passende Generation und
   den aktuellen Suchtext.
 - **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an. Export,
-  Smart-Vorschauen und Miniaturen laufen über `OutputJob.start`, immer nur einer
-  zugleich: Es führt die Meldung, solange der Auftrag läuft und wenn er endet,
+  Smart-Vorschauen, Miniaturen und das Öffnen in einer Bildbearbeitung laufen über
+  `OutputJob.start`, jeweils nur einer zugleich: Es führt die Meldung, solange der Auftrag läuft und wenn er endet,
   scheitert oder abgebrochen wird.
   `LibraryChange` erfasst den vorherigen Zustand in derselben Transaktion.
   Rückgängig und Wiederholen arbeiten auf den ursprünglichen IDs. Rendern und
@@ -968,7 +994,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v17-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v18-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
@@ -1283,6 +1309,8 @@ Damit niemand sie für erledigt hält:
   Exporte. Ob Lightroom, digiKam und andere Programme Folios Rahmen lesen, ist
   nicht ausprobiert. Ein Sidecar, das sich nach dem Import ändert, wird nicht neu
   gelesen, solange das Foto unverändert ist.
+- Von den Bildbearbeitungen ist nur Affinity 3.2.3 ausprobiert. Einer Kopie, die unter
+  anderem Namen gesichert oder im Finder umbenannt wurde, folgt Folio nicht.
 - Sammlungen haben keine Gruppen. Die Suche findet ein Foto nur unter seinen
   eigenen Stichwörtern, nicht unter den übergeordneten.
 - Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt

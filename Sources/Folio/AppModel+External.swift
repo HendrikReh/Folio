@@ -6,10 +6,14 @@ import GRDB
 import UniformTypeIdentifiers
 
 /// Stacks and external developers: stacking by hand, handing originals to a developer,
-/// bringing its results back and keeping the list of developers.
+/// bringing its results back and keeping the list of developers. Image editors are in
+/// `AppModel+Editing.swift`.
 extension AppModel {
-    /// A hand-over of more photos than this asks first.
-    private static let unconfirmedHandoffCount = 50
+    /// A hand-over of more photos than this asks first. For an image editor each photo is a
+    /// TIFF of a hundred megabytes and more, and a window of its own.
+    private static func unconfirmedHandoffCount(for developer: ExternalDeveloper) -> Int {
+        developer.input == .developed ? 10 : 50
+    }
 
     // MARK: Stacks
 
@@ -34,13 +38,18 @@ extension AppModel {
 
     // MARK: Handing out
 
-    /// Hands the originals of the selection, or of the photo in the loupe, to the
-    /// developer. Many photos ask first: the app on the other side starts working at once.
+    /// True if the app can take the selection now. An image editor takes one after the other.
+    func canSend(to developer: ExternalDeveloper) -> Bool {
+        canRate && !(developer.input == .developed && editing.running)
+    }
+
+    /// Hands the selection, or the photo in the loupe, to the app. Many photos ask first:
+    /// the app on the other side starts working at once.
     func sendTargets(to developer: ExternalDeveloper) {
         let ids = commandTargets
         guard !ids.isEmpty else { return }
         let order = HandoffOrder(developer: developer, assetIds: ids)
-        if ids.count > Self.unconfirmedHandoffCount {
+        if ids.count > Self.unconfirmedHandoffCount(for: developer) {
             handoffPendingConfirmation = order
         } else {
             send(order)
@@ -49,10 +58,11 @@ extension AppModel {
 
     func send(_ order: HandoffOrder) {
         guard let catalog, let developerId = order.developer.id else { return }
+        guard order.developer.input == .original else { return openInEditor(order) }
+        let sender = makeSender(catalog)
         Task { [weak self] in
             do {
-                let result = try await ExternalSender(catalog: catalog)
-                    .send(assetIds: order.assetIds, developerId: developerId)
+                let result = try await sender.send(assetIds: order.assetIds, developerId: developerId)
                 self?.externalNote = OutputNote(
                     text: result.summary, isProblem: !result.unreachable.isEmpty, details: result.unreachable)
             } catch {
@@ -67,6 +77,8 @@ extension AppModel {
     /// they only speak up when there is news.
     func collectExternalResults(quiet: Bool = false) {
         guard let catalog else { return }
+        // Asked for by hand, it is for whatever other apps have written.
+        if !quiet { copyFollower.schedule(after: .zero) }
         guard !isCollecting else {
             collectWasAsked = true
             return
@@ -150,9 +162,13 @@ extension AppModel {
 
     // MARK: The list of developers
 
-    /// Enters an installed PureRAW the first time a catalog is opened.
-    func registerPureRAW() {
-        writeDevelopers { catalog in _ = try await PureRAW.registerIfNeeded(in: catalog) }
+    /// Enters an installed PureRAW and an installed Affinity the first time a catalog is
+    /// opened.
+    func registerKnownApps() {
+        writeDevelopers { catalog in
+            _ = try await PureRAW.registerIfNeeded(in: catalog)
+            _ = try await ImageEditor.registerIfNeeded(in: catalog)
+        }
     }
 
     /// Changes the developers in the catalog, then the list all catalogs share.
@@ -172,14 +188,14 @@ extension AppModel {
         panel.allowsMultipleSelection = false
         panel.prompt = L10n.text("Hinzufügen", en: "Add")
         panel.message = L10n.text(
-            "App auswählen, die Originale entwickelt, z. B. DxO PureRAW.",
-            en: "Choose an app that develops originals, e.g. DxO PureRAW."
+            "App auswählen, die Fotos entwickelt oder bearbeitet, z. B. DxO PureRAW oder Affinity.",
+            en: "Choose an app that develops or edits photos, e.g. DxO PureRAW or Affinity."
         )
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let name = url.deletingPathExtension().lastPathComponent
+        let chosen = ImageEditor.developer(forAppAt: url)
         writeDevelopers { catalog in
             try await catalog.dbPool.write { db in
-                var developer = ExternalDeveloper(name: name, appPath: url.path)
+                var developer = chosen
                 try developer.insert(db)
             }
         }
@@ -200,10 +216,14 @@ extension AppModel {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = L10n.text("Auswählen", en: "Choose")
-        panel.message = L10n.text(
-            "Ordner, in den \(developer.name) seine Ergebnisse schreibt.",
-            en: "The folder \(developer.name) writes its results to."
-        )
+        panel.message =
+            developer.input == .developed
+            ? L10n.text(
+                "Ordner, in den Folio die TIFF-Kopien für \(developer.name) schreibt.",
+                en: "The folder Folio writes the TIFF copies for \(developer.name) to.")
+            : L10n.text(
+                "Ordner, in den \(developer.name) seine Ergebnisse schreibt.",
+                en: "The folder \(developer.name) writes its results to.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         var changed = developer
         changed.outputKind = .fixedFolder
@@ -238,7 +258,9 @@ extension AppModel {
         let submenu = NSMenu()
         submenu.autoenablesItems = false
         for developer in developers {
-            submenu.addItem(ActionMenuItem(developer.name) { [weak self] in self?.sendTargets(to: developer) })
+            submenu.addItem(ActionMenuItem(developer.name, enabled: canSend(to: developer)) { [weak self] in
+                self?.sendTargets(to: developer)
+            })
         }
         editIn.submenu = submenu
         editIn.isEnabled = !developers.isEmpty

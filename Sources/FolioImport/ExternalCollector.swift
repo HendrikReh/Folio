@@ -218,7 +218,8 @@ public struct ExternalCollector: Sendable {
                 continue
             }
             let known = try await knownFiles(in: folder)
-            for file in files {
+            // A copy in an image editor is followed on its own, see `EditedCopyTracker`.
+            for file in files where known[file.name]?.isEditedCopy != true {
                 let name = ResultMatcher.fold(file.name)
                 let fitting = entries.filter { entry in
                     entry.developer.accepts(extension: file.url.pathExtension)
@@ -254,12 +255,12 @@ public struct ExternalCollector: Sendable {
     /// Compares the developers' whole output folders with the catalog, so results
     /// from before Folio knew about them find their originals too. A developer that
     /// writes beside the originals is left out: there nothing tells a result from
-    /// another photo of the same name.
+    /// another photo of the same name. So are image editors, which write no results.
     public func collectAll() async throws -> CollectResult {
         let now = now()
         var result = CollectResult()
         let (developers, catalogOriginals) = try await catalog.dbPool.read { db in
-            (try ExternalDeveloper.fetchAll(db), try ResultOriginal.fetchAll(db))
+            (try ExternalDeveloper.fetchAll(db).filter { $0.input == .original }, try ResultOriginal.fetchAll(db))
         }
         var originalsByName: [String: [ResultMatcher.Original]] = [:]
         var directories: [String: (volumeUUID: String, folderPath: String)] = [:]
@@ -299,7 +300,7 @@ public struct ExternalCollector: Sendable {
                 let known = try await knownFiles(in: folder)
                 for file in files where developer.accepts(extension: file.url.pathExtension) {
                     guard seen.insert(file.url.standardizedFileURL.path).inserted else { continue }
-                    if Self.isIn(known, file) { continue }
+                    if Self.isIn(known, file) || known[file.name]?.isEditedCopy == true { continue }
                     if now.timeIntervalSince(file.mtime) < settleTime {
                         result.young += 1
                         continue

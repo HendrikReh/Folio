@@ -2,14 +2,26 @@ import FolioCore
 import Foundation
 import GRDB
 
-/// An app that develops originals outside Folio, e.g. DxO PureRAW: which app it is,
-/// where it writes its results and which file types count as results.
+/// An app photos go to from Folio: which app it is, what it gets, and where the files
+/// lie that come of it. A RAW developer such as DxO PureRAW gets the original and writes
+/// a result of its own; an image editor such as Affinity gets a TIFF of the developed
+/// photo and saves into it.
 public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, FetchableRecord,
     MutablePersistableRecord
 {
     public static let databaseTableName = "externalDeveloper"
 
-    /// Where a developer writes the result of an original.
+    /// What the app is given to open.
+    public enum Input: String, Codable, Sendable, CaseIterable, DatabaseValueConvertible {
+        /// The original as it came from the camera. The app writes results of its own,
+        /// which Folio collects.
+        case original
+        /// A 16-bit TIFF Folio writes of the photo as developed, see `EditedCopy`.
+        case developed
+    }
+
+    /// Where a developer writes the result of an original, or Folio the TIFF for an
+    /// image editor.
     public enum OutputKind: String, Codable, Sendable, CaseIterable, DatabaseValueConvertible {
         /// A folder inside the original's folder; `outputPath` is its name.
         case subfolder
@@ -36,9 +48,11 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
     public var name: String
     /// Path of the app bundle.
     public var appPath: String
+    public var input: Input
     public var outputKind: OutputKind
     public var outputPath: String
-    /// The result types, by raw value and separated by commas.
+    /// The result types, by raw value and separated by commas. Without a meaning for an
+    /// image editor.
     public var resultTypes: String
 
     public static let defaultSubfolder = "DxO"
@@ -46,11 +60,14 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
     /// Set in the catalog once it was looked at for PureRAW, so a developer the user
     /// removed does not come back at the next launch.
     public static let seededKey = "externalDevelopersSeeded"
+    /// The same for the image editor.
+    public static let editorSeededKey = "externalEditorsSeeded"
 
     public init(
         id: Int64? = nil,
         name: String,
         appPath: String,
+        input: Input = .original,
         outputKind: OutputKind = .subfolder,
         outputPath: String = ExternalDeveloper.defaultSubfolder,
         types: Set<ResultType> = Set(ResultType.allCases)
@@ -58,10 +75,24 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
         self.id = id
         self.name = name
         self.appPath = appPath
+        self.input = input
         self.outputKind = outputKind
         self.outputPath = outputPath
         self.resultTypes = ""
         self.types = types
+    }
+
+    /// `input` may be missing: what a catalog noted at its last sync with the shared list
+    /// can be from Folio 0.11.0 or earlier.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(Int64.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        appPath = try c.decode(String.self, forKey: .appPath)
+        input = try c.decodeIfPresent(Input.self, forKey: .input) ?? .original
+        outputKind = try c.decode(OutputKind.self, forKey: .outputKind)
+        outputPath = try c.decode(String.self, forKey: .outputPath)
+        resultTypes = try c.decode(String.self, forKey: .resultTypes)
     }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
@@ -79,7 +110,8 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
         return types.contains { $0.extensions.contains(lowered) }
     }
 
-    /// The folder in which the result of an original in `directory` is expected.
+    /// The folder in which the result of an original in `directory` is expected, or the
+    /// one for the TIFF of a photo in `directory`.
     public func outputFolder(forOriginalIn directory: URL) -> URL {
         switch outputKind {
         case .besideOriginal: directory
@@ -213,8 +245,9 @@ public struct HandoffOriginal: LocatedFile, Decodable, Sendable, Hashable, Fetch
     public var folderPath: String
     public var fileName: String
 
-    /// The originals behind the photos: for a photo an external developer made, the
-    /// photo it was made from, as long as the catalog still has it. Each original once.
+    /// The originals behind the photos: for a photo an external developer or an image
+    /// editor made, the photo at the start of the chain (RAW, DNG, TIFF), as long as the
+    /// catalog still has it. Each original once.
     public static func fetch(_ db: Database, assetIds: [Int64]) throws -> [HandoffOriginal] {
         var originals: [HandoffOriginal] = []
         var seen = Set<Int64>()
@@ -222,11 +255,20 @@ public struct HandoffOriginal: LocatedFile, Decodable, Sendable, Hashable, Fetch
             let rows = try HandoffOriginal.fetchAll(
                 db,
                 sql: """
+                    WITH RECURSIVE chain(chosen, id, depth) AS (
+                        SELECT id, id, 0 FROM asset WHERE id IN (\(databaseQuestionMarks(count: chunk.count)))
+                        UNION ALL
+                        -- The limit is for photos that name each other.
+                        SELECT chain.chosen, asset.derivedFromId, chain.depth + 1
+                        FROM chain JOIN asset ON asset.id = chain.id
+                        WHERE asset.derivedFromId IS NOT NULL AND chain.depth < 10
+                    ),
+                    -- With MAX, SQLite takes the other columns from the row that has it.
+                    origin AS (SELECT id, MAX(depth) FROM chain GROUP BY chosen)
                     SELECT DISTINCT asset.id AS assetId, \(FileLocation.columns)
-                    FROM asset AS chosen
-                    JOIN asset ON asset.id = COALESCE(chosen.derivedFromId, chosen.id)
+                    FROM origin
+                    JOIN asset ON asset.id = origin.id
                     \(FileLocation.joins)
-                    WHERE chosen.id IN (\(databaseQuestionMarks(count: chunk.count)))
                     ORDER BY folder.path, file.name
                     """,
                 arguments: StatementArguments(chunk))
@@ -264,13 +306,16 @@ public struct CatalogFile: Decodable, Sendable, Hashable, FetchableRecord {
     public var size: Int64
     public var mtime: Date
     public var derivedFromId: Int64?
+    /// True for a TIFF an image editor saves into, see `EditedCopy`.
+    public var isEditedCopy: Bool
 
     /// The files of one folder by name.
     public static func fetch(_ db: Database, volumeUUID: String, folderPath: String) throws -> [String: CatalogFile] {
         let files = try CatalogFile.fetchAll(
             db,
             sql: """
-                SELECT asset.id AS assetId, file.name, file.size, file.mtime, asset.derivedFromId
+                SELECT asset.id AS assetId, file.name, file.size, file.mtime, asset.derivedFromId,
+                       EXISTS(SELECT 1 FROM editedCopy WHERE editedCopy.assetId = asset.id) AS isEditedCopy
                 FROM asset
                 \(FileLocation.joins)
                 WHERE volume.uuid = ? AND folder.path = ?

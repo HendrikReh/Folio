@@ -139,13 +139,14 @@ extension SharedSettings {
         try Self.shareSeeding(db, list)
     }
 
-    /// Folio enters an installed PureRAW once. A new catalog must not bring back one the
-    /// user has removed.
+    /// Folio enters an installed PureRAW and an installed Affinity once. A new catalog must
+    /// not bring back one the user has removed.
     private static func shareSeeding(_ db: Database, _ list: Database) throws {
-        let key = ExternalDeveloper.seededKey
-        let (here, there) = (try CatalogSetting.value(db, key: key), try CatalogSetting.value(list, key: key))
-        if here == nil, let there { try CatalogSetting.set(db, key: key, value: there) }
-        if there == nil, let here { try CatalogSetting.set(list, key: key, value: here) }
+        for key in [ExternalDeveloper.seededKey, ExternalDeveloper.editorSeededKey] {
+            let (here, there) = (try CatalogSetting.value(db, key: key), try CatalogSetting.value(list, key: key))
+            if here == nil, let there { try CatalogSetting.set(db, key: key, value: there) }
+            if there == nil, let here { try CatalogSetting.set(list, key: key, value: here) }
+        }
     }
 
     /// The entries of the list by their id. `ExternalDeveloper.id` is a catalog's and nil here.
@@ -157,12 +158,12 @@ extension SharedSettings {
     private static func write(_ developer: ExternalDeveloper, as uuid: String, to list: Database) throws {
         try list.execute(
             sql: """
-                INSERT OR REPLACE INTO developer (uuid, name, appPath, outputKind, outputPath, resultTypes)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT OR REPLACE INTO developer (uuid, name, appPath, input, outputKind, outputPath, resultTypes)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
             arguments: [
-                uuid, developer.name, developer.appPath, developer.outputKind, developer.outputPath,
-                developer.resultTypes,
+                uuid, developer.name, developer.appPath, developer.input, developer.outputKind,
+                developer.outputPath, developer.resultTypes,
             ])
     }
 
@@ -179,8 +180,8 @@ extension ExternalDeveloper {
     }
 
     fileprivate func hasSameSettings(as other: ExternalDeveloper) -> Bool {
-        appPath == other.appPath && outputKind == other.outputKind && outputPath == other.outputPath
-            && types == other.types
+        appPath == other.appPath && input == other.input && outputKind == other.outputKind
+            && outputPath == other.outputPath && types == other.types
     }
 
     fileprivate mutating func takeOver(_ other: ExternalDeveloper) {

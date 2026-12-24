@@ -193,6 +193,49 @@ import Testing
         #expect(originals.first?.relativePath == "Archiv/2016/a.cr2")
     }
 
+    /// PureRAW cannot read the TIFF an image editor saved, nor a DNG it made itself.
+    @Test func theWholeChainLeadsBackToItsStart() throws {
+        let raw = try add("a.cr2")
+        let dng = try add("a-dxo.dng")
+        let tiff = try add("a-dxo-Edit.tif")
+        let (left, right) = (try add("c.tif"), try add("d.tif"))
+        try catalog.dbPool.write { db in
+            try PhotoStack.attach(db, result: dng, to: raw)
+            try EditedCopy.record(db, copy: tiff, of: dng)
+            // Nothing makes such a pair, but it must not hang.
+            try PhotoStack.attach(db, result: left, to: right)
+            try PhotoStack.attach(db, result: right, to: left)
+        }
+
+        func originals(_ ids: [Int64]) throws -> [String] {
+            try catalog.dbPool.read { db in try HandoffOriginal.fetch(db, assetIds: ids).map(\.fileName) }
+        }
+        #expect(try originals([tiff]) == ["a.cr2"])
+        #expect(try originals([tiff, dng, raw]) == ["a.cr2"])
+        #expect(try originals([left]).count == 1)
+        #expect(try grid(collapsed: true).first { $0.id == tiff }?.stackCount == 3)
+
+        // Without the start of the chain it begins with what is left.
+        try catalog.dbPool.write { db in try db.execute(sql: "DELETE FROM asset WHERE id = ?", arguments: [raw]) }
+        #expect(try originals([tiff]) == ["a-dxo.dng"])
+    }
+
+    @Test func editedCopiesAreForgottenWithTheirPhoto() throws {
+        let source = try add("a.dng")
+        let copy = try add("a-Edit.tif")
+        try catalog.dbPool.write { db in
+            try EditedCopy.record(db, copy: copy, of: source)
+            try EditedCopy.record(db, copy: copy, of: source)
+        }
+        #expect(try catalog.dbPool.read(EditedCopy.fetchAll).map(\.fileName) == ["a-Edit.tif"])
+        #expect(try catalog.dbPool.read(EditedCopyFolder.fetchAll).map(\.path) == ["Archiv/2016"])
+        #expect(try catalog.dbPool.read { db in try EditedCopy.ids(db, among: [source, copy]) } == [copy])
+
+        try catalog.dbPool.write { db in try db.execute(sql: "DELETE FROM asset WHERE id = ?", arguments: [copy]) }
+        #expect(try catalog.dbPool.read(EditedCopy.fetchAll).isEmpty)
+        #expect(try catalog.dbPool.read(EditedCopyFolder.fetchAll).isEmpty)
+    }
+
     @Test func handoffsWaitAndRunOut() throws {
         let a = try add("a.cr2")
         let b = try add("b.cr2")

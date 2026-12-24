@@ -73,6 +73,11 @@ public final class SharedSettings: Sendable {
                 t.column("resultTypes", .text).notNull()
             }
         }
+        migrator.registerMigration("v3-image-editors") { db in
+            try db.alter(table: "developer") { t in
+                t.add(column: "input", .text).notNull().defaults(to: "original")
+            }
+        }
         try migrator.migrate(database)
         return database
     }

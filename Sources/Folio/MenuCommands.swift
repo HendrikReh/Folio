@@ -180,7 +180,7 @@ private struct PhotoMenu: View {
         Menu(L10n.text("Bearbeiten in", en: "Edit In")) {
             ForEach(model.developers) { developer in
                 Button(developer.name) { model.sendTargets(to: developer) }
-                    .disabled(!model.canRate)
+                    .disabled(!model.canSend(to: developer))
             }
             if !model.developers.isEmpty { Divider() }
             SettingsLink {

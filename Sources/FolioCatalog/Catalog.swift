@@ -323,6 +323,17 @@ public final class Catalog: Sendable {
                 """)
         }
 
+        migrator.registerMigration("v17-image-editors") { db in
+            // What the app gets from Folio, see ExternalDeveloper.Input.
+            try db.alter(table: "externalDeveloper") { t in
+                t.add(column: "input", .text).notNull().defaults(to: "original")
+            }
+            // TIFFs written for an image editor, which saves into them, see EditedCopy.
+            try db.create(table: "editedCopy") { t in
+                t.column("assetId", .integer).primaryKey().references("asset", onDelete: .cascade)
+            }
+        }
+
         return migrator
     }
 }

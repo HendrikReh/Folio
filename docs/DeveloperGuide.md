@@ -132,9 +132,9 @@ graph TD
 | Module | Task | Important files |
 | --- | --- | --- |
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
+| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
 
@@ -182,6 +182,7 @@ the photo with everything attached to it.
 | `v14-sidecar-revisions` | `sidecarClock`, `sidecarRequest` and per-request revisions, starting at 0 for existing rows |
 | `v15-sidecar-regions` | Requeue named faces when face regions, orientation or dimensions change |
 | `v16-color-labels` | `asset.colorLabel` stores zero for unlabeled photos and 1–5 for the five catalog colors |
+| `v17-image-editors` | `externalDeveloper.input` (`original` or `developed`: what the app gets), `editedCopy`: the TIFFs Folio made for an image editor |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -297,6 +298,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   because the delete would cascade. Change developers only through
   `AppModel.writeDevelopers`. `folio-cli external` syncs too, but only a catalog the
   app has brought together with this list before, so trial catalogs stay on their own.
+  In a note from Folio 0.11.0 or older the rows have no `input` and are read as
+  `original`, else every developer would count as changed on both sides.
 - **Settings in three places.** What the command line must know too is in the catalog
   (`setting`: the sidecar switch, the image analysis switch; `externalDeveloper`).
   What concerns only the app is in `UserDefaults` (language, preview limits, backup
@@ -593,7 +596,24 @@ only through the path `dc:title[x-default]`.
 `/usr/bin/open -a <app> <files>` and records the hand-over.
 `ExternalCollector.collect` looks into the result folders, takes only files that
 were made after the hand-over and have not changed for 5 seconds, matches each to an
-original (`ResultMatcher`), imports it and stacks it on its original.
+original (`ResultMatcher`), imports it and stacks it on its original. It leaves alone
+what is in `editedCopy`.
+
+**Image editors.** A developer with `input == .developed` gets no original.
+`ExternalSender.send` has `EditedCopyMaker` write each photo through `Exporter` as a
+16-bit Display P3 TIFF, import it, stack it (`EditedCopy.record`) and only then opens
+the files. There is no hand-over to wait for. A photo that is an edited copy already is
+opened as it is, because exporting it again would flatten its layers.
+`EditedCopyTracker.refresh` compares size and modification time of every row in
+`editedCopy` with the file and has `Importer` read the changed ones again. For these,
+`Importer` takes only the picture and its size: what the file says otherwise is what
+Folio once wrote into it, or Affinity's file name as a title. A file changed less than
+2 seconds ago waits, and one that cannot be read counts as unfinished for a minute.
+In the app, `EditedCopyFollower` watches the folders with FSEvents and calls `refresh`
+at the start, when a volume is mounted and after changes. It holds App Nap off
+(`AppNapPause`) meanwhile: the editor covers Folio's window, macOS throttles covered
+apps, and on a busy Mac a saved TIFF had not been read after five minutes; now it takes
+four seconds. `PhotoDetail.fileStamp` tells the loupe that the file is another one.
 
 **Image analysis** (`PhotoAnalyzer.run`). Looks at the thumbnail of every photo
 without a row in `analysis`: feature vector with Vision, four photos at once. Faces
@@ -746,6 +766,9 @@ These rules came out of bugs, and the code does not show them by itself.
   analysis do; an import waits for a cancelled analysis to end. `PictureWork.runUnlessCancelled`
   skips work whose task was cancelled before its turn came: the grid uses it for the
   thumbnails of cells that were scrolled past.
+- **A covered app is slowed down whatever `qos` says.** App Nap lowers the whole process.
+  Only work for an image editor holds it off so far (`AppNapPause`); import, previews
+  and export behind another window do not.
 
 Import feeds at most four files at once from each batch of 64 through
 `PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,
@@ -758,8 +781,9 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   `GridSnapshot` builds the ID index off the main thread. The grid and model
   share it while order stays unchanged. The loupe observes the focused ID.
   Trash waits for a matching query generation and search string.
-- **Jobs.** `ActivityBar` shows independent job notes. Export, smart previews and
-  thumbnails run through `OutputJob.start`, one at a time: it keeps the note while the
+- **Jobs.** `ActivityBar` shows independent job notes. Export, smart previews,
+  thumbnails and opening photos in an image editor run through `OutputJob.start`, each
+  one at a time: it keeps the note while the
   job runs, and when it ends, fails or is cancelled. `LibraryChange` captures
   prior values within the write transaction. Undo and redo retain the original
   IDs. Rendering and termination await pending saves. `finishImport` refreshes
@@ -896,7 +920,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v17-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v18-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create
@@ -1193,6 +1217,8 @@ So that nobody takes them for done:
   Whether Lightroom, digiKam and other programs read Folio's regions has not been
   tried. A sidecar that changes after the import is not read again as long as the
   photo is unchanged.
+- Of the image editors only Affinity 3.2.3 has been tried. A copy saved under another
+  name or renamed in the Finder is not followed.
 - Collections have no groups. The search finds a photo by its own keywords only,
   not by their parents.
 - Thumbnails that version 0.6.0 wrote squeezed for Sony ARW are not replaced by

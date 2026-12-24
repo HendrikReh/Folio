@@ -54,6 +54,7 @@ struct ContentView: View {
         .task { await model.openCatalog() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
             model.sidecars.schedule(after: .zero)
+            model.followEditedCopies()
             // The volume may be the one with the missing catalog.
             if let problem = model.catalogProblem, Catalog.exists(at: problem.url) { model.retryCatalog() }
         }

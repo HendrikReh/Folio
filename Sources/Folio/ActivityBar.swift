@@ -43,6 +43,9 @@ struct ActivityBar: View {
         if let n = model.externalNote {
             list.append(Entry(id: "external", note: n, dismiss: model.dismissExternalNote))
         }
+        if let n = model.editing.note {
+            list.append(Entry(id: "editing", note: n, dismiss: { model.editing.note = nil }, cancel: model.editing.cancel))
+        }
         if model.handoffs.waiting > 0 {
             let count = model.handoffs.waiting
             list.append(Entry(id: "waiting", note: OutputNote(text: L10n.text(

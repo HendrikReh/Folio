@@ -177,11 +177,11 @@ final class LoupeNSView: NSView {
             }
         }
 
-        // The photo was developed meanwhile: the picture shown stays until the new
-        // one is there, which then replaces it whatever its size.
+        // The photo was developed meanwhile, or another app saved the file: the picture
+        // shown stays until the new one is there, which then replaces it whatever its size.
         if let detail, detail.id == photo.id, let shown = self.detail,
             shown.editStamp != detail.editStamp || shown.editPending != detail.editPending
-                || shown.editJSON != detail.editJSON
+                || shown.editJSON != detail.editJSON || shown.fileStamp != detail.fileStamp
         {
             loadTask?.cancel()
             fullSizeTask?.cancel()

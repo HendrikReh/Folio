@@ -113,6 +113,8 @@ depends on the camera and macOS support.
   and external developers are shared by all of them.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW.
   Folio collects the results and stacks them with the originals.
+- **Image editors.** Open the developed photo in Affinity or another editor as a
+  16-bit TIFF. Folio stacks it with the photo and shows every later save by itself.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar
   Photos”, faces to name in the loupe with suggestions for the rest, and people in
   the sidebar and the search, from an image analysis that runs entirely on the

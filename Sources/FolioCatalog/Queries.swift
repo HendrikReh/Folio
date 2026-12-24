@@ -171,6 +171,8 @@ public struct PhotoDetail: LocatedFile, Decodable, Sendable, Hashable, Identifia
     public var exposureTime: Double?
     public var fNumber: Double?
     public var focalLength: Double?
+    /// Changes whenever the file was read again because another app saved it.
+    public var fileStamp = ""
     /// How many photos the photo's stack has. 0 without a stack.
     public var stackCount = 0
     /// The file name of the photo this one was developed from by an external developer.
@@ -224,6 +226,7 @@ public struct PhotoDetail: LocatedFile, Decodable, Sendable, Hashable, Identifia
                        asset.width, asset.height, asset.orientation, asset.captureTime,
                        exif.cameraModel, exif.lens, exif.iso, exif.exposureTime,
                        exif.fNumber, exif.focalLength,
+                       file.size || ' ' || CAST(file.mtime AS TEXT) AS fileStamp,
                        (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId) AS stackCount,
                        (SELECT originalFile.name FROM asset AS original
                         JOIN file AS originalFile ON originalFile.id = original.fileId
