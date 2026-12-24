@@ -118,6 +118,13 @@ def check(binary, root):
         help_text = " ".join(run(*command, "--help").split())
         assert "people, title and description" in help_text, help_text
 
+    # The byte after width and height in a PNG's header is its bits per channel.
+    for number, (arguments, depth) in enumerate([((), 8), (("--png-depth", "8"), 8), (("--png-depth", "16"), 16)]):
+        folder = root / f"PNG {number}"
+        run("export", "--search", "unique.png", "--format", "png", *arguments, "--to", folder)
+        assert (folder / "unique.png").read_bytes()[24] == depth, arguments
+    run("export", "--all", "--format", "png", "--png-depth", "12", "--to", root / "PNG 12", expected=64)
+
     # A dry run names the photos in grid order and hands nothing over.
     with closing(sqlite3.connect(database)) as db, db:
         db.execute("""

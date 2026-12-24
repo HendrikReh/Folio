@@ -402,16 +402,16 @@ that 0.6.0 wrote of Sony ARW, or for a damaged one.
 - Several photos run at once, each through `PictureWork.run`.
 
 **Export** (`Exporter.run`). Renders each photo with its settings (16 bits for TIFF
-and DNG) and writes JPEG, HEIC, TIFF, PNG or DNG. It never overwrites, cleans the
-name so that a template cannot leave the folder, writes to a temporary file and
-renames. If the original is missing, it takes the smart preview. For DNG it renders
-in linear Rec. 2020 (`LinearDNG.colorSpace`; the colour profile in the options does
-not apply to it) and hands the picture to `LinearDNG.write`, since ImageIO reads DNG
-but does not write it. The metadata goes along twice: as properties (EXIF, TIFF,
-IPTC, GPS) and as XMP (`Exporter.xmp`: title, description, keywords with their
-hierarchy, rating, people), together through
-`CGImageDestinationAddImageAndMetadata`. HEIC knows no IPTC block; there the
-keywords are in the XMP only.
+and DNG, and for PNG on request, `ExportOptions.isDeep`) and writes JPEG, HEIC,
+TIFF, PNG or DNG. It never overwrites, cleans the name so that a template cannot
+leave the folder, writes to a temporary file and renames. If the original is
+missing, it takes the smart preview. For DNG it renders in linear Rec. 2020
+(`LinearDNG.colorSpace`; the colour profile in the options does not apply to it) and
+hands the picture to `LinearDNG.write`, since ImageIO reads DNG but does not write
+it. The metadata goes along twice: as properties (EXIF, TIFF, IPTC, GPS) and as XMP
+(`Exporter.xmp`: title, description, keywords with their hierarchy, rating, people),
+together through `CGImageDestinationAddImageAndMetadata`. HEIC knows no IPTC block;
+there the keywords are in the XMP only.
 
 **Reading DNG.** `ImageReader` and `RenderSource` share
 `DNGInput`. It maps classic TIFF, reads selected fields with a byte limit and

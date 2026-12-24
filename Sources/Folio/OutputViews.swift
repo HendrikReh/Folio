@@ -53,6 +53,12 @@ struct ExportSheet: View {
                             }
                         }
                     }
+                    if model.exportOptions.format == .png {
+                        Picker(L10n.text("Farbtiefe", en: "Color depth"), selection: $model.exportOptions.pngDepth) {
+                            Text(L10n.text("8 Bit", en: "8 bits")).tag(ExportOptions.PNGDepth.eight)
+                            Text(L10n.text("16 Bit", en: "16 bits")).tag(ExportOptions.PNGDepth.sixteen)
+                        }
+                    }
                     if model.exportOptions.format.hasColorProfile {
                         Picker(L10n.text("Farbprofil", en: "Color profile"), selection: $model.exportOptions.colorProfile) {
                             Text("sRGB").tag(ExportOptions.ColorProfile.sRGB)

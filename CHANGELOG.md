@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- PNG lässt sich auch mit 16 Bit je Farbkanal exportieren: im Export-Dialog unter
+  „Farbtiefe“ und mit `folio-cli export --format png --png-depth 16`. Ohne diese
+  Wahl bleibt es bei 8 Bit.
+
 ## [0.11.0] – 2026-12-24
 
 ### Hinzugefügt

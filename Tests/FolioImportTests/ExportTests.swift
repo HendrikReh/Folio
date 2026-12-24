@@ -99,6 +99,85 @@ extension ImporterTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: exportFolder.path).count == 2)
     }
 
+    /// A ramp with far more levels than 8 bits can hold. A watermark draws the picture
+    /// into a bitmap of its own, which must not cost the depth either.
+    @Test(arguments: ["", "© H"])
+    func aPNGKeepsSixteenBitsPerChannelOnRequest(watermark: String) async throws {
+        try makeRamp(named: "ramp.tif", width: 600, height: 400)
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let id = try await assetId(named: "ramp.tif")
+        try await catalog.dbPool.write { db in try Keyword.assign(db, names: ["Island"], to: [id]) }
+        var options = ExportOptions()
+        options.format = .png
+        options.watermark = watermark
+        let exporter = Exporter(catalog: catalog)
+
+        let shallow = try #require(
+            try await exporter.run(assetIds: [id], options: options, to: exportFolder).files.first)
+        options.pngDepth = .sixteen
+        let deep = try #require(
+            try await exporter.run(assetIds: [id], options: options, to: exportFolder).files.first)
+
+        #expect(try properties(of: shallow)[kCGImagePropertyDepth] as? Int == 8)
+        #expect(Set(try redSamples(of: shallow)).count <= 256)
+        let found = try properties(of: deep)
+        #expect(found[kCGImagePropertyDepth] as? Int == 16)
+        #expect(found[kCGImagePropertyPixelWidth] as? Int == 600)
+        #expect(found[kCGImagePropertyPixelHeight] as? Int == 400)
+        #expect(found[kCGImagePropertyProfileName] as? String == "sRGB IEC61966-2.1")
+        // Not 65,536: the pipeline works in half floats. Nothing more is lost on the way
+        // into the file, so the picture is the one a TIFF holds.
+        options.format = .tiff
+        let tiff = try #require(
+            try await exporter.run(assetIds: [id], options: options, to: exportFolder).files.first)
+        let samples = try redSamples(of: deep)
+        #expect(Set(samples).count > 4000)
+        #expect(try redSamples(of: tiff) == samples)
+        // The keywords are in the file whatever the depth.
+        let source = try #require(CGImageSourceCreateWithURL(deep as CFURL, nil))
+        let xmp = try #require(CGImageSourceCopyMetadataAtIndex(source, 0, nil))
+        #expect(CGImageMetadataCopyTagWithPath(xmp, nil, "dc:subject" as CFString) != nil)
+    }
+
+    /// A 16-bit TIFF whose grey rises evenly from the first pixel to the last.
+    private func makeRamp(named name: String, width: Int, height: Int) throws {
+        let count = width * height
+        let samples = (0..<count).flatMap { index -> [UInt16] in
+            let grey = UInt16(index * 65_535 / (count - 1))
+            return [grey, grey, grey, .max]
+        }
+        let provider = try #require(CGDataProvider(data: samples.withUnsafeBytes { Data($0) } as CFData))
+        let image = try #require(
+            CGImage(
+                width: width, height: height, bitsPerComponent: 16, bitsPerPixel: 64, bytesPerRow: width * 8,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGBitmapInfo(
+                    rawValue: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        let destination = try #require(
+            CGImageDestinationCreateWithURL(
+                photos.appending(path: name) as CFURL, UTType.tiff.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+    }
+
+    /// The red channel of a file, 16 bits per pixel.
+    private func redSamples(of url: URL) throws -> [UInt16] {
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let space = try #require(image.colorSpace)
+        var samples = [UInt16](repeating: 0, count: image.width * image.height * 4)
+        try samples.withUnsafeMutableBytes { raw in
+            let context = try #require(
+                CGContext(
+                    data: raw.baseAddress, width: image.width, height: image.height, bitsPerComponent: 16,
+                    bytesPerRow: image.width * 8, space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        return stride(from: 0, to: samples.count, by: 4).map { samples[$0] }
+    }
+
     /// `freeURL` finds a free name, but another program can take it before the export
     /// is done. That file stays, and nothing of the export is left beside it.
     @Test(arguments: ExportOptions.Format.allCases)

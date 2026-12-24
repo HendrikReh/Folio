@@ -42,9 +42,12 @@ public struct ExportOptions: Codable, Sendable, Equatable {
 
         /// A DNG keeps its colours in linear Rec. 2020 whatever profile is chosen.
         public var hasColorProfile: Bool { self != .dng }
+    }
 
-        /// TIFF and DNG keep 16 bits per channel; the other formats are written with 8.
-        var isDeep: Bool { self == .tiff || self == .dng }
+    /// How many bits per channel a PNG has.
+    public enum PNGDepth: Int, Codable, CaseIterable, Sendable {
+        case eight = 8
+        case sixteen = 16
     }
 
     public enum ColorProfile: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -63,6 +66,8 @@ public struct ExportOptions: Codable, Sendable, Equatable {
     public var format = Format.jpeg
     /// 0 to 1, for JPEG and HEIC.
     public var quality = 0.9
+    /// Only for PNG: the other formats have one depth each, see `isDeep`.
+    public var pngDepth = PNGDepth.eight
     /// The long edge in pixels, nil for the full size. A photo is never enlarged.
     public var longEdge: Int?
     public var colorProfile = ColorProfile.sRGB
@@ -83,8 +88,18 @@ public struct ExportOptions: Codable, Sendable, Equatable {
 
     public init() {}
 
+    /// TIFF and DNG always keep 16 bits per channel, a PNG on request; JPEG and HEIC
+    /// are written with 8.
+    var isDeep: Bool {
+        switch format {
+        case .tiff, .dng: true
+        case .png: pngDepth == .sixteen
+        case .jpeg, .heic: false
+        }
+    }
+
     enum CodingKeys: String, CodingKey {
-        case format, quality, longEdge, colorProfile, sharpening, includesMetadata, includesLocation, includesPeople
+        case format, quality, pngDepth, longEdge, colorProfile, sharpening, includesMetadata, includesLocation, includesPeople
         case nameTemplate, watermark
     }
 
@@ -95,6 +110,7 @@ public struct ExportOptions: Codable, Sendable, Equatable {
         let standard = ExportOptions()
         format = try c.decodeIfPresent(Format.self, forKey: .format) ?? standard.format
         quality = try c.decodeIfPresent(Double.self, forKey: .quality) ?? standard.quality
+        pngDepth = try c.decodeIfPresent(PNGDepth.self, forKey: .pngDepth) ?? standard.pngDepth
         longEdge = try c.decodeIfPresent(Int.self, forKey: .longEdge)
         colorProfile = try c.decodeIfPresent(ColorProfile.self, forKey: .colorProfile) ?? standard.colorProfile
         sharpening = try c.decodeIfPresent(Double.self, forKey: .sharpening) ?? standard.sharpening
@@ -262,7 +278,7 @@ public struct Exporter: Sendable {
             ).cropped(to: image.extent)
         }
         let colorSpace = options.format == .dng ? LinearDNG.colorSpace : options.colorProfile.colorSpace
-        guard let rendered = RenderEngine.shared.render(image, colorSpace: colorSpace, deep: options.format.isDeep)
+        guard let rendered = RenderEngine.shared.render(image, colorSpace: colorSpace, deep: options.isDeep)
         else {
             throw ImportError.unreadableImage(url)
         }

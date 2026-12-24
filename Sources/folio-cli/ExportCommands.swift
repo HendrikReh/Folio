@@ -28,6 +28,9 @@ struct ExportCommand: AsyncParsableCommand {
     @Option(help: ArgumentHelp(L10n.text("Qualität 1 bis 100 für JPEG und HEIC.", en: "Quality 1 to 100 for JPEG and HEIC.")))
     var quality: Int = 90
 
+    @Option(help: ArgumentHelp(L10n.text("Bit je Farbkanal für PNG.", en: "Bits per channel for PNG.")))
+    var pngDepth: ExportOptions.PNGDepth = .eight
+
     @Option(help: ArgumentHelp("sRGB, displayP3"))
     var profile: ExportOptions.ColorProfile = .sRGB
 
@@ -60,6 +63,7 @@ struct ExportCommand: AsyncParsableCommand {
         export.format = format
         export.longEdge = longEdge
         export.quality = Double(min(max(quality, 1), 100)) / 100
+        export.pngDepth = pngDepth
         export.colorProfile = profile
         export.sharpening = min(max(sharpen, 0), 100)
         export.nameTemplate = name
@@ -79,6 +83,7 @@ struct ExportCommand: AsyncParsableCommand {
 
 extension ExportOptions.Format: ExpressibleByArgument {}
 extension ExportOptions.ColorProfile: ExpressibleByArgument {}
+extension ExportOptions.PNGDepth: ExpressibleByArgument {}
 
 struct SmartCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
