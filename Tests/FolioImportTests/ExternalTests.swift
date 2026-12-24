@@ -98,6 +98,21 @@ extension ImporterTests {
         let nested = [original(1, "img_1234", time), original(3, "img_1234-2", time)]
         #expect(ResultMatcher.match(resultName: "img_1234-2-dxo", captureTime: time, among: nested) == .original(3))
         #expect(ResultMatcher.match(resultName: "img_9999", captureTime: time, among: both) == .none)
+
+        // The RAW comes before the camera's JPEG, and a near copy before a far one.
+        func copy(_ id: Int64, _ folder: String, isRaw: Bool) -> ResultMatcher.Original {
+            ResultMatcher.Original(
+                assetId: id, baseName: "a", captureTime: time, directoryKey: ResultMatcher.directoryKey("V", folder),
+                isRaw: isRaw)
+        }
+        let near = ResultMatcher.nearbyFolders("V", "Shoot/DxO")
+        func matched(_ originals: [ResultMatcher.Original]) -> ResultMatcher.Match {
+            ResultMatcher.match(resultName: "a-dxo", captureTime: time, among: originals, near: near)
+        }
+        let (raw, jpeg) = (copy(1, "Shoot", isRaw: true), copy(2, "Shoot", isRaw: false))
+        #expect(matched([jpeg, raw]) == .original(1))
+        #expect(matched([raw, copy(3, "Backup", isRaw: true)]) == .original(1))
+        #expect(matched([copy(3, "Backup", isRaw: true), copy(4, "Card", isRaw: true)]) == .ambiguous)
     }
 
     @Test func originalsGoToTheDeveloperAndAreNoted() async throws {
@@ -316,12 +331,6 @@ extension ImporterTests {
         // The subfolder was imported with the rest, so the results are plain photos so far.
         _ = try await Importer(catalog: catalog).addFolder(photos)
         _ = try await developer()
-        let beside = try await catalog.dbPool.write { db in
-            var developer = ExternalDeveloper(
-                name: "Daneben", appPath: "/Applications/Daneben.app", outputKind: .besideOriginal, outputPath: "")
-            try developer.insert(db)
-            return developer.name
-        }
         #expect(try await photos(collapsed: true).count == 5)
 
         // Nothing was handed out, so the ordinary look finds nothing.
@@ -330,7 +339,6 @@ extension ImporterTests {
         let result = try await collector().collectAll()
         #expect(result.collected == 2)
         #expect(result.unmatched == 1)
-        #expect(result.skippedDevelopers == [beside])
         let collapsed = try await photos(collapsed: true)
         // The result taken last lies on top.
         #expect(collapsed.map(\.fileName).sorted() == ["a-DxO.jpg", "b.jpg", "fremd-DxO.jpg"])

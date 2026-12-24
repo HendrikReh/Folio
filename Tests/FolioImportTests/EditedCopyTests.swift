@@ -307,8 +307,6 @@ extension ImporterTests {
         #expect(try await collector.collect().collected == 0)
         let all = try await collector.collectAll()
         #expect(all.collected == 0 && all.unmatched == 0)
-        // Image editors write no results, so there is nothing to leave out.
-        #expect(all.skippedDevelopers == ["PureRAW"])
     }
 
     // MARK: Known apps

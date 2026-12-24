@@ -193,6 +193,38 @@ import Testing
         #expect(originals.first?.relativePath == "Archiv/2016/a.cr2")
     }
 
+    @Test func aResultTakesOverLabelAndTextsItDoesNotHave() throws {
+        let original = try add("a.cr2")
+        let bare = try add("a-dxo.dng")
+        let written = try add("a-dxo.tif")
+        try catalog.dbPool.write { db in
+            try db.execute(
+                sql: "UPDATE asset SET colorLabel = 3, title = 'Harbour', caption = 'Morning' WHERE id = ?",
+                arguments: [original])
+            try db.execute(sql: "UPDATE asset SET colorLabel = 1, title = 'Print' WHERE id = ?", arguments: [written])
+            for result in [bare, written] { try PhotoStack.attach(db, result: result, to: original) }
+        }
+        let rows = try catalog.dbPool.read { db in
+            try Row.fetchAll(
+                db, sql: "SELECT colorLabel, title, caption FROM asset WHERE id <> ? ORDER BY id", arguments: [original])
+        }
+        #expect(rows.map { $0["colorLabel"] } == [3, 1])
+        #expect(rows.map { $0["title"] } == ["Harbour", "Print"])
+        #expect(rows.map { $0["caption"] } == ["Morning", "Morning"])
+    }
+
+    @Test func aFileSaysWhichAppWroteItWhateverTheVersion() {
+        let pureRAW = ExternalDeveloper(name: "Rauschen weg", appPath: "/Applications/DxO PureRAW 4.app")
+        #expect(pureRAW.wrote("DxO PureRAW 4"))
+        #expect(pureRAW.wrote("DxO PureRAW 3.7.1"))
+        #expect(pureRAW.wrote("dxo pureraw"))
+        #expect(!pureRAW.wrote("DxO PhotoLab 8"))
+        #expect(!pureRAW.wrote("DxO PureRAWish"))
+        #expect(!pureRAW.wrote("Folio"))
+        #expect(!ExternalDeveloper(name: "X", appPath: "/Applications/42.app").wrote("42"))
+        #expect(ExternalDeveloper.isPureRAW("DxO PureRAW 5"))
+    }
+
     /// PureRAW cannot read the TIFF an image editor saved, nor a DNG it made itself.
     @Test func theWholeChainLeadsBackToItsStart() throws {
         let raw = try add("a.cr2")

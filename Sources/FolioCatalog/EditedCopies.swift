@@ -42,16 +42,15 @@ public struct EditedCopy: LocatedFile, Decodable, Sendable, Hashable, FetchableR
     }
 
     /// Notes that `copy` was made from `source` for an image editor and stacks it on top.
-    /// Rating, flag and keywords come along as for any result, see `PhotoStack.attach`. So
-    /// do the color label and the capture time, which a file without one has from its last
-    /// change: the copy takes the place of its source in the grid and in the timeline.
+    /// Rating, keywords and the like come along as for any result, see `PhotoStack.attach`.
+    /// So does the capture time, which a file without one has from its last change: the copy
+    /// takes the place of its source in the grid and in the timeline.
     public static func record(_ db: Database, copy: Int64, of source: Int64) throws {
         try db.execute(sql: "INSERT OR IGNORE INTO editedCopy (assetId) VALUES (?)", arguments: [copy])
         try PhotoStack.attach(db, result: copy, to: source)
         try db.execute(
             sql: """
-                UPDATE asset SET (colorLabel, captureTime) =
-                    (SELECT colorLabel, captureTime FROM asset WHERE id = :source)
+                UPDATE asset SET captureTime = (SELECT captureTime FROM asset WHERE id = :source)
                 WHERE id = :copy
                 """,
             arguments: ["source": source, "copy": copy])

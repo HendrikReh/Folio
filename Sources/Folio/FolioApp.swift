@@ -54,9 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
-    /// A catalog double-clicked in the Finder. At launch this may come before the window.
+    /// A catalog or photos opened in the Finder or by another app. At launch this may come
+    /// before the window.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first(where: \.isFileURL) else { return }
-        AppModel.current?.open(catalogAt: url)
+        AppModel.current?.open(urls)
     }
 }

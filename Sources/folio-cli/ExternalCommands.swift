@@ -160,8 +160,8 @@ struct ExternalCollectCommand: AsyncParsableCommand {
     @Flag(
         help: ArgumentHelp(
             L10n.text(
-                "Die ganzen Ausgabeordner mit dem Katalog abgleichen, auch ohne wartende Übergabe.",
-                en: "Compare the whole output folders with the catalog, also without a waiting hand-over.")))
+                "Auch ältere Ergebnisse suchen: in den ganzen Ausgabeordnern und unter allen Fotos im Katalog.",
+                en: "Look for older results too: in the whole output folders and among all photos in the catalog.")))
     var all = false
 
     func run() async throws {
@@ -180,15 +180,8 @@ struct ExternalCollectCommand: AsyncParsableCommand {
         for name in result.ambiguous {
             print("  \(L10n.text("Nicht eindeutig", en: "Fits several originals")): \(name)")
         }
-        for name in result.skippedDevelopers {
-            print(
-                "  "
-                    + L10n.text(
-                        "\(name) ausgelassen: Ergebnisse neben dem Original lassen sich nicht sicher erkennen.",
-                        en: "\(name) left out: results beside the original cannot be told apart safely."))
-        }
         try finishCommand(
-            incomplete: result.offline > 0 || !result.ambiguous.isEmpty || result.expired > 0 || !result.skippedDevelopers.isEmpty,
+            incomplete: result.offline > 0 || !result.ambiguous.isEmpty || result.expired > 0,
             failures: result.failures + copies.failures)
     }
 }

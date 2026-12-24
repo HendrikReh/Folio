@@ -111,8 +111,9 @@ depends on the camera and macOS support.
   photos and undo edits. The originals stay unchanged.
 - **Several catalogs.** Create, open and switch catalogs in the File menu. Presets
   and external developers are shared by all of them.
-- **External RAW developers.** Send photos to programs such as DxO PureRAW.
-  Folio collects the results and stacks them with the originals.
+- **External RAW developers.** Send photos to programs such as DxO PureRAW, or let
+  PureRAW open its results in Folio. Folio imports the results and stacks them with
+  the originals, whichever came first.
 - **Image editors.** Open the developed photo in Affinity or another editor as a
   16-bit TIFF. Folio stacks it with the photo and shows every later save by itself.
 - **Map, similar photos, people.** A map of where photos were taken, “Show Similar

@@ -472,6 +472,20 @@ struct RawSampleImportTests {
         try finish()
     }
 
+    /// The program name PureRAW really writes, on a RAW it really came from.
+    @Test(.enabled(if: !RawSamples.pureRawFiles.isEmpty, "no DNG from DxO PureRAW in assets/PureRAW…"))
+    func aPureRawDngStacksOnItsRawWhenImported() async throws {
+        let dngs = RawSamples.pureRawFiles
+        for url in dngs { #expect(ImageReader.software(of: url).map(ExternalDeveloper.isPureRAW) == true, "\(url.lastPathComponent)") }
+        let raws = RawSamples.allFiles.filter { raw in
+            let name = ResultMatcher.fold(raw.lastPathComponent)
+            return dngs.contains { ResultMatcher.extends(ResultMatcher.fold($0.lastPathComponent), name) }
+        }
+        let progress = try await Importer(catalog: catalog).addSelection(dngs + raws)
+        #expect(progress.stacked == dngs.count && progress.ambiguous.isEmpty, "\(progress.summary)")
+        try finish()
+    }
+
     @Test func aSmartPreviewStandsInForARaw() async throws {
         let photos = try await importSamples()
         let made = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: photos.map(\.id))

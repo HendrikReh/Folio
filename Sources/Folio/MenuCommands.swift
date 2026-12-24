@@ -189,6 +189,10 @@ private struct PhotoMenu: View {
         }
         Button(L10n.text("Ergebnisse abholen", en: "Collect Results")) { model.collectExternalResults() }
             .disabled(model.developers.isEmpty || model.isCollecting)
+        Button(L10n.text("Ältere Ergebnisse suchen", en: "Find Older Results")) {
+            model.collectExternalResults(older: true)
+        }
+        .disabled(model.catalog == nil || model.isCollecting)
         // For the selection, or for every photo shown if nothing is selected.
         Menu(L10n.text("Vorschauen", en: "Previews")) {
             Button(L10n.text("Standard-Vorschauen erstellen", en: "Make Standard Previews")) {

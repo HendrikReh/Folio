@@ -220,7 +220,9 @@ import UniformTypeIdentifiers
         )
     }
 
-    func makeJPEG(named name: String, date: String, width: Int = 640, keywords: [String] = []) throws {
+    func makeJPEG(
+        named name: String, date: String, width: Int = 640, keywords: [String] = [], software: String? = nil
+    ) throws {
         let height = width * 2 / 3
         let context = try #require(
             CGContext(
@@ -241,15 +243,17 @@ import UniformTypeIdentifiers
         let destination = try #require(
             CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
         )
+        var tiff = [
+            kCGImagePropertyTIFFMake: "Canon",
+            kCGImagePropertyTIFFModel: "Canon EOS-1D X Mark II",
+        ]
+        tiff[kCGImagePropertyTIFFSoftware] = software
         var properties: [CFString: Any] = [
             kCGImagePropertyExifDictionary: [
                 kCGImagePropertyExifDateTimeOriginal: date,
                 kCGImagePropertyExifISOSpeedRatings: [400],
             ],
-            kCGImagePropertyTIFFDictionary: [
-                kCGImagePropertyTIFFMake: "Canon",
-                kCGImagePropertyTIFFModel: "Canon EOS-1D X Mark II",
-            ],
+            kCGImagePropertyTIFFDictionary: tiff,
         ]
         if !keywords.isEmpty {
             properties[kCGImagePropertyIPTCDictionary] = [kCGImagePropertyIPTCKeywords: keywords]

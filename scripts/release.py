@@ -21,6 +21,14 @@ REPO = "HendrikReh/Folio"
 BUILD = ROOT / ".build/app"
 ICON = ROOT / "Branding/Folio.icns"
 SKY = ROOT / "Sources/FolioRender/SkyModel"
+# What macOS calls the file types in SupportedFormats.swift.
+PHOTO_TYPES = {
+    "arw": "com.sony.arw-raw-image", "cr2": "com.canon.cr2-raw-image", "cr3": "com.canon.cr3-raw-image",
+    "dng": "com.adobe.raw-image", "nef": "com.nikon.raw-image", "orf": "com.olympus.raw-image",
+    "raf": "com.fuji.raw-image", "rw2": "com.panasonic.rw2-raw-image",
+    "heic": "public.heic", "jpeg": "public.jpeg", "jpg": "public.jpeg", "png": "public.png",
+    "tif": "public.tiff", "tiff": "public.tiff",
+}
 
 
 def run(*args, **kwargs):
@@ -87,9 +95,7 @@ def bundle(product, destination, version, commit):
             UTTypeIdentifier="com.hendrikreh.folio.catalog", UTTypeDescription="Folio Catalog",
             UTTypeConformsTo=["com.apple.package"],
             UTTypeTagSpecification={"public.filename-extension": ["folio"]})],
-        CFBundleDocumentTypes=[dict(
-            CFBundleTypeName="Folio Catalog", CFBundleTypeRole="Editor", LSHandlerRank="Owner",
-            LSItemContentTypes=["com.hendrikreh.folio.catalog"], LSTypeIsPackage=True)],
+        CFBundleDocumentTypes=document_types(),
         NSHumanReadableCopyright="© 2026 Hendrik Reh", **{key: pair[1] for key, pair in messages.items()},
     )
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))
@@ -102,6 +108,15 @@ def bundle(product, destination, version, commit):
             run("install_name_tool", "-delete_rpath", path, exe)
     run("codesign", "--sign", "-", "--timestamp=none", "--options", "runtime", app)
     return app
+
+
+def document_types():
+    """What the Finder and other apps may open with Folio. Folio never becomes the default for photos."""
+    return [
+        dict(CFBundleTypeName="Folio Catalog", CFBundleTypeRole="Editor", LSHandlerRank="Owner",
+             LSItemContentTypes=["com.hendrikreh.folio.catalog"], LSTypeIsPackage=True),
+        dict(CFBundleTypeName="Photo", CFBundleTypeRole="Viewer", LSHandlerRank="Alternate",
+             LSItemContentTypes=sorted(set(PHOTO_TYPES.values())))]
 
 
 def resource_directory(bundle):

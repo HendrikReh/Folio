@@ -21,8 +21,6 @@ public struct CollectResult: BatchResult, Sendable, Equatable {
     public var expired = 0
     /// Originals whose result is still awaited.
     public var waiting = 0
-    /// Developers `collectAll` left out because their results lie beside the originals.
-    public var skippedDevelopers: [String] = []
 
     public init() {}
 
@@ -72,12 +70,25 @@ enum ResultMatcher {
         var captureTime: Date?
         /// Volume and folder, to tell originals of one folder from the rest.
         var directoryKey: String
+        var isRaw = false
     }
 
     enum Match: Equatable {
         case none
         case original(Int64)
         case ambiguous
+    }
+
+    static func directoryKey(_ volumeUUID: String, _ folderPath: String) -> String {
+        volumeUUID + "\u{1F}" + folderPath
+    }
+
+    /// The keys of a folder and of the one above it.
+    static func nearbyFolders(_ volumeUUID: String, _ folderPath: String) -> Set<String> {
+        [
+            directoryKey(volumeUUID, folderPath),
+            directoryKey(volumeUUID, (folderPath as NSString).deletingLastPathComponent),
+        ]
     }
 
     /// A file name without its extension, composed and lowercased.
@@ -117,17 +128,33 @@ enum ResultMatcher {
     }
 
     /// The original that fits best: the one with the longest name the result extends.
-    /// Where both have a capture time it must agree. Several equally good ones give
-    /// no match.
-    static func match(resultName: String, captureTime: Date?, among originals: [Original]) -> Match {
+    /// Where both have a capture time it must agree. Among equally good ones a RAW comes
+    /// before the camera's JPEG of the same shot, and then one in the `nearby` folders
+    /// before a copy elsewhere. If several are left, there is no match.
+    static func match(
+        resultName: String, captureTime: Date?, among originals: [Original], near nearby: Set<String> = []
+    ) -> Match {
         let fitting = originals.filter { original in
             guard extends(resultName, original.baseName) else { return false }
             if let captureTime, let other = original.captureTime { return timesAgree(captureTime, other) }
             return true
         }
         guard let longest = fitting.map(\.baseName.count).max() else { return .none }
-        let best = Set(fitting.filter { $0.baseName.count == longest }.map(\.assetId))
-        return best.count == 1 ? .original(best.first ?? 0) : .ambiguous
+        var best = fitting.filter { $0.baseName.count == longest }
+        for isPreferred in [{ $0.isRaw }, { nearby.contains($0.directoryKey) }] as [(Original) -> Bool] {
+            let preferred = best.filter(isPreferred)
+            if !preferred.isEmpty { best = preferred }
+        }
+        let ids = Set(best.map(\.assetId))
+        return ids.count == 1 ? .original(ids.first ?? 0) : .ambiguous
+    }
+}
+
+extension ResultMatcher.Original {
+    init(_ photo: ResultOriginal) {
+        self.init(
+            assetId: photo.assetId, baseName: ResultMatcher.fold(photo.fileName), captureTime: photo.captureTime,
+            directoryKey: photo.directoryKey, isRaw: photo.isRaw)
     }
 }
 
@@ -205,7 +232,8 @@ public struct ExternalCollector: Sendable {
                 originalURL: directory.appending(path: handoff.fileName).standardizedFileURL,
                 original: ResultMatcher.Original(
                     assetId: handoff.assetId, baseName: ResultMatcher.fold(handoff.fileName),
-                    captureTime: handoff.captureTime, directoryKey: ""))
+                    captureTime: handoff.captureTime, directoryKey: "",
+                    isRaw: SupportedFormats.isRaw(directory.appending(path: handoff.fileName))))
             groups[folder.path, default: []].append(entry)
         }
 
@@ -253,40 +281,36 @@ public struct ExternalCollector: Sendable {
     }
 
     /// Compares the developers' whole output folders with the catalog, so results
-    /// from before Folio knew about them find their originals too. A developer that
-    /// writes beside the originals is left out: there nothing tells a result from
-    /// another photo of the same name. So are image editors, which write no results.
+    /// from before Folio knew about them find their originals too. Beside the originals
+    /// lie other photos of the same name, so there only a file that names its developer
+    /// counts, and the same goes for photos that are in the catalog from anywhere else, see
+    /// `ResultStacker`. Image editors are left out, as they write no results.
     public func collectAll() async throws -> CollectResult {
         let now = now()
         var result = CollectResult()
-        let (developers, catalogOriginals) = try await catalog.dbPool.read { db in
-            (try ExternalDeveloper.fetchAll(db).filter { $0.input == .original }, try ResultOriginal.fetchAll(db))
+        let (makers, catalogOriginals) = try await catalog.dbPool.read { db in
+            (try ResultMakers(db), try ResultOriginal.fetchAll(db))
         }
         var originalsByName: [String: [ResultMatcher.Original]] = [:]
         var directories: [String: (volumeUUID: String, folderPath: String)] = [:]
         for original in catalogOriginals {
-            let key = Self.directoryKey(original.volumeUUID, original.folderPath)
-            directories[key] = (original.volumeUUID, original.folderPath)
-            let name = ResultMatcher.fold(original.fileName)
-            originalsByName[name, default: []].append(
-                ResultMatcher.Original(
-                    assetId: original.assetId, baseName: name, captureTime: original.captureTime,
-                    directoryKey: key))
+            directories[original.directoryKey] = (original.volumeUUID, original.folderPath)
+            let entry = ResultMatcher.Original(original)
+            originalsByName[entry.baseName, default: []].append(entry)
         }
 
         var found: [Found] = []
+        var besideOriginals: [URL] = []
         var seen = Set<String>()
         var roots = VolumeRoots(locate: volumeRoot)
-        for developer in developers {
+        for developer in makers.developers {
+            let isBeside = developer.outputKind == .besideOriginal
             // (output folder, the only directory its originals may be in)
             var folders: [(URL, String?)] = []
             switch developer.outputKind {
-            case .besideOriginal:
-                result.skippedDevelopers.append(developer.name)
-                continue
             case .fixedFolder:
                 folders = [(developer.outputFolder(forOriginalIn: URL(filePath: "/")), nil)]
-            case .subfolder:
+            case .subfolder, .besideOriginal:
                 for (key, directory) in directories.sorted(by: { $0.key < $1.key }) {
                     guard let root = roots.root(for: directory.volumeUUID) else { continue }
                     let url = root.appending(path: directory.folderPath, directoryHint: .isDirectory)
@@ -296,9 +320,12 @@ public struct ExternalCollector: Sendable {
 
             for (folder, parentKey) in folders {
                 guard let files = Self.list(folder), let volume = try? VolumeInfo(for: folder) else { continue }
-                let ownKey = Self.directoryKey(volume.uuid, volume.relativePath(of: folder))
+                let ownPath = volume.relativePath(of: folder)
+                let ownKey = ResultMatcher.directoryKey(volume.uuid, ownPath)
                 let known = try await knownFiles(in: folder)
                 for file in files where developer.accepts(extension: file.url.pathExtension) {
+                    // What is in the catalog already is looked at below.
+                    if isBeside, known[file.name] != nil { continue }
                     guard seen.insert(file.url.standardizedFileURL.path).inserted else { continue }
                     if Self.isIn(known, file) || known[file.name]?.isEditedCopy == true { continue }
                     if now.timeIntervalSince(file.mtime) < settleTime {
@@ -310,16 +337,22 @@ public struct ExternalCollector: Sendable {
                     // Another result in the same folder is no original.
                     let candidates = ResultMatcher.candidateNames(for: name)
                         .flatMap { originalsByName[$0] ?? [] }
-                        .filter { $0.assetId != ownId && $0.directoryKey != ownKey }
+                        .filter { $0.assetId != ownId && (isBeside ? $0.isRaw : $0.directoryKey != ownKey) }
                         .filter { parentKey == nil || $0.directoryKey == parentKey }
+                    if isBeside, candidates.isEmpty || !makers.include(ImageReader.software(of: file.url)) { continue }
                     guard !candidates.isEmpty else {
                         result.unmatched += 1
                         continue
                     }
                     guard let captureTime = Self.captureTime(of: file.url, errors: &result.errors) else { continue }
-                    switch ResultMatcher.match(resultName: name, captureTime: captureTime.value, among: candidates) {
+                    switch ResultMatcher.match(
+                        resultName: name, captureTime: captureTime.value, among: candidates,
+                        near: ResultMatcher.nearbyFolders(volume.uuid, ownPath))
+                    {
                     case .none: result.unmatched += 1
                     case .ambiguous: result.ambiguous.append(file.name)
+                    // Here the original can be a result itself. `ResultStacker` tells.
+                    case .original where isBeside: besideOriginals.append(file.url)
                     case .original(let assetId): found.append(Found(url: file.url, original: assetId, handoffs: []))
                     }
                 }
@@ -327,6 +360,17 @@ public struct ExternalCollector: Sendable {
         }
 
         try await take(found, into: &result, now: now)
+        if !besideOriginals.isEmpty {
+            var importer = Importer(catalog: catalog)
+            importer.previewLevel = previewLevel
+            result.errors.add(try await importer.addFiles(besideOriginals).errors)
+        }
+        let loose = try await ResultStacker(catalog: catalog, volumeRoot: volumeRoot, now: self.now).stack()
+        result.collected += loose.stacked
+        result.ambiguous += loose.ambiguous.filter { !result.ambiguous.contains($0) }
+        if loose.stacked > 0 {
+            result.waiting = try await catalog.dbPool.read { db in try HandoffSummary.fetch(db).waiting }
+        }
         return result
     }
 
@@ -373,7 +417,7 @@ public struct ExternalCollector: Sendable {
                 var collected = 0
                 var folders: [String: [String: CatalogFile]] = [:]
                 for item in toAttach {
-                    let key = Self.directoryKey(item.volumeUUID, item.folderPath)
+                    let key = ResultMatcher.directoryKey(item.volumeUUID, item.folderPath)
                     let files =
                         try folders[key]
                         ?? CatalogFile.fetch(db, volumeUUID: item.volumeUUID, folderPath: item.folderPath)
@@ -402,10 +446,6 @@ public struct ExternalCollector: Sendable {
     private static func isIn(_ known: [String: CatalogFile], _ file: Listed) -> Bool {
         guard let entry = known[file.name], entry.derivedFromId != nil else { return false }
         return entry.size == file.size && abs(entry.mtime.timeIntervalSince(file.mtime)) < 1
-    }
-
-    private static func directoryKey(_ volumeUUID: String, _ folderPath: String) -> String {
-        volumeUUID + "\u{1F}" + folderPath
     }
 
     /// The regular, visible files directly in a folder, or nil if it cannot be read.

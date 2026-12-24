@@ -4,6 +4,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -143,6 +144,17 @@ class ReleaseTests(unittest.TestCase):
             release.release("ensure", "v1.2.3", None)
         self.assertEqual(self.builds, 0)
         self.assertEqual(self.writes, [])
+
+    def test_other_apps_may_open_every_supported_photo_with_folio(self):
+        source = Path(__file__).resolve().parents[1] / "Sources/FolioCore/SupportedFormats.swift"
+        sets = re.findall(r"Set<String> = \[(.*?)\]", source.read_text(), re.S)
+        extensions = set(re.findall(r'"(\w+)"', "".join(sets)))
+        self.assertEqual(set(release.PHOTO_TYPES), extensions)
+        catalog, photo = release.document_types()
+        self.assertEqual(catalog["LSItemContentTypes"], ["com.hendrikreh.folio.catalog"])
+        self.assertEqual(set(photo["LSItemContentTypes"]), set(release.PHOTO_TYPES.values()))
+        # Folio must not take photos away from Preview.
+        self.assertEqual(photo["LSHandlerRank"], "Alternate")
 
 
 if __name__ == "__main__":
