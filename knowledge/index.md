@@ -6,7 +6,7 @@ description: "Use this guide to understand Folio’s macOS photo workflows, trac
 
 # Folio knowledge base
 
-This guide covers [version 0.10.1 and subsequent development](reference/status.md) at [`f3c88d3`](https://github.com/HendrikReh/Folio/commit/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6). Each topic cites the source files at that revision. The footnote labels also give repository paths for offline use.
+This guide covers [version 0.11.0](reference/status.md), released on 24 December 2026, at [`5b569f1`](https://github.com/HendrikReh/Folio/commit/5b569f1d9ced940b8c2002c822ff992c06192640). Each topic cites the source files at that revision. The footnote labels also give repository paths for offline use.
 
 ## Start with a task
 
@@ -18,12 +18,13 @@ This guide covers [version 0.10.1 and subsequent development](reference/status.m
 * [Masks and black and white](workflows/masks.md) - Trace how Folio builds a selection, combines masks and mixes black and white, and why a mask can come out empty.
 * [XMP writing and retries](workflows/sidecars.md) - Find the sidecar Folio uses and diagnose why a write remains pending after a pass.
 * [Catalog package and photo identity](catalog/storage.md) - Trace photo identity from volume to asset and see which SQLite connections keep the catalog locked.
+* [Several catalogs and shared settings](catalog/switching.md) - See how Folio switches between catalogs, what every catalog on the Mac shares and why a missing catalog is never replaced by an empty one.
 * [Backup verification and restore](workflows/backups.md) - Choose and verify a backup, understand retention and decide how to retry a restore when the catalog is in use.
 * [Command-line reference](reference/cli.md) - Find all 13 commands, their selection rules and how to handle ambiguous names, partial failures and blocked restores.
 * [Working on Folio with a coding agent](playbooks/agents.md) - Check the source revision, choose documentation and tests for a change, and use Stack Overflow for Agents when useful.
 * [Troubleshoot missing photos, stale images and hangs](playbooks/troubleshooting.md) - Choose a first check for common symptoms and capture enough evidence for a reproducible report.
 
-## Browse all 27 topics
+## Browse all 28 topics
 
 * [Workflows](workflows/index.md) - Trace a photograph from import through editing, output and recovery.
 * [Catalog](catalog/index.md) - Look up photo identity, selection rules, metadata and local analysis.
@@ -35,10 +36,10 @@ This guide covers [version 0.10.1 and subsequent development](reference/status.m
 
 | Audience | English | Deutsch |
 | --- | --- | --- |
-| Photographers | [Manual](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md) | [Handbuch](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Handbuch.md) |
-| Testers | [Test manual](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md) | [Testhandbuch](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Testhandbuch.md) |
-| Developers | [Developer guide](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md) | [Entwicklerhandbuch](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Entwicklerhandbuch.md) |
+| Photographers | [Manual](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md) | [Handbuch](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Handbuch.md) |
+| Testers | [Test manual](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md) | [Testhandbuch](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Testhandbuch.md) |
+| Developers | [Developer guide](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md) | [Entwicklerhandbuch](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Entwicklerhandbuch.md) |
 
 ## About this bundle
 
-The [bundle history](log.md) records changes to this guide. The [German changelog](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/CHANGELOG.md) records changes to Folio. These pages were generated from the repository and have no independent review recorded. When working on a newer checkout, compare the cited revision with the current files.
+The [bundle history](log.md) records changes to this guide. The [German changelog](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md) records changes to Folio. These pages were generated from the repository and have no independent review recorded. When working on a newer checkout, compare the cited revision with the current files.

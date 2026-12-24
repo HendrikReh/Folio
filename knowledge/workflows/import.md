@@ -6,38 +6,38 @@ tags: [import, exif, xmp, volumes, thumbnails, dng]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:16:46Z" }
 sources:
   - id: scan
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/Scanner.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/Scanner.swift"
     title: "Sources/FolioImport/Scanner.swift"
   - id: work
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/Importer.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/Importer.swift"
     title: "Sources/FolioImport/Importer.swift"
   - id: reader
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ImageReader.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/ImageReader.swift"
     title: "Sources/FolioImport/ImageReader.swift"
   - id: date
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/ExifDate.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/ExifDate.swift"
     title: "Sources/FolioCore/ExifDate.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/Folio/AppModel.swift#L1292-L1306"
-    title: "Sources/Folio/AppModel.swift lines 1292–1306"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L1344-L1357"
+    title: "Sources/Folio/AppModel.swift lines 1344–1357"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L260-L271"
-    title: "docs/TestManual.md lines 260–271"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L265-L276"
+    title: "docs/TestManual.md lines 265–276"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L36-L55"
-    title: "docs/DeveloperGuide.md lines 36–55"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L32-L56"
+    title: "docs/DeveloperGuide.md lines 32–56"
   - id: reading
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L376-L435"
-    title: "docs/DeveloperGuide.md lines 376–435"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L416-L475"
+    title: "docs/DeveloperGuide.md lines 416–475"
   - id: cases
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioImportTests/DNGRegressionTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioImportTests/DNGRegressionTests.swift"
     title: "Tests/FolioImportTests/DNGRegressionTests.swift"
   - id: input
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioRender/DNGInput.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/DNGInput.swift"
     title: "Sources/FolioRender/DNGInput.swift"
   - id: concurrency
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L662-L707"
-    title: "docs/DeveloperGuide.md lines 662–707"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L707-L752"
+    title: "docs/DeveloperGuide.md lines 707–752"
 ---
 
 Press ⇧⌘I or click **+ Import** and select photos, folders or both. Folio indexes the originals in place. `Importer.addSelection` scans only the selected folders recursively and counts overlapping paths once. The CLI uses `addFolder`. For folders, `Scanner.scan` walks supported regular files recursively, skipping hidden entries, packages and `.folio` trees. `Importer.addFiles` accepts an explicit list for [external results](stacks.md) and selected test fixtures. See [recognized formats](../reference/cameras.md).[^scan][^work][^guide]
@@ -62,14 +62,14 @@ Folio checks the [primary DNG image](../reference/dng.md) even for a file named 
 
 `finishImport` refreshes thumbnails, coordinates edit rendering with analysis, then starts [preview work](previews.md) and analysis. Manual checks IMP-1 through IMP-8 cover restart, mixed selections, metadata, unchanged originals and orientation.[^app][^manual]
 
-[^scan]: [Sources/FolioImport/Scanner.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/Scanner.swift)
-[^work]: [Sources/FolioImport/Importer.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/Importer.swift)
-[^reader]: [Sources/FolioImport/ImageReader.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ImageReader.swift)
-[^date]: [Sources/FolioCore/ExifDate.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/ExifDate.swift)
-[^app]: [Sources/Folio/AppModel.swift lines 1292–1306](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/Folio/AppModel.swift#L1292-L1306)
-[^manual]: [docs/TestManual.md lines 260–271](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L260-L271)
-[^guide]: [docs/DeveloperGuide.md lines 36–55](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L36-L55)
-[^reading]: [docs/DeveloperGuide.md lines 376–435](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L376-L435)
-[^cases]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioImportTests/DNGRegressionTests.swift)
-[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioRender/DNGInput.swift)
-[^concurrency]: [docs/DeveloperGuide.md lines 662–707](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L662-L707)
+[^scan]: [Sources/FolioImport/Scanner.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/Scanner.swift)
+[^work]: [Sources/FolioImport/Importer.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/Importer.swift)
+[^reader]: [Sources/FolioImport/ImageReader.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/ImageReader.swift)
+[^date]: [Sources/FolioCore/ExifDate.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/ExifDate.swift)
+[^app]: [Sources/Folio/AppModel.swift lines 1344–1357](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L1344-L1357)
+[^manual]: [docs/TestManual.md lines 265–276](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L265-L276)
+[^guide]: [docs/DeveloperGuide.md lines 32–56](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L32-L56)
+[^reading]: [docs/DeveloperGuide.md lines 416–475](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L416-L475)
+[^cases]: [Tests/FolioImportTests/DNGRegressionTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioImportTests/DNGRegressionTests.swift)
+[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/DNGInput.swift)
+[^concurrency]: [docs/DeveloperGuide.md lines 707–752](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L707-L752)

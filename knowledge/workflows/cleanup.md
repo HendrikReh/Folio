@@ -3,35 +3,38 @@ type: Workflow
 title: "Duplicate review and Trash"
 description: "Distinguish catalog-wide duplicate rejection from moving only the visible rejected originals to the macOS Trash."
 tags: [duplicates, trash, safety, rejection]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:18:14Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L257-L273"
-    title: "docs/Manual.md lines 257–273"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L280-L295"
+    title: "docs/Manual.md lines 280–295"
   - id: hash
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ImageReader.swift#L384-L404"
-    title: "Sources/FolioImport/ImageReader.swift lines 384–404"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/ImageReader.swift#L372-L392"
+    title: "Sources/FolioImport/ImageReader.swift lines 372–392"
   - id: verify
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/DuplicateVerification.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/DuplicateVerification.swift"
     title: "Sources/FolioCatalog/DuplicateVerification.swift"
   - id: group
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Cleanup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Cleanup.swift"
     title: "Sources/FolioCatalog/Cleanup.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/Folio/AppModel.swift#L666-L729"
-    title: "Sources/Folio/AppModel.swift lines 666–729"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L723-L793"
+    title: "Sources/Folio/AppModel.swift lines 723–793"
   - id: trash
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/PhotoTrasher.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/PhotoTrasher.swift"
     title: "Sources/FolioImport/PhotoTrasher.swift"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L312-L323"
-    title: "docs/TestManual.md lines 312–323"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L317-L328"
+    title: "docs/TestManual.md lines 317–328"
   - id: log
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/CHANGELOG.md?plain=1#L124-L141"
-    title: "CHANGELOG.md lines 124–141"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L162-L179"
+    title: "CHANGELOG.md lines 162–179"
   - id: backup
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L709-L735"
-    title: "docs/Manual.md lines 709–735"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L738-L772"
+    title: "docs/Manual.md lines 738–772"
+  - id: errors
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/BatchErrors.swift"
+    title: "Sources/FolioImport/BatchErrors.swift"
 ---
 
 **Reject Surplus Copies** checks candidates across the catalog. **Move to the Trash** acts on the displayed rejected photos captured when confirmation opens. A filter that narrows the second operation does not restrict the first. Rejection changes a flag. Moving originals requires a separate confirmation.[^manual][^verify][^app]
@@ -52,14 +55,17 @@ Use `U` to clear an unwanted rejection. Wait for the [current search results](..
 | Missing file on a still-mounted volume | Remove the stale entry after checking that the mount is still present. [^trash] |
 | Offline, inaccessible or failed move | Keep the rejected entry for a later attempt. [^trash] |
 
+The summary counts every error. Folio keeps the messages of the first 50.[^errors]
+
 Use disposable copies for AUF-1 through AUF-6. Restoring a file in Finder and reimporting gets the photo back into Folio. Keep a [database backup](backups.md) for catalog state.[^tests][^trash][^backup]
 
-[^manual]: [docs/Manual.md lines 257–273](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L257-L273)
-[^hash]: [Sources/FolioImport/ImageReader.swift lines 384–404](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/ImageReader.swift#L384-L404)
-[^verify]: [Sources/FolioCatalog/DuplicateVerification.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/DuplicateVerification.swift)
-[^group]: [Sources/FolioCatalog/Cleanup.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Cleanup.swift)
-[^app]: [Sources/Folio/AppModel.swift lines 666–729](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/Folio/AppModel.swift#L666-L729)
-[^trash]: [Sources/FolioImport/PhotoTrasher.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioImport/PhotoTrasher.swift)
-[^tests]: [docs/TestManual.md lines 312–323](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L312-L323)
-[^log]: [CHANGELOG.md lines 124–141](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/CHANGELOG.md?plain=1#L124-L141)
-[^backup]: [docs/Manual.md lines 709–735](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L709-L735)
+[^manual]: [docs/Manual.md lines 280–295](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L280-L295)
+[^hash]: [Sources/FolioImport/ImageReader.swift lines 372–392](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/ImageReader.swift#L372-L392)
+[^verify]: [Sources/FolioCatalog/DuplicateVerification.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/DuplicateVerification.swift)
+[^group]: [Sources/FolioCatalog/Cleanup.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Cleanup.swift)
+[^app]: [Sources/Folio/AppModel.swift lines 723–793](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L723-L793)
+[^trash]: [Sources/FolioImport/PhotoTrasher.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/PhotoTrasher.swift)
+[^tests]: [docs/TestManual.md lines 317–328](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L317-L328)
+[^log]: [CHANGELOG.md lines 162–179](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L162-L179)
+[^backup]: [docs/Manual.md lines 738–772](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L738-L772)
+[^errors]: [Sources/FolioImport/BatchErrors.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/BatchErrors.swift)

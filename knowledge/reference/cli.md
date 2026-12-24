@@ -2,70 +2,76 @@
 type: Reference
 title: "Command-line reference"
 description: "Find all 13 commands, their selection rules and how to handle ambiguous names, partial failures and blocked restores."
-resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/FolioCLI.swift"
+resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift"
 tags: [cli, argument-parser, automation, uuid, export, backups, locking]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:18:14Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: root
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/FolioCLI.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift"
     title: "Sources/folio-cli/FolioCLI.swift"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L787-L837"
-    title: "docs/Manual.md lines 787–837"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L829-L879"
+    title: "docs/Manual.md lines 829–879"
   - id: lookup
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/AssetLookup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/AssetLookup.swift"
     title: "Sources/FolioCatalog/AssetLookup.swift"
   - id: photo
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/PhotoCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/PhotoCommands.swift"
     title: "Sources/folio-cli/PhotoCommands.swift"
   - id: external
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExternalCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExternalCommands.swift"
     title: "Sources/folio-cli/ExternalCommands.swift"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/cli-regression.py"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/cli-regression.py"
     title: "Tests/cli-regression.py"
   - id: xmp
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/SidecarCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/SidecarCommands.swift"
     title: "Sources/folio-cli/SidecarCommands.swift"
   - id: build
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L61-L95"
-    title: "docs/DeveloperGuide.md lines 61–95"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L60-L97"
+    title: "docs/DeveloperGuide.md lines 60–97"
   - id: examples
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L233-L258"
-    title: "README.md lines 233–258"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L240-L264"
+    title: "README.md lines 240–264"
   - id: importcmd
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ImportCommands.swift#L21-L34"
-    title: "Sources/folio-cli/ImportCommands.swift lines 21–34"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ImportCommands.swift#L21-L35"
+    title: "Sources/folio-cli/ImportCommands.swift lines 21–35"
   - id: exportcmd
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExportCommands.swift#L36-L77"
-    title: "Sources/folio-cli/ExportCommands.swift lines 36–77"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExportCommands.swift#L37-L77"
+    title: "Sources/folio-cli/ExportCommands.swift lines 37–77"
   - id: cases
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioImportTests/DNGRegressionTests.swift#L586-L626"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioImportTests/DNGRegressionTests.swift#L586-L626"
     title: "Tests/FolioImportTests/DNGRegressionTests.swift lines 586–626"
   - id: backup
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/BackupCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/BackupCommands.swift"
     title: "Sources/folio-cli/BackupCommands.swift"
   - id: open
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift#L22-L48"
-    title: "Sources/FolioCatalog/Catalog.swift lines 22–48"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L66-L104"
+    title: "Sources/FolioCatalog/Catalog.swift lines 66–104"
   - id: restore
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/CatalogRestore.swift#L109-L131"
-    title: "Sources/FolioCatalog/CatalogRestore.swift lines 109–131"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/CatalogRestore.swift#L114-L136"
+    title: "Sources/FolioCatalog/CatalogRestore.swift lines 114–136"
   - id: locktests
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L211-L253"
-    title: "Tests/FolioCatalogTests/BackupTests.swift lines 211–253"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/BackupTests.swift#L212-L254"
+    title: "Tests/FolioCatalogTests/BackupTests.swift lines 212–254"
   - id: message
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift#L326-L330"
-    title: "Sources/FolioCatalog/Catalog.swift lines 326–330"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L378-L382"
+    title: "Sources/FolioCatalog/Catalog.swift lines 378–382"
   - id: stats
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/StatsCommand.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/StatsCommand.swift"
     title: "Sources/folio-cli/StatsCommand.swift"
   - id: previewcmd
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ImportCommands.swift#L51-L95"
-    title: "Sources/folio-cli/ImportCommands.swift lines 51–95"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ImportCommands.swift#L52-L97"
+    title: "Sources/folio-cli/ImportCommands.swift lines 52–97"
+  - id: init
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L18-L64"
+    title: "Sources/FolioCatalog/Catalog.swift lines 18–64"
+  - id: shared
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L290-L299"
+    title: "docs/DeveloperGuide.md lines 290–299"
 ---
 
-Run `swift run -c release folio-cli` followed by a command, or use the built executable. Pass `--catalog` after the command and any subcommand on each invocation to work with an [isolated package](../playbooks/setup.md). The app’s `FOLIO_CATALOG` variable does not select a CLI database. `FOLIO_LANGUAGE=en` or `de` selects output language.[^root][^manual][^build]
+Run `swift run -c release folio-cli` followed by a command, or use the built executable. Pass `--catalog` after the command and any subcommand on each invocation to work with an [isolated package](../playbooks/setup.md). Without the option every command uses `~/Pictures/Folio/Folio.folio`, whichever [catalog](../catalog/switching.md) the app has open. The app’s `FOLIO_CATALOG` variable does not select a CLI database. Check the path you type: where no catalog is, the CLI makes an empty one. `FOLIO_LANGUAGE=en` or `de` selects output language.[^root][^manual][^build][^init]
 
 # Command map
 
@@ -94,6 +100,8 @@ For `import` and `export`, read the summary **and** the exit status. Folio finis
 | All files imported or skipped as unchanged | 0 [^manual][^importcmd] |
 | All exports succeeded, including any from smart previews | 0 [^manual][^exportcmd] |
 | At least one file failed, including an unreachable export without a smart preview | 1 [^manual][^cases] |
+
+The `external` commands first take over changes from the [list of developers shared by all catalogs](../catalog/switching.md), but only for a catalog the app has already joined to it. `FOLIO_SHARED` names another list. If the list cannot be read, the command says so and uses the developers in the catalog.[^external][^shared]
 
 # When a restore reports that the catalog is in use
 
@@ -131,22 +139,24 @@ swift run folio-cli backup create --catalog "$catalog"
 swift run folio-cli backup verify --catalog "$catalog"
 ```
 
-[^root]: [Sources/folio-cli/FolioCLI.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/FolioCLI.swift)
-[^manual]: [docs/Manual.md lines 787–837](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/Manual.md?plain=1#L787-L837)
-[^lookup]: [Sources/FolioCatalog/AssetLookup.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/AssetLookup.swift)
-[^photo]: [Sources/folio-cli/PhotoCommands.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/PhotoCommands.swift)
-[^external]: [Sources/folio-cli/ExternalCommands.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExternalCommands.swift)
-[^tests]: [Tests/cli-regression.py](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/cli-regression.py)
-[^xmp]: [Sources/folio-cli/SidecarCommands.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/SidecarCommands.swift)
-[^build]: [docs/DeveloperGuide.md lines 61–95](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L61-L95)
-[^examples]: [README.md lines 233–258](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L233-L258)
-[^importcmd]: [Sources/folio-cli/ImportCommands.swift lines 21–34](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ImportCommands.swift#L21-L34)
-[^exportcmd]: [Sources/folio-cli/ExportCommands.swift lines 36–77](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ExportCommands.swift#L36-L77)
-[^cases]: [Tests/FolioImportTests/DNGRegressionTests.swift lines 586–626](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioImportTests/DNGRegressionTests.swift#L586-L626)
-[^backup]: [Sources/folio-cli/BackupCommands.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/BackupCommands.swift)
-[^open]: [Sources/FolioCatalog/Catalog.swift lines 22–48](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift#L22-L48)
-[^restore]: [Sources/FolioCatalog/CatalogRestore.swift lines 109–131](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/CatalogRestore.swift#L109-L131)
-[^locktests]: [Tests/FolioCatalogTests/BackupTests.swift lines 211–253](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Tests/FolioCatalogTests/BackupTests.swift#L211-L253)
-[^message]: [Sources/FolioCatalog/Catalog.swift lines 326–330](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCatalog/Catalog.swift#L326-L330)
-[^stats]: [Sources/folio-cli/StatsCommand.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/StatsCommand.swift)
-[^previewcmd]: [Sources/folio-cli/ImportCommands.swift lines 51–95](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/ImportCommands.swift#L51-L95)
+[^root]: [Sources/folio-cli/FolioCLI.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift)
+[^manual]: [docs/Manual.md lines 829–879](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L829-L879)
+[^lookup]: [Sources/FolioCatalog/AssetLookup.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/AssetLookup.swift)
+[^photo]: [Sources/folio-cli/PhotoCommands.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/PhotoCommands.swift)
+[^external]: [Sources/folio-cli/ExternalCommands.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExternalCommands.swift)
+[^tests]: [Tests/cli-regression.py](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/cli-regression.py)
+[^xmp]: [Sources/folio-cli/SidecarCommands.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/SidecarCommands.swift)
+[^build]: [docs/DeveloperGuide.md lines 60–97](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L60-L97)
+[^examples]: [README.md lines 240–264](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L240-L264)
+[^importcmd]: [Sources/folio-cli/ImportCommands.swift lines 21–35](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ImportCommands.swift#L21-L35)
+[^exportcmd]: [Sources/folio-cli/ExportCommands.swift lines 37–77](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExportCommands.swift#L37-L77)
+[^cases]: [Tests/FolioImportTests/DNGRegressionTests.swift lines 586–626](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioImportTests/DNGRegressionTests.swift#L586-L626)
+[^backup]: [Sources/folio-cli/BackupCommands.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/BackupCommands.swift)
+[^open]: [Sources/FolioCatalog/Catalog.swift lines 66–104](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L66-L104)
+[^restore]: [Sources/FolioCatalog/CatalogRestore.swift lines 114–136](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/CatalogRestore.swift#L114-L136)
+[^locktests]: [Tests/FolioCatalogTests/BackupTests.swift lines 212–254](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/BackupTests.swift#L212-L254)
+[^message]: [Sources/FolioCatalog/Catalog.swift lines 378–382](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L378-L382)
+[^stats]: [Sources/folio-cli/StatsCommand.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/StatsCommand.swift)
+[^previewcmd]: [Sources/folio-cli/ImportCommands.swift lines 52–97](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ImportCommands.swift#L52-L97)
+[^init]: [Sources/FolioCatalog/Catalog.swift lines 18–64](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L18-L64)
+[^shared]: [docs/DeveloperGuide.md lines 290–299](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L290-L299)

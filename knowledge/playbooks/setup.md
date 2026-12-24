@@ -3,51 +3,56 @@ type: Playbook
 title: "Run Folio with a disposable catalog"
 description: "Build the app and CLI, select the same throwaway package for both and keep source photos safe."
 tags: [setup, swiftpm, macos, isolation, localization]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:18:14Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: tester
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L27-L85"
-    title: "docs/TestManual.md lines 27–85"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L27-L87"
+    title: "docs/TestManual.md lines 27–87"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L61-L105"
-    title: "docs/DeveloperGuide.md lines 61–105"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L60-L97"
+    title: "docs/DeveloperGuide.md lines 60–97"
   - id: manifest
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Package.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.swift"
     title: "Package.swift"
   - id: lock
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Package.resolved"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.resolved"
     title: "Package.resolved"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/FolioCLI.swift#L24-L35"
-    title: "Sources/folio-cli/FolioCLI.swift lines 24–35"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift#L24-L39"
+    title: "Sources/folio-cli/FolioCLI.swift lines 24–39"
   - id: locale
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/Localization.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/Localization.swift"
     title: "Sources/FolioCore/Localization.swift"
   - id: setup
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/scripts/check-local.sh"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/scripts/check-local.sh"
     title: "scripts/check-local.sh"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L260-L271"
-    title: "docs/TestManual.md lines 260–271"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L265-L276"
+    title: "docs/TestManual.md lines 265–276"
   - id: demo
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L48-L73"
-    title: "README.md lines 48–73"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L48-L74"
+    title: "README.md lines 48–74"
   - id: download
-    resource: "https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L1-L47"
-    title: "README.md lines 1–47"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L1-L46"
+    title: "README.md lines 1–46"
+  - id: history
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogHistory.swift#L6-L86"
+    title: "Sources/Folio/CatalogHistory.swift lines 6–86"
 ---
 
 Use a dedicated [catalog](../catalog/storage.md) and **copies of test photos**. A separate catalog alone cannot protect originals from an explicitly confirmed [Trash operation](../workflows/cleanup.md) or prevent [sidecar writes](../workflows/sidecars.md) beside the files. Keep output outside the folder you import.[^tester]
 
 # Prerequisites
 
-To try only the released version, download the [Mac app](https://github.com/HendrikReh/Folio/releases/tag/v0.10.1). Building from source gives you the [development checkout](../reference/status.md).[^download]
+To try only the released version, download the [Mac app](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0). Building from source gives you the checkout, which can be newer than the [release](../reference/status.md).[^download]
 
 The documented setup is Apple Silicon, macOS 15 or later and Xcode 16 or later with Swift 6. SwiftPM pins GRDB and ArgumentParser in `Package.resolved`. If the standalone command line tools are selected, set `DEVELOPER_DIR` to the installed Xcode’s `Contents/Developer` directory. The [local check script](testing.md) can also look on the checkout’s volume.[^tester][^manifest][^lock][^setup][^guide]
 
 # Examples
 
-From the repository root, open a fresh package and keep the terminal open. The app reads `FOLIO_CATALOG` and [CLI commands](../reference/cli.md) take `--catalog` separately. Both default to `$HOME/Pictures/Folio/Folio.folio`. The temporary package isolates the database and previews.[^tester][^cli][^demo]
+From the repository root, open a fresh package and keep the terminal open. The app reads `FOLIO_CATALOG` and [CLI commands](../reference/cli.md) take `--catalog` separately. Without the variable the app opens the [catalog used last](../catalog/switching.md). Without the option the CLI uses `$HOME/Pictures/Folio/Folio.folio`. The temporary package isolates the database and previews. The app neither remembers such a trial catalog nor lists the real ones beside it.[^tester][^cli][^demo][^history]
+
+Presets and external developers are normally shared by all catalogs. A catalog named by `FOLIO_CATALOG` uses only its own. To test sharing, also set `FOLIO_SHARED` to a disposable file for every start.[^tester]
 
 ```bash
 demo="$(mktemp -d)" || exit 1
@@ -75,15 +80,16 @@ Repeat the [import](../workflows/import.md) to check that unchanged files are sk
 
 # Settings that outlive a test
 
-Restore any changed app defaults, including language, preview limits, backup schedule and export settings. External developers, the sidecar switch and image analysis belong to the catalog. For a removable-drive issue try local photo copies as a control.[^tester]
+Restore any changed app defaults, including language, preview limits, backup schedule and export settings. The sidecar switch and image analysis belong to the catalog. For a removable-drive issue try local photo copies as a control.[^tester]
 
-[^tester]: [docs/TestManual.md lines 27–85](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L27-L85)
-[^guide]: [docs/DeveloperGuide.md lines 61–105](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/DeveloperGuide.md?plain=1#L61-L105)
-[^manifest]: [Package.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Package.swift)
-[^lock]: [Package.resolved](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Package.resolved)
-[^cli]: [Sources/folio-cli/FolioCLI.swift lines 24–35](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/folio-cli/FolioCLI.swift#L24-L35)
-[^locale]: [Sources/FolioCore/Localization.swift](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/Sources/FolioCore/Localization.swift)
-[^setup]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/scripts/check-local.sh)
-[^checks]: [docs/TestManual.md lines 260–271](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/docs/TestManual.md?plain=1#L260-L271)
-[^demo]: [README.md lines 48–73](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L48-L73)
-[^download]: [README.md lines 1–47](https://github.com/HendrikReh/Folio/blob/f3c88d3c4f92a00ff37cdd77576aef0c5ed8fac6/README.md?plain=1#L1-L47)
+[^tester]: [docs/TestManual.md lines 27–87](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L27-L87)
+[^guide]: [docs/DeveloperGuide.md lines 60–97](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L60-L97)
+[^manifest]: [Package.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.swift)
+[^lock]: [Package.resolved](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.resolved)
+[^cli]: [Sources/folio-cli/FolioCLI.swift lines 24–39](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift#L24-L39)
+[^locale]: [Sources/FolioCore/Localization.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/Localization.swift)
+[^setup]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/scripts/check-local.sh)
+[^checks]: [docs/TestManual.md lines 265–276](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L265-L276)
+[^demo]: [README.md lines 48–74](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L48-L74)
+[^download]: [README.md lines 1–46](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L1-L46)
+[^history]: [Sources/Folio/CatalogHistory.swift lines 6–86](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogHistory.swift#L6-L86)
