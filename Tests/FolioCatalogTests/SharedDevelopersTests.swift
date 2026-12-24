@@ -284,6 +284,78 @@ import Testing
         #expect(try shared.database.write { db in db.totalChangesCount } == listBefore)
     }
 
+    @Test func whatAnAppGetsIsSharedToo() throws {
+        defer { clean() }
+        try first.dbPool.write { db in
+            var editor = ExternalDeveloper(
+                name: "Affinity", appPath: "/Applications/Affinity.app", input: .developed, outputKind: .besideOriginal,
+                outputPath: "")
+            try editor.insert(db)
+            try CatalogSetting.set(db, key: ExternalDeveloper.editorSeededKey, value: "1")
+        }
+        try shared.join(first)
+        try shared.join(second)
+        #expect(try second.dbPool.read(ExternalDeveloper.fetchAll).map(\.input) == [.developed])
+        // Removed there, Affinity must not be entered again by looking for it.
+        #expect(try second.dbPool.read { db in try CatalogSetting.value(db, key: ExternalDeveloper.editorSeededKey) } == "1")
+
+        try second.dbPool.write { db in
+            var editor = try #require(try ExternalDeveloper.find(db, named: "Affinity"))
+            editor.input = .original
+            try editor.update(db)
+        }
+        try shared.syncDevelopers(with: second)
+        try shared.syncDevelopers(with: first)
+        #expect(try first.dbPool.read(ExternalDeveloper.fetchAll).map(\.input) == [.original])
+    }
+
+    /// The list, the catalog and what it noted at the last sync, all from Folio 0.11.0.
+    @Test func developersFromBeforeImageEditorsKeepGettingOriginals() throws {
+        defer { clean() }
+        let url = folder.appending(path: "Older.sqlite")
+        let place = folder.appending(path: "Older.folio", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        var listId = ""
+        do {
+            let list = try SharedSettings(url: url)
+            listId = list.id
+            try list.database.write { db in
+                try db.execute(sql: """
+                    ALTER TABLE developer DROP COLUMN input;
+                    DELETE FROM grdb_migrations WHERE identifier = 'v3-image-editors';
+                    INSERT INTO developer VALUES ('one', 'PureRAW', '/Applications/App.app', 'subfolder', 'DxO', 'dng')
+                    """)
+            }
+            var configuration = Configuration()
+            configuration.prepareDatabase { db in db.add(function: SearchIndex.foldFunction) }
+            let old = try DatabaseQueue(path: place.appending(path: "catalog.sqlite").path, configuration: configuration)
+            try Catalog.migrator.migrate(old, upTo: "v16-color-labels")
+            try old.write { db in
+                try db.execute(sql: """
+                    INSERT INTO externalDeveloper (id, name, appPath, outputKind, outputPath, resultTypes)
+                    VALUES (7, 'PureRAW', '/Applications/App.app', 'subfolder', 'DxO', 'dng')
+                    """)
+                try CatalogSetting.set(db, key: SharedSettings.developerCopyKey, value: """
+                    {"list":"\(listId)","rows":{"one":{"appPath":"/Applications/App.app","id":7,"name":"PureRAW",\
+                    "outputKind":"subfolder","outputPath":"DxO","resultTypes":"dng"}}}
+                    """)
+            }
+        }
+
+        let catalog = try Catalog(url: place)
+        let list = try SharedSettings(url: url)
+        try list.join(catalog)
+
+        let all = try catalog.dbPool.read(ExternalDeveloper.fetchAll)
+        #expect(all.map(\.id) == [7] && all.map(\.input) == [.original])
+        #expect(try self.list(list) == ["PureRAW": "DxO"])
+        // The note was understood: removing it here removes it there, and it is not
+        // taken for one the list has never seen.
+        try remove("PureRAW", from: catalog)
+        try list.syncDevelopers(with: catalog)
+        #expect(try self.list(list).isEmpty)
+    }
+
     /// Lists made before external developers joined have only the presets.
     @Test func aListWithPresetsOnlyIsBroughtUpToDate() throws {
         defer { clean() }
@@ -291,7 +363,10 @@ import Testing
         do {
             let old = try SharedSettings(url: url)
             try old.database.write { db in
-                try db.execute(sql: "DROP TABLE developer; DELETE FROM grdb_migrations WHERE identifier = 'v2-developers'")
+                try db.execute(sql: """
+                    DROP TABLE developer;
+                    DELETE FROM grdb_migrations WHERE identifier IN ('v2-developers', 'v3-image-editors')
+                    """)
                 try DevelopPreset.save(db, name: "Soft", settings: .init())
             }
         }

@@ -129,9 +129,7 @@ public struct Importer: Sendable {
             var work: [WorkItem] = []
             for file in files {
                 let existing = known[file.name]
-                if let existing, existing.size == file.size,
-                    abs(existing.mtime.timeIntervalSince(file.mtime)) < 1
-                {
+                if let existing, file.isSame(size: existing.size, mtime: existing.mtime) {
                     progress.skipped += 1
                     continue
                 }
@@ -213,9 +211,14 @@ public struct Importer: Sendable {
         let processed = processed.sorted { $0.file.name < $1.file.name }
         let previewLevel = previewLevel
         try await catalog.dbPool.write { db in
+            let copies = try EditedCopy.ids(db, among: processed.compactMap { $0.existing?.assetId })
             var assetIds: [Int64] = []
             for item in processed {
                 let meta = item.metadata
+                // An image editor saved a copy Folio had made for it. What the file says beyond
+                // the picture is what Folio wrote into it back then, or the file name as a
+                // title. What was changed or cleared in Folio since then stays so.
+                let isCopy = item.existing.map { copies.contains($0.assetId) } ?? false
                 var file = FileRecord(
                     id: item.existing?.fileId,
                     folderId: folderId,
@@ -244,11 +247,13 @@ public struct Importer: Sendable {
                     asset.fileId = file.id ?? 0
                     try asset.update(
                         db,
-                        columns: ["captureTime", "width", "height", "orientation"]
+                        columns: (isCopy ? [] : ["captureTime"]) + ["width", "height", "orientation"]
                     )
                 }
 
                 guard let assetId = asset.id else { throw CatalogError.missingRowID("asset") }
+                assetIds.append(assetId)
+                if isCopy { continue }
                 try ExifRecord(
                     assetId: assetId,
                     cameraMake: meta.cameraMake,
@@ -283,7 +288,6 @@ public struct Importer: Sendable {
                 }
                 try Asset.adoptCaptions(db, assetId: assetId, title: meta.title, caption: meta.caption)
                 try People.adopt(db, assetId: assetId, faces: meta.people)
-                assetIds.append(assetId)
             }
             try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)
             // A file that was read again got its thumbnail from the file as it is. If

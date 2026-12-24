@@ -23,7 +23,7 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 6. [Ordnen: Sammlungen, Stichwörter, Stapel](#6-ordnen-sammlungen-stichwörter-stapel)
 7. [Aufräumen](#7-aufräumen)
 8. [Entwickeln](#8-entwickeln)
-9. [Externe RAW-Entwickler](#9-externe-raw-entwickler)
+9. [Externe RAW-Entwickler und Bildbearbeitungen](#9-externe-raw-entwickler-und-bildbearbeitungen)
 10. [Karte, ähnliche Fotos, Personen](#10-karte-ähnliche-fotos-personen)
 11. [Exportieren](#11-exportieren)
 12. [Vorschauen und Arbeiten ohne Laufwerk](#12-vorschauen-und-arbeiten-ohne-laufwerk)
@@ -504,26 +504,58 @@ Anpassungen“ entfernt er alle Masken. ⌘Z holt die Einstellungen wieder.
 Entwickelte Fotos tragen im Raster ein Zeichen ◐. Miniatur und Vorschau folgen der
 Entwicklung kurz nach dem Verlassen der Ansicht.
 
-## 9. Externe RAW-Entwickler
+## 9. Externe RAW-Entwickler und Bildbearbeitungen
 
-Folio kann Fotos an ein anderes Programm übergeben, etwa DxO PureRAW, und dessen
-Ergebnis wieder einsammeln.
+Folio kann Fotos an ein anderes Programm übergeben und zurückholen, was es daraus
+macht. Es gibt zwei Arten von Programmen. Sie unterscheiden sich darin, was sie
+bekommen:
 
-1. **Einrichten:** Einstellungen › Externe Entwickler › „App hinzufügen …“. Dort
-   steht auch, wo das Programm seine Ergebnisse ablegt (Unterordner beim Original,
-   neben dem Original oder ein fester Ordner) und welche Dateitypen zählen. Ein
-   installiertes DxO PureRAW trägt Folio selbst ein. Die Liste gilt für alle
-   Kataloge auf diesem Mac; ein anderer Katalog übernimmt Änderungen, wenn Folio ihn
-   öffnet. Wartet er noch auf Ergebnisse eines entfernten Entwicklers, behält er ihn
-   bis dahin.
-2. **Übergeben:** „Foto › Bearbeiten in“ oder das Kontextmenü im Raster. Folio
-   übergibt immer das Original, auch wenn eine entwickelte Fassung ausgewählt ist.
-3. **Abholen:** Solange Übergaben offen sind, beobachtet Folio die Ergebnisordner
-   und holt fertige Dateien von selbst ab. „Foto › Ergebnisse abholen“ tut dasselbe
-   auf Knopfdruck.
+| | Bekommt | Beispiel |
+| --- | --- | --- |
+| RAW-Entwickler | das Original | DxO PureRAW |
+| Bildbearbeitung | das entwickelte Foto als TIFF | Affinity |
 
-Das Ergebnis kommt in den Katalog, wird mit seinem Original gestapelt, liegt oben
-und übernimmt Bewertung, Markierung und Stichwörter, soweit es selbst keine hat.
+**Einrichten.** Einstellungen › Externe Entwickler › „App hinzufügen …“. „Bekommt“
+sagt, zu welcher Art das Programm gehört. Ein installiertes DxO PureRAW und ein
+installiertes Affinity trägt Folio selbst ein. Die Liste gilt für alle Kataloge auf
+diesem Mac; ein anderer Katalog übernimmt Änderungen, wenn Folio ihn öffnet. Wartet er
+noch auf Ergebnisse eines entfernten Entwicklers, behält er ihn bis dahin.
+
+**Übergeben.** „Foto › Bearbeiten in“ oder das Kontextmenü im Raster.
+
+**RAW-Entwickler.** Folio übergibt immer das Original, auch wenn eine entwickelte
+Fassung ausgewählt ist. In den Einstellungen steht, wo das Programm seine Ergebnisse
+ablegt (Unterordner beim Original, neben dem Original oder ein fester Ordner) und welche
+Dateitypen zählen. Solange Übergaben offen sind, beobachtet Folio die Ergebnisordner
+und holt fertige Dateien von selbst ab. „Foto › Ergebnisse abholen“ tut dasselbe auf
+Knopfdruck. Das Ergebnis kommt in den Katalog, wird mit seinem Original gestapelt, liegt
+oben und übernimmt Bewertung, Markierung und Stichwörter, soweit es selbst keine hat.
+
+**Bildbearbeitungen.** Folio schreibt das Foto so, wie du es entwickelt hast, in ein
+TIFF mit 16 Bit in Display P3 und voller Größe, nennt es `…-Edit.tif` und öffnet es. Wo
+diese Dateien liegen, steht in den Einstellungen; anfangs liegen sie neben dem Original.
+Das TIFF wird sofort mit seinem Foto gestapelt, liegt oben und übernimmt Bewertung,
+Markierung, Farbe und Stichwörter.
+
+- **Jedes Sichern kommt an.** Sicherst du in der Bildbearbeitung, zeigt Folio das neue
+  Bild ein paar Sekunden später, egal wie lange das Öffnen her ist. Was du sicherst,
+  während Folio geschlossen oder das Laufwerk nicht da ist, liest es beim nächsten Start
+  oder sobald das Laufwerk wieder da ist.
+- **Ebenen behalten.** Affinity fragt beim ersten Sichern nach. Wähle „Save with
+  layers“ (mit Ebenen sichern): Das schreibt in dieselbe Datei. Einer Datei, die du
+  unter anderem Namen oder als Affinity-Dokument sicherst, folgt Folio nicht.
+- **Weiterbearbeiten.** „Bearbeiten in“ für ein solches TIFF öffnet die Datei selbst,
+  mit ihren Ebenen. Nimm dafür das TIFF und nicht das Foto darunter, denn daraus
+  entsteht eine weitere Kopie, `…-Edit-2.tif`.
+- **Was Folio behält.** Aus der gesicherten Datei kommt nur das Bild. Bewertung,
+  Stichwörter, Titel und Beschreibung bleiben, wie sie in Folio sind.
+- **Eine Kopie entwickeln.** Auch das TIFF lässt sich in Folio entwickeln. Die
+  Bildbearbeitung sieht davon nichts: Sie bekommt die Datei, wie sie ist, und deine
+  Einstellungen bleiben in Folio obenauf.
+
+Ein TIFF aus einem Foto mit 24 Megapixeln hat etwa 145 MB, mit Ebenen mehr. Bei mehr
+als zehn Fotos auf einmal fragt Folio vorher nach. Ein Foto, dessen Original auf einem
+nicht angeschlossenen Laufwerk liegt, lässt sich nicht in einer Bildbearbeitung öffnen.
 
 ## 10. Karte, ähnliche Fotos, Personen
 
@@ -749,7 +781,7 @@ Was ohne angeschlossenes Laufwerk geht:
 | In der Lupe ansehen | Ja, mit der größten vorhandenen Vorschau |
 | Entwickeln | Ja, wenn es eine Smart-Vorschau gibt |
 | Exportieren | Ja, mit Smart-Vorschau, bis 2560 px |
-| An einen externen Entwickler übergeben | Nein |
+| An einen externen Entwickler oder eine Bildbearbeitung übergeben | Nein |
 | Miniaturen neu erstellen | Nein, solche Fotos werden übersprungen |
 | In den Papierkorb legen | Nein, solche Fotos bleiben unberührt |
 
@@ -840,7 +872,8 @@ Die Einstellungen (⌘,) haben drei Reiter.
 - Bildanalyse: ein- und ausschalten, Stand, „Neu analysieren“.
 - Belegter Speicherplatz je Vorschau-Art, mit „Leeren …“.
 
-**Externe Entwickler:** siehe [Abschnitt 9](#9-externe-raw-entwickler).
+**Externe Entwickler:** siehe
+[Abschnitt 9](#9-externe-raw-entwickler-und-bildbearbeitungen).
 
 **Sichern:** Backups und Sidecars, siehe die Abschnitte [13](#13-xmp-sidecars) und
 [14](#14-backups-und-wiederherstellung).
@@ -917,6 +950,8 @@ folio-cli people list                           # alle Personen
 folio-cli caption IMG_0042.CR2 --title "Am Strand"   # Titel setzen, ohne Option zeigen
 folio-cli export --to ~/Desktop/Netz --picked --no-location --no-people   # ohne Ort und Personen
 folio-cli external list                         # externe Entwickler und offene Übergaben
+folio-cli external send --developer Affinity --picked   # entwickelte Fotos in Affinity öffnen
+folio-cli external collect                      # Ergebnisse abholen, gesicherte TIFFs neu lesen
 ```
 
 `export`, `smart` und `thumbnails` wählen Fotos mit `--search <Text>` (wie das
@@ -946,6 +981,7 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 | Die Karte zeigt „Keine Fotos mit Ort“ | Die Fotos, die zum Filter passen, haben keinen Aufnahmeort gespeichert |
 | Die Karte bleibt leer oder grau | Sie braucht eine Internetverbindung |
 | Ergebnisse eines externen Entwicklers kommen nicht an | „Foto › Ergebnisse abholen“. Hilft das nicht, in den Einstellungen prüfen, ob der Ergebnisordner stimmt |
+| Folio zeigt nicht, was du in der Bildbearbeitung gesichert hast | Wurde in dasselbe `…-Edit.tif` gesichert? „Foto › Ergebnisse abholen“ sieht noch einmal nach |
 | Ein Foto, das es noch gibt, fehlt im Raster | Filter zurücksetzen. Liegt es im Inneren eines Stapels, klappt S die Stapel auf |
 | Folio meldet „Katalog … nicht gefunden“ | Das Laufwerk mit dem Katalog anschließen. Hast du den Katalog verschoben oder umbenannt, wähle „Katalog öffnen …“ ([Abschnitt 3](#3-das-fenster)) |
 | Folio meldet, ein Katalog sei beschädigt oder kein Folio-Katalog | Auf der Kommandozeile ein Backup wiederherstellen ([Abschnitt 14](#14-backups-und-wiederherstellung)) |

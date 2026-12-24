@@ -1,9 +1,10 @@
 import FolioCatalog
 import FolioCore
+import FolioImport
 import SwiftUI
 
 extension View {
-    /// The question asked before many photos go to an external developer.
+    /// The question asked before many photos go to an external developer or an image editor.
     func externalAlerts() -> some View {
         modifier(ExternalAlerts())
     }
@@ -26,10 +27,13 @@ private struct ExternalAlerts: ViewModifier {
                     Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
                 } message: { order in
                     Text(
-                        L10n.text(
-                            "\(order.developer.name) öffnet die Originale. Folio verändert sie nicht und holt die Ergebnisse ab, sobald sie fertig sind.",
-                            en: "\(order.developer.name) opens the originals. Folio does not change them and collects the results once they are done."
-                        )
+                        order.developer.input == .developed
+                            ? L10n.text(
+                                "Folio schreibt für jedes Foto ein TIFF in voller Größe, oft über 100 MB, und \(order.developer.name) öffnet alle zugleich.",
+                                en: "Folio writes a full-size TIFF for every photo, often more than 100 MB, and \(order.developer.name) opens all of them at once.")
+                            : L10n.text(
+                                "\(order.developer.name) öffnet die Originale. Folio verändert sie nicht und holt die Ergebnisse ab, sobald sie fertig sind.",
+                                en: "\(order.developer.name) opens the originals. Folio does not change them and collects the results once they are done.")
                     )
                 }
         }
@@ -59,8 +63,8 @@ struct ExternalDevelopersSettings: View {
             } footer: {
                 Text(
                     L10n.text(
-                        "„Foto › Bearbeiten in“ übergibt die Originale der Auswahl an die App, wie „Öffnen mit“ im Finder. Einstellungen und Start der Verarbeitung bleiben in der App. Folio holt die fertigen Dateien aus dem angegebenen Ort ab und stapelt sie auf ihr Original.",
-                        en: "“Photo › Edit In” hands the originals of the selection to the app, like “Open With” in the Finder. Settings and the start of processing stay in the app. Folio collects the finished files from the place given here and stacks them on their original."
+                        "„Foto › Bearbeiten in“ übergibt die Auswahl an die App. Ein RAW-Entwickler bekommt die Originale; Folio holt seine fertigen Dateien am angegebenen Ort ab und stapelt sie auf ihr Original. Eine Bildbearbeitung bekommt jedes Foto so, wie es entwickelt ist, als TIFF mit 16 Bit; was sie darin sichert, zeigt Folio.",
+                        en: "“Photo › Edit In” hands the selection to the app. A RAW developer gets the originals; Folio collects its finished files from the place given here and stacks them on their original. An image editor gets every photo as it is developed, as a 16-bit TIFF; what it saves there shows in Folio."
                     )
                 )
                 .font(.callout)
@@ -95,7 +99,18 @@ private struct DeveloperSection: View {
                             : L10n.text("Die App liegt nicht mehr an diesem Ort.", en: "The app is no longer at this place."))
             }
             Picker(
-                L10n.text("Ergebnisse liegen", en: "Results are"),
+                L10n.text("Bekommt", en: "Gets"),
+                selection: Binding(get: { developer.input }, set: { setInput($0) })
+            ) {
+                Text(L10n.text("das Original (RAW-Entwickler)", en: "the original (RAW developer)"))
+                    .tag(ExternalDeveloper.Input.original)
+                Text(L10n.text("das entwickelte Foto als TIFF (Bildbearbeitung)", en: "the developed photo as a TIFF (image editor)"))
+                    .tag(ExternalDeveloper.Input.developed)
+            }
+            Picker(
+                isEditor
+                    ? L10n.text("TIFF-Kopien liegen", en: "TIFF copies are")
+                    : L10n.text("Ergebnisse liegen", en: "Results are"),
                 selection: Binding(get: { developer.outputKind }, set: { setKind($0) })
             ) {
                 Text(L10n.text("im Unterordner beim Original", en: "in a subfolder next to the original"))
@@ -123,11 +138,13 @@ private struct DeveloperSection: View {
             case .besideOriginal:
                 EmptyView()
             }
-            LabeledContent(L10n.text("Dateitypen", en: "File types")) {
-                HStack(spacing: 12) {
-                    typeToggle("DNG", .dng)
-                    typeToggle("TIFF", .tiff)
-                    typeToggle("JPEG", .jpeg)
+            if !isEditor {
+                LabeledContent(L10n.text("Dateitypen", en: "File types")) {
+                    HStack(spacing: 12) {
+                        typeToggle("DNG", .dng)
+                        typeToggle("TIFF", .tiff)
+                        typeToggle("JPEG", .jpeg)
+                    }
                 }
             }
             Button(L10n.text("Entfernen", en: "Remove"), role: .destructive) { model.removeDeveloper(developer) }
@@ -136,7 +153,7 @@ private struct DeveloperSection: View {
         }
         .onAppear {
             name = developer.name
-            subfolder = developer.outputKind == .subfolder ? developer.outputPath : ExternalDeveloper.defaultSubfolder
+            subfolder = developer.outputKind == .subfolder ? developer.outputPath : defaultSubfolder
         }
         // Leaving a field without Return keeps what was typed as well.
         .onDisappear {
@@ -145,8 +162,12 @@ private struct DeveloperSection: View {
         }
     }
 
-    private var appExists: Bool {
-        FileManager.default.fileExists(atPath: developer.appPath)
+    private var appExists: Bool { ExternalSender.isInstalled(developer) }
+
+    private var isEditor: Bool { developer.input == .developed }
+
+    private var defaultSubfolder: String {
+        isEditor ? developer.name.replacingOccurrences(of: "/", with: "") : ExternalDeveloper.defaultSubfolder
     }
 
     private func typeToggle(_ title: String, _ type: ExternalDeveloper.ResultType) -> some View {
@@ -194,7 +215,18 @@ private struct DeveloperSection: View {
         }
         var changed = developer
         changed.outputKind = kind
-        changed.outputPath = kind == .subfolder ? ExternalDeveloper.defaultSubfolder : ""
+        changed.outputPath = kind == .subfolder ? defaultSubfolder : ""
+        model.save(changed)
+    }
+
+    /// The place for results of a RAW developer says nothing about where the TIFFs for an
+    /// image editor belong, so each starts with its own.
+    private func setInput(_ input: ExternalDeveloper.Input) {
+        guard input != developer.input else { return }
+        var changed = developer
+        changed.input = input
+        changed.outputKind = input == .developed ? .besideOriginal : .subfolder
+        changed.outputPath = input == .developed ? "" : ExternalDeveloper.defaultSubfolder
         model.save(changed)
     }
 }

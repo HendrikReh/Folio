@@ -39,7 +39,8 @@ enum ViewMode: CaseIterable, Hashable {
     case map
 }
 
-/// Photos to hand to an external developer, waiting for the user's go-ahead.
+/// Photos to hand to an external developer or an image editor, waiting for the user's
+/// go-ahead.
 struct HandoffOrder: Equatable {
     var developer: ExternalDeveloper
     var assetIds: [Int64]
@@ -151,6 +152,15 @@ final class AppModel {
     @ObservationIgnored var watchTask: Task<Void, Never>?
     /// True if results were asked for while a look was under way, so another follows.
     @ObservationIgnored var collectWasAsked = false
+    /// Making TIFFs for an image editor, and what came of them.
+    let editing = OutputJob()
+    @ObservationIgnored let copyFollower = EditedCopyFollower()
+    @ObservationIgnored var followTask: Task<Void, Never>?
+    /// The tests hand in a sender that starts no app.
+    @ObservationIgnored var makeSender: (Catalog) -> ExternalSender = { ExternalSender(catalog: $0) }
+    /// New TIFFs for an image editor by the photo each was made from, until the grid
+    /// shows them. See `replaceInSelection`.
+    @ObservationIgnored private var successors: [Int64: Int64] = [:]
 
     /// The photos selected in the grid. Ratings and flags set in the grid go to these.
     private(set) var selectedIDs: Set<Int64> {
@@ -436,6 +446,7 @@ final class AppModel {
     @ObservationIgnored private var cleanupTask: Task<Void, Never>?
     @ObservationIgnored private var developersTask: Task<Void, Never>?
     @ObservationIgnored private var handoffsTask: Task<Void, Never>?
+    @ObservationIgnored private var editedCopiesTask: Task<Void, Never>?
     @ObservationIgnored private var targetKeywordsTask: Task<Void, Never>?
     @ObservationIgnored private var itemsTask: Task<Void, Never>?
     @ObservationIgnored private var timelineTask: Task<Void, Never>?
@@ -494,7 +505,7 @@ final class AppModel {
             history.note(opened.url)
             recentCatalogs = history.recent
             observeCatalog()
-            registerPureRAW()
+            registerKnownApps()
             // Resume edits before analysis can read stale previews.
             finishImport()
             startOutputWork()
@@ -532,7 +543,7 @@ final class AppModel {
     deinit {
         // Observations retain database readers even when their callbacks use weak self.
         for task in [foldersTask, collectionsTask, keywordsTask, cleanupTask, developersTask,
-                     handoffsTask, targetKeywordsTask, itemsTask, timelineTask, facetsTask,
+                     handoffsTask, editedCopiesTask, targetKeywordsTask, itemsTask, timelineTask, facetsTask,
                      detailTask, presetsTask, peopleTask, facesTask, sidecarObservation] {
             task?.cancel()
         }
@@ -1258,11 +1269,28 @@ final class AppModel {
         }
     }
 
+    /// Has the new TIFFs take the place of the photos they were made from, also in the
+    /// selection, the loupe and the develop view. With closed stacks those photos are about
+    /// to leave the grid, and it is the TIFF the user goes on with.
+    func replaceInSelection(_ copies: [Int64: Int64]) {
+        successors.merge(copies) { $1 }
+        selectSuccessors()
+    }
+
+    private func selectSuccessors() {
+        for (source, copy) in successors where indexByID[copy] != nil {
+            successors[source] = nil
+            if selectedIDs.contains(source) { selectedIDs = selectedIDs.subtracting([source]).union([copy]) }
+            if focusedID == source { focusedID = copy }
+        }
+    }
+
     /// Takes a new grid from the observation and keeps selection and focus valid. A photo
     /// can leave the grid while the loupe shows it, e.g. when it is rated below the
     /// rating filter. The loupe then moves on to the photo that took its place.
     private func itemsDidChange(_ result: GridSnapshot, generation: Int) {
         guard library.accept(result, generation: generation) else { return }
+        selectSuccessors()
         let newItems = result.rows
         let remaining = selectedIDs.filter { indexByID[$0] != nil }
         if remaining.count != selectedIDs.count { selectedIDs = remaining }
@@ -1366,6 +1394,7 @@ final class AppModel {
         observeCleanup()
         observeDevelopers()
         observeHandoffs()
+        observeEditedCopies()
         observeTimeline()
         observeFacets()
         observePresets()
@@ -1437,6 +1466,10 @@ final class AppModel {
         }
     }
 
+    private func observeEditedCopies() {
+        observe(\.editedCopiesTask, EditedCopyFolder.fetchAll) { model, _ in model.followEditedCopies() }
+    }
+
     private func keywordsDidChange(_ newKeywords: [KeywordSummary]) {
         keywords = newKeywords
         keywordTree = KeywordTree(newKeywords)
@@ -1451,6 +1484,8 @@ final class AppModel {
         let collapsing = collapsesStacks
 
         itemsTask?.cancel()
+        // Another view: a copy it does not show must not take the selection later on.
+        successors = [:]
         let generation = library.beginQuery()
         itemsTask = Task { [weak self] in
             let observation = ValueObservation

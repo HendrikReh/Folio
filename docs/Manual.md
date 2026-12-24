@@ -23,7 +23,7 @@ work requires separate permission.
 6. [Organising: collections, keywords, stacks](#6-organising-collections-keywords-stacks)
 7. [Cleaning up](#7-cleaning-up)
 8. [Developing](#8-developing)
-9. [External RAW developers](#9-external-raw-developers)
+9. [External RAW developers and image editors](#9-external-raw-developers-and-image-editors)
 10. [Map, similar photos, people](#10-map-similar-photos-people)
 11. [Exporting](#11-exporting)
 12. [Previews and working without the volume](#12-previews-and-working-without-the-volume)
@@ -473,25 +473,54 @@ masks. ⌘Z brings the settings back.
 Developed photos carry a sign ◐ in the grid. Thumbnail and preview follow the
 develop settings shortly after you leave the view.
 
-## 9. External RAW developers
+## 9. External RAW developers and image editors
 
-Folio can hand photos to another program, such as DxO PureRAW, and collect its
-result again.
+Folio can hand photos to another program and bring back what it makes. There are two
+kinds of program, set apart by what they get:
 
-1. **Setting up:** Settings › External Developers › “Add App …”. This is also where
-   you say where the program puts its results (a subfolder next to the original,
-   beside the original or one fixed folder) and which file types count. Folio
-   enters an installed DxO PureRAW by itself. The list applies to all catalogs on
-   this Mac; another catalog takes over changes when Folio opens it. If it still
-   waits for results of a developer you removed, it keeps that one until then.
-2. **Handing over:** “Photo › Edit In” or the context menu in the grid. Folio always
-   hands over the original, even when a developed version is selected.
-3. **Collecting:** as long as hand-overs are open, Folio watches the result folders
-   and collects finished files by itself. “Photo › Collect Results” does the same
-   at the press of a button.
+| | Gets | Example |
+| --- | --- | --- |
+| RAW developer | the original | DxO PureRAW |
+| Image editor | the developed photo as a TIFF | Affinity |
 
-The result comes into the catalog, is stacked with its original, lies on top and
-takes over rating, flag and keywords where it has none of its own.
+**Setting up.** Settings › External Developers › “Add App …”. “Gets” says which kind
+the program is. Folio enters an installed DxO PureRAW and an installed Affinity by
+itself. The list applies to all catalogs on this Mac; another catalog takes over
+changes when Folio opens it. If it still waits for results of a developer you removed,
+it keeps that one until then.
+
+**Handing over.** “Photo › Edit In” or the context menu in the grid.
+
+**RAW developers.** Folio always hands over the original, even when a developed
+version is selected. In the settings you say where the program puts its results (a
+subfolder next to the original, beside the original or one fixed folder) and which file
+types count. As long as hand-overs are open, Folio watches the result folders and
+collects finished files by itself. “Photo › Collect Results” does the same at the press
+of a button. The result comes into the catalog, is stacked with its original, lies on
+top and takes over rating, flag and keywords where it has none of its own.
+
+**Image editors.** Folio writes the photo as you developed it into a TIFF with 16 bits
+in Display P3 and full size, named `…-Edit.tif`, and opens it. The settings say where
+these files go; at first they lie beside the original. The TIFF is stacked with its
+photo at once, lies on top and takes over rating, flag, color label and keywords.
+
+- **Every save arrives.** Save in the editor and Folio shows the new picture a few
+  seconds later, however long ago you opened it. What you save while Folio is closed or
+  the volume is away, it reads at the next start or once the volume is back.
+- **Keep the layers.** Affinity asks at the first save. Choose “Save with layers”: that
+  writes into the same file. Folio does not follow a file you save under another name
+  or as an Affinity document.
+- **Carry on editing.** “Edit In” for such a TIFF opens the file itself, with its
+  layers. Do so rather than starting from the photo below it, which makes another
+  copy, `…-Edit-2.tif`.
+- **What Folio keeps.** Only the picture comes from the saved file. Rating, keywords,
+  title and description stay as they are in Folio.
+- **Developing a copy.** You can develop the TIFF in Folio too. The editor does not see
+  that: it gets the file as it is, and your settings stay on top of it in Folio.
+
+A TIFF of a 24-megapixel photo is about 145 MB, with layers more. For more than ten
+photos at once Folio asks first. A photo whose original is on a volume that is not
+connected cannot be opened in an editor.
 
 ## 10. Map, similar photos, people
 
@@ -708,7 +737,7 @@ What works without a connected volume:
 | Viewing in the loupe | Yes, with the largest preview there is |
 | Developing | Yes, if there is a smart preview |
 | Exporting | Yes, with a smart preview, up to 2560 px |
-| Handing over to an external developer | No |
+| Handing over to an external developer or image editor | No |
 | Making thumbnails again | No, such photos are skipped |
 | Moving to the Trash | No, such photos stay untouched |
 
@@ -796,7 +825,8 @@ The settings (⌘,) have three tabs.
 - Image analysis: switch it on and off, progress, “Analyse Again”.
 - Disk space used per kind of preview, with “Empty …”.
 
-**External Developers:** see [section 9](#9-external-raw-developers).
+**External Developers:** see
+[section 9](#9-external-raw-developers-and-image-editors).
 
 **Safekeeping:** backups and sidecars, see sections [13](#13-xmp-sidecars) and
 [14](#14-backups-and-restoring).
@@ -873,6 +903,8 @@ folio-cli people list                           # everyone named
 folio-cli caption IMG_0042.CR2 --title "At the beach"   # set the title, show it without options
 folio-cli export --to ~/Desktop/Web --picked --no-location --no-people   # without place and people
 folio-cli external list                         # external developers and open hand-overs
+folio-cli external send --developer Affinity --picked   # open developed photos in Affinity
+folio-cli external collect                      # collect results, read saved TIFFs again
 ```
 
 `export`, `smart` and `thumbnails` choose photos with `--search <text>` (like the
@@ -901,6 +933,7 @@ Details are in [section 12](#12-previews-and-working-without-the-volume).
 | The map shows “No Photos with a Place” | The photos that match the filter have no place stored where they were taken |
 | The map stays empty or grey | It needs an internet connection |
 | Results of an external developer do not arrive | “Photo › Collect Results”. If that does not help, check in the settings whether the result folder is right |
+| Folio does not show what you saved in the image editor | Was it saved into the same `…-Edit.tif`? “Photo › Collect Results” looks at the file again |
 | A photo that still exists is missing from the grid | Reset the filters. If it is inside a stack, S expands the stacks |
 | Folio reports “Catalog … Not Found” | Connect the volume with the catalog. If you moved or renamed the catalog, choose “Open Catalog …” ([section 3](#3-the-window)) |
 | Folio reports that a catalog is damaged or not a Folio catalog | Restore a backup from the command line ([section 14](#14-backups-and-restoring)) |

@@ -249,10 +249,11 @@ public struct Exporter: Sendable {
     }
 
     /// A name in the folder that no file has yet: `name.jpg`, else `name-2.jpg` and so on.
-    static func freeURL(in folder: URL, name: String, fileExtension: String) -> URL {
+    /// `taken` are names to pass over although there is no such file.
+    static func freeURL(in folder: URL, name: String, fileExtension: String, taken: Set<String> = []) -> URL {
         var url = folder.appending(path: "\(name).\(fileExtension)", directoryHint: .notDirectory)
         var counter = 2
-        while FileManager.default.fileExists(atPath: url.path) {
+        while taken.contains(url.lastPathComponent) || FileManager.default.fileExists(atPath: url.path) {
             url = folder.appending(path: "\(name)-\(counter).\(fileExtension)", directoryHint: .notDirectory)
             counter += 1
         }

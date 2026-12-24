@@ -8,8 +8,8 @@ struct ExternalCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "external",
         abstract: L10n.text(
-            "Originale an externe RAW-Entwickler übergeben und Ergebnisse abholen.",
-            en: "Hand originals to external RAW developers and collect their results."
+            "Fotos an externe RAW-Entwickler und Bildbearbeitungen übergeben und Ergebnisse abholen.",
+            en: "Hand photos to external RAW developers and image editors and collect what they write."
         ),
         subcommands: [ExternalListCommand.self, ExternalSendCommand.self, ExternalCollectCommand.self]
     )
@@ -32,6 +32,7 @@ extension CatalogOptions {
             FileHandle.standardError.write(Data((note + "\n").utf8))
         }
         try await PureRAW.registerIfNeeded(in: catalog)
+        try await ImageEditor.registerIfNeeded(in: catalog)
         return catalog
     }
 }
@@ -69,6 +70,12 @@ struct ExternalListCommand: AsyncParsableCommand {
             let waiting = handoffs.filter { $0.developerId == developer.id && $0.collectedAt == nil }.count
             print("\(developer.name)")
             print("  App: \(developer.appPath)")
+            if developer.input == .developed {
+                print("  \(L10n.text("Bekommt: das entwickelte Foto als TIFF", en: "Gets: the developed photo as a TIFF"))")
+                print("  \(L10n.text("TIFF-Kopien:", en: "TIFF copies:")) \(place)")
+                continue
+            }
+            print("  \(L10n.text("Bekommt: das Original", en: "Gets: the original"))")
             print("  \(L10n.text("Ergebnisse:", en: "Results:")) \(place) (\(developer.resultTypes))")
             print("  \(L10n.text("Wartend:", en: "Waiting:")) \(waiting)")
         }
@@ -79,8 +86,8 @@ struct ExternalSendCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "send",
         abstract: L10n.text(
-            "Originale an einen Entwickler übergeben (wie „Öffnen mit“ im Finder).",
-            en: "Hand originals to a developer (like “Open With” in the Finder)."
+            "Originale an einen Entwickler übergeben oder entwickelte Fotos als TIFF in einer Bildbearbeitung öffnen.",
+            en: "Hand originals to a developer, or open developed photos as TIFFs in an image editor."
         )
     )
 
@@ -89,8 +96,8 @@ struct ExternalSendCommand: AsyncParsableCommand {
     @Option(
         help: ArgumentHelp(
             L10n.text(
-                "Name des Entwicklers oder ein Teil davon. Entfällt, wenn nur einer eingerichtet ist.",
-                en: "The developer's name or a part of it. Not needed if only one is set up.")))
+                "Name der App oder ein Teil davon. Entfällt, wenn nur ein RAW-Entwickler eingerichtet ist.",
+                en: "The app's name or a part of it. Not needed if only one RAW developer is set up.")))
     var developer: String?
 
     @OptionGroup var filters: FilterOptions
@@ -109,7 +116,9 @@ struct ExternalSendCommand: AsyncParsableCommand {
         }
         let wanted = developer
         let (target, ids) = try await catalog.dbPool.read { db in
-            let all = try ExternalDeveloper.fetchAll(db)
+            // Folio enters an installed Affinity by itself. That must not make the name
+            // necessary for those who have one RAW developer.
+            let all = try ExternalDeveloper.fetchAll(db).filter { $0.input == .original }
             let target = try wanted.map { try ExternalDeveloper.find(db, named: $0) } ?? (all.count == 1 ? all[0] : nil)
             return (target, try GridPhoto.fetchIds(db, filter: filter))
         }
@@ -133,7 +142,7 @@ struct ExternalSendCommand: AsyncParsableCommand {
         for name in result.unreachable {
             print("  \(L10n.text("Nicht erreichbar", en: "Not reachable")): \(name)")
         }
-        try finishCommand(incomplete: !result.unreachable.isEmpty)
+        try finishCommand(incomplete: !result.unreachable.isEmpty, failures: result.failures)
     }
 }
 
@@ -141,8 +150,8 @@ struct ExternalCollectCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "collect",
         abstract: L10n.text(
-            "Fertige Ergebnisse in den Katalog holen und auf ihr Original stapeln.",
-            en: "Bring finished results into the catalog and stack them on their original."
+            "Fertige Ergebnisse in den Katalog holen und auf ihr Original stapeln; gesicherte TIFF-Kopien neu einlesen.",
+            en: "Bring finished results into the catalog and stack them on their original; read saved TIFF copies again."
         )
     )
 
@@ -160,6 +169,14 @@ struct ExternalCollectCommand: AsyncParsableCommand {
         let collector = ExternalCollector(catalog: catalog)
         let result = try await all ? collector.collectAll() : collector.collect()
         print(result.summary)
+        let copies = try await EditedCopyTracker(catalog: catalog).refresh()
+        if copies.updated + copies.failed > 0 { print(copies.summary) }
+        if copies.young > 0 {
+            print(
+                L10n.text(
+                    "\(copies.young) bearbeitete Kopien werden noch geschrieben",
+                    en: "\(copies.young) edited copies still being written"))
+        }
         for name in result.ambiguous {
             print("  \(L10n.text("Nicht eindeutig", en: "Fits several originals")): \(name)")
         }
@@ -172,6 +189,6 @@ struct ExternalCollectCommand: AsyncParsableCommand {
         }
         try finishCommand(
             incomplete: result.offline > 0 || !result.ambiguous.isEmpty || result.expired > 0 || !result.skippedDevelopers.isEmpty,
-            failures: result.failures)
+            failures: result.failures + copies.failures)
     }
 }

@@ -9,6 +9,12 @@ public struct ScannedFile: Sendable, Hashable {
 
     public var name: String { url.lastPathComponent }
     public var directory: URL { url.deletingLastPathComponent() }
+
+    /// True if the file is as the catalog read it. Not every volume keeps the time to the
+    /// millisecond.
+    func isSame(size: Int64, mtime: Date) -> Bool {
+        self.size == size && abs(self.mtime.timeIntervalSince(mtime)) < 1
+    }
 }
 
 enum Scanner {

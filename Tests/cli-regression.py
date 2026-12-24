@@ -137,6 +137,19 @@ def check(binary, root):
     with closing(sqlite3.connect(database)) as db:
         assert db.execute("SELECT COUNT(*) FROM externalHandoff").fetchone() == (0,)
 
+    # An image editor gets TIFFs, and none is made if nothing could open it. It does not
+    # make the name of the only RAW developer necessary.
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute("""
+            INSERT INTO externalDeveloper (name, appPath, input, outputKind, outputPath, resultTypes)
+            VALUES ('Trial Editor', '/nowhere/Editor.app', 'developed', 'beside', '', 'tiff')
+        """)
+    assert "handed to Trial Developer" in run("external", "send", *selected, "--dry-run")
+    listed = run("external", "list")
+    assert "Gets: the original" in listed and "Gets: the developed photo as a TIFF" in listed, listed
+    assert "/nowhere/Editor.app" in run("external", "send", *selected, "--developer", "Trial Editor", expected=1)
+    assert not list(photos.rglob("*-Edit*"))
+
     destination = root / "Shared"
     destination.mkdir()
     foreign = destination / "catalog-other.sqlite"
