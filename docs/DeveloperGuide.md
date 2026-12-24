@@ -205,6 +205,14 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 - **`PhotoFilter` builds the one WHERE clause** that the grid, the timeline and the
   filter menus share. It has two layers: the scope, which the sidebar sets
   (`folderId`, `collectionId`, `within`), and what the filter bar sets.
+  All parts are joined with AND; only for the filters in `within` does `match` say all,
+  any or none. “None” is written as `IS NOT TRUE`, because `NOT` would lose the photos
+  whose camera or date is NULL.
+- **The rule editor works on a rule taken apart.** `PhotoFilter.takenApart` gives one
+  filter for each condition, `RuleDraft` holds them as rows, and `RuleCriterion` says
+  which control a row gets. What has no control stays as it is. A rule with parts that
+  Folio 0.11 does not know is stored in an envelope (`needsNewerFolio`), so that version
+  calls it unreadable instead of showing the wrong photos.
   `GridPhoto.fetchIds` reads only the ids a filter matches, in grid order with open
   stacks. The CLI selects its photos that way.
 - **The search keeps itself up to date.** Triggers on `asset`, `file`, `folder`,
@@ -957,10 +965,13 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 1. Add the property to `PhotoFilter` and read it in `init(from:)` with
    `decodeIfPresent`.
-2. Add the condition for the WHERE clause in `appendConditions`.
+2. Add the condition for the WHERE clause in `appendConditions` and the part in
+   `takenApart`; without it the rule editor would drop it. An older Folio skips a key it
+   does not know, so add it to `needsNewerFolio` as well.
 3. Decide which layer the filter belongs to. A part of the scope goes into `scope`,
    a part of the filter bar into `narrowsWithinScope`.
-4. Add the control in `FilterBar`.
+4. Add the control in `FilterBar`, a `RuleCriterion` with its control in `RuleEditor`,
+   and the words in `ruleSummary`.
 5. Tests: the filter itself, its combination with other filters, and that a rule
    stored before the new field existed still loads (pattern:
    `rulesFromBeforeAFilterPartExistedStillLoad`).

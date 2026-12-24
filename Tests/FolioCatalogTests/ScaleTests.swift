@@ -112,6 +112,11 @@ struct ScaleTests {
             try String.fetchOne(db, sql: "SELECT ruleJSON FROM collection WHERE id = ?", arguments: [ids.smart])!
         }
         let rule = try JSONDecoder().decode(PhotoFilter.self, from: Data(smartRule.utf8))
+        // What the rule editor joins: these cannot all be answered from one index.
+        let parts = [
+            PhotoFilter(keywordId: ids.keyword), PhotoFilter(personId: ids.person), PhotoFilter(text: "island"),
+            PhotoFilter(cameraModel: "ILCE-7M2"), PhotoFilter(minimumRating: 3, maximumRating: 3),
+        ]
         let cases: [(String, PhotoFilter)] = [
             ("folder", PhotoFilter(folderId: ids.folder)),
             ("manual collection", PhotoFilter(collectionId: ids.collection)),
@@ -128,6 +133,8 @@ struct ScaleTests {
             ("search, two terms", PhotoFilter(text: "canon 70-200")),
             ("search, short term", PhotoFilter(text: "ab")),
             ("search, file name", PhotoFilter(text: "_88O4711")),
+            ("rule, any of five", PhotoFilter(within: [PhotoFilter(within: parts, match: .any)])),
+            ("rule, none of five", PhotoFilter(within: [PhotoFilter(within: parts, match: .noneOf)])),
             ("map area", PhotoFilter(area: GeoArea(minLatitude: 63, maxLatitude: 67, minLongitude: -25, maxLongitude: -13))),
         ]
         for (name, filter) in cases {

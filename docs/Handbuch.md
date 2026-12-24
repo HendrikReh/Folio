@@ -238,6 +238,10 @@ und seinen Sicherungen. Folio schreibt sie weder in XMP noch in exportierte Date
 
 **Markieren.** P markiert als ausgewählt, X als abgelehnt, U entfernt die Markierung.
 
+**Weiter zum nächsten Foto.** Schalte „Foto › Automatisch weiter“ ein, dann geht Folio
+nach jeder dieser Tasten zum nächsten Foto. Ohne den Schalter tut die Feststelltaste
+dasselbe, solange sie an ist. Sind im Raster mehrere Fotos ausgewählt, bleibt die Auswahl.
+
 **Titel und Beschreibung (T).** T, „Foto › Titel und Beschreibung …“ oder die
 Sprechblase in der Infoleiste der Lupe öffnen zwei Felder: den Titel, eine Zeile,
 und die Beschreibung, die mehrere Zeilen haben darf. Die Eingabetaste im Titel oder
@@ -259,8 +263,20 @@ Tastaturkürzel.
 - *Sammlung:* mit dem **+** neben „Sammlungen“ anlegen, Fotos über
   „Foto › Zur Sammlung hinzufügen“ hineinlegen. Die Entf-Taste nimmt ein Foto wieder
   heraus; es bleibt im Katalog.
-- *Smart-Sammlung:* merkt sich die gesetzten Filter als Regel („Ablage › Neue
-  Smart-Sammlung aus Filter …“) und zeigt immer, was dazu passt.
+- *Smart-Sammlung:* hat stattdessen eine Regel und zeigt immer die Fotos, die dazu
+  passen. Lege sie mit „Ablage › Neue Smart-Sammlung …“ oder dem **+** an. Gesetzte
+  Filter stehen dann schon als Bedingungen da.
+
+**Die Regel einer Smart-Sammlung.** Wähle, ob Fotos alle Bedingungen erfüllen, mindestens
+eine oder keine davon. Eine Bedingung betrifft die Bewertung (mindestens, genau oder
+höchstens), die Markierung, eine oder mehrere Farben, ein Stichwort, eine Person,
+Gesichter, das Aufnahmedatum, die Kamera, das Objektiv, einen Ordner, eine Sammlung, den
+Suchtext oder Duplikate. + fügt eine Bedingung hinzu, − entfernt eine. Unten steht, wie
+viele Fotos passen. Ein Ordner zählt ohne seine Unterordner, ein Stichwort mit denen
+darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbeiten …“ oder
+„Bearbeiten …“ im Kontextmenü. Ein Ort von der Karte oder eine Regel in der Regel bleibt
+eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt Regeln
+mit neuen Teilen als nicht lesbar an und eine solche Sammlung leer.
 
 Die Menüs „Ablage“, „Bearbeiten“ und „Darstellung“ liefert macOS. Sie heißen
 „File“, „Edit“ und „View“, wenn das System auf Englisch läuft.
@@ -910,6 +926,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | +, −, ⌘0 | Vergrößern, verkleinern, einpassen |
 | 0 bis 5 | Sterne |
 | P, X, U | Ausgewählt, abgelehnt, Markierung entfernen |
+| Feststelltaste an | Nach 0 bis 5, P, X und U weiter zum nächsten Foto |
 | K | Stichwörter |
 | T | Titel und Beschreibung |
 | S | Stapel auf- und zuklappen |

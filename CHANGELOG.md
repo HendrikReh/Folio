@@ -27,12 +27,22 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   erkennt sie am Programmnamen in der Datei, am Dateinamen und an der Aufnahmezeit.
 - „Foto › Ältere Ergebnisse suchen“ stapelt, was schon im Katalog oder in den
   Ergebnisordnern liegt.
+- Die Regel einer Smart-Sammlung lässt sich zusammenstellen und später ändern:
+  „Ablage › Neue Smart-Sammlung …“ und „Smart-Sammlung bearbeiten …“. Fotos erfüllen
+  alle Bedingungen, mindestens eine oder keine davon. Sterne gelten mindestens, genau
+  oder höchstens, mehrere Farben in einer Bedingung, das Aufnahmedatum auf den Tag
+  genau. Der Dialog zählt die passenden Fotos mit. Vorhandene Smart-Sammlungen bleiben,
+  wie sie sind. Eine ältere Version von Folio zeigt die neuen Regeln als nicht lesbar an.
+- Nach P, X, U und den Tasten 0 bis 5 springt Folio auf Wunsch zum nächsten Foto: mit
+  „Foto › Automatisch weiter“ immer, sonst solange die Feststelltaste an ist.
 - PNG lässt sich auch mit 16 Bit je Farbkanal exportieren: im Export-Dialog unter
   „Farbtiefe“ und mit `folio-cli export --format png --png-depth 16`. Ohne diese
   Wahl bleibt es bei 8 Bit.
 
 ### Geändert
 
+- „Neue Smart-Sammlung …“ ersetzt „Neue Smart-Sammlung aus Filter …“. Gesetzte Filter
+  stehen weiterhin schon als Bedingungen da.
 - „Bearbeiten in“ für ein RAW-Programm geht jetzt auch von einem TIFF aus der
   Bildbearbeitung bis zum ersten Original zurück, also bis zum RAW und nicht nur bis
   zum DNG davor.

@@ -95,6 +95,8 @@ struct ShortcutsSheet: View {
                 Shortcut(keys: "P", effect: Texts.title(for: .picked)),
                 Shortcut(keys: "X", effect: Texts.title(for: .rejected)),
                 Shortcut(keys: "U", effect: L10n.text("Markierung entfernen", en: "Remove flag")),
+                Shortcut(keys: L10n.text("Feststelltaste", en: "Caps Lock"),
+                         effect: L10n.text("Danach zum nächsten Foto", en: "Then on to the next photo")),
                 Shortcut(keys: "K", effect: L10n.text("Stichwörter", en: "Keywords")),
                 Shortcut(keys: "T", effect: L10n.text("Titel und Beschreibung", en: "Title and description")),
             ]),

@@ -4,7 +4,7 @@ import FolioCore
 
 /// Something the user asks for with a key, a click or a menu item. The grid and the
 /// loupe translate their events into commands and `AppModel.perform` carries them out.
-enum PhotoCommand: Equatable {
+indirect enum PhotoCommand: Equatable {
     case rate(Int)
     case flag(PhotoFlag)
     case colorLabel(PhotoColor)
@@ -12,6 +12,8 @@ enum PhotoCommand: Equatable {
     case showGrid
     case next
     case previous
+    /// Carries out the command and goes on to the next photo.
+    case andNext(PhotoCommand)
     /// Takes the photos out of the manual collection that is showing.
     case removeFromCollection
     /// Opens the keyword sheet for the photos.
@@ -50,7 +52,23 @@ enum PhotoCommand: Equatable {
     /// These are handled in the views' `keyDown` and are deliberately not menu key
     /// equivalents. A menu would catch them first and swallow digits typed into the
     /// search field.
-    static func keyCommand(for event: NSEvent) -> PhotoCommand? {
+    ///
+    /// After a key that rates or flags, the next photo follows if the user wants that
+    /// always (`autoAdvanceKey`) or has Caps Lock on, as in Lightroom.
+    static func keyCommand(
+        for event: NSEvent, autoAdvance: Bool = UserDefaults.standard.bool(forKey: autoAdvanceKey)
+    ) -> PhotoCommand? {
+        guard let command = plainKeyCommand(for: event) else { return nil }
+        switch command {
+        case .rate, .flag:
+            return autoAdvance || event.modifierFlags.contains(.capsLock) ? .andNext(command) : command
+        default: return command
+        }
+    }
+
+    static let autoAdvanceKey = "autoAdvance"
+
+    private static func plainKeyCommand(for event: NSEvent) -> PhotoCommand? {
         guard event.hasNoCommandModifiers else { return nil }
         if event.key == .delete || event.key == .forwardDelete { return .removeFromCollection }
         guard let key = event.charactersIgnoringModifiers?.lowercased() else { return nil }

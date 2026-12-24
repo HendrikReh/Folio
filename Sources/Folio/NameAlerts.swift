@@ -110,7 +110,6 @@ private struct NameAlerts: ViewModifier {
     private func title(for prompt: NamePrompt?) -> String {
         switch prompt {
         case .newCollection: L10n.text("Neue Sammlung", en: "New Collection")
-        case .newSmartCollection: L10n.text("Neue Smart-Sammlung", en: "New Smart Collection")
         case .renameCollection: L10n.text("Sammlung umbenennen", en: "Rename Collection")
         case .renameKeyword: L10n.text("Stichwort umbenennen", en: "Rename Keyword")
         case .newKeyword(let parent):
@@ -125,7 +124,7 @@ private struct NameAlerts: ViewModifier {
 
     private func confirmTitle(for prompt: NamePrompt) -> String {
         switch prompt {
-        case .newCollection, .newSmartCollection, .newKeyword: L10n.text("Anlegen", en: "Create")
+        case .newCollection, .newKeyword: L10n.text("Anlegen", en: "Create")
         case .newPreset: L10n.text("Sichern", en: "Save")
         case .renameCollection, .renameKeyword, .renamePerson: L10n.text("Umbenennen", en: "Rename")
         }
@@ -142,11 +141,6 @@ private struct NameAlerts: ViewModifier {
                     "\(Texts.photoCount(count)) aus der Auswahl kommen in die Sammlung.",
                     en: "\(Texts.photoCount(count)) from the selection will be added."
                 )
-        case .newSmartCollection:
-            return L10n.text(
-                "Zeigt immer, was zu dieser Regel passt: \(model.ruleSummary(model.filter))",
-                en: "Always shows what matches this rule: \(model.ruleSummary(model.filter))"
-            )
         case .renameCollection:
             return ""
         case .renameKeyword:

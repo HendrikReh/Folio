@@ -229,6 +229,26 @@ import Testing
         #expect(summary.photoCount == 2)
     }
 
+    @Test func aRuleJoinsSeveralKeywords() throws {
+        try assign(["Island", "Wasserfall"], to: "a.ARW")
+        try assign(["Island"], to: "b.ARW")
+        try catalog.dbPool.write { [photo = try ids("c.CR2")] db in
+            try Keyword.assign(db, paths: [["Wasserfall", "Skógafoss"]], to: photo)
+        }
+        let keywords = [PhotoFilter(keywordId: try keywordId("Island")), PhotoFilter(keywordId: try keywordId("Wasserfall"))]
+        // c.CR2 carries only the keyword below “Wasserfall”.
+        for (match, expected) in [
+            (RuleMatch.all, ["a.ARW"]), (.any, ["a.ARW", "b.ARW", "c.CR2"]), (.noneOf, ["d.CR2"]),
+        ] {
+            #expect(try sortedNames(PhotoFilter(within: [PhotoFilter(within: keywords, match: match)])) == expected)
+        }
+        // One of the two keywords and a rating, as from a smart collection narrowed further.
+        let rated = try ids("b.ARW", "d.CR2")
+        try catalog.dbPool.write { db in try Asset.setRating(db, assetIds: rated, rating: 4) }
+        let taken = PhotoFilter(within: [PhotoFilter(within: keywords, match: .any)], minimumRating: 4).takenApart
+        #expect(try sortedNames(PhotoFilter(within: taken.conditions, match: taken.match)) == ["b.ARW"])
+    }
+
     @Test func existingCatalogsGetTheKeywordTables() throws {
         let url = FileManager.default.temporaryDirectory
             .appending(path: "folio-tests-\(UUID().uuidString).folio", directoryHint: .isDirectory)

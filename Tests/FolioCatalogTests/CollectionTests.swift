@@ -173,6 +173,116 @@ import Testing
         #expect(PhotoCollection.decodeRule("not json") == nil)
     }
 
+    @Test func conditionsAreJoinedAsTheRuleSays() throws {
+        try rate(["a.ARW": 5, "b.ARW": 3, "c.CR2": 3])
+        let sony = PhotoFilter(cameraModel: "ILCE-7M2")
+        let threeStars = PhotoFilter(minimumRating: 3, maximumRating: 3)
+        func shown(_ match: RuleMatch, _ conditions: [PhotoFilter]) throws -> [String] {
+            try sortedNames(PhotoFilter(within: [PhotoFilter(within: conditions, match: match)]))
+        }
+        #expect(try shown(.all, [sony, threeStars]) == ["b.ARW"])
+        #expect(try shown(.any, [sony, threeStars]) == ["a.ARW", "b.ARW", "c.CR2"])
+        #expect(try shown(.noneOf, [sony, threeStars]) == ["d.CR2"])
+        // Without a lens in the file a photo is not from that lens either.
+        #expect(try shown(.noneOf, [PhotoFilter(lens: "FE 35mm F2.8 ZA"), sony]) == ["c.CR2", "d.CR2"])
+
+        // A condition with several parts, and one that is not filled in.
+        let goodSony = PhotoFilter(cameraModel: "ILCE-7M2", minimumRating: 4)
+        #expect(try shown(.any, [goodSony, PhotoFilter(text: "d.cr2"), PhotoFilter()]) == ["a.ARW", "d.CR2"])
+        #expect(try shown(.noneOf, [goodSony, PhotoFilter()]) == ["b.ARW", "c.CR2", "d.CR2"])
+        #expect(try shown(.any, [PhotoFilter()]).count == 4)
+
+        // The filter bar narrows such a collection like any other.
+        let rule = PhotoFilter(within: [sony, threeStars], match: .any)
+        #expect(try sortedNames(PhotoFilter(folderId: islandFolderId, within: [rule], minimumRating: 4)) == ["a.ARW"])
+    }
+
+    @Test func starsAndColorsCanBeLimited() throws {
+        try rate(["a.ARW": 5, "b.ARW": 3, "c.CR2": 1])
+        let (red, blue) = (try ids("a.ARW"), try ids("d.CR2"))
+        try catalog.dbPool.write { db in
+            try Asset.filter(keys: red).updateAll(db, Column("colorLabel").set(to: PhotoColor.red.rawValue))
+            try Asset.filter(keys: blue).updateAll(db, Column("colorLabel").set(to: PhotoColor.blue.rawValue))
+        }
+        #expect(try sortedNames(PhotoFilter(maximumRating: 0)) == ["d.CR2"])
+        #expect(try sortedNames(PhotoFilter(maximumRating: 3)) == ["b.ARW", "c.CR2", "d.CR2"])
+        #expect(try sortedNames(PhotoFilter(minimumRating: 1, maximumRating: 3)) == ["b.ARW", "c.CR2"])
+        #expect(try sortedNames(PhotoFilter(colors: [.red, .blue])) == ["a.ARW", "d.CR2"])
+        #expect(try sortedNames(PhotoFilter(colors: [.unlabeled, .blue])) == ["b.ARW", "c.CR2", "d.CR2"])
+        for filter in [PhotoFilter(maximumRating: 0), PhotoFilter(colors: [.red, .blue])] {
+            #expect(filter.narrowsWithinScope && !filter.matchesEverything)
+        }
+    }
+
+    @Test func aRuleTakenApartFindsTheSamePhotos() throws {
+        try rate(["a.ARW": 5, "b.ARW": 3, "c.CR2": 1])
+        let sony = PhotoFilter(cameraModel: "ILCE-7M2")
+        let all = PhotoFilter(
+            folderId: 1, collectionId: 2, within: [PhotoFilter(folderId: 3, text: "x")], text: "a", cameraModel: "b",
+            lens: "c", keywordId: 4, captureRange: .distantPast..<Date.now, minimumRating: 1, maximumRating: 2,
+            flag: .picked, colorLabel: .red, colors: [.red, .blue], duplicatesOnly: true,
+            area: GeoArea(minLatitude: 1, maxLatitude: 2, minLongitude: 3, maxLongitude: 4), assetIds: [5],
+            hasFaces: true, personId: 6)
+        // Every part of a filter, the stars counting once, and the two of the inner one.
+        #expect(all.takenApart.conditions.count == 16 + 2)
+        #expect(all.takenApart.conditions.allSatisfy { $0.takenApart.conditions == [$0] })
+
+        let rules = [
+            PhotoFilter(folderId: islandFolderId, within: [PhotoFilter(within: [sony])], minimumRating: 4),
+            PhotoFilter(within: [sony, PhotoFilter(maximumRating: 1)], match: .any),
+            PhotoFilter(folderId: islandFolderId, within: [sony, PhotoFilter(minimumRating: 5)], match: .noneOf),
+        ]
+        for (rule, expected) in zip(rules, [["a.ARW"], ["a.ARW", "b.ARW", "c.CR2", "d.CR2"], ["c.CR2"]]) {
+            let taken = rule.takenApart
+            #expect(try sortedNames(rule) == expected)
+            #expect(try sortedNames(PhotoFilter(within: taken.conditions, match: taken.match)) == expected)
+        }
+    }
+
+    @Test func aRuleAnOlderFolioWouldMisreadLooksUnreadableToIt() throws {
+        func stored(_ rule: PhotoFilter) throws -> [String: Any] {
+            let json = try PhotoCollection.encode(rule)
+            #expect(PhotoCollection.decodeRule(json) == rule)
+            return try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        }
+        // What the old version knows stays as it was.
+        let old = PhotoFilter(within: [PhotoFilter(colorLabel: .red), PhotoFilter(minimumRating: 3)])
+        #expect(try stored(old)["within"] is [Any])
+        // It reads `within` as a list and gives up on anything else.
+        for newer in [
+            PhotoFilter(within: old.within, match: .any), PhotoFilter(maximumRating: 3),
+            PhotoFilter(within: [PhotoFilter(colors: [.red, .blue])]),
+        ] {
+            #expect(try stored(newer)["within"] is String)
+        }
+        #expect(PhotoCollection.decodeRule(#"{"match":"most"}"#) == nil)
+    }
+
+    @Test func aSmartCollectionGetsAnotherRule() throws {
+        let (smart, manual) = try catalog.dbPool.write { db in
+            (try PhotoCollection.create(db, name: "Alt", rule: PhotoFilter(cameraModel: "ILCE-7M2")),
+             try PhotoCollection.create(db, name: "Auswahl"))
+        }
+        let rule = PhotoFilter(within: [PhotoFilter(text: "c.cr2"), PhotoFilter(text: "d.cr2")], match: .any)
+        try catalog.dbPool.write { db in
+            for id in [smart, manual] { try PhotoCollection.update(db, id: id, name: "Neu", rule: rule) }
+        }
+        let after = try summaries()
+        #expect(after.first { $0.id == smart }?.name == "Neu")
+        #expect(after.first { $0.id == smart }?.rule == rule)
+        #expect(after.first { $0.id == smart }?.photoCount == 2)
+        // One the user fills by hand has no rule to change.
+        #expect(after.first { $0.id == manual }?.kind == .manual)
+        #expect(after.first { $0.id == manual }?.name == "Auswahl")
+    }
+
+    private func rate(_ stars: [String: Int]) throws {
+        for (name, rating) in stars {
+            let photo = try ids(name)
+            try catalog.dbPool.write { db in try Asset.setRating(db, assetIds: photo, rating: rating) }
+        }
+    }
+
     @Test func unreadableRuleShowsNothingInsteadOfEverything() throws {
         try catalog.dbPool.write { db in
             try db.execute(

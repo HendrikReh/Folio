@@ -225,6 +225,10 @@ does not write them to XMP or exported files.
 
 **Flagging.** P flags a photo as picked, X as rejected, U removes the flag.
 
+**On to the next photo.** Turn on “Photo › Auto Advance” and Folio goes to the next
+photo after each of these keys. Without it, Caps Lock does the same for as long as it is
+on. With several photos selected in the grid the selection stays.
+
 **Title and description (T).** T, “Photo › Title and Description …” or the speech
 bubble in the loupe's info bar open two fields: the title, one line, and the
 description, which may have several. Return in the title or ⌘ and Return save. If
@@ -245,8 +249,19 @@ The same commands are in the “Photo” menu. Press ? for a list of all keys.
 - *Collection:* create one with the **+** next to “Collections” and put photos into
   it with “Photo › Add to Collection”. The Delete key takes a photo out again; it
   stays in the catalog.
-- *Smart collection:* remembers the filters that are set as a rule (“File › New
-  Smart Collection from Filter …”) and always shows what matches it.
+- *Smart collection:* has a rule instead and always shows the photos that match it.
+  Create one with “File › New Smart Collection …” or the **+**. Filters that are set are
+  there as conditions already.
+
+**The rule of a smart collection.** Choose whether photos meet all conditions, at least
+one or none of them. A condition looks at the rating (at least, exactly or at most), the
+flag, one or more color labels, a keyword, a person, faces, the capture date, the camera,
+the lens, a folder, a collection, the search text or duplicates. + adds a condition,
+− removes one. At the bottom you see how many photos match. A folder counts without its
+subfolders, a keyword with those below it. To change the rule later, choose “File › Edit
+Smart Collection …” or “Edit …” in the context menu. A place from the map or a rule
+within the rule stays as one condition that you can only remove. Folio 0.11 and earlier
+shows rules with new parts as unreadable, and such a collection as empty.
 
 macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”,
 “Bearbeiten” and “Darstellung” when the system runs in German.
@@ -863,6 +878,7 @@ The settings (⌘,) have three tabs.
 | +, −, ⌘0 | Zoom in, zoom out, fit to screen |
 | 0 to 5 | Stars |
 | P, X, U | Picked, rejected, remove flag |
+| Caps Lock on | After 0 to 5, P, X and U on to the next photo |
 | K | Keywords |
 | T | Title and description |
 | S | Expand and collapse stacks |

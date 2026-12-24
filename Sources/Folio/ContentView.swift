@@ -64,6 +64,10 @@ struct ContentView: View {
                 .environment(model)
         }
         .sheet(isPresented: $model.showsShortcuts) { ShortcutsSheet() }
+        .sheet(item: $model.ruleDraft) { draft in
+            RuleEditor(draft: draft)
+                .environment(model)
+        }
         .sheet(isPresented: $model.showsCaptionEditor) {
             CaptionEditor(summary: model.captionSummary)
                 .environment(model)

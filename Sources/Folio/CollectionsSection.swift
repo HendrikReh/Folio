@@ -29,6 +29,9 @@ struct CollectionsSection: View {
                             }
                             .disabled(!model.canRate)
                             Divider()
+                        } else {
+                            Button(L10n.text("Bearbeiten …", en: "Edit …")) { model.editRule(of: collection) }
+                                .disabled(collection.rule == nil)
                         }
                         Button(L10n.text("Umbenennen …", en: "Rename …")) {
                             model.promptToRename(collection)
@@ -49,12 +52,9 @@ struct CollectionsSection: View {
             Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
                 model.promptForNewCollection()
             }
-            Button(
-                L10n.text("Neue Smart-Sammlung aus Filter …", en: "New Smart Collection from Filter …")
-            ) {
-                model.promptForNewSmartCollection()
+            Button(L10n.text("Neue Smart-Sammlung …", en: "New Smart Collection …")) {
+                model.editNewSmartCollection()
             }
-            .disabled(!model.canCreateSmartCollection)
         } label: {
             Image(systemName: "plus")
         }
