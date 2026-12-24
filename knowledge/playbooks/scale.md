@@ -3,7 +3,7 @@ type: Playbook
 title: "Measuring a 100,000-photo library"
 description: "Run the synthetic release benchmark and distinguish grid rating latency from import and preview completion."
 tags: [performance, scale, benchmark, grid, swift-testing]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T09:14:05Z" }
 sources:
   - id: scale
     resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/ScaleTests.swift"
@@ -21,8 +21,8 @@ sources:
     resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md"
     title: "AGENTS.md"
   - id: timing
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L558-L571"
-    title: "docs/TestManual.md lines 558–571"
+    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L558-L569"
+    title: "docs/TestManual.md lines 558–569"
   - id: wait
     resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioTests/WaitUntil.swift"
     title: "Tests/FolioTests/WaitUntil.swift"
@@ -45,7 +45,7 @@ The second command measures rapid rating changes during import in an offscreen [
 
 # Reading the grid timing
 
-The printed duration starts before the burst of ratings and stops when the offscreen cell shows the final stars. After writes finish, the test waits up to a minute for the grid to reflect the rating, so a busy Mac does not fail it. Judge the printed duration, not the pass. The test then awaits import, edit completion and preview generation, checking for 66 imports and, when requested, 66 previews. These final waits fall outside the printed duration. Each complete case has a five-minute limit. The code is the reference for both limits. The test manual still names the earlier, shorter ones.[^grid][^wait][^timing]
+The printed duration starts before the burst of ratings and stops when the offscreen cell shows the final stars. After writes finish, the test waits up to a minute for the grid to reflect the rating, so a busy Mac does not fail it. Judge the printed duration, not the pass. The test then awaits import, edit completion and preview generation, checking for 66 imports and, when requested, 66 previews. These final waits fall outside the printed duration. Each complete case has a five-minute limit. The code is the reference for both limits.[^grid][^wait]
 
 # Interpreting a run
 
@@ -58,5 +58,5 @@ For context, the test manual reports a 129 ms full grid and a 64 ms timeline on 
 [^manual]: [docs/TestManual.md lines 599–633](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L599-L633)
 [^gaps]: [docs/TestManual.md lines 233–257](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L233-L257)
 [^rules]: [AGENTS.md](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/AGENTS.md)
-[^timing]: [docs/TestManual.md lines 558–571](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L558-L571)
+[^timing]: [docs/TestManual.md lines 558–569](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L558-L569)
 [^wait]: [Tests/FolioTests/WaitUntil.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioTests/WaitUntil.swift)

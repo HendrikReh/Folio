@@ -578,9 +578,10 @@ JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf ei
 frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder.
 Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte
 Bewertung zeigt. Anschließend wartet der Test auf Import, Entwicklung und angeforderte
-Vorschauen und prüft die Anzahlen. Pro Testfall gilt eine Minute als Obergrenze.
-Für die Aktualisierung des Rasters bleiben nach dem Speichern der Bewertungen
-weiterhin fünf Sekunden.
+Vorschauen und prüft die Anzahlen. Pro Testfall gelten fünf Minuten als Obergrenze.
+Nach dem Speichern der Bewertungen wartet der Test bis zu 60 Sekunden auf die
+Aktualisierung des Rasters, damit er auf einem ausgelasteten Mac nicht scheitert.
+Maßgeblich ist die gemeldete Zeit, nicht dass der Test besteht.
 
 `folio-cli import` misst seine Zeit selbst und nennt am Ende Dauer und Bilder je
 Sekunde. Gemessen wird mit dem Release-Build; der Debug-Build ist um ein
