@@ -567,8 +567,9 @@ at 80 × 60 pixels, then repeats the test at 3200 × 2400 pixels on a fresh copy
 of the catalog. The normal local checks use only the small images. The reported
 time ends when the offscreen grid cell shows the final rating. The test then
 waits for import, edits and requested previews to finish and checks the counts.
-Each case has a one-minute limit. The grid update still has five seconds after
-the rating writes finish.
+Each case has a five-minute limit. After the rating writes finish, the test waits
+up to 60 seconds for the grid update, so that a busy Mac does not fail it. What
+counts is the reported time, not that the test passes.
 
 `folio-cli import` times itself and at the end names the duration and the images
 per second. Measure with the release build; the debug build is several times

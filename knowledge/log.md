@@ -6,7 +6,7 @@
 * Added [several catalogs and shared settings](catalog/switching.md) for [PR #59](https://github.com/HendrikReh/Folio/pull/59), [PR #60](https://github.com/HendrikReh/Folio/pull/60), [PR #63](https://github.com/HendrikReh/Folio/pull/63) and [PR #66](https://github.com/HendrikReh/Folio/pull/66). Updated [setup](playbooks/setup.md), [backups](workflows/backups.md), [sidecars](workflows/sidecars.md), [external developers](workflows/stacks.md) and the [CLI reference](reference/cli.md) to match.
 * Documented how a [catalog lock](catalog/storage.md) is released while another program starts, from [PR #57](https://github.com/HendrikReh/Folio/pull/57), and the shared [mask cache](workflows/masks.md) from [PR #67](https://github.com/HendrikReh/Folio/pull/67).
 * Added the [section arrows](workflows/development.md) from [PR #74](https://github.com/HendrikReh/Folio/pull/74), the About window from [PR #68](https://github.com/HendrikReh/Folio/pull/68) to the [version guide](reference/status.md) and [troubleshooting](playbooks/troubleshooting.md), and the rule that [export, smart previews and thumbnails](architecture/library-window.md) run one at a time.
-* Corrected the time limits in the [grid timing test](playbooks/scale.md) and the test counts and check IDs in the [local checks](playbooks/testing.md).
+* Corrected the time limits in the [grid timing test](playbooks/scale.md), later also in both test manuals, and the test counts and check IDs in the [local checks](playbooks/testing.md).
 
 ## 2026-12-22
 
