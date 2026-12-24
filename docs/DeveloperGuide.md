@@ -134,7 +134,7 @@ graph TD
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, the macOS Trash, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
 
@@ -598,6 +598,28 @@ only through the path `dc:title[x-default]`.
 were made after the hand-over and have not changed for 5 seconds, matches each to an
 original (`ResultMatcher`), imports it and stacks it on its original. It leaves alone
 what is in `editedCopy`.
+
+**Results without a hand-over.** `Importer.addFolder` and `addSelection` end with
+`ResultStacker.stack`, which pairs the photos just read with RAWs in the catalog, in
+either direction. A result is a file whose TIFF tag `Software` names a RAW developer
+that is set up, or DxO PureRAW (`ResultMakers`). Name and capture time alone would also
+fit a camera JPEG or an export; Folio's own exports name Folio. In a test file written
+with ImageIO, set the camera make too: without it `Software` is missing when the file is
+read back. Among RAWs that fit equally well, one in the same folder or the one above wins
+(`ResultMatcher.match(…, near:)`). A photo with `derivedFromId` is never touched, so a
+stack the user dissolved stays dissolved. `Importer.addFiles`, which the collector uses,
+does not stack by itself. `collectAll` runs the stacker over the whole catalog; there it
+skips a JPEG with the RAW's exact name in the same folder instead of opening it. With
+100,000 made-up photos in the catalog, importing one more JPEG took 0.6 s in all, and
+`collect --all` without anything to find 0.9 s (release build, busy Mac).
+
+**Opening with Folio.** `scripts/release.py` declares the supported photo types with the
+rank `Alternate`: Folio is offered, and the default app stays the one it was. macOS does
+not list apps in temporary folders, so test this with a bundle elsewhere.
+`application(_:open:)` hands the files to `AppModel.open`, which opens a catalog or
+queues photos in `openedPhotos` until a catalog is open and no import runs. PureRAW uses
+the same macOS call as `open -a`. Under `swift run` there is no bundle and so nothing to
+open with.
 
 **Image editors.** A developer with `input == .developed` gets no original.
 `ExternalSender.send` has `EditedCopyMaker` write each photo through `Exporter` as a

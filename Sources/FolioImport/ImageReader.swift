@@ -14,6 +14,8 @@ public struct ImageMetadata: Sendable, Equatable {
     /// Canon noted elsewhere, see `CameraOrientation`.
     public var orientation = 1
     public var captureTime: Date?
+    /// The program that wrote the file, or what the camera calls its firmware.
+    public var software: String?
     public var cameraMake: String?
     public var cameraModel: String?
     public var lens: String?
@@ -99,6 +101,7 @@ struct ImageReader {
             let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String ?? dng?.offsetTimeOriginal
             meta.captureTime = ExifDate.parse(original, offset: offset)
         }
+        meta.software = Self.software(in: props)
         meta.cameraMake = (tiff[kCGImagePropertyTIFFMake] as? String)?.trimmed
         meta.cameraModel = (tiff[kCGImagePropertyTIFFModel] as? String)?.trimmed
         meta.lens =
@@ -137,6 +140,19 @@ struct ImageReader {
         meta.title = meta.title ?? (iptc[kCGImagePropertyIPTCObjectName] as? String)?.trimmed
         meta.caption = meta.caption ?? (iptc[kCGImagePropertyIPTCCaptionAbstract] as? String)?.trimmed
         return meta
+    }
+
+    /// Only the program that wrote the file, without the rest of the metadata.
+    static func software(of url: URL) -> String? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else { return nil }
+        return software(in: props)
+    }
+
+    private static func software(in props: [CFString: Any]) -> String? {
+        let tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        return (tiff?[kCGImagePropertyTIFFSoftware] as? String)?.trimmed
     }
 
     /// `xmp:Rating`, if it is one to five stars. Other programs write -1 for rejected

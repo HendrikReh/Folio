@@ -90,6 +90,9 @@ Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos
 nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import
 geht genauso weiter.
 
+Fotos und Ordner kannst du auch aus dem Finder mit Folio öffnen („Öffnen mit“). Folio
+importiert sie in den geöffneten Katalog, geht in ihren Ordner und wählt sie aus.
+
 Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC,
 TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.JPG`,
 `.jpeg`). Versteckte Dateien und Pakete überspringt der Import. DNG-Dateien aus
@@ -529,7 +532,22 @@ ablegt (Unterordner beim Original, neben dem Original oder ein fester Ordner) un
 Dateitypen zählen. Solange Übergaben offen sind, beobachtet Folio die Ergebnisordner
 und holt fertige Dateien von selbst ab. „Foto › Ergebnisse abholen“ tut dasselbe auf
 Knopfdruck. Das Ergebnis kommt in den Katalog, wird mit seinem Original gestapelt, liegt
-oben und übernimmt Bewertung, Markierung und Stichwörter, soweit es selbst keine hat.
+oben und übernimmt Bewertung, Markierung, Farbe, Titel, Beschreibung und Stichwörter,
+soweit es selbst keine hat. Deine Entwicklung übernimmt es nicht, denn die war für das
+RAW gemacht; mit ⇧⌘C und ⇧⌘V kopierst du sie.
+
+**In PureRAW anfangen.** Du musst nicht in Folio beginnen. Wähle in PureRAW für die
+fertigen Fotos „Export to application“ (an eine App übergeben), dann „Select software“
+und Folio. Folio holt die Ergebnisse in den Katalog, geht in ihren Ordner und wählt sie
+aus. Entwickelst du gerade ein Foto, bleibt Folio dort und importiert nur.
+
+**Stapeln beim Import.** Folio stapelt das Ergebnis eines RAW-Entwicklers auf sein RAW,
+sobald es eines von beiden importiert, in jeder Reihenfolge und aus jedem Ordner. Drei
+Dinge müssen passen: Die Datei nennt das Programm, das sie geschrieben hat, ihr Name
+beginnt mit dem des RAWs (`IMG_0042-DxO.dng` zu `IMG_0042.CR2`), und die Aufnahmezeit
+ist dieselbe. Passen mehrere RAWs gleich gut, stapelt Folio nichts und sagt es dir.
+„Foto › Ältere Ergebnisse suchen“ tut dasselbe für Fotos, die schon im Katalog sind,
+und sieht auch die Ergebnisordner durch.
 
 **Bildbearbeitungen.** Folio schreibt das Foto so, wie du es entwickelt hast, in ein
 TIFF mit 16 Bit in Display P3 und voller Größe, nennt es `…-Edit.tif` und öffnet es. Wo
@@ -952,6 +970,7 @@ folio-cli export --to ~/Desktop/Netz --picked --no-location --no-people   # ohne
 folio-cli external list                         # externe Entwickler und offene Übergaben
 folio-cli external send --developer Affinity --picked   # entwickelte Fotos in Affinity öffnen
 folio-cli external collect                      # Ergebnisse abholen, gesicherte TIFFs neu lesen
+folio-cli external collect --all                # auch ältere Ergebnisse suchen
 ```
 
 `export`, `smart` und `thumbnails` wählen Fotos mit `--search <Text>` (wie das
@@ -981,6 +1000,7 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 | Die Karte zeigt „Keine Fotos mit Ort“ | Die Fotos, die zum Filter passen, haben keinen Aufnahmeort gespeichert |
 | Die Karte bleibt leer oder grau | Sie braucht eine Internetverbindung |
 | Ergebnisse eines externen Entwicklers kommen nicht an | „Foto › Ergebnisse abholen“. Hilft das nicht, in den Einstellungen prüfen, ob der Ergebnisordner stimmt |
+| Ein Ergebnis liegt neben seinem RAW statt darauf | „Foto › Ältere Ergebnisse suchen“. Das Laufwerk mit dem Ergebnis muss angeschlossen sein, und das Programm muss PureRAW sein oder in den Einstellungen als RAW-Entwickler stehen |
 | Folio zeigt nicht, was du in der Bildbearbeitung gesichert hast | Wurde in dasselbe `…-Edit.tif` gesichert? „Foto › Ergebnisse abholen“ sieht noch einmal nach |
 | Ein Foto, das es noch gibt, fehlt im Raster | Filter zurücksetzen. Liegt es im Inneren eines Stapels, klappt S die Stapel auf |
 | Folio meldet „Katalog … nicht gefunden“ | Das Laufwerk mit dem Katalog anschließen. Hast du den Katalog verschoben oder umbenannt, wähle „Katalog öffnen …“ ([Abschnitt 3](#3-das-fenster)) |

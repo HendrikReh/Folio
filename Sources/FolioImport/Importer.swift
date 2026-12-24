@@ -9,6 +9,10 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
     public var imported = 0
     public var updated = 0
     public var skipped = 0
+    /// Results of a RAW developer that were stacked on their RAW.
+    public var stacked = 0
+    /// Results that fit several RAWs equally well.
+    public var ambiguous: [String] = []
     public var errors = BatchErrors()
     public var isScanning = true
 
@@ -31,6 +35,18 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
         ]
         if updated > 0 { parts.append(L10n.text("\(updated) aktualisiert", en: "\(updated) updated")) }
         if skipped > 0 { parts.append(L10n.text("\(skipped) unverändert", en: "\(skipped) unchanged")) }
+        if stacked > 0 {
+            parts.append(
+                L10n.text(
+                    stacked == 1 ? "1 auf sein RAW gestapelt" : "\(stacked) auf ihr RAW gestapelt",
+                    en: stacked == 1 ? "1 stacked on its RAW" : "\(stacked) stacked on their RAWs"))
+        }
+        if !ambiguous.isEmpty {
+            parts.append(
+                L10n.text(
+                    ambiguous.count == 1 ? "1 passt zu mehreren RAWs" : "\(ambiguous.count) passen zu mehreren RAWs",
+                    en: ambiguous.count == 1 ? "1 fits several RAWs" : "\(ambiguous.count) fit several RAWs"))
+        }
         if let errors = errors.text { parts.append(errors) }
         return parts.joined(separator: " · ")
     }
@@ -42,6 +58,9 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
 /// preview. Unchanged files are skipped, so an interrupted import can simply be
 /// started again. Larger previews are a second pass that `PreviewGenerator` runs
 /// afterwards: the importer only puts the photos it read on the list for it.
+///
+/// Results of a RAW developer among the photos end up stacked on their RAW, see
+/// `ResultStacker`.
 public struct Importer: Sendable {
     public let catalog: Catalog
     public var batchSize = 64
@@ -60,7 +79,7 @@ public struct Importer: Sendable {
     ) async throws -> ImportProgress {
         report(ImportProgress())
         let scanned = try Scanner.scan(root.standardizedFileURL)
-        return try await add(scanned, progress: report)
+        return try await add(scanned, stacksResults: true, progress: report)
     }
 
     /// A single panel selection can contain both photos and folders. Only
@@ -90,23 +109,28 @@ public struct Importer: Sendable {
             var seen = Set<String>()
             scanned.removeAll { !seen.insert($0.url.standardizedFileURL.path).inserted }
         }
-        return try await add(scanned, progress: report)
+        return try await add(scanned, stacksResults: true, progress: report)
     }
 
-    /// Adds single files, e.g. what an external developer wrote. Files of a type Folio
-    /// does not read and files that are gone are left out.
+    /// Adds single files the caller knows more about, e.g. which original they belong to,
+    /// so results are not stacked here. Files of a type Folio does not read and files that
+    /// are gone are left out.
     @discardableResult
     public func addFiles(
         _ urls: [URL],
         progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
     ) async throws -> ImportProgress {
-        try await add(urls.compactMap { Scanner.file(at: $0.standardizedFileURL) }, progress: report)
+        try await add(
+            urls.compactMap { Scanner.file(at: $0.standardizedFileURL) }, stacksResults: false, progress: report)
     }
 
     private func add(
         _ scanned: [ScannedFile],
+        stacksResults: Bool,
         progress report: @escaping @Sendable (ImportProgress) -> Void
     ) async throws -> ImportProgress {
+        let makers = try await catalog.dbPool.read { db in try ResultMakers(db) }
+        var incoming = ResultStacker.Incoming()
         var progress = ImportProgress()
         progress.discovered = scanned.count
         progress.isScanning = false
@@ -145,11 +169,20 @@ public struct Importer: Sendable {
                 for case .failure(let error) in results {
                     progress.errors.add(error.localizedDescription)
                 }
-                try await save(processed, folderId: folderId)
+                for (assetId, software) in try await save(processed, folderId: folderId) {
+                    incoming.assetIds.insert(assetId)
+                    if makers.include(software) { incoming.software[assetId] = software }
+                }
                 progress.imported += processed.filter { $0.existing == nil }.count
                 progress.updated += processed.filter { $0.existing != nil }.count
                 report(progress)
             }
+        }
+        if stacksResults, !incoming.assetIds.isEmpty {
+            let outcome = try await ResultStacker(catalog: catalog).stack(incoming)
+            progress.stacked = outcome.stacked
+            progress.ambiguous = outcome.ambiguous
+            report(progress)
         }
         return progress
     }
@@ -204,13 +237,16 @@ public struct Importer: Sendable {
         )
     }
 
-    private func save(_ processed: [ProcessedFile], folderId: Int64) async throws {
-        guard !processed.isEmpty else { return }
+    /// Returns the photos with the program each file names.
+    private func save(
+        _ processed: [ProcessedFile], folderId: Int64
+    ) async throws -> [(assetId: Int64, software: String?)] {
+        guard !processed.isEmpty else { return [] }
         // The task group delivers files in the order they finish. Saving by name keeps
         // the result the same from run to run, e.g. which spelling of a keyword is first.
         let processed = processed.sorted { $0.file.name < $1.file.name }
         let previewLevel = previewLevel
-        try await catalog.dbPool.write { db in
+        return try await catalog.dbPool.write { db in
             let copies = try EditedCopy.ids(db, among: processed.compactMap { $0.existing?.assetId })
             var assetIds: [Int64] = []
             for item in processed {
@@ -296,6 +332,7 @@ public struct Importer: Sendable {
             try Edit.markStale(db, assetIds: changed)
             // And what the analysis found belongs to the picture as it was.
             try PhotoAnalysis.forget(db, assetIds: changed)
+            return zip(assetIds, processed).map { ($0, $1.metadata.software) }
         }
     }
 }

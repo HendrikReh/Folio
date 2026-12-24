@@ -74,8 +74,9 @@ extension AppModel {
     // MARK: Bringing results back
 
     /// Looks for results now. `quiet` is for the looks the folder watcher starts:
-    /// they only speak up when there is news.
-    func collectExternalResults(quiet: Bool = false) {
+    /// they only speak up when there is news. `older` also looks for results Folio did not
+    /// wait for, which can take a while.
+    func collectExternalResults(quiet: Bool = false, older: Bool = false) {
         guard let catalog else { return }
         // Asked for by hand, it is for whatever other apps have written.
         if !quiet { copyFollower.schedule(after: .zero) }
@@ -84,12 +85,16 @@ extension AppModel {
             return
         }
         isCollecting = true
+        if older {
+            externalNote = OutputNote(
+                text: L10n.text("Suche ältere Ergebnisse …", en: "Looking for older results …"), isRunning: true)
+        }
         var collector = ExternalCollector(catalog: catalog)
         collector.previewLevel = importPreviewLevel
 
         Task { [self] in
             do {
-                let result = try await collector.collect()
+                let result = older ? try await collector.collectAll() : try await collector.collect()
                 if !quiet || result.hasNews {
                     externalNote = OutputNote(
                         text: result.summary,
@@ -100,6 +105,7 @@ extension AppModel {
                 // Files that were still being written get a second look.
                 if result.young > 0 { scheduleCollect(after: collector.settleTime + 1) }
             } catch {
+                if older { externalNote = nil }
                 errorMessage = L10n.text(
                     "Ergebnisse konnten nicht abgeholt werden: \(error.localizedDescription)",
                     en: "Could not collect the results: \(error.localizedDescription)"
@@ -114,8 +120,8 @@ extension AppModel {
         }
     }
 
-    /// Stops waiting for anything that is out. Results can still be brought in later
-    /// with `folio-cli external collect --all`.
+    /// Stops waiting for anything that is out. Results can still be brought in later with
+    /// “Find Older Results”.
     func stopWaitingForResults() {
         writeCatalog { db in try ExternalHandoff.removeAll(db) }
     }

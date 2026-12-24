@@ -110,6 +110,23 @@ public struct ExternalDeveloper: Codable, Sendable, Hashable, Identifiable, Fetc
         return types.contains { $0.extensions.contains(lowered) }
     }
 
+    /// True if this app wrote a file that names `software` as its program. The version does
+    /// not count: PureRAW 4 may be installed today and PureRAW 3 have written the file.
+    public func wrote(_ software: String) -> Bool {
+        Self.isProgram((appPath as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: ""), in: software)
+    }
+
+    /// The same for DxO PureRAW, whether it is set up or not.
+    public static func isPureRAW(_ software: String) -> Bool {
+        isProgram("DxO PureRAW", in: software)
+    }
+
+    private static func isProgram(_ program: String, in software: String) -> Bool {
+        var words = program.lowercased().split(separator: " ")
+        while let last = words.last, last.allSatisfy({ $0.isNumber || $0 == "." }) { words.removeLast() }
+        return !words.isEmpty && software.lowercased().split(separator: " ").starts(with: words)
+    }
+
     /// The folder in which the result of an original in `directory` is expected, or the
     /// one for the TIFF of a photo in `directory`.
     public func outputFolder(forOriginalIn directory: URL) -> URL {
@@ -278,20 +295,22 @@ public struct HandoffOriginal: LocatedFile, Decodable, Sendable, Hashable, Fetch
     }
 }
 
-/// A photo a result can belong to, for `collect --all`.
+/// A photo a result can belong to, or that can be a result itself.
 public struct ResultOriginal: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
     public var assetId: Int64
     public var volumeUUID: String
     public var folderPath: String
     public var fileName: String
     public var captureTime: Date?
+    /// When the file was last changed.
+    public var mtime: Date
 
     /// Every photo that was not developed from another one.
     public static func fetchAll(_ db: Database) throws -> [ResultOriginal] {
         try ResultOriginal.fetchAll(
             db,
             sql: """
-                SELECT asset.id AS assetId, \(FileLocation.columns), asset.captureTime
+                SELECT asset.id AS assetId, \(FileLocation.columns), asset.captureTime, file.mtime
                 FROM asset
                 \(FileLocation.joins)
                 WHERE asset.derivedFromId IS NULL

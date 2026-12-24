@@ -87,6 +87,9 @@ camera's own data to see how it was really held.
 Adding the same folder again later is the way to bring in new photos: Folio skips
 unchanged files. An interrupted import carries on the same way.
 
+You can also open photos and folders with Folio from the Finder (“Open With”). Folio
+imports them into the open catalog, goes to their folder and selects them.
+
 Folio supports RAW files (among them CR2, CR3, ARW, DNG) as well as JPEG, HEIC,
 TIFF and PNG, whether the extension is written in upper or lower case (`.jpg`,
 `.JPG`, `.jpeg`). The import skips hidden files and packages. Folio reads DNG files
@@ -497,7 +500,22 @@ subfolder next to the original, beside the original or one fixed folder) and whi
 types count. As long as hand-overs are open, Folio watches the result folders and
 collects finished files by itself. “Photo › Collect Results” does the same at the press
 of a button. The result comes into the catalog, is stacked with its original, lies on
-top and takes over rating, flag and keywords where it has none of its own.
+top and takes over rating, flag, color label, title, description and keywords where it
+has none of its own. It does not take over your develop settings, because they were made
+for the RAW; ⇧⌘C and ⇧⌘V copy them.
+
+**Starting in PureRAW.** You need not begin in Folio. In PureRAW choose “Export to
+application” for the processed photos, then “Select software” and Folio. Folio brings
+the results into the catalog, goes to their folder and selects them. If you are
+developing a photo at that moment, Folio stays there and only imports.
+
+**Stacking at import.** Folio stacks the result of a RAW developer on its RAW whenever
+it imports either of them, in any order and from any folder. Three things must agree:
+the file names the program that wrote it, its name begins with the RAW's name
+(`IMG_0042-DxO.dng` for `IMG_0042.CR2`), and the capture time is the same. If several
+RAWs fit equally well, Folio stacks nothing and says so. “Photo › Find Older Results”
+does the same for photos that are in the catalog already, and also looks through the
+result folders.
 
 **Image editors.** Folio writes the photo as you developed it into a TIFF with 16 bits
 in Display P3 and full size, named `…-Edit.tif`, and opens it. The settings say where
@@ -905,6 +923,7 @@ folio-cli export --to ~/Desktop/Web --picked --no-location --no-people   # witho
 folio-cli external list                         # external developers and open hand-overs
 folio-cli external send --developer Affinity --picked   # open developed photos in Affinity
 folio-cli external collect                      # collect results, read saved TIFFs again
+folio-cli external collect --all                # look for older results too
 ```
 
 `export`, `smart` and `thumbnails` choose photos with `--search <text>` (like the
@@ -933,6 +952,7 @@ Details are in [section 12](#12-previews-and-working-without-the-volume).
 | The map shows “No Photos with a Place” | The photos that match the filter have no place stored where they were taken |
 | The map stays empty or grey | It needs an internet connection |
 | Results of an external developer do not arrive | “Photo › Collect Results”. If that does not help, check in the settings whether the result folder is right |
+| A result lies beside its RAW instead of on it | “Photo › Find Older Results”. The volume with the result must be connected, and the program must be PureRAW or listed in the settings as a RAW developer |
 | Folio does not show what you saved in the image editor | Was it saved into the same `…-Edit.tif`? “Photo › Collect Results” looks at the file again |
 | A photo that still exists is missing from the grid | Reset the filters. If it is inside a stack, S expands the stacks |
 | Folio reports “Catalog … Not Found” | Connect the volume with the catalog. If you moved or renamed the catalog, choose “Open Catalog …” ([section 3](#3-the-window)) |

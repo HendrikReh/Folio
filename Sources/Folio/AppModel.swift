@@ -78,6 +78,10 @@ final class AppModel {
     private(set) var cleanup = CleanupSummary()
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
+    /// Photos opened with Folio that wait for a catalog or for the import under way.
+    @ObservationIgnored var openedPhotos: [URL] = []
+    /// Photos to select once the grid shows them, see `show(_:in:)`.
+    @ObservationIgnored private var photosToSelect: [ImportedPhotos.Photo] = []
     var errorMessage: String?
 
     /// The language of the interface, chosen in the settings window and remembered.
@@ -511,6 +515,7 @@ final class AppModel {
             startOutputWork()
             startInsightWork()
             tidyPreviews()
+            importOpenedPhotos()
         } catch CatalogError.notACatalog(let url) {
             catalogProblem = CatalogProblem(
                 url: url, isMissing: true,
@@ -1160,6 +1165,27 @@ final class AppModel {
         viewMode = .grid
     }
 
+    /// Shows a folder or all photos in the grid, without filters, and selects these photos.
+    /// One that is hidden in a closed stack is stood for by the photo on top.
+    func show(_ photos: [ImportedPhotos.Photo], in scope: SidebarSelection) {
+        viewMode = .grid
+        resetFilter()
+        selection = scope
+        // Also if nothing else changed: only a new look is sure to have the photos.
+        observeItems()
+        photosToSelect = photos
+    }
+
+    private func selectShownPhotos() {
+        guard !photosToSelect.isEmpty else { return }
+        let ids = photosToSelect.compactMap { photo in
+            [photo.id, photo.coverId].compactMap { $0 }.first { indexByID[$0] != nil }
+        }
+        photosToSelect = []
+        guard let first = inGridOrder(ids).first else { return }
+        select(Set(ids), clicked: first)
+    }
+
     private func moveFocus(by offset: Int) {
         guard let focusedID, let index = indexByID[focusedID], !items.isEmpty else { return }
         let target = items[min(max(index + offset, 0), items.count - 1)].id
@@ -1291,6 +1317,7 @@ final class AppModel {
     private func itemsDidChange(_ result: GridSnapshot, generation: Int) {
         guard library.accept(result, generation: generation) else { return }
         selectSuccessors()
+        selectShownPhotos()
         let newItems = result.rows
         let remaining = selectedIDs.filter { indexByID[$0] != nil }
         if remaining.count != selectedIDs.count { selectedIDs = remaining }
@@ -1336,7 +1363,7 @@ final class AppModel {
     /// The returned task finishes after the last batch and the handoff to
     /// `importCompletion`. Preview generation runs separately in `previewTask`.
     @discardableResult
-    func startImport(_ selection: [URL]) -> Task<Void, Never>? {
+    func startImport(_ selection: [URL], showing: Bool = false) -> Task<Void, Never>? {
         guard let catalog, !isImporting, !selection.isEmpty else { return nil }
         isImporting = true
         analysisTask?.cancel()
@@ -1364,6 +1391,8 @@ final class AppModel {
             isImporting = false
             // A later failure can still leave earlier batches committed.
             finishImport()
+            if showing { await showImported(selection) }
+            importOpenedPhotos()
         }
     }
 
@@ -1484,8 +1513,9 @@ final class AppModel {
         let collapsing = collapsesStacks
 
         itemsTask?.cancel()
-        // Another view: a copy it does not show must not take the selection later on.
+        // Another view: what it does not show must not take the selection later on.
         successors = [:]
+        photosToSelect = []
         let generation = library.beginQuery()
         itemsTask = Task { [weak self] in
             let observation = ValueObservation

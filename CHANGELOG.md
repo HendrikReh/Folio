@@ -19,6 +19,14 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   „Bearbeiten in“ für ein solches TIFF öffnet es selbst wieder, mit seinen Ebenen.
 - `folio-cli external send` und `collect` können das auch. `external list` sagt, was
   eine App bekommt.
+- Fotos und Ordner lassen sich mit Folio öffnen: aus dem Finder mit „Öffnen mit“ und
+  aus Programmen, die ihre Ergebnisse an eine App übergeben, etwa DxO PureRAW mit
+  „Export to application“. Folio importiert sie, geht in ihren Ordner und wählt sie aus.
+- Ergebnisse von DxO PureRAW und anderen eingerichteten RAW-Entwicklern stapelt Folio
+  beim Import von selbst auf ihr RAW, auch wenn das RAW erst später dazukommt. Es
+  erkennt sie am Programmnamen in der Datei, am Dateinamen und an der Aufnahmezeit.
+- „Foto › Ältere Ergebnisse suchen“ stapelt, was schon im Katalog oder in den
+  Ergebnisordnern liegt.
 - PNG lässt sich auch mit 16 Bit je Farbkanal exportieren: im Export-Dialog unter
   „Farbtiefe“ und mit `folio-cli export --format png --png-depth 16`. Ohne diese
   Wahl bleibt es bei 8 Bit.
@@ -28,6 +36,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - „Bearbeiten in“ für ein RAW-Programm geht jetzt auch von einem TIFF aus der
   Bildbearbeitung bis zum ersten Original zurück, also bis zum RAW und nicht nur bis
   zum DNG davor.
+- Das Ergebnis eines RAW-Entwicklers übernimmt vom RAW auch Farbmarkierung, Titel und
+  Beschreibung, soweit es selbst keine hat.
+- `folio-cli external collect --all` sucht auch unter allen Fotos im Katalog und lässt
+  Entwickler nicht mehr aus, die ihre Ergebnisse neben das Original legen.
 
 ## [0.11.0] – 2026-12-24
 

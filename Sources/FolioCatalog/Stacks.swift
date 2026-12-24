@@ -83,8 +83,8 @@ public enum PhotoStack {
     }
 
     /// Records that `result` was developed from `original` and stacks the two with the
-    /// result on top. The result takes over the original's rating, flag and keywords,
-    /// each only if it has none of its own.
+    /// result on top. The result takes over the original's rating, flag, color label,
+    /// title, description and keywords, each only if it has none of its own.
     public static func attach(_ db: Database, result: Int64, to original: Int64) throws {
         guard result != original else { return }
         try db.execute(sql: "UPDATE asset SET derivedFromId = ? WHERE id = ?", arguments: [original, result])
@@ -101,6 +101,20 @@ public enum PhotoStack {
                 WHERE id = :result AND flag = 0
                 """,
             arguments: ["original": original, "result": result])
+        try db.execute(
+            sql: """
+                UPDATE asset SET colorLabel = (SELECT colorLabel FROM asset WHERE id = :original)
+                WHERE id = :result AND colorLabel = 0
+                """,
+            arguments: ["original": original, "result": result])
+        for column in ["title", "caption"] {
+            try db.execute(
+                sql: """
+                    UPDATE asset SET \(column) = (SELECT \(column) FROM asset WHERE id = :original)
+                    WHERE id = :result AND \(column) IS NULL
+                    """,
+                arguments: ["original": original, "result": result])
+        }
         try db.execute(
             sql: """
                 INSERT INTO assetKeyword (assetId, keywordId)

@@ -139,7 +139,7 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -638,6 +638,30 @@ Ergebnisordner, nimmt nur Dateien, die nach der Übergabe entstanden und seit 5
 Sekunden unverändert sind, ordnet jede einem Original zu (`ResultMatcher`),
 importiert sie und stapelt sie auf ihr Original. Was in `editedCopy` steht, lässt er
 in Ruhe.
+
+**Ergebnisse ohne Übergabe.** `Importer.addFolder` und `addSelection` enden mit
+`ResultStacker.stack`. Es bringt die gerade gelesenen Fotos mit RAWs im Katalog
+zusammen, in beiden Richtungen. Ein Ergebnis ist eine Datei, deren TIFF-Eintrag
+`Software` einen eingerichteten RAW-Entwickler oder DxO PureRAW nennt (`ResultMakers`).
+Name und Aufnahmezeit allein passten auch auf ein JPEG der Kamera oder einen Export;
+Folios eigene Exporte nennen Folio. Gib einer Testdatei, die ImageIO schreibt, auch den
+Hersteller der Kamera mit: Ohne ihn fehlt `Software` beim Zurücklesen. Unter gleich gut
+passenden RAWs gewinnt eines im selben Ordner oder in dem darüber
+(`ResultMatcher.match(…, near:)`). Ein Foto mit `derivedFromId` bleibt unberührt, ein
+aufgelöster Stapel also aufgelöst. `Importer.addFiles`, das der Collector benutzt,
+stapelt nicht von selbst. `collectAll` lässt den Stacker über den ganzen Katalog laufen;
+ein JPEG mit genau dem Namen des RAWs im selben Ordner überspringt er dort, statt es zu
+öffnen. Bei 100.000 erfundenen Fotos im Katalog dauerte der Import eines weiteren JPEGs
+insgesamt 0,6 s und `collect --all`, wenn es nichts zu finden gab, 0,9 s (Release-Build,
+ausgelasteter Mac).
+
+**Öffnen mit Folio.** `scripts/release.py` meldet die unterstützten Fototypen mit dem
+Rang `Alternate` an: Folio wird angeboten, und die Standard-App bleibt, welche sie war.
+Apps in temporären Ordnern führt macOS nicht auf; prüfe das mit einem Bundle anderswo.
+`application(_:open:)` gibt die Dateien an `AppModel.open`. Das öffnet einen Katalog
+oder stellt Fotos in `openedPhotos` an, bis ein Katalog offen ist und kein Import läuft.
+PureRAW benutzt denselben macOS-Aufruf wie `open -a`. Unter `swift run` gibt es kein
+Bundle und damit nichts, womit sich etwas öffnen ließe.
 
 **Bildbearbeitungen.** Ein Entwickler mit `input == .developed` bekommt kein Original.
 `ExternalSender.send` lässt `EditedCopyMaker` jedes Foto über `Exporter` als TIFF mit
