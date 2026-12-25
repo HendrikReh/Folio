@@ -120,6 +120,7 @@ article p { margin-block: 1em; color: #35364b }
 article a { color: #5e38bd; text-decoration: underline; text-underline-offset: .15em }
 article ul, article ol { padding-left: 1.5em }
 article li + li { margin-top: .5em }
+article img { display: block; max-width: 100%; height: auto; margin-block: 1.6em; filter: drop-shadow(0 6px 18px rgb(27 27 40 / .22)) }
 article table { display: block; overflow: auto; border-collapse: collapse; font-size: .92em }
 article th, article td { text-align: left; vertical-align: top; border: 1px solid var(--rule); padding: 9px 13px; min-width: 7em }
 article th, article tr:nth-child(even), article code, article pre { background: #f5f4fb }

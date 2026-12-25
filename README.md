@@ -14,7 +14,7 @@ The builder reads the version from `AppInfo.swift`, renders the six manuals,
 and checks internal links including translated chapter anchors. Each release
 needs a fresh build from the matching app checkout. The builder checks that
 both homepages and user manuals link to the matching Mac ZIP and SHA-256 file. It copies
-the public branding and license. It does not read the private photo library.
+the public branding, the screenshots and the license. It does not read the private photo library.
 
 ```sh
 python3 site/build.py ../Folio --output docs

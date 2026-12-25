@@ -25,6 +25,17 @@ def read(path):
     return path.read_text(encoding="utf-8")
 
 
+def sized(root, html):
+    """Link each screenshot to its full size and reserve its space while the page loads."""
+    def add(match):
+        head = (root / "docs" / match[1]).read_bytes()[:30]
+        if head[12:16] != b"VP8X":
+            raise ValueError(f"{match[1]} is no extended WebP file")
+        width, height = (int.from_bytes(head[i:i + 3], "little") + 1 for i in (24, 27))
+        return f'<a href="{match[1]}"><img width="{width}" height="{height}" loading="lazy" src="{match[1]}"{match[2]}></a>'
+    return re.sub(r'<img src="(assets/screens/[^"]+\.webp)"([^>]*?) ?/?>', add, html)
+
+
 def manual(root, name, alternate):
     """Keep the original table of contents and GitHub-style heading IDs."""
     html = subprocess.run(
@@ -37,6 +48,7 @@ def manual(root, name, alternate):
             html = html.replace(f'href="{other}.md', f'href="{other}.html')
     html = html.replace('href="../', f'href="{REPO}/blob/main/')
     html = html.replace('href="assets/', f'href="{REPO}/blob/main/docs/assets/')
+    html = sized(root, html)
 
     # Each chapter links directly to the translated manual's own fragment.
     other_text = read(root / "docs" / f"{alternate}.md")
@@ -109,6 +121,8 @@ def build(root, output):
         shutil.copyfile(root / "Branding" / asset, output / "assets" / asset)
     for asset in ("folio-banner.png", "github-social-preview-camera.png"):
         shutil.copyfile(root / "docs" / "assets" / asset, output / "assets" / asset)
+    shutil.copytree(root / "docs" / "assets" / "screens", output / "assets" / "screens",
+                    ignore=shutil.ignore_patterns("*.md"), dirs_exist_ok=True)
     for file in ("icons.svg", "style.css", "site.js"):
         shutil.copyfile(SITE / file, output / file)
     shutil.copyfile(root / "LICENSE", output / "LICENSE.txt")

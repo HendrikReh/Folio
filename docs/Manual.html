@@ -85,10 +85,12 @@
 <p>You need Apple Silicon and macOS 15 or later. Unzip the download and drag <code>Folio.app</code> to Applications. The Mac app is signed with Developer ID and notarized by Apple.</p>
 <p>To build from source instead, install Xcode 16 or later and run this command in the project folder.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
+<p><a href="assets/screens/start-en.webp"><img width="1360" height="860" loading="lazy" src="assets/screens/start-en.webp" alt="Folio&#39;s empty window with the Add Photos or Folders button in the middle and Import at top right"></a></p>
 <ol type="1">
-<li>Open Folio.</li>
-<li>Click <strong>+ Import</strong> at top right or press ⇧⌘I. In <strong>Add Photos or Folders</strong>, select one photo or hold ⌘ to select several. You can also select folders in the same dialog. Click <strong>Add</strong>. Folio includes subfolders only for folders you select.</li>
+<li>Open Folio. A new catalog is empty and looks like the picture above.</li>
+<li>Click <strong>Add Photos or Folders …</strong> in the middle, <strong>+ Import</strong> at top right or press ⇧⌘I. In <strong>Add Photos or Folders</strong>, select one photo or hold ⌘ to select several. You can also select folders in the same dialog. Click <strong>Add</strong>. Folio includes subfolders only for folders you select.</li>
 <li>Photos appear in the grid during import. Progress appears at the bottom of the window.</li>
+<li>Double-click a photo to see it large, press P to pick it or 1 to 5 to give it stars, and press D to develop it. G brings you back to the grid. The next section shows where everything is.</li>
 </ol>
 <p>On import Folio reads capture data, camera, lens, the place where the photo was taken and keywords from the file and makes a thumbnail. If an XMP file lies next to the photo (<code>IMG_0001.xmp</code> for <code>IMG_0001.CR2</code>), Folio takes keywords, rating and, if the file comes from Folio, flag and develop settings from it.</p>
 <p>Folio turns portrait photos upright. If automatic image rotation is switched off on a Canon, the file says “upright” even when the camera was held on its side. For RAW files (CR2) and the DNGs DxO PureRAW makes of them, Folio then looks in the camera's own data to see how it was really held.</p>
@@ -99,16 +101,19 @@
 <p>For <strong>floating-point linear DNGs</strong>, Folio accepts uncompressed Float16 and Float16 compressed with Deflate and Predictor 3. Without prediction (Predictor absent or 1), Deflate can produce black or distorted pictures. Folio rejects that combination and 24-bit or 32-bit floating-point files that macOS cannot develop. This also protects exports from older catalogs. Keep the original and use the source application to save a separate 16-bit integer linear DNG or 16-bit TIFF. Folio's own DNG exports use 16-bit integers and are unaffected.</p>
 <p>Folio ignores malformed XMP ratings and accepts whole stars from 1 to 5, including values written as <code>4.0</code>.</p>
 <h2 data-alternate="Handbuch.html#3-das-fenster" id="3-the-window">3. The window</h2>
-<p>The title bar names the folder, collection, keyword or person you are looking at and counts its photos. With filters set it reads “4 of 102 photos”. The name of the catalog follows. Switch between Grid, Loupe, Develop and Map in the middle. Import and Export are on the right.</p>
-<p>Click a section heading to fold or expand it. The two sidebar buttons at the top hide or show entire panels. The “View” menu switches every panel as well. Drag the inside edge of either sidebar or the top edge of the filmstrip to resize it. The thumbnails grow with the strip. Develop has its own right panel width. Folio remembers the sizes and which panels are open. A smaller window temporarily limits their size so the photo stays visible.</p>
-<ul>
+<p><a href="assets/screens/window-en.webp"><img width="1360" height="860" loading="lazy" src="assets/screens/window-en.webp" alt="The library window in Grid. Numbers mark the library, the grid, the photo details, the filter bar, the view switcher, Import and Export, and the filmstrip button"></a></p>
+<ol type="1">
 <li><strong>Library</strong> on the left. Choose All Photos, Rejected, Duplicates, a folder, collection, keyword or person. Folding a section keeps your selection. Expand Navigator to see the focused photo.</li>
 <li><strong>Grid</strong> in the middle. Drag the slider at bottom right to change thumbnail size. The number of selected photos is at bottom left.</li>
 <li><strong>Photo details</strong> on the right in Grid and Loupe. The heading names the photo or says how many are selected. The histogram uses the cached thumbnail, so it works offline. Check fine tonal changes in Develop. Rating and Quick Develop act on the selection in Grid and on the current photo in Loupe. You can also view metadata and edit keywords, title and caption.</li>
 <li><strong>Filter bar</strong> above the grid and the map. Search or filter by camera, lens, keyword, rating and flag. A filter that is set stands out in color. The chart button at the right opens the timeline below the bar.</li>
-<li><strong>Filmstrip</strong> along the bottom in Loupe and Develop. Scroll to browse, click to select or double-click to open the loupe. The film icon at bottom left toggles the strip. In Grid it starts hidden and has a switch of its own.</li>
-<li><strong>Activity</strong> at the bottom shows progress. Open it for all jobs, error details, retries and cancellation. An XMP failure leaves export controls available.</li>
-</ul>
+<li><strong>Views.</strong> Switch between Grid (G), Loupe (E), Develop (D) and Map (M).</li>
+<li><strong>Import and Export.</strong> The button beside them hides or shows the photo details.</li>
+<li><strong>Filmstrip</strong> along the bottom in Loupe and Develop. Scroll to browse, click to select or double-click to open the loupe. The film icon toggles the strip. In Grid it starts hidden and has a switch of its own.</li>
+</ol>
+<p>The title bar names the folder, collection, keyword or person you are looking at and counts its photos. With filters set it reads “4 of 102 photos”. The name of the catalog follows.</p>
+<p><strong>Activity</strong> at the bottom shows progress. Open it for all jobs, error details, retries and cancellation. An XMP failure leaves export controls available.</p>
+<p>Click a section heading to fold or expand it. The two sidebar buttons at the top hide or show entire panels. The “View” menu switches every panel as well. Drag the inside edge of either sidebar or the top edge of the filmstrip to resize it. The thumbnails grow with the strip. Develop has its own right panel width. Folio remembers the sizes and which panels are open. A smaller window temporarily limits their size so the photo stays visible.</p>
 <p>Folio has one library window. In a narrow window, <strong>Filters</strong> opens the secondary choices and shows how many are set, as in “Filters (2)”. Search and Reset remain on the bar. The calendar button beside the timeline lets you choose the first and last month with the keyboard.</p>
 <p><strong>Several catalogs.</strong> One catalog for everything is the simplest way: search, people and collections work within one catalog only. A second one helps to keep, say, family and work apart.</p>
 <ul>
@@ -154,6 +159,7 @@
 <p><strong>Timeline.</strong> Shows the photos taken per month. A click selects a month, dragging selects a range, another click clears the selection. The chart button in the filter bar shows or hides the timeline.</p>
 <h2 data-alternate="Handbuch.html#5-sichten-lupe-bewertung-markierung" id="5-viewing-loupe-rating-flag">5. Viewing: loupe, rating, flag</h2>
 <p><strong>Loupe.</strong> E, Return or a double-click open the photo large. The arrow keys page through the photos. Space, Z or a click switch between fitted and 100 %, dragging moves the part shown. G or Esc lead back to the grid.</p>
+<p><a href="assets/screens/loupe-en.webp"><img width="1360" height="860" loading="lazy" src="assets/screens/loupe-en.webp" alt="The loupe with one large photo, the bar with rating, flag and zoom below it, the filmstrip at the bottom and the photo details on the right"></a></p>
 <p>The half-black circle in the bar below the photo, or View › White Loupe Background, switches the background between black and white. Folio remembers this preference. In a narrow window the bar shows fewer buttons. The rest stays in the menus.</p>
 <p><strong>Zoom.</strong> Use the magnifying glasses below the photo or + and −. From Grid this opens Loupe. <strong>Fit to Screen</strong> (⌘0) keeps the entire photo visible as you resize the viewing area. Zooming and panning also work in Develop. When cropping or painting, dragging controls the tool instead of moving the photo.</p>
 <p><strong>Rotation.</strong> The curved arrows in the bottom bar or Photo › Rotate Left (⌘[) and Rotate Right (⌘]) turn the photo by 90°. On a German keyboard the keys are ⌘Ö and ⌘Ä, as the menu shows. The crop turns with it. In Grid this affects the selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z. The rotation appears in exports and leaves the original unchanged.</p>
@@ -170,6 +176,7 @@
 <li><em>Smart collection:</em> has a rule instead and always shows the photos that match it. Create one with “File › New Smart Collection …” or the <strong>+</strong>. Filters that are set are there as conditions already.</li>
 </ul>
 <p><strong>The rule of a smart collection.</strong> Choose whether photos meet all conditions, at least one or none of them. A condition looks at the rating (at least, exactly or at most), the flag, one or more color labels, a keyword, a person, faces, the capture date, the camera, the lens, a folder, a collection, the search text or duplicates. + adds a condition, − removes one. At the bottom you see how many photos match. A folder counts without its subfolders, a keyword with those below it. To change the rule later, choose “File › Edit Smart Collection …” or “Edit …” in the context menu. A place from the map or a rule within the rule stays as one condition that you can only remove. Folio 0.11 and earlier shows a collection whose rule has new parts as empty; its tooltip in the sidebar says why.</p>
+<p><a href="assets/screens/collection-en.webp"><img width="684" height="343" loading="lazy" src="assets/screens/collection-en.webp" alt="The rule of a smart collection with three conditions and the number of matching photos at bottom left"></a></p>
 <p><strong>Groups of collections.</strong> A group holds collections and other groups, such as “Travel” with one group for each trip. Create it with “New Collection Group …” in the <strong>+</strong> menu, or inside another group with the context menu of that group. “Move To” in the context menu puts a collection or a group into another one, or back at the top level. A group shows the photos of all collections in it, also of those in the groups inside it. A photo that is in several of them counts once. Click the arrow to fold a group away. Deleting a group deletes nothing else: what is in it moves up one level. The commands in the File menu create a collection in the selected group. Folio 0.11 and earlier shows all collections in one list.</p>
 <p>macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”, “Bearbeiten” and “Darstellung” when the system runs in German.</p>
 <p><strong>Keywords.</strong> K opens the keyword dialog for the selected photos: type names (several separated by commas), take suggestions, remove existing ones. “Island” and “island” are the same keyword. The sidebar lists all keywords. Renaming applies to all photos; if the new name exists already, Folio merges the two.</p>
@@ -192,8 +199,9 @@
 <p>Wait until search and the sidebar finish updating before opening the Trash confirmation. Folio freezes the displayed IDs and rechecks their rejection. An inaccessible original remains in the catalog. Check Activity for sidecar errors.</p>
 <p><strong>Duplicates</strong> shows candidates. “Reject Surplus Copies” compares the whole files across the catalog. Offline, unreadable or different files and groups with different edits, captions or named faces stay for inspection in Activity. For verified groups the keeper gets the keywords, collections and best rating.</p>
 <h2 data-alternate="Handbuch.html#8-entwickeln" id="8-developing">8. Developing</h2>
-<p>Open <strong>Curve Points</strong> to add and remove points and adjust input and output with the keyboard. The two endpoints have fixed inputs. <strong>Crop Percentages</strong> adjusts left, top, width and height. Changing a dimension switches to the free aspect ratio. Use ⌘Z and ⇧⌘Z for ratings, flags, pasting and resetting settings. Each command applies to its original photos even after a filter change.</p>
 <p>D opens the develop view for the selected photo. Every change is only a setting in the catalog: the original stays as it is, and every step can be undone (⌘Z) or reset altogether.</p>
+<p><a href="assets/screens/develop-en.webp"><img width="1360" height="860" loading="lazy" src="assets/screens/develop-en.webp" alt="The Develop view with the photo in the middle and the histogram and controls on the right"></a></p>
+<p>Open <strong>Curve Points</strong> to add and remove points and adjust input and output with the keyboard. The two endpoints have fixed inputs. <strong>Crop Percentages</strong> adjusts left, top, width and height. Changing a dimension switches to the free aspect ratio. Use ⌘Z and ⇧⌘Z for ratings, flags, pasting and resetting settings. Each command applies to its original photos even after a filter change.</p>
 <p><strong>Controls on the right.</strong> Click a heading to open or close its section. Double-click the handle, track, label or displayed value to reset just that slider. For example, resetting <strong>Sharpening</strong> leaves <strong>Radius</strong> unchanged. Press ⌘Z to undo the reset.</p>
 <p><strong>Temperature</strong> and <strong>Tint</strong> each return to their own starting value. When working from a smart preview, Folio uses the camera values saved with the edit if available. Choose <strong>As Shot</strong> to reset both together.</p>
 <table>
@@ -336,6 +344,7 @@
 <p>The “People” menu in the filter bar shows photos with or without faces.</p>
 <h2 data-alternate="Handbuch.html#11-exportieren" id="11-exporting">11. Exporting</h2>
 <p>“File › Export …” (⇧⌘E) exports the selected photos, or every photo shown if none is selected, as they are developed.</p>
+<p><a href="assets/screens/export-en.webp"><img width="584" height="704" loading="lazy" src="assets/screens/export-en.webp" alt="The export dialog with format, quality, size and metadata"></a></p>
 <table>
 <thead>
 <tr>

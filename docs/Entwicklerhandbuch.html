@@ -432,7 +432,7 @@ CHANGELOG.md            Änderungen je Version</code></pre>
 <pre class="swift"><code>L10n.text(&quot;\(count) Fotos exportiert&quot;, en: &quot;\(count) photos exported&quot;)</code></pre>
 <h3 id="ein-feld-im-katalog">Ein Feld im Katalog</h3>
 <ol type="1">
-<li>In <code>Catalog.swift</code> einen neuen Schritt <code>registerMigration("v18-…")</code> anhängen.</li>
+<li>In <code>Catalog.swift</code> einen neuen Schritt <code>registerMigration("v19-…")</code> anhängen.</li>
 <li>Den Datensatz in <code>Records.swift</code> oder der Datei des Themas erweitern.</li>
 <li>Lesemodelle in <code>Queries.swift</code> anpassen, wenn die Oberfläche das Feld zeigt.</li>
 <li>Soll das Feld durchsucht werden: in die Sicht <code>assetSearchSource</code> aufnehmen, einen Trigger für seine Tabelle anlegen und den Index in derselben Migration neu aufbauen (<code>SearchIndex.rebuild</code>).</li>
@@ -484,6 +484,18 @@ python3 Tests/branding-regression.py               # Grafikprüfung und ZIP-Erst
 <p>In 0.10.0 zeichnet das Skript auch das <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/folio-logo-transparent.svg">transparente Logo</a> mit einem Schriftzug, der sich dem Farbschema der Seite anpasst, die <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/folio-mark.svg">sieben Kacheln allein</a> und das Favicon als <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/favicon.svg">SVG</a> und <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/favicon.ico">ICO</a> (16, 32 und 48 px). Es zeichnet auch ein <a href="https://github.com/HendrikReh/Folio/blob/main/Branding/github-social-preview.png">alternatives Vorschaubild</a>.</p>
 <p>Lade passend zum README-Banner das <a href="https://github.com/HendrikReh/Folio/blob/main/docs/assets/github-social-preview-camera.png">Vorschaubild mit Kamera</a> (PNG mit 1280 × 640 Pixeln) auf GitHub unter <strong>Settings → Social preview</strong> hoch. GitHub speichert das Bild separat. Lade es nach Änderungen an der Datei erneut hoch.</p>
 <p>SwiftPM baut kein App-Bundle, <code>swift run Folio</code> zeigt deshalb das allgemeine Icon. Ein Bundle bekommt das Icon über <code>Contents/Resources/Folio.icns</code> und den Eintrag <code>CFBundleIconFile</code> mit dem Wert <code>Folio</code> in seiner <code>Info.plist</code>.</p>
+<h3 id="bildschirmfotos-neu-aufnehmen">Bildschirmfotos neu aufnehmen</h3>
+<p>Die Bilder der Handbücher liegen in <a href="https://github.com/HendrikReh/Folio/blob/main/docs/assets/screens/README.md">assets/screens</a>, je Sprache eine Datei. Nimm die neu auf, die etwas zeigen, was du geändert hast, immer in beiden Sprachen.</p>
+<ol type="1">
+<li><p>Verwende nur Fotos, die veröffentlicht werden dürfen. Die <a href="https://github.com/HendrikReh/Folio/blob/main/docs/assets/screens/README.md">Liste</a> nennt die CC0-Fotos der jetzigen Bilder. Kopiere sie mit sprechenden Namen in einen Ordner je Sprache.</p></li>
+<li><p>Importiere sie in einen Wegwerfkatalog namens <code>Folio.folio</code>, denn die Titelleiste zeigt diesen Namen. Vergib Bewertungen, Markierungen, Stichwörter, Sammlungen und eine Gruppe.</p></li>
+<li><p>Starte die App mit <code>FOLIO_CATALOG</code> und <code>FOLIO_LANGUAGE</code> und hole sie nach vorn, damit die Titelleiste nicht blass ist. Das englische Fenster ist 1360 × 860 Punkte groß, das deutsche 1440 × 910, denn ein schmaleres fasst die Filter zu einem Knopf zusammen.</p></li>
+<li><p>Nimm das Fenster ohne Schatten auf und wandle das Bild um:</p>
+<pre class="bash"><code>screencapture -o -w fenster.png
+cwebp -q 88 fenster.png -o docs/assets/screens/loupe-de.webp</code></pre>
+<p>Bei einem Dialog schneide das Bild auf den Dialog und einen schmalen Rand zu.</p></li>
+<li><p>Die Nummern in <code>window-de.webp</code> und <code>window-en.webp</code> entsprechen der Liste in Abschnitt 3 des Handbuchs. Ändere beides zusammen.</p></li>
+</ol>
 <h3 id="der-commit-im-über-dialog">Der Commit im Über-Dialog</h3>
 <p>Der Über-Dialog (<code>AboutPanel</code>) nimmt Version, Copyright und Lizenz aus <code>AppInfo</code>, nicht aus der <code>Info.plist</code>, damit sie auch unter <code>swift run</code> stimmen. <code>AboutInfo</code> sammelt die Angaben und den Text, den „Angaben kopieren“ übernimmt. Lass dort alles Persönliche weg: Benutzernamen, Ordner, Seriennummern.</p>
 <p>Vor jedem Build der App startet das Plugin <code>BuildCommit</code> <a href="https://github.com/HendrikReh/Folio/blob/main/scripts/write-build-commit.sh">write-build-commit.sh</a>. Es schreibt den Commit in <code>BuildCommit.swift</code> im Build-Ordner, nie in den Checkout, und nur, wenn sich etwas geändert hat; ein unveränderter Commit übersetzt also nichts neu. <code>isModified</code> ist wahr, wenn <code>Package.swift</code>, <code>Package.resolved</code>, <code>Plugins</code> oder <code>Sources</code> vom Commit abweichen. <code>Context.gitInformation</code> in <code>Package.swift</code> ist kein Ersatz: SwiftPM merkt sich das ausgewertete Manifest und würde weiter einen alten Commit nennen.</p>
