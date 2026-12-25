@@ -9,6 +9,10 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
     public var imported = 0
     public var updated = 0
     public var skipped = 0
+    /// Left out because the user excluded them from the catalog, see `ExcludedFile`.
+    public var excluded = 0
+    /// Excluded photos that could not come back because their volume is not connected.
+    public var offline = 0
     /// Results of a RAW developer that were stacked on their RAW.
     public var stacked = 0
     /// Results that fit several RAWs equally well.
@@ -18,7 +22,7 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
 
     public init() {}
 
-    public var done: Int { imported + updated + skipped + failed }
+    public var done: Int { imported + updated + skipped + excluded + failed }
 
     public var fraction: Double {
         discovered == 0 ? 0 : Double(done) / Double(discovered)
@@ -35,6 +39,15 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
         ]
         if updated > 0 { parts.append(L10n.text("\(updated) aktualisiert", en: "\(updated) updated")) }
         if skipped > 0 { parts.append(L10n.text("\(skipped) unverändert", en: "\(skipped) unchanged")) }
+        if excluded > 0 {
+            parts.append(L10n.text("\(excluded) ausgeschlossen", en: "\(excluded) excluded"))
+        }
+        if offline > 0 {
+            parts.append(
+                L10n.text(
+                    "\(offline) übersprungen, Laufwerk nicht angeschlossen",
+                    en: "\(offline) skipped, volume not connected"))
+        }
         if stacked > 0 {
             parts.append(
                 L10n.text(
@@ -56,7 +69,8 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
 ///
 /// Runs in one pass: metadata, partial hash and a thumbnail from the embedded
 /// preview. Unchanged files are skipped, so an interrupted import can simply be
-/// started again. Larger previews are a second pass that `PreviewGenerator` runs
+/// started again. Photos the user excluded from the catalog stay out, unless their files
+/// are chosen one by one. Larger previews are a second pass that `PreviewGenerator` runs
 /// afterwards: the importer only puts the photos it read on the list for it.
 ///
 /// Results of a RAW developer among the photos end up stacked on their RAW, see
@@ -67,6 +81,9 @@ public struct Importer: Sendable {
     /// The largest preview the photos read by this import should get. For anything
     /// above the thumbnail they go on the `PreviewRequest` list.
     public var previewLevel = PreviewLevel.thumbnail
+    /// Brings excluded photos back when their folder is added.
+    public var includesExcluded = false
+    var volumeRoot: @Sendable (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) }
 
     public init(catalog: Catalog) {
         self.catalog = catalog
@@ -79,11 +96,12 @@ public struct Importer: Sendable {
     ) async throws -> ImportProgress {
         report(ImportProgress())
         let scanned = try Scanner.scan(root.standardizedFileURL)
-        return try await add(scanned, stacksResults: true, progress: report)
+        return try await add(scanned, chosen: [], stacksResults: true, progress: report)
     }
 
     /// A single panel selection can contain both photos and folders. Only
-    /// explicitly selected directories are scanned recursively.
+    /// explicitly selected directories are scanned recursively. A photo selected itself is
+    /// wanted, also when it was excluded before.
     @discardableResult
     public func addSelection(
         _ urls: [URL],
@@ -91,6 +109,7 @@ public struct Importer: Sendable {
     ) async throws -> ImportProgress {
         report(ImportProgress())
         var scanned: [ScannedFile] = []
+        var chosen = Set<String>()
         for url in urls {
             try Task.checkCancellation()
             let source = url.standardizedFileURL
@@ -101,6 +120,7 @@ public struct Importer: Sendable {
                 scanned.append(contentsOf: try Scanner.scan(source))
             } else if let file = Scanner.file(at: source) {
                 scanned.append(file)
+                chosen.insert(source.path)
             }
         }
         // A selected file may also be in a selected folder. The enumerator
@@ -109,23 +129,64 @@ public struct Importer: Sendable {
             var seen = Set<String>()
             scanned.removeAll { !seen.insert($0.url.standardizedFileURL.path).inserted }
         }
-        return try await add(scanned, stacksResults: true, progress: report)
+        return try await add(scanned, chosen: chosen, stacksResults: true, progress: report)
+    }
+
+    /// Brings the excluded photos back as far as their files can be reached. The others stay
+    /// excluded, except where the file is gone from a connected volume.
+    @discardableResult
+    public func addExcluded(
+        progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
+    ) async throws -> ImportProgress {
+        report(ImportProgress())
+        var roots = VolumeRoots(locate: volumeRoot)
+        var scanned: [ScannedFile] = []
+        var gone: [ExcludedFile] = []
+        var offline = 0
+        for file in try await catalog.dbPool.read(ExcludedFile.fetchAll) {
+            try Task.checkCancellation()
+            guard let root = roots.root(for: file.volumeUUID) else {
+                offline += 1
+                continue
+            }
+            let url = root.appending(path: file.relativePath, directoryHint: .notDirectory).standardizedFileURL
+            if let found = Scanner.file(at: url) {
+                scanned.append(found)
+            } else if !FileManager.default.fileExists(atPath: url.path), volumeRoot(file.volumeUUID) == root {
+                gone.append(file)
+            }
+        }
+        let forgotten = gone
+        if !forgotten.isEmpty {
+            try await catalog.dbPool.write { db in
+                for file in forgotten {
+                    try ExcludedFile.forget(db, folderId: file.folderId, names: [file.fileName])
+                }
+            }
+        }
+        var result = try await add(
+            scanned, chosen: Set(scanned.map(\.url.path)), stacksResults: true, progress: report)
+        result.offline = offline
+        report(result)
+        return result
     }
 
     /// Adds single files the caller knows more about, e.g. which original they belong to,
-    /// so results are not stacked here. Files of a type Folio does not read and files that
-    /// are gone are left out.
+    /// so results are not stacked here, and excluded ones come back. Files of a type Folio
+    /// does not read and files that are gone are left out.
     @discardableResult
     public func addFiles(
         _ urls: [URL],
         progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
     ) async throws -> ImportProgress {
-        try await add(
-            urls.compactMap { Scanner.file(at: $0.standardizedFileURL) }, stacksResults: false, progress: report)
+        let scanned = urls.compactMap { Scanner.file(at: $0.standardizedFileURL) }
+        return try await add(
+            scanned, chosen: Set(scanned.map(\.url.path)), stacksResults: false, progress: report)
     }
 
     private func add(
         _ scanned: [ScannedFile],
+        chosen: Set<String>,
         stacksResults: Bool,
         progress report: @escaping @Sendable (ImportProgress) -> Void
     ) async throws -> ImportProgress {
@@ -143,15 +204,27 @@ public struct Importer: Sendable {
             let volume = try VolumeInfo(for: directory)
             let relativePath = volume.relativePath(of: directory)
 
-            let (folderId, known) = try await catalog.dbPool.write { db in
+            let (folderId, known, excluded) = try await catalog.dbPool.write { db in
                 let volumeId = try Volume.findOrCreate(db, uuid: volume.uuid, name: volume.name)
                 let folderId = try Folder.findOrCreate(db, volumeId: volumeId, path: relativePath)
                 let known = try KnownFile.fetchKnown(db, folderId: folderId)
-                return (folderId, Dictionary(known.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a }))
+                let excluded = try ExcludedFile.fetch(db, volumeUUID: volume.uuid, folderPath: relativePath)
+                return (folderId, Dictionary(known.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a }), excluded)
             }
 
+            // Only a file that changed its date has to be opened for this.
+            let suspects = files.filter { file in
+                !includesExcluded && excluded[file.name] != nil && known[file.name] == nil
+                    && !chosen.contains(file.url.standardizedFileURL.path)
+            }
+            let stillExcluded = try await PictureWork.map(suspects, qos: .userInitiated) { file in
+                excluded[file.name]?.covers(file) == true ? file.name : nil
+            }
+            let leftOut = Set(stillExcluded.compactMap { $0 })
+            progress.excluded += leftOut.count
+
             var work: [WorkItem] = []
-            for file in files {
+            for file in files where !leftOut.contains(file.name) {
                 let existing = known[file.name]
                 if let existing, file.isSame(size: existing.size, mtime: existing.mtime) {
                     progress.skipped += 1
@@ -274,6 +347,7 @@ public struct Importer: Sendable {
                 )
 
                 if item.existing == nil {
+                    try ExcludedFile.forget(db, folderId: folderId, names: [item.file.name])
                     try file.insert(db)
                     guard let fileId = file.id else { throw CatalogError.missingRowID("file") }
                     asset.fileId = fileId
@@ -348,4 +422,14 @@ struct ProcessedFile: Sendable {
     var uuid: String
     var partialHash: String
     var metadata: ImageMetadata
+}
+
+extension ExcludedFile {
+    /// True if `file`, which has this one's name and folder, is still the photo that was
+    /// excluded: unchanged, or the same content with another date, as after restoring the
+    /// folder from a backup.
+    func covers(_ file: ScannedFile) -> Bool {
+        if file.isSame(size: size, mtime: mtime) { return true }
+        return file.size == size && (try? PartialHash.compute(file.url, size: file.size)) == partialHash
+    }
 }

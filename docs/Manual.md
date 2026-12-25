@@ -39,8 +39,8 @@ work requires separate permission.
 
 - **Originals stay untouched.** Folio copies and moves nothing on import and never
   writes to an image file. Ratings, keywords and develop settings are kept in the
-  catalog. The only place where Folio touches originals is the command that moves
-  rejected photos to the macOS Trash, and it asks first.
+  catalog. Folio never deletes a photo either: rejected photos leave the catalog on
+  request, and their files stay where they are.
 - **The catalog** is a package, at first `~/Pictures/Folio/Folio.folio`. It holds the
   database, the previews and the backups. You can keep
   [several catalogs](#3-the-window).
@@ -332,14 +332,23 @@ a RAW and its developed version.
 ## 7. Cleaning up
 
 **Rejected.** This entry in the sidebar gathers every photo rejected with X. U takes
-a rejection back. Only “Move … to the Trash …” and a confirmation move the
-originals of the photos shown, with their XMP files, to the macOS Trash and take
-the photos out of the catalog. Nothing is deleted for good. Photos on volumes that
-are not connected stay untouched.
+a rejection back. “Exclude … from the Catalog …” and a confirmation take the photos
+shown out of the catalog, with their ratings, keywords, collections and edits. The
+files and their XMP files stay on the drive unchanged. The volume need not be connected.
 
-Wait until search and the sidebar finish updating before opening the Trash
-confirmation. Folio freezes the displayed IDs and rechecks their rejection.
-An inaccessible original remains in the catalog. Check Activity for sidecar errors.
+Excluded photos stay out when you add their folder again; the import says how many it
+left out. To bring them back:
+
+- Choose the photo itself in the import dialog or open it with Folio.
+- “File › Add Excluded Photos Again …” reads in all of them whose volume is connected.
+- `folio-cli import --include-excluded` does it for one folder.
+
+They come back with what their files and XMP files say. What you had given them only in
+Folio is gone. If the photo was replaced by another one of the same name, Folio reads
+the new one in as usual.
+
+Wait until search and the sidebar finish updating before you exclude photos. Folio
+remembers the photos shown when you were asked and checks their rejection once more.
 
 **Duplicates** shows candidates. “Reject Surplus Copies” compares the whole
 files across the catalog. Offline, unreadable or different files and groups
@@ -810,7 +819,7 @@ What works without a connected volume:
 | Exporting | Yes, with a smart preview, up to 2560 px |
 | Handing over to an external developer or image editor | No |
 | Making thumbnails again | No, such photos are skipped |
-| Moving to the Trash | No, such photos stay untouched |
+| Excluding rejected photos | Yes, bringing them back needs the volume |
 
 ## 13. XMP sidecars
 
@@ -955,6 +964,7 @@ success. For a numbered DNG export without source metadata, use
 
 ```bash
 folio-cli import /Volumes/Photos/2016           # import a folder, timed
+folio-cli import --include-excluded /Volumes/Photos/2016   # excluded photos as well
 folio-cli stats                                 # figures about the catalog
 folio-cli previews --level standard             # make the missing previews
 folio-cli thumbnails --search sony              # make thumbnails again

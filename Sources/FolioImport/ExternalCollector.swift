@@ -246,6 +246,7 @@ public struct ExternalCollector: Sendable {
                 continue
             }
             let known = try await knownFiles(in: folder)
+            let excluded = try await excludedFiles(in: folder)
             // A copy in an image editor is followed on its own, see `EditedCopyTracker`.
             for file in files where known[file.name]?.isEditedCopy != true {
                 let name = ResultMatcher.fold(file.name)
@@ -260,7 +261,7 @@ public struct ExternalCollector: Sendable {
                     result.young += 1
                     continue
                 }
-                if Self.isIn(known, file) { continue }
+                if Self.isIn(known, file) || Self.isIn(excluded, file) { continue }
                 guard let captureTime = Self.captureTime(of: file.url, errors: &result.errors) else { continue }
                 switch ResultMatcher.match(
                     resultName: name, captureTime: captureTime.value, among: fitting.map(\.original))
@@ -323,11 +324,13 @@ public struct ExternalCollector: Sendable {
                 let ownPath = volume.relativePath(of: folder)
                 let ownKey = ResultMatcher.directoryKey(volume.uuid, ownPath)
                 let known = try await knownFiles(in: folder)
+                let excluded = try await excludedFiles(in: folder)
                 for file in files where developer.accepts(extension: file.url.pathExtension) {
                     // What is in the catalog already is looked at below.
                     if isBeside, known[file.name] != nil { continue }
                     guard seen.insert(file.url.standardizedFileURL.path).inserted else { continue }
                     if Self.isIn(known, file) || known[file.name]?.isEditedCopy == true { continue }
+                    if Self.isIn(excluded, file) { continue }
                     if now.timeIntervalSince(file.mtime) < settleTime {
                         result.young += 1
                         continue
@@ -440,6 +443,20 @@ public struct ExternalCollector: Sendable {
         return try await catalog.dbPool.read { db in
             try CatalogFile.fetch(db, volumeUUID: volume.uuid, folderPath: path)
         }
+    }
+
+    private func excludedFiles(in folder: URL) async throws -> [String: ExcludedFile] {
+        guard let volume = try? VolumeInfo(for: folder) else { return [:] }
+        let path = volume.relativePath(of: folder)
+        return try await catalog.dbPool.read { db in
+            try ExcludedFile.fetch(db, volumeUUID: volume.uuid, folderPath: path)
+        }
+    }
+
+    /// True if the user took this very result out of the catalog. A new result of the same
+    /// name is welcome.
+    private static func isIn(_ excluded: [String: ExcludedFile], _ file: Listed) -> Bool {
+        excluded[file.name]?.covers(ScannedFile(url: file.url, size: file.size, mtime: file.mtime)) == true
     }
 
     /// True if the catalog has this very file as a result already.

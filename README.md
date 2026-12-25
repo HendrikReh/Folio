@@ -73,7 +73,7 @@ The app reads `FOLIO_CATALOG`. Pass `--catalog` separately to each CLI command.
 The CLI uses `~/Pictures/Folio/Folio.folio` by default. The app starts there too and
 later opens the catalog used last. A temporary catalog isolates
 the database and previews. XMP sidecars still go beside the source files when
-enabled, and confirming Trash can move those files and their sidecars.
+enabled.
 
 ## What Folio does
 
@@ -103,8 +103,9 @@ depends on the camera and macOS support.
   yellow, green and cyan catalog labels for filtering and smart collections.
 - **Cleaning up.** Folio checks the complete files
   before rejecting duplicate copies. Groups with different edits, captions, color labels or
-  people stay available for review. Moving rejected photos to the macOS Trash
-  is a separate action that requires confirmation.
+  people stay available for review. After a confirmation, rejected photos leave the
+  catalog. Their files stay where they are, and importing the folder again leaves
+  them out until you ask for them.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
   linear, radial, subject, sky and brush masks. The

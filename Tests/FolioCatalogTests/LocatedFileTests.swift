@@ -32,7 +32,6 @@ import Testing
                 ("AssetFile", try AssetFile.fetch(db, assetIds: ids)),
                 ("PreviewRequest", try PreviewRequest.locate(db, assetIds: ids, level: .full)),
                 ("Edit.Pending", try Edit.pending(db, limit: 10)),
-                ("PhotoLocation", try PhotoLocation.fetchRejected(db, assetIds: ids)),
                 ("ExternalHandoff", try ExternalHandoff.fetchAll(db)),
                 ("HandoffOriginal", try HandoffOriginal.fetch(db, assetIds: ids)),
                 ("ResultOriginal", try ResultOriginal.fetchAll(db)),
@@ -49,5 +48,11 @@ import Testing
                 try CatalogFile.fetch(db, volumeUUID: "VOL-B", folderPath: "").mapValues(\.assetId)
                     == ["b.cr2": ids[1]])
         }
+
+        let excluded = try catalog.dbPool.write { db in
+            _ = try Asset.excludeRejected(db, assetIds: ids)
+            return try ExcludedFile.fetchAll(db)
+        }
+        #expect(excluded.map { $0.volumeUUID + ":" + $0.relativePath } == ["VOL-A:Reisen/Island/a.cr2", "VOL-B:b.cr2"])
     }
 }

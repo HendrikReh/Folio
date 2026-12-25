@@ -18,6 +18,13 @@ struct ImportCommand: AsyncParsableCommand {
     @Argument(help: ArgumentHelp(L10n.text("Ordner mit Fotos.", en: "Folder with photos.")))
     var folder: String
 
+    @Flag(
+        help: ArgumentHelp(
+            L10n.text(
+                "Holt auch Fotos zurück, die aus dem Katalog ausgeschlossen wurden.",
+                en: "Bring back photos that were excluded from the catalog as well.")))
+    var includeExcluded = false
+
     func run() async throws {
         let catalog = try options.open()
         let root = URL(typedPath: folder)
@@ -25,7 +32,9 @@ struct ImportCommand: AsyncParsableCommand {
         let start = clock.now
         let printer = ProgressPrinter()
 
-        let result = try await Importer(catalog: catalog).addFolder(root) { progress in
+        var importer = Importer(catalog: catalog)
+        importer.includesExcluded = includeExcluded
+        let result = try await importer.addFolder(root) { progress in
             printer.print(progress)
         }
 

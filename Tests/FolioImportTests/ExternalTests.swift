@@ -353,6 +353,28 @@ extension ImporterTests {
         #expect(again.unmatched == 1)
     }
 
+    @Test func anExcludedResultIsNotCollectedAgainButANewOneIs() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        try await send(["a.jpg"], to: try await developer())
+        try writeResult("DxO/a-DxO.jpg", date: "2016:08:14 10:00:00")
+        #expect(try await collector().collect().collected == 1)
+        let result = try await ids("a-DxO.jpg")
+        try await catalog.dbPool.write { db in try Asset.setFlag(db, assetIds: result, flag: .rejected) }
+        #expect(try await catalog.excludeRejected(assetIds: result) == 1)
+
+        #expect(try await collector().collect().collected == 0)
+        #expect(try await collector().collectAll().collected == 0)
+        #expect(try await photos().map(\.fileName) == ["a.jpg"])
+
+        // The developer runs once more and writes the file anew.
+        try makeJPEG(named: "DxO/a-DxO.jpg", date: "2016:08:14 10:00:00", width: 900)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Self.sendTime.addingTimeInterval(600)],
+            ofItemAtPath: photos.appending(path: "DxO/a-DxO.jpg").path)
+        #expect(try await collector().collectAll().collected == 1)
+        #expect(try await photos().map(\.fileName).sorted() == ["a-DxO.jpg", "a.jpg"])
+    }
+
     @Test func pureRawIsFoundWithItsOwnOutputFolder() async throws {
         let apps = root.appending(path: "Programme", directoryHint: .isDirectory)
         for name in ["DxO PureRAW 3.app", "DxO PureRAW 4.app", "DxO PhotoLab 8.app"] {

@@ -23,13 +23,9 @@ struct ActivityBar: View {
                               cancel: model.cancelOutputWork))
         }
         if let n = model.sidecars.note { list.append(Entry(id: "xmp", note: n)) }
-        if let p = model.trashStatus {
-            list.append(Entry(id: "trash", note: OutputNote(text: p.summary, isProblem: !p.failures.isEmpty,
-                isRunning: model.isTrashing, details: p.failures), fraction: p.fraction, dismiss: model.dismissCleanupStatus))
-        }
         if let n = model.cleanupNote {
-            list.append(Entry(id: "duplicates", note: OutputNote(text: n, isProblem: !model.duplicateReview.isEmpty,
-                isRunning: model.checkingDuplicates, details: model.duplicateReview), dismiss: model.dismissCleanupStatus))
+            list.append(Entry(id: "cleanup", note: OutputNote(text: n, isProblem: !model.duplicateReview.isEmpty,
+                isRunning: model.checkingDuplicates || model.isExcluding, details: model.duplicateReview), dismiss: model.dismissCleanupStatus))
         }
         if let p = model.importProgress {
             list.append(Entry(id: "import", note: OutputNote(text: p.summary, isProblem: p.failed > 0,

@@ -101,7 +101,7 @@ extension Catalog {
 extension AppModel {
     /// Work that quitting would cut off.
     var preventsSwitching: Bool {
-        isOpeningCatalog || isImporting || isWorkingOnOutput || isTrashing || isPreparingRestore
+        isOpeningCatalog || isImporting || isWorkingOnOutput || isExcluding || isPreparingRestore
             || integrityNote?.isRunning == true
     }
 

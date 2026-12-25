@@ -39,8 +39,8 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 
 - **Originale bleiben unberührt.** Folio kopiert und verschiebt beim Import nichts
   und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen
-  stehen im Katalog. Die einzige Stelle, an der Folio Originale anfasst, ist der
-  Befehl, abgelehnte Fotos in den Papierkorb von macOS zu legen, und der fragt vorher.
+  stehen im Katalog. Folio löscht auch kein Foto: Abgelehnte Fotos verschwinden auf
+  Wunsch aus dem Katalog, ihre Dateien bleiben, wo sie sind.
 - **Der Katalog** ist ein Paket, anfangs `~/Pictures/Folio/Folio.folio`. Darin liegen
   die Datenbank, die Vorschauen und die Backups. Du kannst
   [mehrere Kataloge](#3-das-fenster) führen.
@@ -351,15 +351,25 @@ ein RAW und seine entwickelte Fassung.
 ## 7. Aufräumen
 
 **Abgelehnt.** Der Eintrag in der Seitenleiste sammelt alle mit X abgelehnten Fotos.
-U nimmt eine Ablehnung zurück. Erst „… in den Papierkorb legen“ und eine Rückfrage
-legen die Originale der gezeigten Fotos samt XMP-Dateien in den Papierkorb von macOS
-und nehmen die Fotos aus dem Katalog. Endgültig gelöscht wird nichts. Fotos auf
-nicht angeschlossenen Laufwerken bleiben unberührt.
+U nimmt eine Ablehnung zurück. „… aus dem Katalog ausschließen …“ und eine Rückfrage
+nehmen die gezeigten Fotos aus dem Katalog, samt Bewertungen, Stichwörtern, Sammlungen
+und Entwicklungen. Die Dateien und ihre XMP-Dateien bleiben unverändert auf dem
+Laufwerk. Es muss dafür nicht angeschlossen sein.
 
-Warte vor der Rückfrage zum Papierkorb, bis Suche und Seitenleiste aktualisiert
-sind. Folio merkt sich die angezeigten Fotos und prüft ihre Ablehnung nochmals.
-Bei Zugriffsfehlern bleibt das Original im Katalog. Fehler beim Verschieben
-der Sidecars stehen unter „Aktivität“.
+Ausgeschlossene Fotos bleiben draußen, auch wenn du ihren Ordner erneut hinzufügst; der
+Import nennt ihre Zahl. So holst du sie zurück:
+
+- Wähle das Foto selbst im Importdialog aus oder öffne es mit Folio.
+- „Ablage › Ausgeschlossene wieder hinzufügen …“ liest alle ein, deren Laufwerk
+  angeschlossen ist.
+- `folio-cli import --include-excluded` tut das für einen Ordner.
+
+Sie kommen mit dem zurück, was in den Dateien und ihren XMP-Dateien steht. Was du ihnen
+nur in Folio gegeben hattest, ist weg. Liegt unter demselben Namen inzwischen ein anderes
+Foto, liest Folio es ganz normal ein.
+
+Warte vor dem Ausschließen, bis Suche und Seitenleiste aktualisiert sind. Folio merkt
+sich die Fotos, die bei der Rückfrage zu sehen waren, und prüft ihre Ablehnung nochmals.
 
 **Duplikate** zeigt mögliche Treffer. „Überzählige ablehnen“ vergleicht die
 vollständigen Dateien im gesamten Katalog. Fehlende, unlesbare oder verschiedene
@@ -858,7 +868,7 @@ Was ohne angeschlossenes Laufwerk geht:
 | Exportieren | Ja, mit Smart-Vorschau, bis 2560 px |
 | An einen externen Entwickler oder eine Bildbearbeitung übergeben | Nein |
 | Miniaturen neu erstellen | Nein, solche Fotos werden übersprungen |
-| In den Papierkorb legen | Nein, solche Fotos bleiben unberührt |
+| Abgelehnte Fotos ausschließen | Ja, zum Zurückholen braucht es das Laufwerk |
 
 ## 13. XMP-Sidecars
 
@@ -1006,6 +1016,7 @@ ohne Metadaten des Originals schreibt `--format dng --no-metadata --name '{seq}'
 
 ```bash
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
+folio-cli import --include-excluded /Volumes/Fotos/2016   # auch ausgeschlossene Fotos
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen

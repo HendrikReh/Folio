@@ -358,15 +358,14 @@ final class AppModel {
     /// The smart collection in the rule editor, while that is open.
     var ruleDraft: RuleDraft?
 
-    /// The rejected photos the Trash confirmation asks about: those shown when it opened.
-    var photosPendingTrash: [Int64]?
+    /// The rejected photos the confirmation asks about: those shown when it opened.
+    var photosPendingExclusion: [Int64]?
+    var showsAddExcludedConfirmation = false
     var showsSurplusConfirmation = false
     private(set) var checkingDuplicates = false
     private(set) var duplicateReview: [String] = []
-    /// How far the way to the Trash has got, and afterwards what came of it.
-    private(set) var trashStatus: TrashResult?
-    private(set) var isTrashing = false
-    /// What the last clean-up step other than the Trash did.
+    private(set) var isExcluding = false
+    /// What the last clean-up step did.
     private(set) var cleanupNote: String?
 
     /// The keyword sheet. It works on the photos that were the command targets when it
@@ -707,57 +706,52 @@ final class AppModel {
 
     // MARK: Cleaning up
 
-    /// The Trash takes what the view of rejected photos shows, no more: what the filter
+    /// Only what the view of rejected photos shows is excluded, no more: what the filter
     /// bar hides stays.
-    var canTrashRejected: Bool {
-        selection == .rejected && library.isCurrent && !items.isEmpty && !isTrashing && !isImporting
+    var canExcludeRejected: Bool {
+        selection == .rejected && library.isCurrent && !items.isEmpty && !isExcluding && !isImporting
     }
 
-    func askToTrashRejected() {
-        guard canTrashRejected else { return }
-        photosPendingTrash = items.map(\.id)
+    func askToExcludeRejected() {
+        guard canExcludeRejected else { return }
+        photosPendingExclusion = items.map(\.id)
     }
 
-    /// Moves the originals of these photos to the Trash and takes the photos out of the
-    /// catalog. A photo whose rejection was taken back since is left alone.
-    func trashRejected(_ ids: [Int64]) {
-        guard let catalog, !isTrashing, !ids.isEmpty else { return }
-        isTrashing = true
-        cleanupNote = nil
-        var start = TrashResult()
-        start.total = ids.count
-        trashStatus = start
-
-        Task { [self] in
+    /// Takes these photos out of the catalog. Their files stay where they are. A photo whose
+    /// rejection was taken back since is left alone.
+    @discardableResult
+    func excludeRejected(_ ids: [Int64]) -> Task<Void, Never>? {
+        guard let catalog, !isExcluding, !ids.isEmpty else { return nil }
+        isExcluding = true
+        duplicateReview = []
+        cleanupNote = L10n.text("Schließe Fotos aus …", en: "Excluding photos …")
+        return Task { [self] in
+            defer { isExcluding = false }
             do {
-                let result = try await PhotoTrasher(catalog: catalog).trashRejected(assetIds: ids) {
-                    [weak self] progress in
-                    Task { @MainActor in
-                        guard let self, self.isTrashing else { return }
-                        self.trashStatus = progress
-                    }
-                }
-                trashStatus = result
-                if !result.failures.isEmpty {
-                    // An alert has no room for more. The status bar lists the others.
-                    let reasons = result.failures.prefix(20).joined(separator: "\n")
-                    errorMessage = L10n.text(
-                        "Nicht in den Papierkorb gelegt:\n\(reasons)", en: "Not moved to the Trash:\n\(reasons)"
-                    )
-                }
+                let count = try await catalog.excludeRejected(assetIds: ids)
+                cleanupNote = L10n.text(
+                    "\(Texts.photoCount(count)) aus dem Katalog ausgeschlossen. Die Dateien bleiben, wo sie sind.",
+                    en: "\(Texts.photoCount(count)) excluded from the catalog. The files stay where they are.")
             } catch {
-                trashStatus = nil
-                errorMessage = L10n.text(
-                    "Papierkorb fehlgeschlagen: \(error.localizedDescription)",
-                    en: "Moving to the Trash failed: \(error.localizedDescription)"
-                )
+                cleanupNote = nil
+                reportFailedWrite(error)
             }
-            isTrashing = false
         }
     }
 
+    var canAddExcluded: Bool { cleanup.excludedCount > 0 && !isImporting && !isExcluding }
+
+    /// Reads every excluded photo in again, as far as its volume is connected.
+    @discardableResult
+    func addExcluded() -> Task<Void, Never>? {
+        guard canAddExcluded else { return nil }
+        // It may still say how many photos were excluded.
+        cleanupNote = nil
+        return runImport { importer, report in try await importer.addExcluded(progress: report) }
+    }
+
     func rejectSurplusDuplicates() {
-        guard let catalog, !checkingDuplicates else { return }
+        guard let catalog, !checkingDuplicates, !isExcluding else { return }
         checkingDuplicates = true
         duplicateReview = []
         cleanupNote = L10n.text("Vergleiche Originale …", en: "Comparing originals …")
@@ -765,7 +759,6 @@ final class AppModel {
             defer { checkingDuplicates = false }
             do {
                 let result = try await Duplicates.rejectVerified(in: catalog)
-                trashStatus = nil
                 duplicateReview = result.review
                 cleanupNote = L10n.text(
                     "\(result.rejected) abgelehnt, \(result.review.count) Gruppen zu prüfen",
@@ -778,9 +771,8 @@ final class AppModel {
     }
 
     func dismissCleanupStatus() {
-        guard !isTrashing, !checkingDuplicates else { return }
+        guard !isExcluding, !checkingDuplicates else { return }
         duplicateReview = []
-        trashStatus = nil
         cleanupNote = nil
     }
 
@@ -1178,7 +1170,7 @@ final class AppModel {
         ids.sorted { (indexByID[$0] ?? .max) < (indexByID[$1] ?? .max) }
     }
 
-    /// In the clean-up views every photo shows by itself: the Trash takes what is
+    /// In the clean-up views every photo shows by itself: excluding takes what is
     /// shown, and a stack must not hide a rejected photo or a copy.
     var collapsesStacks: Bool {
         !stacksExpanded && selection != .rejected && selection != .duplicates
@@ -1339,7 +1331,17 @@ final class AppModel {
     /// `importCompletion`. Preview generation runs separately in `previewTask`.
     @discardableResult
     func startImport(_ selection: [URL], showing: Bool = false) -> Task<Void, Never>? {
-        guard let catalog, !isImporting, !selection.isEmpty else { return nil }
+        guard !selection.isEmpty else { return nil }
+        return runImport(showing: showing ? selection : []) { importer, report in
+            try await importer.addSelection(selection, progress: report)
+        }
+    }
+
+    private func runImport(
+        showing shown: [URL] = [],
+        _ work: @escaping @Sendable (Importer, @escaping @Sendable (ImportProgress) -> Void) async throws -> ImportProgress
+    ) -> Task<Void, Never>? {
+        guard let catalog, !isImporting else { return nil }
         isImporting = true
         analysisTask?.cancel()
         importProgress = ImportProgress()
@@ -1350,7 +1352,7 @@ final class AppModel {
             var importer = Importer(catalog: catalog)
             importer.previewLevel = previewLevel
             do {
-                let result = try await importer.addSelection(selection) { [weak self] progress in
+                let result = try await work(importer) { [weak self] progress in
                     Task { @MainActor in
                         guard let self, self.isImporting else { return }
                         self.importProgress = progress
@@ -1366,7 +1368,7 @@ final class AppModel {
             isImporting = false
             // A later failure can still leave earlier batches committed.
             finishImport()
-            if showing { await showImported(selection) }
+            if !shown.isEmpty { await showImported(shown) }
             importOpenedPhotos()
         }
     }

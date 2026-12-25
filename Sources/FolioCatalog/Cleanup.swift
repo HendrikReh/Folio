@@ -11,14 +11,18 @@ public struct CleanupSummary: Decodable, Sendable, Equatable, FetchableRecord {
     public var duplicateGroupCount: Int
     /// Copies beyond the one to keep in each group that are not rejected yet.
     public var surplusCount: Int
+    /// Files of rejected photos that left the catalog, see `ExcludedFile`.
+    public var excludedCount: Int
 
     public init(
-        rejectedCount: Int = 0, duplicateCount: Int = 0, duplicateGroupCount: Int = 0, surplusCount: Int = 0
+        rejectedCount: Int = 0, duplicateCount: Int = 0, duplicateGroupCount: Int = 0, surplusCount: Int = 0,
+        excludedCount: Int = 0
     ) {
         self.rejectedCount = rejectedCount
         self.duplicateCount = duplicateCount
         self.duplicateGroupCount = duplicateGroupCount
         self.surplusCount = surplusCount
+        self.excludedCount = excludedCount
     }
 
     public static func fetch(_ db: Database) throws -> CleanupSummary {
@@ -29,7 +33,8 @@ public struct CleanupSummary: Decodable, Sendable, Equatable, FetchableRecord {
                 SELECT (SELECT COUNT(*) FROM asset WHERE flag = \(PhotoFlag.rejected.rawValue)) AS rejectedCount,
                        COUNT(*) AS duplicateCount,
                        COALESCE(SUM(position = 1), 0) AS duplicateGroupCount,
-                       COALESCE(SUM(position > 1 AND flag <> \(PhotoFlag.rejected.rawValue)), 0) AS surplusCount
+                       COALESCE(SUM(position > 1 AND flag <> \(PhotoFlag.rejected.rawValue)), 0) AS surplusCount,
+                       (SELECT COUNT(*) FROM excludedFile) AS excludedCount
                 FROM ranked
                 """
         ) ?? CleanupSummary()
@@ -108,39 +113,10 @@ public enum Duplicates {
     }
 }
 
-/// Where the original of a photo lives, for moving it to the Trash.
-public struct PhotoLocation: LocatedFile, Decodable, Sendable, Hashable, FetchableRecord {
-    public var assetId: Int64
-    public var uuid: String
-    public var volumeUUID: String
-    public var folderPath: String
-    public var fileName: String
-
-    /// The locations of those of the given photos that are flagged as rejected. A photo
-    /// whose rejection was taken back in the meantime is left out.
-    public static func fetchRejected(_ db: Database, assetIds: [Int64]) throws -> [PhotoLocation] {
-        var locations: [PhotoLocation] = []
-        try assetIds.forEachChunk { chunk in
-            locations += try PhotoLocation.fetchAll(
-                db,
-                sql: """
-                    SELECT asset.id AS assetId, asset.uuid, \(FileLocation.columns)
-                    FROM asset
-                    \(FileLocation.joins)
-                    WHERE asset.flag = \(PhotoFlag.rejected.rawValue)
-                      AND asset.id IN (\(databaseQuestionMarks(count: chunk.count)))
-                    ORDER BY folder.path, file.name
-                    """,
-                arguments: StatementArguments(chunk))
-        }
-        return locations
-    }
-}
-
 extension Asset {
     /// Takes photos out of the catalog: the file row and with it the asset, its EXIF,
     /// its keywords, its places in collections and its row in the search index. The
-    /// original on disk and the thumbnail are the caller's business.
+    /// thumbnail is the caller's business, and the original on disk is nobody's.
     public static func remove(_ db: Database, assetIds: [Int64]) throws {
         try assetIds.forEachChunk { chunk in
             try db.execute(

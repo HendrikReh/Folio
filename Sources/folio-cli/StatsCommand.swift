@@ -21,6 +21,7 @@ struct StatsCommand: AsyncParsableCommand {
         print("\(L10n.text("Ordner:  ", en: "Folders: ")) \(stats.folders)")
         print("\(L10n.text("Fotos:   ", en: "Photos:  ")) \(stats.assets)")
         print("\(L10n.text("Abgelehnt:", en: "Rejected:")) \(cleanup.rejectedCount)")
+        print("\(L10n.text("Ausgeschlossen:", en: "Excluded:")) \(cleanup.excludedCount)")
         print(
             L10n.text(
                 "Duplikate: \(cleanup.duplicateCount) Dateien in \(cleanup.duplicateGroupCount) Gruppen",

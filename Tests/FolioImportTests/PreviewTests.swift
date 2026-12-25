@@ -342,20 +342,14 @@ extension ImporterTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
-    @Test func theTrashTakesAllPreviewsAlong() async throws {
+    @Test func excludingAPhotoRemovesAllItsPreviews() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         _ = try await importing(.full).addFolder(photos)
         _ = try await generator().run()
         let a = try await photo("a.jpg")
         try await catalog.dbPool.write { db in try Asset.setFlag(db, assetIds: [a.id], flag: .rejected) }
-        let trash = root.appending(path: "Papierkorb", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
 
-        let result = try await PhotoTrasher(catalog: catalog) { url in
-            try FileManager.default.moveItem(at: url, to: trash.appending(path: url.lastPathComponent))
-        }.trashRejected(assetIds: [a.id])
-
-        #expect(result.trashed == 1)
+        #expect(try await catalog.excludeRejected(assetIds: [a.id]) == 1)
         #expect(PreviewLevel.allCases.allSatisfy { !catalog.previews.has($0, for: a.uuid) })
     }
 }
