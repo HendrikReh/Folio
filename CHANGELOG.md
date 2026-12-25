@@ -35,6 +35,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   wie sie sind. Eine ältere Version von Folio zeigt die neuen Regeln als nicht lesbar an.
 - Nach P, X, U und den Tasten 0 bis 5 springt Folio auf Wunsch zum nächsten Foto: mit
   „Foto › Automatisch weiter“ immer, sonst solange die Feststelltaste an ist.
+- Sammlungen und Smart-Sammlungen lassen sich in Gruppen ordnen, Gruppen auch ineinander:
+  „Neue Sammlungsgruppe …“ im +-Menü und „Verschieben nach“ im Kontextmenü. Eine Gruppe
+  zeigt die Fotos aller Sammlungen darin. Löschst du sie, bleiben die Sammlungen. Eine
+  ältere Version von Folio zeigt alle Sammlungen in einer Liste.
+- ⌘Ö und ⌘Ä drehen die ausgewählten Fotos nach links und rechts, auf einer amerikanischen
+  Tastatur ⌘[ und ⌘] wie in Lightroom.
 - PNG lässt sich auch mit 16 Bit je Farbkanal exportieren: im Export-Dialog unter
   „Farbtiefe“ und mit `folio-cli export --format png --png-depth 16`. Ohne diese
   Wahl bleibt es bei 8 Bit.

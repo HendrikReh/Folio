@@ -86,6 +86,7 @@ struct ScaleTests {
         try measure("filter menus", everyChange: true) { db in try FilterFacets.fetch(db, scope: PhotoFilter()) }
         try measure("folders", everyChange: true) { db in try FolderSummary.fetchSummaries(db) }
         try measure("collections", everyChange: true) { db in try CollectionSummary.fetchSummaries(db) }
+        try measure("collections and their groups", everyChange: true) { db in try CollectionList.fetch(db) }
         try measure("keywords", everyChange: true) { db in try KeywordSummary.fetchSummaries(db) }
         try measure("clean-up counts", everyChange: true) { db in try CleanupSummary.fetch(db) }
         try measure("people", everyChange: true) { db in try PersonSummary.fetchAll(db) }
@@ -121,6 +122,7 @@ struct ScaleTests {
             ("folder", PhotoFilter(folderId: ids.folder)),
             ("manual collection", PhotoFilter(collectionId: ids.collection)),
             ("smart collection", PhotoFilter(within: [rule])),
+            ("group of 25 collections", try catalog.dbPool.read(CollectionList.fetch).groups.first { $0.parentId == nil }!.scope),
             ("keyword with its subtree", PhotoFilter(within: [PhotoFilter(keywordId: ids.keyword)])),
             ("person", PhotoFilter(within: [PhotoFilter(personId: ids.person)])),
             ("camera", PhotoFilter(cameraModel: "ILCE-7M2")),
@@ -340,12 +342,15 @@ struct ScaleLibrary {
     mutating func arrange(_ db: Database) throws {
         let count = try Int.fetchOne(db, sql: "SELECT MAX(id) FROM asset")!
         func someIds(_ n: Int) -> [Int64] { (0..<n).map { _ in Int64(1 + random.next(count)) } }
+        // One group with everything in it: five groups of five collections.
+        let all = try CollectionGroup.create(db, name: "Alles")
+        let groups = try (1...5).map { try CollectionGroup.create(db, name: "Gruppe \($0)", parentId: all) }
         for index in 1...20 {
-            let id = try PhotoCollection.create(db, name: "Sammlung \(index)")
+            let id = try PhotoCollection.create(db, name: "Sammlung \(index)", groupId: groups[(index - 1) / 5])
             try PhotoCollection.add(db, assetIds: someIds(500), to: id)
         }
         for index in 1...5 {
-            _ = try PhotoCollection.create(db, name: "Smart \(index)", rule: PhotoFilter(cameraModel: "ILCE-7M2", minimumRating: index))
+            _ = try PhotoCollection.create(db, name: "Smart \(index)", rule: PhotoFilter(cameraModel: "ILCE-7M2", minimumRating: index), groupId: groups[4])
         }
         // Three photos in a hundred in stacks of two.
         for first in stride(from: 1, to: count, by: 67) {

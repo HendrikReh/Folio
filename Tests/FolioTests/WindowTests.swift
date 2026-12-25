@@ -441,7 +441,12 @@ import FolioRender
         // The catalog numbers every table from 1, so all of these share the ids 1 and 2.
         try await catalog.dbPool.write { [ids] db in
             _ = try Folder.findOrCreate(db, volumeId: try #require(try Int64.fetchOne(db, sql: "SELECT id FROM volume")), path: "Later")
-            for name in ["Best", "Rest"] { _ = try PhotoCollection.create(db, name: name) }
+            let group = try CollectionGroup.create(db, name: "Trips")
+            _ = try CollectionGroup.create(db, name: "Iceland", parentId: group)
+            // One in a group, one outside.
+            for (name, place) in [("Best", group), ("Rest", nil)] {
+                _ = try PhotoCollection.create(db, name: name, groupId: place)
+            }
             try Keyword.assign(db, paths: [["Places", "Iceland"]], to: ids)
             for name in ["Ada", "Ben"] {
                 try db.execute(sql: "INSERT INTO person (name, foldedName) VALUES (?, ?)", arguments: [name, Keyword.fold(name)])
@@ -482,11 +487,21 @@ import FolioRender
         try await until { model.folders.count == 3 && model.collections.count == 3 }
         let expected: Set<SidebarSelection> = [
             .all, .rejected, .duplicates, .folder(1), .folder(2), .folder(3),
-            .collection(1), .collection(2), .collection(3), .person(1), .person(2),
+            .collection(1), .collection(2), .collection(3), .collectionGroup(1), .collectionGroup(2),
+            .person(1), .person(2),
         ]
         try await until { Set(scopes()).isSuperset(of: expected) }
         let shown = scopes()
         #expect(Set(shown).count == shown.count)
+        // The groups come first, each with what is in it.
+        #expect(shown.filter { if case .collection = $0 { true } else if case .collectionGroup = $0 { true } else { false } }
+            == [.collectionGroup(1), .collectionGroup(2), .collection(1), .collection(2), .collection(3)])
+
+        // A group that was folded away in this catalog hides what is in it.
+        let folded = try JSONEncoder().encode([catalog.url.path: [Int64(1)], "/another": [2]])
+        prefs.set(folded, forKey: "collapsedCollectionGroups")
+        try await until { !scopes().contains(.collection(1)) }
+        #expect(Set(shown).subtracting(scopes()) == [.collection(1), .collectionGroup(2)])
     }
 
     @Test func assistiveAccessFindsTheGridOnlyWhileItShows() async throws {

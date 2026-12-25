@@ -256,7 +256,12 @@ import Testing
         do {
             let old = try DatabaseQueue(path: url.appending(path: "catalog.sqlite").path)
             try Catalog.migrator.migrate(old, upTo: "v2-collections")
-            try old.write { db in _ = try PhotoCollection.create(db, name: "Alt") }
+            // Written out: `PhotoCollection` knows columns that came later.
+            try old.write { db in
+                try db.execute(
+                    sql: "INSERT INTO collection (kind, name, createdAt) VALUES ('manual', 'Alt', ?)",
+                    arguments: [Date.now])
+            }
         }
 
         let reopened = try Catalog(url: url)

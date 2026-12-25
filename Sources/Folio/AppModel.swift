@@ -10,6 +10,8 @@ enum SidebarSelection: Hashable {
     case all
     case folder(Int64)
     case collection(Int64)
+    /// Every photo of the collections in this group.
+    case collectionGroup(Int64)
     case keyword(Int64)
     /// Every photo with a face named as this person.
     case person(Int64)
@@ -21,8 +23,10 @@ enum SidebarSelection: Hashable {
 
 /// What the alert that asks for a name is for.
 enum NamePrompt: Equatable {
-    case newCollection
+    case newCollection(in: Int64?)
     case renameCollection(Int64)
+    case newCollectionGroup(in: Int64?)
+    case renameCollectionGroup(Int64)
     case renameKeyword(Int64)
     /// A keyword without photos, under the given one or at the top.
     case newKeyword(parent: Int64?)
@@ -62,7 +66,9 @@ final class AppModel {
     /// Without it, the catalog's own are used.
     @ObservationIgnored private(set) var shared: SharedSettings?
     private(set) var folders: [FolderSummary] = []
+    /// Every collection, whatever group it is in.
     private(set) var collections: [CollectionSummary] = []
+    private(set) var collectionGroups = NameTree<CollectionGroupSummary>([])
     /// Every keyword of the catalog with the number of photos that carry it.
     private(set) var keywords: [KeywordSummary] = []
     /// The same keywords as a tree.
@@ -341,11 +347,12 @@ final class AppModel {
         }
     }
 
-    /// The name alert for collections and keywords, and the text typed into it.
+    /// The name alert for collections, their groups and keywords, and the text typed into it.
     var namePrompt: NamePrompt?
     var nameDraft = ""
-    /// The collection or keyword a delete confirmation asks about.
+    /// The collection, group or keyword a delete confirmation asks about.
     var collectionPendingDeletion: CollectionSummary?
+    var collectionGroupPendingDeletion: CollectionGroupSummary?
     var keywordPendingDeletion: KeywordSummary?
 
     /// The smart collection in the rule editor, while that is open.
@@ -403,6 +410,7 @@ final class AppModel {
         return switch selection {
         case .folder(let id): folders.first { $0.id == id }?.displayName ?? AppInfo.name
         case .collection(let id): collections.first { $0.id == id }?.name ?? AppInfo.name
+        case .collectionGroup(let id): collectionGroups[id]?.name ?? AppInfo.name
         case .keyword(let id): keywords.first { $0.id == id }?.name ?? AppInfo.name
         case .person(let id): people.first { $0.id == id }?.name ?? AppInfo.name
         case .rejected: Texts.title(for: .rejected)
@@ -438,6 +446,7 @@ final class AppModel {
         switch selection {
         case .folder(let id): folders.first { $0.id == id }?.assetCount ?? 0
         case .collection(let id): collections.first { $0.id == id }?.photoCount ?? 0
+        case .collectionGroup(let id): collectionGroups[id]?.photoCount ?? 0
         case .keyword(let id): keywords.first { $0.id == id }?.shownCount ?? 0
         case .person(let id): people.first { $0.id == id }?.photoCount ?? 0
         case .rejected: cleanup.rejectedCount
@@ -611,6 +620,8 @@ final class AppModel {
             case .folder(let id): PhotoFilter(folderId: id)
             case .collection(let id):
                 collections.first { $0.id == id }?.scope ?? PhotoFilter(collectionId: id)
+            // One that is not there shows nothing, as no collection has the number 0.
+            case .collectionGroup(let id): collectionGroups[id]?.scope ?? PhotoFilter(collectionId: 0)
             // As a rule, so the filter bar can narrow it by a second keyword.
             case .keyword(let id): PhotoFilter(within: [PhotoFilter(keywordId: id)])
             case .person(let id): PhotoFilter(within: [PhotoFilter(personId: id)])
@@ -641,9 +652,9 @@ final class AppModel {
     /// the photo the loupe shows.
     var commandTargetCount: Int { commandTargets.count }
 
-    func promptForNewCollection() {
+    func promptForNewCollection(in group: Int64?) {
         nameDraft = ""
-        namePrompt = .newCollection
+        namePrompt = .newCollection(in: group)
     }
 
     func promptToRename(_ collection: CollectionSummary) {
@@ -656,14 +667,18 @@ final class AppModel {
         let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
         switch prompt {
-        case .newCollection:
+        case .newCollection(let group):
             let ids = commandTargets
             writeCatalog { db in
-                let id = try PhotoCollection.create(db, name: name)
+                let id = try PhotoCollection.create(db, name: name, groupId: group)
                 try PhotoCollection.add(db, assetIds: ids, to: id)
             }
         case .renameCollection(let id):
             writeCatalog { db in try PhotoCollection.rename(db, id: id, name: name) }
+        case .newCollectionGroup(let parent):
+            createCollectionGroup(named: name, in: parent)
+        case .renameCollectionGroup(let id):
+            renameCollectionGroup(id, to: name)
         case .renameKeyword(let id):
             renameKeyword(id, to: name)
         case .newKeyword(let parent):
@@ -1417,13 +1432,17 @@ final class AppModel {
     }
 
     private func observeCollections() {
-        observe(\.collectionsTask, CollectionSummary.fetchSummaries) { $0.collectionsDidChange($1) }
+        observe(\.collectionsTask, CollectionList.fetch) { $0.collectionsDidChange($1) }
     }
 
-    private func collectionsDidChange(_ newCollections: [CollectionSummary]) {
-        collections = newCollections
-        guard case .collection(let id) = selection else { return }
-        if newCollections.contains(where: { $0.id == id }) {
+    private func collectionsDidChange(_ list: CollectionList) {
+        collections = list.collections
+        collectionGroups = NameTree(list.groups)
+        switch selection {
+        case .collection, .collectionGroup: break
+        default: return
+        }
+        if selectedCollection != nil || selectedCollectionGroup != nil {
             // The list may have arrived after the selection, or the rule has changed.
             applyScope()
         } else {

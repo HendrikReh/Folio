@@ -3,6 +3,7 @@ import FolioCatalog
 import FolioCore
 import Foundation
 import GRDB
+import SwiftUI
 import Testing
 
 @testable import Folio
@@ -220,6 +221,125 @@ import Testing
         #expect(Set(model.collections.map(\.name)) == ["Others", "By hand"])
         model.editRule(of: try #require(model.manualCollections.first))
         #expect(model.ruleDraft == nil)
+    }
+
+    // MARK: Groups of collections
+
+    @Test func newCollectionsGoWhereTheSelectionIs() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        model.observeCatalog()
+        try await until { model.items.count == 4 }
+        func answer(_ name: String) throws {
+            model.nameDraft = name
+            model.confirm(try #require(model.namePrompt))
+        }
+        model.promptForNewCollectionGroup(in: model.groupForNewCollection)
+        try answer("Trips")
+        try await until { model.collectionGroups.summaries.count == 1 }
+        let trips = try #require(model.collectionGroups.summaries.first)
+        model.select([ids[0]], clicked: ids[0])
+        model.selection = .collectionGroup(trips.id)
+        #expect(model.scopeTitle == "Trips" && model.scopeCount == 0)
+        try await until { model.items.isEmpty }
+
+        // Into the selected group, by hand and by rule.
+        model.promptForNewCollection(in: model.groupForNewCollection)
+        try answer("Best")
+        model.editNewSmartCollection(in: model.groupForNewCollection)
+        var draft = try #require(model.ruleDraft)
+        draft.name = "First two"
+        draft.rows = [RuleDraft.Row(PhotoFilter(assetIds: Array(ids.prefix(2))))]
+        model.save(draft)
+        // The group that is showing follows what comes into it.
+        try await until { model.items.map(\.id) == Array(ids.prefix(2)) }
+        #expect(model.collections.map(\.groupId) == [trips.id, trips.id] && model.scopeCount == 2)
+
+        // Next to the selected collection. Two of the same name are told apart.
+        model.selection = .collection(try #require(model.manualCollections.first).id)
+        #expect(model.groupForNewCollection == trips.id)
+        model.promptForNewCollection(in: nil)
+        try answer("Best")
+        try await until { model.collections.count == 3 }
+        #expect(model.collectionChoices.map(\.title) == ["Best", "Trips › Best"])
+
+        // The group that is showing goes, what is in it stays.
+        model.selection = .collectionGroup(trips.id)
+        model.deleteCollectionGroup(trips.id)
+        try await until { model.selection == .all }
+        #expect(model.collections.map(\.groupId) == [nil, nil, nil])
+    }
+
+    /// What a right-click on a row offers, chosen as with the mouse.
+    @Test func theContextMenuMovesAndEdits() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let language = L10n.language
+        defer { L10n.language = language }
+        L10n.language = .english
+        let (trips, work) = try await catalog.dbPool.write { db in
+            let trips = try CollectionGroup.create(db, name: "Trips")
+            _ = try CollectionGroup.create(db, name: "Iceland", parentId: trips)
+            _ = try PhotoCollection.create(db, name: "Best", groupId: trips)
+            _ = try PhotoCollection.create(db, name: "Stars", rule: PhotoFilter(minimumRating: 3))
+            return (trips, try CollectionGroup.create(db, name: "Work"))
+        }
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        _ = NSApplication.shared
+        let content = NSHostingView(rootView: LibrarySidebar().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 250, height: 700),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        model.observeCatalog()
+
+        func table(_ view: NSView) -> NSTableView? {
+            (view as? NSTableView) ?? view.subviews.lazy.compactMap { table($0) }.first
+        }
+        func menu(of scope: SidebarSelection) throws -> NSMenu? {
+            content.layoutSubtreeIfNeeded()
+            guard let list = table(content) else { return nil }
+            for row in 0..<list.numberOfRows {
+                model.selection = .all
+                list.selectRowIndexes([row], byExtendingSelection: false)
+                guard model.selection == scope else { continue }
+                let place = list.convert(NSPoint(x: 70, y: list.rect(ofRow: row).midY), to: nil)
+                return list.menu(for: try #require(NSEvent.mouseEvent(
+                    with: .rightMouseDown, location: place, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+            }
+            return nil
+        }
+        func choose(_ path: String..., of scope: SidebarSelection) async throws {
+            var found: NSMenu?
+            try await until {
+                found = try? menu(of: scope)
+                return found != nil
+            }
+            var menu = try #require(found)
+            for title in path.dropLast() { menu = try #require(menu.item(withTitle: title)?.submenu) }
+            let index = menu.indexOfItem(withTitle: try #require(path.last))
+            #expect(try #require(menu.item(at: index)).isEnabled)
+            menu.performActionForItem(at: index)
+        }
+
+        let best = try #require(try await catalog.dbPool.read(CollectionList.fetch).collections.first { $0.name == "Best" })
+        try await choose("Move To", "Work", of: best.sidebarRow)
+        try await until { model.collections.first { $0.name == "Best" }?.groupId == work }
+        // A group cannot go into itself or into the one inside it.
+        try await until { (try? menu(of: .collectionGroup(trips))) != nil }
+        let places = try #require(try menu(of: .collectionGroup(trips))?.item(withTitle: "Move To")?.submenu)
+        #expect(places.items.filter { !$0.isSeparatorItem }.map(\.title) == ["Top Level", "Work"])
+        try await choose("Move To", "Work", of: .collectionGroup(trips))
+        try await until { model.collectionGroups[trips]?.parentId == work }
+
+        let stars = try #require(model.collections.first { $0.kind == .smart })
+        try await choose("Edit …", of: stars.sidebarRow)
+        #expect(model.ruleDraft?.collectionId == stars.id)
+        try await choose("New Collection …", of: .collectionGroup(work))
+        #expect(model.namePrompt == .newCollection(in: work))
+        try await choose("Delete …", of: .collectionGroup(work))
+        #expect(model.collectionGroupPendingDeletion?.id == work)
     }
 
     // MARK: On to the next photo

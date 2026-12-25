@@ -33,15 +33,18 @@ struct RuleDraft: Identifiable {
     let id = UUID()
     /// Nil for a smart collection that does not exist yet.
     let collectionId: Int64?
+    /// The group a new one goes into.
+    let groupId: Int64?
     var name: String
     var match: RuleMatch
     var rows: [Row]
 
-    init(collectionId: Int64? = nil, name: String = "", rule: PhotoFilter? = nil) {
+    init(collectionId: Int64? = nil, name: String = "", rule: PhotoFilter? = nil, groupId: Int64? = nil) {
         let taken = rule?.takenApart ?? (.all, [])
         // One that says nothing changes nothing either.
         let conditions = taken.conditions.filter { !$0.matchesEverything }
         self.collectionId = collectionId
+        self.groupId = groupId
         self.name = name
         match = taken.match
         rows = conditions.isEmpty ? [Row(.rating)] : conditions.map(Row.init)

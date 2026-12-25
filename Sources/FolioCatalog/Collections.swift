@@ -18,6 +18,8 @@ public struct PhotoCollection: Codable, Sendable, FetchableRecord, MutablePersis
     public var name: String
     public var ruleJSON: String?
     public var createdAt: Date
+    /// The group it is in, nil at the top, see `CollectionGroup`.
+    public var groupId: Int64?
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
@@ -27,12 +29,15 @@ public struct PhotoCollection: Codable, Sendable, FetchableRecord, MutablePersis
 extension PhotoCollection {
     /// Creates a manual collection, or a smart one if `rule` is given.
     @discardableResult
-    public static func create(_ db: Database, name: String, rule: PhotoFilter? = nil) throws -> Int64 {
+    public static func create(
+        _ db: Database, name: String, rule: PhotoFilter? = nil, groupId: Int64? = nil
+    ) throws -> Int64 {
         var collection = PhotoCollection(
             kind: rule == nil ? .manual : .smart,
             name: name,
             ruleJSON: try rule.map(encode),
-            createdAt: .now
+            createdAt: .now,
+            groupId: groupId
         )
         try collection.insert(db)
         guard let id = collection.id else { throw CatalogError.missingRowID("collection") }
@@ -47,6 +52,11 @@ extension PhotoCollection {
 
     public static func rename(_ db: Database, id: Int64, name: String) throws {
         try PhotoCollection.filter(key: id).updateAll(db, Column("name").set(to: name))
+    }
+
+    /// Puts the collection into a group, or at the top with nil.
+    public static func move(_ db: Database, id: Int64, toGroup groupId: Int64?) throws {
+        try PhotoCollection.filter(key: id).updateAll(db, Column("groupId").set(to: groupId))
     }
 
     /// Deletes the collection. Its photos stay in the catalog.
@@ -112,6 +122,8 @@ public struct CollectionSummary: Sendable, Equatable, Identifiable {
     public var id: Int64
     public var name: String
     public var kind: CollectionKind
+    /// The group it is in, nil at the top.
+    public var groupId: Int64?
     /// The rule of a smart collection. Nil for manual ones, and for a rule this version
     /// of Folio cannot read.
     public var rule: PhotoFilter?
@@ -132,7 +144,7 @@ public struct CollectionSummary: Sendable, Equatable, Identifiable {
         let rows = try Row.fetchAll(
             db,
             sql: """
-                SELECT collection.id, collection.name, collection.kind, collection.ruleJSON,
+                SELECT collection.id, collection.name, collection.kind, collection.groupId, collection.ruleJSON,
                        (SELECT COUNT(*) FROM collectionAsset
                         WHERE collectionAsset.collectionId = collection.id) AS memberCount
                 FROM collection
@@ -141,7 +153,7 @@ public struct CollectionSummary: Sendable, Equatable, Identifiable {
         let summaries = try rows.map { row -> CollectionSummary in
             let ruleJSON: String? = row["ruleJSON"]
             var summary = CollectionSummary(
-                id: row["id"], name: row["name"], kind: row["kind"],
+                id: row["id"], name: row["name"], kind: row["kind"], groupId: row["groupId"],
                 rule: ruleJSON.flatMap(PhotoCollection.decodeRule), photoCount: row["memberCount"]
             )
             if summary.kind == .smart {

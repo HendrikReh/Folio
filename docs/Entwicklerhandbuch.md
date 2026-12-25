@@ -189,6 +189,7 @@ löscht das Foto mit allem, was daran hängt.
 | `v15-sidecar-regions` | Geänderte Gesichtsregionen, Ausrichtung oder Bildmaße lösen einen neuen Auftrag für benannte Gesichter aus |
 | `v16-color-labels` | `asset.colorLabel` speichert 0 für Fotos ohne Farbe und 1–5 für die fünf Katalogfarben |
 | `v17-image-editors` | `externalDeveloper.input` (`original` oder `developed`: was die App bekommt), `editedCopy`: die TIFFs, die Folio für eine Bildbearbeitung erstellt hat |
+| `v18-collection-groups` | `collectionGroup` mit `parentId`: die Gruppe, in der eine Gruppe liegt; `collection.groupId` |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -225,6 +226,12 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   wie es ist. Eine Regel mit Teilen, die Folio 0.11 nicht kennt, liegt in einem Umschlag
   (`needsNewerFolio`): Jene Version nennt sie dann nicht lesbar, statt falsche Fotos zu
   zeigen.
+- **Gruppen sind keine Art von Sammlung.** Ein Folio vor 0.12 kann eine `CollectionKind`
+  nicht lesen, die es nicht kennt, an der Tabelle `collectionGroup` geht es vorbei.
+  `CollectionList.fetch` liest beides zusammen und gibt jeder Gruppe einen Bereich: einen
+  Filter mit `match` „any“ über die Bereiche aller Sammlungen darin. Eine Gruppe ohne
+  Sammlungen bekommt `collectionId: 0`, denn ein leeres `within` zeigte den ganzen Katalog.
+  `NameTree` hält die Gruppen wie die Stichwörter.
 - **Die Suche führt sich selbst nach.** Trigger auf `asset`, `file`, `folder`,
   `exif`, `assetKeyword`, `keyword`, `face` und `person` schreiben die betroffenen
   Zeilen des Index neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
@@ -911,6 +918,8 @@ Sidecars.
   deshalb die `SidebarSelection` der Zeile als Kennung (`sidebarRow`), sonst
   verdrängt eine Sammlung den Ordner mit derselben Nummer. Anzahlen zeigt
   `countBadge`, denn `badge(_: Int)` gliedert Ziffern nach der Region des Macs.
+  Sammlungsgruppen verschachteln `DisclosureGroup`; welche zugeklappt sind, steht für
+  jeden Katalog unter seinem Pfad (`collapsedCollectionGroups`).
 - **Das Raster bleibt hinter Lupe, Entwickeln und Karte bestehen** und behält so
   seine Position. Für Bedienungshilfen ist es dort verborgen. Das gilt auch für
   jede neue Ansicht.
@@ -1347,8 +1356,10 @@ Damit niemand sie für erledigt hält:
   gelesen, solange das Foto unverändert ist.
 - Von den Bildbearbeitungen ist nur Affinity 3.2.3 ausprobiert. Einer Kopie, die unter
   anderem Namen gesichert oder im Finder umbenannt wurde, folgt Folio nicht.
-- Sammlungen haben keine Gruppen. Die Suche findet ein Foto nur unter seinen
-  eigenen Stichwörtern, nicht unter den übergeordneten.
+- Die Suche findet ein Foto nur unter seinen eigenen Stichwörtern, nicht unter den
+  übergeordneten.
+- Sammlungen und Gruppen wandern mit „Verschieben nach“ im Kontextmenü, nicht durch
+  Ziehen.
 - Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt
   Folio nicht von selbst. Der Anwender muss „Miniaturen neu erstellen“ oder
   `folio-cli thumbnails` aufrufen; nichts erkennt eine gestauchte Miniatur.
@@ -1359,8 +1370,6 @@ Damit niemand sie für erledigt hält:
   CR3 liest `CameraOrientation` nicht.
 - „Miniaturen neu erstellen“ merkt sich nicht, welche Fotos es übersprungen hat,
   weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.
-- Es gibt keinen schnellen Drehbefehl im Raster; gedreht wird im
-  Freistellen-Werkzeug.
 - Der Katalog ist mit 100.000 erfundenen Fotos gemessen (`ScaleTests`). Import,
   Vorschauen und Analyse des ganzen echten Bestands von 100.000 RAWs sind es
   nicht.

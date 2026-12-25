@@ -183,6 +183,7 @@ the photo with everything attached to it.
 | `v15-sidecar-regions` | Requeue named faces when face regions, orientation or dimensions change |
 | `v16-color-labels` | `asset.colorLabel` stores zero for unlabeled photos and 1–5 for the five catalog colors |
 | `v17-image-editors` | `externalDeveloper.input` (`original` or `developed`: what the app gets), `editedCopy`: the TIFFs Folio made for an image editor |
+| `v18-collection-groups` | `collectionGroup` with `parentId`: the group a group is in; `collection.groupId` |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -213,6 +214,12 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   which control a row gets. What has no control stays as it is. A rule with parts that
   Folio 0.11 does not know is stored in an envelope (`needsNewerFolio`), so that version
   calls it unreadable instead of showing the wrong photos.
+- **Groups are no kind of collection.** A Folio before 0.12 cannot read a
+  `CollectionKind` it does not know, but it passes over the table `collectionGroup`.
+  `CollectionList.fetch` reads both together and gives each group a scope: one filter with
+  `match` “any” over the scopes of all collections in it. A group without collections gets
+  `collectionId: 0`, because an empty `within` would show the whole catalog. `NameTree`
+  holds the groups as it does the keywords.
   `GridPhoto.fetchIds` reads only the ids a filter matches, in grid order with open
   stacks. The CLI selects its photos that way.
 - **The search keeps itself up to date.** Triggers on `asset`, `file`, `folder`,
@@ -843,7 +850,8 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   catalog table counts from 1. Give each `ForEach` the row's `SidebarSelection` as
   id (`sidebarRow`), or a collection takes the place of the folder with the same
   number. Show counts with `countBadge`, because `badge(_: Int)` groups digits as in
-  the Mac's region.
+  the Mac's region. Groups of collections nest `DisclosureGroup`s, and which ones are
+  folded is stored for each catalog under its path (`collapsedCollectionGroups`).
 - **The grid stays mounted behind Loupe, Develop and Map** to keep its position. It is
   hidden from assistive access there; a new view mode must do the same.
 - **Panels and viewing in 0.10.0.** `ResizablePanel` stores a preferred size
@@ -1252,8 +1260,8 @@ So that nobody takes them for done:
   photo is unchanged.
 - Of the image editors only Affinity 3.2.3 has been tried. A copy saved under another
   name or renamed in the Finder is not followed.
-- Collections have no groups. The search finds a photo by its own keywords only,
-  not by their parents.
+- The search finds a photo by its own keywords only, not by their parents.
+- Collections and groups move with “Move To” in the context menu, not by dragging.
 - Thumbnails that version 0.6.0 wrote squeezed for Sony ARW are not replaced by
   Folio on its own. The user has to run “Make Thumbnails Again” or
   `folio-cli thumbnails`; nothing recognises a squeezed thumbnail.
@@ -1264,6 +1272,5 @@ So that nobody takes them for done:
   EOS-1D X Mark II, and `CameraOrientation` does not read CR3.
 - “Make Thumbnails Again” does not remember which photos it skipped because their
   volume was missing. Run the command again later.
-- There is no quick rotate command in the grid; rotating is done in the crop tool.
 - The catalog is measured with 100,000 made-up photos (`ScaleTests`). Import,
   previews and analysis of the whole real library of 100,000 RAWs are not.

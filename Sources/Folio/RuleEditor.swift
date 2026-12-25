@@ -22,6 +22,10 @@ struct RuleEditor: View {
                     : L10n.text("Smart-Sammlung bearbeiten", en: "Edit Smart Collection")
             )
             .font(.headline)
+            if let group = draft.groupId {
+                Text(Texts.goesInto(group: model.collectionGroups.pathText(of: group)))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
 
             HStack {
                 Text(L10n.text("Name", en: "Name")).foregroundStyle(.secondary)
@@ -166,7 +170,7 @@ private struct RuleRow: View {
                 selection: $row.filter.folderId)
         case .collection:
             ChosenValue(
-                title: criterion.title, options: model.manualCollections.map { ($0.id, $0.name) },
+                title: criterion.title, options: model.collectionChoices.map { ($0.id, $0.title) },
                 selection: $row.filter.collectionId)
         case .text:
             TextField(

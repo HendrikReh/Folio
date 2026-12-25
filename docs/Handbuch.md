@@ -223,8 +223,9 @@ die Lupe. **Einpassen** (⌘0) hält das ganze Foto sichtbar, auch wenn du die G
 der Ansicht änderst. Auch beim Entwickeln kannst du zoomen und das Foto verschieben.
 Beim Freistellen und Malen bedienst du durch Ziehen das jeweilige Werkzeug.
 
-**Drehen.** Die gebogenen Pfeile in der unteren Leiste oder Foto › Links drehen und Rechts
-drehen rotieren das Foto um 90°. Der Ausschnitt dreht sich mit. Im Raster gilt
+**Drehen.** Die gebogenen Pfeile in der unteren Leiste oder Foto › Links drehen (⌘Ö) und
+Rechts drehen (⌘Ä) rotieren das Foto um 90°. Auf einer amerikanischen Tastatur sind es ⌘[
+und ⌘], das Menü zeigt die richtigen Tasten. Der Ausschnitt dreht sich mit. Im Raster gilt
 das für die Auswahl, in der Lupe und beim Entwickeln für das angezeigte Bild.
 ⌘Z macht die Drehung rückgängig. Der Export übernimmt die Drehung. Das Original bleibt unverändert.
 
@@ -277,6 +278,16 @@ darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbei
 „Bearbeiten …“ im Kontextmenü. Ein Ort von der Karte oder eine Regel in der Regel bleibt
 eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt Regeln
 mit neuen Teilen als nicht lesbar an und eine solche Sammlung leer.
+
+**Sammlungsgruppen.** Eine Gruppe enthält Sammlungen und weitere Gruppen, etwa „Reisen“ mit
+einer Gruppe für jede Reise. Lege sie mit „Neue Sammlungsgruppe …“ im **+**-Menü an, in einer
+anderen Gruppe über deren Kontextmenü. „Verschieben nach“ im Kontextmenü legt eine Sammlung
+oder Gruppe in eine andere oder zurück auf die oberste Ebene. Eine Gruppe zeigt die Fotos
+aller Sammlungen darin, auch die aus den Gruppen in ihr. Ein Foto, das in mehreren davon
+liegt, zählt einmal. Der Pfeil klappt eine Gruppe zu. Löschst du eine Gruppe, geht sonst
+nichts verloren: Ihr Inhalt rückt eine Ebene höher. Die Befehle im Menü „Ablage“ legen eine
+Sammlung in der ausgewählten Gruppe an. Folio 0.11 und älter zeigt alle Sammlungen in einer
+Liste.
 
 Die Menüs „Ablage“, „Bearbeiten“ und „Darstellung“ liefert macOS. Sie heißen
 „File“, „Edit“ und „View“, wenn das System auf Englisch läuft.
@@ -930,6 +941,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | K | Stichwörter |
 | T | Titel und Beschreibung |
 | S | Stapel auf- und zuklappen |
+| ⌘Ö, ⌘Ä | Links, rechts drehen (⌘[, ⌘] auf einer amerikanischen Tastatur) |
 | ⌘G, ⇧⌘G | Stapeln, Stapel auflösen |
 | Entf | Aus der gezeigten Sammlung entfernen |
 | R | Entwickeln: Freistellen |
@@ -1041,6 +1053,5 @@ Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
 - Wo die Gesichter sind, steht in Sidecars und Exporten nur bei Fotos ohne
   Ausschnitt und Drehung. Ob Lightroom und andere Programme Folios Gesichtsrahmen
   lesen, ist noch nicht ausprobiert.
-- Sammlungen lassen sich nicht in Gruppen ordnen.
 - Ein Sidecar, das sich nach dem Import ändert, liest Folio erst wieder, wenn sich
   auch das Foto ändert.

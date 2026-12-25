@@ -428,63 +428,6 @@ public struct FileKeywords: Sendable, Equatable {
 }
 
 /// The keywords as a tree, to show and to choose from.
-public struct KeywordTree: Sendable {
-    public let summaries: [KeywordSummary]
-    private let byId: [Int64: KeywordSummary]
-    private let childrenById: [Int64?: [KeywordSummary]]
+public typealias KeywordTree = NameTree<KeywordSummary>
 
-    /// `summaries` sorted by name, as `KeywordSummary` fetches them. A keyword whose
-    /// parent is not among them stands at the top.
-    public init(_ summaries: [KeywordSummary]) {
-        self.summaries = summaries
-        byId = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let known = Set(summaries.map(\.id))
-        childrenById = Dictionary(
-            grouping: summaries, by: { summary in summary.parentId.flatMap { known.contains($0) ? $0 : nil } })
-    }
-
-    public func children(of id: Int64?) -> [KeywordSummary] {
-        childrenById[id] ?? []
-    }
-
-    /// The names from the top down to the keyword.
-    public func path(of id: Int64) -> [String] {
-        var names: [String] = []
-        var next: Int64? = id
-        while let current = next, let summary = byId[current], names.count < 64 {
-            names.insert(summary.name, at: 0)
-            next = summary.parentId
-        }
-        return names
-    }
-
-    /// "Animals › Birds › Eagle".
-    public func pathText(of id: Int64) -> String {
-        path(of: id).joined(separator: " › ")
-    }
-
-    /// The keyword and every keyword below it.
-    public func subtree(of id: Int64) -> Set<Int64> {
-        var result: Set<Int64> = [id]
-        var queue = [id]
-        while let next = queue.popLast() {
-            for child in children(of: next) where result.insert(child.id).inserted {
-                queue.append(child.id)
-            }
-        }
-        return result
-    }
-
-    /// Every keyword in the order of the tree, each with its depth.
-    public func flattened() -> [(summary: KeywordSummary, depth: Int)] {
-        var result: [(KeywordSummary, Int)] = []
-        func walk(_ id: Int64?, _ depth: Int) {
-            for child in children(of: id) where depth < 64 {
-                result.append((child, depth))
-                walk(child.id, depth + 1)
-            }
-        }
-        walk(nil, 0)
-        return result
-    }
-}
+extension KeywordSummary: TreeItem {}

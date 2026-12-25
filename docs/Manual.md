@@ -210,8 +210,9 @@ In a narrow window the bar shows fewer buttons. The rest stays in the menus.
 area. Zooming and panning also work in Develop. When cropping or painting,
 dragging controls the tool instead of moving the photo.
 
-**Rotation.** The curved arrows in the bottom bar or Photo › Rotate Left and Rotate
-Right turn the photo by 90°. The crop turns with it. In Grid this affects the
+**Rotation.** The curved arrows in the bottom bar or Photo › Rotate Left (⌘[) and Rotate
+Right (⌘]) turn the photo by 90°. On a German keyboard the keys are ⌘Ö and ⌘Ä, as the menu
+shows. The crop turns with it. In Grid this affects the
 selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z.
 The rotation appears in exports and leaves the original unchanged.
 
@@ -262,6 +263,15 @@ subfolders, a keyword with those below it. To change the rule later, choose “F
 Smart Collection …” or “Edit …” in the context menu. A place from the map or a rule
 within the rule stays as one condition that you can only remove. Folio 0.11 and earlier
 shows rules with new parts as unreadable, and such a collection as empty.
+
+**Groups of collections.** A group holds collections and other groups, such as “Travel”
+with one group for each trip. Create it with “New Collection Group …” in the **+** menu, or
+inside another group with the context menu of that group. “Move To” in the context menu puts
+a collection or a group into another one, or back at the top level. A group shows the photos
+of all collections in it, also of those in the groups inside it. A photo that is in several
+of them counts once. Click the arrow to fold a group away. Deleting a group deletes nothing
+else: what is in it moves up one level. The commands in the File menu create a collection
+in the selected group. Folio 0.11 and earlier shows all collections in one list.
 
 macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”,
 “Bearbeiten” and “Darstellung” when the system runs in German.
@@ -882,6 +892,7 @@ The settings (⌘,) have three tabs.
 | K | Keywords |
 | T | Title and description |
 | S | Expand and collapse stacks |
+| ⌘[, ⌘] | Rotate left, right (⌘Ö, ⌘Ä on a German keyboard) |
 | ⌘G, ⇧⌘G | Stack, unstack |
 | Delete | Remove from the collection shown |
 | R | Developing: crop |
@@ -992,6 +1003,5 @@ If a problem remains, a report with the details from the
 - Sidecars and exports say where the faces are only for photos without crop or
   turn. Whether Lightroom and other programs read Folio's face regions has not
   been tried yet.
-- Collections cannot be arranged in groups.
 - A sidecar that changes after the import is only read again by Folio once the
   photo changes too.
