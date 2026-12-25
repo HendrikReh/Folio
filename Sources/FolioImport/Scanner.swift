@@ -19,7 +19,8 @@ public struct ScannedFile: Sendable, Hashable {
 
 enum Scanner {
     /// Recursively lists supported image files below `root`, skipping hidden files and packages.
-    static func scan(_ root: URL) throws -> [ScannedFile] {
+    /// `found` hears the number from time to time: a large folder takes a while.
+    static func scan(_ root: URL, found: (Int) -> Void = { _ in }) throws -> [ScannedFile] {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
         guard
             let enumerator = FileManager.default.enumerator(
@@ -37,9 +38,45 @@ enum Scanner {
                 enumerator.skipDescendants()
                 continue
             }
-            if let file = file(at: url) { files.append(file) }
+            guard let file = file(at: url) else { continue }
+            files.append(file)
+            if files.count.isMultiple(of: 200) {
+                try Task.checkCancellation()
+                found(files.count)
+            }
         }
         return files
+    }
+
+    /// The files of a selection that can hold both photos and folders. Only folders selected
+    /// themselves are scanned recursively. `chosen` are the paths of the photos selected
+    /// one by one.
+    static func scan(
+        selection urls: [URL], found: (Int) -> Void = { _ in }
+    ) throws -> (files: [ScannedFile], chosen: Set<String>) {
+        var scanned: [ScannedFile] = []
+        var chosen = Set<String>()
+        for url in urls {
+            try Task.checkCancellation()
+            let source = url.standardizedFileURL
+            let values = try source.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isHiddenKey])
+            guard values.isHidden != true else { continue }
+            if values.isDirectory == true {
+                guard values.isPackage != true, source.pathExtension.lowercased() != "folio" else { continue }
+                let before = scanned.count
+                scanned.append(contentsOf: try scan(source) { found(before + $0) })
+            } else if let file = file(at: source) {
+                scanned.append(file)
+                chosen.insert(source.path)
+            }
+        }
+        // A selected file may also be in a selected folder. The enumerator
+        // can spell the same path differently, e.g. /private/var and /var.
+        if urls.count > 1 {
+            var seen = Set<String>()
+            scanned.removeAll { !seen.insert($0.url.standardizedFileURL.path).inserted }
+        }
+        return (scanned, chosen)
     }
 
     /// The file at `url` if it is a regular file of a supported type.

@@ -296,6 +296,22 @@ public struct KnownFile: Decodable, Sendable, FetchableRecord {
             arguments: [folderId]
         )
     }
+
+    /// The same for a folder the catalog may not have, by name.
+    public static func fetchKnown(
+        _ db: Database, volumeUUID: String, folderPath: String
+    ) throws -> [String: KnownFile] {
+        let folderId = try Int64.fetchOne(
+            db,
+            sql: """
+                SELECT folder.id FROM folder JOIN volume ON volume.id = folder.volumeId
+                WHERE volume.uuid = ? AND folder.path = ?
+                """,
+            arguments: [volumeUUID, folderPath])
+        guard let folderId else { return [:] }
+        return Dictionary(
+            try fetchKnown(db, folderId: folderId).map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+    }
 }
 
 /// Catalog-wide numbers for the command line tool.

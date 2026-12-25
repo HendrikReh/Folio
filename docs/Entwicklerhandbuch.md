@@ -139,8 +139,8 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
-| `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
 ## 4. Der Katalog
@@ -346,12 +346,24 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 
 ## 5. Vom Ordner zum Bild: die Abläufe
 
-**Import.** In 0.10.0 übergibt die App die gesamte
-Auswahl aus dem Dateidialog an `Importer.addSelection`. Nur ausgewählte
-Ordner liest Folio rekursiv ein. Einzelne Dateien prüft `Scanner.file`.
-Überlappende Pfade zählen nur einmal. Die CLI nutzt weiterhin `addFolder`,
-die Übergabe an externe Entwickler `addFiles`. Alle drei Wege verwenden
-dieselbe Stapelverarbeitung.
+**Import.** Einzelne Fotos aus dem Dateidialog übergibt die App an
+`Importer.addSelection`. Ist ein Ordner dabei, öffnet `AppModel.chooseAmong` erst die
+Importvorschau und gibt die angehakten Fotos an `addFiles`. `Scanner.scan(selection:)`
+liest nur ausgewählte Ordner rekursiv und zählt überlappende Pfade einmal. Mit Folio
+geöffnete Fotos gehen ohne Vorschau an `addSelection`, die CLI nutzt `addFolder`, externe
+Entwickler `addFiles`. Alle verwenden dieselbe Stapelverarbeitung.
+
+**Importvorschau.** `ImportCandidates.find` listet die Fotos einer Auswahl mit dem, was der
+Katalog von ihnen weiß: neu, geändert, im Katalog oder ausgeschlossen. Es liest nur und darf
+deshalb `Folder.findOrCreate` nicht verwenden, sonst ließe eine abgebrochene Vorschau Ordner
+in der Seitenleiste zurück. Import und Vorschau teilen sich `Scanner.scan(selection:)`,
+`ExcludedFile.names(of:among:)` und `ImageReader.thumbnail`, damit sie sich nicht
+widersprechen. Die Dateien stehen in der Reihenfolge des Ordnerbaums; so ist jeder Ordner mit
+allem darunter ein Bereich. `ImportPreview` hält die Häkchen und zählt sie mit laufenden
+Summen, `ImportPreviewGrid` ist ein `NSCollectionView`, weil ein Ordner so groß sein kann wie
+eine Bibliothek. Die Miniaturen leben nur so lange wie das Fenster, und höchstens sechs
+entstehen gleichzeitig: Ein RAW von Sony muss ganz dekodiert werden. 12.100 Dateien auf der
+internen Platte durchzusehen dauerte 0,7 s.
 
 Beim Durchsuchen der Ordner bleiben versteckte Dateien, Pakete und
 `.folio`-Kataloge außen vor. Dateien, deren Größe und

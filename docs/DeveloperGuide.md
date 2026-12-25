@@ -133,8 +133,8 @@ graph TD
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, image analysis | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
-| `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
+| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, image analysis | `Importer`, `Scanner`, `ImportCandidates`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
 
 ## 4. The catalog
@@ -327,11 +327,23 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 
 ## 5. From folder to picture: the flows
 
-**Import.** In 0.10.0, the app sends the entire
-open panel selection to `Importer.addSelection`. Only selected folders are
-scanned recursively. Individual files use `Scanner.file`. Overlapping paths
-count once. The CLI keeps `addFolder` and external developers use `addFiles`.
-All three share the same batch processing.
+**Import.** The app sends single photos from the open panel to `Importer.addSelection`.
+If a folder is among them, `AppModel.chooseAmong` opens the import preview first and hands
+the ticked photos to `addFiles`. `Scanner.scan(selection:)` reads only selected folders
+recursively and counts overlapping paths once. Photos opened with Folio use `addSelection`
+without a preview, the CLI `addFolder` and external developers `addFiles`. All share the
+same batch processing.
+
+**Import preview.** `ImportCandidates.find` lists the photos of a selection with what the
+catalog knows of them: new, changed, in the catalog or excluded. It only reads, so it must
+not use `Folder.findOrCreate`, or a cancelled preview would leave folders in the sidebar.
+The importer and the preview share `Scanner.scan(selection:)`, `ExcludedFile.names(of:among:)`
+and `ImageReader.thumbnail`, so that they cannot disagree. Files stand in the order of the
+folder tree, which makes each folder with everything below it one range. `ImportPreview`
+holds the ticks and counts them with running totals, `ImportPreviewGrid` is an
+`NSCollectionView` because a folder can be as large as a library. Its thumbnails live only
+as long as the sheet, and a gate lets six be made at once: a Sony RAW has to be decoded
+whole. Looking through 12,100 files on the internal disk took 0.7 s.
 
 Folder scans skip hidden files, packages and `.folio` catalogs.
 Files whose size and modification date

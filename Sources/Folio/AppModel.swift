@@ -358,6 +358,9 @@ final class AppModel {
     /// The smart collection in the rule editor, while that is open.
     var ruleDraft: RuleDraft?
 
+    /// The photos of the folders chosen for import, while the user picks among them.
+    var importPreview: ImportPreview?
+
     /// The rejected photos the confirmation asks about: those shown when it opened.
     var photosPendingExclusion: [Int64]?
     var showsAddExcludedConfirmation = false
@@ -1311,8 +1314,8 @@ final class AppModel {
         panel.allowedContentTypes = [.folder] + SupportedFormats.all.compactMap { UTType(filenameExtension: $0) }
         panel.prompt = L10n.text("Hinzufügen", en: "Add")
         panel.message = L10n.text(
-            "Fotos oder Ordner auswählen. Folio liest auch Unterordner ein. Die Dateien bleiben, wo sie sind.",
-            en: "Choose photos or folders. Folio includes subfolders. The files stay where they are."
+            "Fotos oder Ordner auswählen. Von einem Ordner zeigt Folio erst die Fotos. Die Dateien bleiben, wo sie sind.",
+            en: "Choose photos or folders. Folio shows you the photos of a folder first. The files stay where they are."
         )
         return panel
     }
@@ -1320,7 +1323,31 @@ final class AppModel {
     func choosePhotosToImport() {
         let panel = Self.makeImportPanel()
         guard panel.runModal() == .OK else { return }
-        startImport(panel.urls)
+        chooseAmong(panel.urls)
+    }
+
+    /// Shows the photos of the selected folders to choose from. Photos selected one by one
+    /// need no second look and are added at once.
+    func chooseAmong(_ selection: [URL]) {
+        guard let catalog, !isImporting else { return }
+        let hasFolder = selection.contains {
+            (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+        }
+        if hasFolder {
+            importPreview = ImportPreview(selection, catalog: catalog)
+        } else {
+            startImport(selection)
+        }
+    }
+
+    /// Adds the photos ticked in the preview and closes it.
+    @discardableResult
+    func importTicked() -> Task<Void, Never>? {
+        guard let urls = importPreview?.tickedURLs, !urls.isEmpty, !isImporting else { return nil }
+        importPreview = nil
+        return runImport { importer, report in
+            try await importer.addFiles(urls, stacksResults: true, progress: report)
+        }
     }
 
     func dismissImport() {
