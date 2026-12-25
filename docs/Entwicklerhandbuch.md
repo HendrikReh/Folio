@@ -1167,6 +1167,30 @@ SwiftPM baut kein App-Bundle, `swift run Folio` zeigt deshalb das allgemeine Ico
 Ein Bundle bekommt das Icon über `Contents/Resources/Folio.icns` und den Eintrag
 `CFBundleIconFile` mit dem Wert `Folio` in seiner `Info.plist`.
 
+### Bildschirmfotos neu aufnehmen
+
+Die Bilder der Handbücher liegen in [assets/screens](assets/screens/README.md), je Sprache
+eine Datei. Nimm die neu auf, die etwas zeigen, was du geändert hast, immer in beiden Sprachen.
+
+1. Verwende nur Fotos, die veröffentlicht werden dürfen. Die [Liste](assets/screens/README.md)
+   nennt die CC0-Fotos der jetzigen Bilder. Kopiere sie mit sprechenden Namen in einen
+   Ordner je Sprache.
+2. Importiere sie in einen Wegwerfkatalog namens `Folio.folio`, denn die Titelleiste zeigt
+   diesen Namen. Vergib Bewertungen, Markierungen, Stichwörter, Sammlungen und eine Gruppe.
+3. Starte die App mit `FOLIO_CATALOG` und `FOLIO_LANGUAGE` und hole sie nach vorn, damit
+   die Titelleiste nicht blass ist. Das englische Fenster ist 1360 × 860 Punkte groß, das
+   deutsche 1440 × 910, denn ein schmaleres fasst die Filter zu einem Knopf zusammen.
+4. Nimm das Fenster ohne Schatten auf und wandle das Bild um:
+
+   ```bash
+   screencapture -o -w fenster.png
+   cwebp -q 88 fenster.png -o docs/assets/screens/loupe-de.webp
+   ```
+
+   Bei einem Dialog schneide das Bild auf den Dialog und einen schmalen Rand zu.
+5. Die Nummern in `window-de.webp` und `window-en.webp` entsprechen der Liste in
+   Abschnitt 3 des Handbuchs. Ändere beides zusammen.
+
 ### Der Commit im Über-Dialog
 
 Der Über-Dialog (`AboutPanel`) nimmt Version, Copyright und Lizenz aus `AppInfo`,

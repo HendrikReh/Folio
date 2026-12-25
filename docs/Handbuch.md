@@ -68,14 +68,20 @@ oder neuer und führe im Projektordner diesen Befehl aus.
 swift run -c release Folio
 ```
 
-1. Folio öffnen.
-2. Oben rechts auf **+ Import** klicken oder ⇧⌘I drücken.
+![Das leere Fenster von Folio mit dem Knopf „Fotos oder Ordner hinzufügen“ in der Mitte und Import oben rechts](assets/screens/start-de.webp)
+
+1. Folio öffnen. Ein neuer Katalog ist leer und sieht aus wie im Bild oben.
+2. In der Mitte auf **Fotos oder Ordner hinzufügen …** oder oben rechts auf **+ Import**
+   klicken oder ⇧⌘I drücken.
    Unter **Fotos oder Ordner hinzufügen** ein Foto auswählen oder
    mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch
    Ordner auswählen. Auf **Hinzufügen** klicken. Nur bei ausgewählten Ordnern
    liest Folio die Unterordner mit ein.
 3. Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster
    läuft der Fortschritt mit.
+4. Ein Doppelklick zeigt ein Foto groß. P wählt es aus, 1 bis 5 geben ihm Sterne, D
+   öffnet es zum Entwickeln, und G führt zurück ins Raster. Der nächste Abschnitt zeigt,
+   wo du was findest.
 
 Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
 aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
@@ -121,10 +127,36 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
 
 ## 3. Das Fenster
 
+![Das Bibliotheksfenster im Raster. Nummern zeigen Bibliothek, Raster, Fotodetails, Filterleiste, Ansichten, Import und Export und den Knopf für den Filmstreifen](assets/screens/window-de.webp)
+
+1. **Bibliothek** links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner,
+   eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
+   Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.
+2. **Raster** in der Mitte. Mit dem Regler unten rechts änderst du die Größe der
+   Miniaturen. Unten links steht, wie viele Fotos ausgewählt sind.
+3. **Fotodetails** rechts im Raster und in der Lupe. Die Überschrift nennt das Foto
+   oder die Zahl der ausgewählten Fotos. Das Histogramm nutzt die
+   gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte
+   nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im
+   Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch
+   Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.
+4. **Filterleiste** über dem Raster und der Karte. Suche oder filtere nach Kamera,
+   Objektiv, Stichwort, Bewertung und Markierung. Ein gesetzter Filter ist farbig
+   hervorgehoben. Das Diagrammsymbol rechts öffnet die Zeitleiste unter der Leiste.
+5. **Ansichten.** Wechsle zwischen Raster (G), Lupe (E), Entwickeln (D) und Karte (M).
+6. **Import und Export.** Der Knopf daneben blendet die Fotodetails aus und ein.
+7. **Filmstreifen** unten in der Lupe und beim Entwickeln. Scrolle durch die Fotos.
+   Ein Klick wählt ein Foto aus, ein Doppelklick öffnet die Lupe. Das Filmsymbol
+   blendet den Streifen ein und aus. Im Raster ist er zunächst
+   ausgeblendet und hat einen eigenen Schalter.
+
 Die Titelleiste nennt den Ordner, die Sammlung, das Stichwort oder die Person, die
 du gerade siehst, und zählt die Fotos. Mit gesetzten Filtern steht dort „4 von
-102 Fotos“. Dahinter folgt der Name des Katalogs. In der Mitte wechselst du zwischen Raster, Lupe, Entwickeln und Karte.
-Rechts findest du Import und Export.
+102 Fotos“. Dahinter folgt der Name des Katalogs.
+
+**Aktivität** unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler
+zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler
+bleibt der laufende Export bedienbar.
 
 Du klappst einen Abschnitt mit einem Klick auf
 die Überschrift auf oder zu. Über die beiden Seitenleistensymbole oben blendest
@@ -134,28 +166,6 @@ der Oberkante des Filmstreifens, um die Größe zu ändern. Die Miniaturen wachs
 mit dem Filmstreifen. Die rechte Leiste in der Ansicht Entwickeln hat eine
 eigene Breite. Folio merkt sich die Größen und die geöffneten Bereiche. Bei
 wenig Platz begrenzt Folio die Größen vorübergehend, damit das Foto sichtbar bleibt.
-
-- **Bibliothek** links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner,
-  eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
-  Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.
-- **Raster** in der Mitte. Mit dem Regler unten rechts änderst du die Größe der
-  Miniaturen. Unten links steht, wie viele Fotos ausgewählt sind.
-- **Fotodetails** rechts im Raster und in der Lupe. Die Überschrift nennt das Foto
-  oder die Zahl der ausgewählten Fotos. Das Histogramm nutzt die
-  gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte
-  nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im
-  Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch
-  Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.
-- **Filterleiste** über dem Raster und der Karte. Suche oder filtere nach Kamera,
-  Objektiv, Stichwort, Bewertung und Markierung. Ein gesetzter Filter ist farbig
-  hervorgehoben. Das Diagrammsymbol rechts öffnet die Zeitleiste unter der Leiste.
-- **Filmstreifen** unten in der Lupe und beim Entwickeln. Scrolle durch die Fotos.
-  Ein Klick wählt ein Foto aus, ein Doppelklick öffnet die Lupe. Das Filmsymbol
-  unten links blendet den Streifen ein und aus. Im Raster ist er zunächst
-  ausgeblendet und hat einen eigenen Schalter.
-- **Aktivität** unten zeigt den Fortschritt. Öffne dort die Aufträge, um Fehler
-  zu lesen, einen Vorgang zu wiederholen oder abzubrechen. Bei einem XMP-Fehler
-  bleibt der laufende Export bedienbar.
 
 Folio hat ein Bibliotheksfenster. Bei wenig Platz öffnet **Filter** die weiteren
 Optionen und nennt die Zahl der gesetzten Filter, etwa „Filter (2)“. Suche und
@@ -214,6 +224,8 @@ Filterleiste blendet die Zeitleiste ein und aus.
 **Lupe.** E, die Eingabetaste oder ein Doppelklick öffnen das Foto groß. Die
 Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und
 100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.
+
+![Die Lupe mit einem großen Foto, darunter die Leiste mit Bewertung, Markierung und Zoom, unten der Filmstreifen, rechts die Fotodetails](assets/screens/loupe-de.webp)
 
 Mit dem halb schwarzen Kreis in der Leiste unter dem Foto oder über Darstellung ›
 Weißer Lupenhintergrund wechselst du zwischen schwarzem und weißem Hintergrund.
@@ -281,6 +293,8 @@ darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbei
 eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt eine
 Sammlung mit neuen Teilen in der Regel leer; der Tooltip in der Seitenleiste nennt den Grund.
 
+![Die Regel einer Smart-Sammlung mit drei Bedingungen, unten links die Zahl der passenden Fotos](assets/screens/collection-de.webp)
+
 **Sammlungsgruppen.** Eine Gruppe enthält Sammlungen und weitere Gruppen, etwa „Reisen“ mit
 einer Gruppe für jede Reise. Lege sie mit „Neue Sammlungsgruppe …“ im **+**-Menü an, in einer
 anderen Gruppe über deren Kontextmenü. „Verschieben nach“ im Kontextmenü legt eine Sammlung
@@ -345,16 +359,18 @@ Gruppen übernimmt die verbleibende Kopie Stichwörter, Sammlungen und beste Bew
 
 ## 8. Entwickeln
 
+D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine
+Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt
+sich zurücknehmen (⌘Z) oder ganz zurücksetzen.
+
+![Die Ansicht Entwickeln mit dem Foto in der Mitte und Histogramm und Reglern rechts](assets/screens/develop-de.webp)
+
 Unter **Kurvenpunkte** kannst du Punkte mit der Tastatur hinzufügen und entfernen
 sowie Eingang und Ausgang ändern. An den beiden Enden bleibt der Eingang fest.
 **Ausschnitt in Prozent** ändert den linken und oberen Rand, Breite und Höhe.
 Eine Größenänderung stellt das Seitenverhältnis auf Frei. ⌘Z und ⇧⌘Z gelten auch
 für Bewertung, Markierung, Einfügen und Zurücksetzen. Nach einem Filterwechsel
 wirkt jeder Schritt auf die ursprünglich gewählten Fotos.
-
-D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine
-Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt
-sich zurücknehmen (⌘Z) oder ganz zurücksetzen.
 
 **Regler rechts.** Ein Klick auf eine Überschrift klappt den Bereich auf oder zu.
 Ein Doppelklick auf den Griff, die Reglerbahn, den Namen oder den Zahlenwert
@@ -660,6 +676,8 @@ Das Menü „Personen“ in der Filterleiste zeigt Fotos mit oder ohne Gesichter
 
 „Ablage › Exportieren …“ (⇧⌘E) exportiert die ausgewählten Fotos, ohne Auswahl alle
 gezeigten, so wie sie entwickelt sind.
+
+![Der Exportdialog mit Format, Qualität, Größe und Metadaten](assets/screens/export-de.webp)
 
 | Einstellung | Bedeutung |
 | --- | --- |

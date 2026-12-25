@@ -68,13 +68,18 @@ in the project folder.
 swift run -c release Folio
 ```
 
-1. Open Folio.
-2. Click **+ Import** at top right or press ⇧⌘I. In
+![Folio's empty window with the Add Photos or Folders button in the middle and Import at top right](assets/screens/start-en.webp)
+
+1. Open Folio. A new catalog is empty and looks like the picture above.
+2. Click **Add Photos or Folders …** in the middle, **+ Import** at top right or press ⇧⌘I. In
    **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
    Click **Add**. Folio includes subfolders only for folders you select.
 3. Photos appear in the grid during import. Progress appears at the bottom
    of the window.
+4. Double-click a photo to see it large, press P to pick it or 1 to 5 to give it stars,
+   and press D to develop it. G brings you back to the grid. The next section shows
+   where everything is.
 
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
@@ -117,10 +122,33 @@ including values written as `4.0`.
 
 ## 3. The window
 
+![The library window in Grid. Numbers mark the library, the grid, the photo details, the filter bar, the view switcher, Import and Export, and the filmstrip button](assets/screens/window-en.webp)
+
+1. **Library** on the left. Choose All Photos, Rejected, Duplicates, a folder,
+   collection, keyword or person. Folding a section keeps your selection.
+   Expand Navigator to see the focused photo.
+2. **Grid** in the middle. Drag the slider at bottom right to change thumbnail
+   size. The number of selected photos is at bottom left.
+3. **Photo details** on the right in Grid and Loupe. The heading names the photo or
+   says how many are selected. The histogram uses the
+   cached thumbnail, so it works offline. Check fine tonal changes in Develop.
+   Rating and Quick Develop act on the selection in Grid and on the current photo
+   in Loupe. You can also view metadata and edit keywords, title and caption.
+4. **Filter bar** above the grid and the map. Search or filter by camera, lens,
+   keyword, rating and flag. A filter that is set stands out in color. The chart
+   button at the right opens the timeline below the bar.
+5. **Views.** Switch between Grid (G), Loupe (E), Develop (D) and Map (M).
+6. **Import and Export.** The button beside them hides or shows the photo details.
+7. **Filmstrip** along the bottom in Loupe and Develop. Scroll to browse, click to
+   select or double-click to open the loupe. The film icon toggles
+   the strip. In Grid it starts hidden and has a switch of its own.
+
 The title bar names the folder, collection, keyword or person you are looking at
 and counts its photos. With filters set it reads “4 of 102 photos”. The name of the
-catalog follows. Switch between
-Grid, Loupe, Develop and Map in the middle. Import and Export are on the right.
+catalog follows.
+
+**Activity** at the bottom shows progress. Open it for all jobs, error details,
+retries and cancellation. An XMP failure leaves export controls available.
 
 Click a section heading to fold or
 expand it. The two sidebar buttons at the top hide or show entire panels.
@@ -129,25 +157,6 @@ Drag the inside edge of either sidebar or the top edge of the filmstrip to
 resize it. The thumbnails grow with the strip. Develop has its own right panel
 width. Folio remembers the sizes and which panels are open. A smaller window
 temporarily limits their size so the photo stays visible.
-
-- **Library** on the left. Choose All Photos, Rejected, Duplicates, a folder,
-  collection, keyword or person. Folding a section keeps your selection.
-  Expand Navigator to see the focused photo.
-- **Grid** in the middle. Drag the slider at bottom right to change thumbnail
-  size. The number of selected photos is at bottom left.
-- **Photo details** on the right in Grid and Loupe. The heading names the photo or
-  says how many are selected. The histogram uses the
-  cached thumbnail, so it works offline. Check fine tonal changes in Develop.
-  Rating and Quick Develop act on the selection in Grid and on the current photo
-  in Loupe. You can also view metadata and edit keywords, title and caption.
-- **Filter bar** above the grid and the map. Search or filter by camera, lens,
-  keyword, rating and flag. A filter that is set stands out in color. The chart
-  button at the right opens the timeline below the bar.
-- **Filmstrip** along the bottom in Loupe and Develop. Scroll to browse, click to
-  select or double-click to open the loupe. The film icon at bottom left toggles
-  the strip. In Grid it starts hidden and has a switch of its own.
-- **Activity** at the bottom shows progress. Open it for all jobs, error details,
-  retries and cancellation. An XMP failure leaves export controls available.
 
 Folio has one library window. In a narrow window, **Filters** opens the secondary
 choices and shows how many are set, as in “Filters (2)”. Search and Reset remain on
@@ -203,6 +212,8 @@ bar shows or hides the timeline.
 **Loupe.** E, Return or a double-click open the photo large. The arrow keys page
 through the photos. Space, Z or a click switch between fitted and 100 %, dragging
 moves the part shown. G or Esc lead back to the grid.
+
+![The loupe with one large photo, the bar with rating, flag and zoom below it, the filmstrip at the bottom and the photo details on the right](assets/screens/loupe-en.webp)
 
 The half-black circle in the bar below the photo, or View › White Loupe Background,
 switches the background between black and white. Folio remembers this preference.
@@ -267,6 +278,8 @@ Smart Collection …” or “Edit …” in the context menu. A place from the 
 within the rule stays as one condition that you can only remove. Folio 0.11 and earlier
 shows a collection whose rule has new parts as empty; its tooltip in the sidebar says why.
 
+![The rule of a smart collection with three conditions and the number of matching photos at bottom left](assets/screens/collection-en.webp)
+
 **Groups of collections.** A group holds collections and other groups, such as “Travel”
 with one group for each trip. Create it with “New Collection Group …” in the **+** menu, or
 inside another group with the context menu of that group. “Move To” in the context menu puts
@@ -327,15 +340,17 @@ For verified groups the keeper gets the keywords, collections and best rating.
 
 ## 8. Developing
 
+D opens the develop view for the selected photo. Every change is only a setting in
+the catalog: the original stays as it is, and every step can be undone (⌘Z) or
+reset altogether.
+
+![The Develop view with the photo in the middle and the histogram and controls on the right](assets/screens/develop-en.webp)
+
 Open **Curve Points** to add and remove points and adjust input and output with
 the keyboard. The two endpoints have fixed inputs. **Crop Percentages** adjusts
 left, top, width and height. Changing a dimension switches to the free aspect ratio.
 Use ⌘Z and ⇧⌘Z for ratings, flags, pasting and resetting settings. Each command
 applies to its original photos even after a filter change.
-
-D opens the develop view for the selected photo. Every change is only a setting in
-the catalog: the original stays as it is, and every step can be undone (⌘Z) or
-reset altogether.
 
 **Controls on the right.** Click a heading to open or close its section.
 Double-click the handle, track, label or displayed value to reset just that
@@ -622,6 +637,8 @@ The “People” menu in the filter bar shows photos with or without faces.
 
 “File › Export …” (⇧⌘E) exports the selected photos, or every photo shown if none
 is selected, as they are developed.
+
+![The export dialog with format, quality, size and metadata](assets/screens/export-en.webp)
 
 | Setting | Meaning |
 | --- | --- |

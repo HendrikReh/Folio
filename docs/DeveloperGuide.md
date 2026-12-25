@@ -1082,6 +1082,29 @@ SwiftPM builds no app bundle, so `swift run Folio` shows the generic icon. A bun
 gets the icon through `Contents/Resources/Folio.icns` and the entry
 `CFBundleIconFile` with the value `Folio` in its `Info.plist`.
 
+### Retaking the screenshots
+
+The pictures in the manuals are in [assets/screens](assets/screens/README.md), one file
+per language. Retake the ones that show something you changed, always in both languages.
+
+1. Use only photographs that may be published. The [list](assets/screens/README.md) names
+   the CC0 photos shown so far. Copy them into one folder per language with speaking names.
+2. Import them into a throwaway catalog named `Folio.folio`, because the title bar shows
+   this name. Add ratings, flags, keywords, collections and a group.
+3. Start the app with `FOLIO_CATALOG` and `FOLIO_LANGUAGE` and bring it to the front, so
+   that the title bar is not dimmed. The English window is 1360 × 860 points. The German
+   one is 1440 × 910, because a narrower window folds the filters into one button.
+4. Capture the window without its shadow, then convert the picture:
+
+   ```bash
+   screencapture -o -w window.png
+   cwebp -q 88 window.png -o docs/assets/screens/loupe-en.webp
+   ```
+
+   For a dialog, crop the picture to the dialog and a narrow margin.
+5. The numbers in `window-en.webp` and `window-de.webp` match the list in section 3 of
+   the manual. Change both together.
+
 ### The commit in the About dialog
 
 The About dialog (`AboutPanel`) takes version, copyright and license from `AppInfo`,
