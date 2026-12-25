@@ -89,16 +89,16 @@ depends on the camera and macOS support.
   even when the camera's automatic rotation was switched off.
 - **Viewing.** A grid for 100,000 photos and more, a loupe with a 100 % view, a
   timeline, filters for camera, lens, keyword, rating and flag, and a full-text
-  search over file name, folder, camera, lens, keywords, names of people, title and
-  description. The title bar names the folder or
+  search over file name, folder, camera, lens, keywords and the ones above them, names
+  of people, title and description. The title bar names the folder or
   collection and counts its photos, and filters that are set stand out. Drag the
   panel edges and filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
   out, fit the picture to the window and switch the loupe background between
   black and white. The histogram switches show clipped shadows and highlights.
 - **Organising.** Stars and flags, with an optional jump to the next photo,
   collections, and smart collections with rules you can edit (all, any or none of the
-  conditions), groups for both that can sit in one another, keywords in a
-  hierarchy (read from and written to sidecars the way Lightroom does), a title and
+  conditions), groups for both that can sit in one another and are arranged by
+  dragging, keywords in a hierarchy (read from and written to sidecars the way Lightroom does), a title and
   a description per photo, stacks. Use red, blue,
   yellow, green and cyan catalog labels for filtering and smart collections.
 - **Cleaning up.** Folio checks the complete files

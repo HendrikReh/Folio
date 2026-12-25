@@ -77,6 +77,39 @@ import Testing
         #expect(try sortedNames(narrowed) == ["a.jpg"])
     }
 
+    /// Every move answers with the change that takes it back.
+    @Test func movesCanBeTakenBack() throws {
+        try catalog.dbPool.write { db in
+            func place(_ table: String, _ column: String, _ id: Int64) throws -> Int64? {
+                try Int64.fetchOne(db, sql: "SELECT \(column) FROM \(table) WHERE id = ?", arguments: [id])
+            }
+            let trips = try CollectionGroup.create(db, name: "Trips")
+            let work = try CollectionGroup.create(db, name: "Work")
+            let inner = try CollectionGroup.create(db, name: "Iceland", parentId: trips)
+            let best = try PhotoCollection.create(db, name: "Best", groupId: trips)
+
+            let back = try LibraryChange.collectionPlace(best, group: work).apply(db)
+            #expect(try place("collection", "groupId", best) == work)
+            let again = try back.apply(db)
+            #expect(try place("collection", "groupId", best) == trips)
+            _ = try again.apply(db)
+            #expect(try place("collection", "groupId", best) == work)
+
+            let up = try LibraryChange.groupPlace(inner, parent: nil).apply(db)
+            #expect(try place("collectionGroup", "parentId", inner) == nil)
+            // A group that has gone since then cannot take anything back: the top does.
+            try CollectionGroup.delete(db, id: trips)
+            _ = try up.apply(db)
+            _ = try back.apply(db)
+            #expect(try place("collectionGroup", "parentId", inner) == nil)
+            #expect(try place("collection", "groupId", best) == nil)
+            // Neither can one that sits inside the moved group by now.
+            try CollectionGroup.setParent(db, id: work, parentId: inner)
+            _ = try LibraryChange.groupPlace(inner, parent: work).apply(db)
+            #expect(try place("collectionGroup", "parentId", inner) == nil)
+        }
+    }
+
     @Test func aGroupWithoutCollectionsShowsNothing() throws {
         try catalog.dbPool.write { db in
             let empty = try CollectionGroup.create(db, name: "Empty")

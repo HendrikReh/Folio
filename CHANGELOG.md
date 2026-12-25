@@ -6,8 +6,20 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Sammlungen und Gruppen lassen sich in der Seitenleiste mit der Maus umordnen: auf
+  eine Gruppe gezogen, landen sie darin, auf eine Sammlung gezogen, daneben, und auf
+  der Überschrift „Sammlungen“ wieder auf der obersten Ebene. Ein Rahmen zeigt, wohin
+  es geht. ⌘Z nimmt das Verschieben zurück, auch das über „Verschieben nach“.
+
 ### Geändert
 
+- Die Suche findet ein Foto auch unter den Stichwörtern, die über seinen eigenen
+  stehen: „Orte“ findet ein Foto mit „Island“, und ein Minus davor schließt es aus.
+  Das gilt auch für Suchbegriffe in Smart-Sammlungen. Beim ersten Öffnen baut Folio
+  dafür den Suchindex des Katalogs neu auf; bei 100.000 Fotos dauert das wenige
+  Sekunden, davor legt es wie immer ein Backup an.
 - Das Handbuch zeigt Folio jetzt in Bildern, auf Deutsch und auf Englisch: das leere
   Fenster beim ersten Start, das Bibliotheksfenster mit Nummern zu jedem Bereich, die
   Lupe, die Regel einer Smart-Sammlung, die Ansicht Entwickeln und den Exportdialog.

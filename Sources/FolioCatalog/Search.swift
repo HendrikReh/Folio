@@ -3,9 +3,9 @@ import GRDB
 
 /// The full-text index: table `assetSearch` (FTS5, trigram tokenizer) with one row per
 /// asset, whose rowid is the asset id. The row's text is what the search looks at: file
-/// name, folder path, camera make and model, lens, keyword names, the names of the
-/// people on the photo, its title and its description, one per line and folded with
-/// `SearchText.fold`.
+/// name, folder path, camera make and model, lens, the names of the keywords and of
+/// those above them, the names of the people on the photo, its title and its
+/// description, one per line and folded with `SearchText.fold`.
 ///
 /// Triggers keep the index current whenever one of those values changes, so no code
 /// that writes to the catalog has to think of it. The triggers call the SQL function
@@ -165,6 +165,71 @@ enum SearchIndex {
             CREATE TRIGGER assetSearch_assetCaption AFTER UPDATE OF title, caption ON asset BEGIN
                 DELETE FROM assetSearch WHERE rowid = NEW.id;
                 INSERT INTO assetSearch(rowid, text) SELECT assetId, text FROM assetSearchSource WHERE assetId = NEW.id;
+            END
+            """)
+        try rebuild(db)
+    }
+
+    /// Adds the keywords above a photo's keywords to its text, so that "Places" finds a
+    /// photo that carries "Iceland": migration `v19-search-keywords-above`. The view is
+    /// replaced as in `addPeople`.
+    static func addKeywordsAbove(_ db: Database) throws {
+        try db.execute(sql: "DROP VIEW assetSearchSource")
+        // UNION, not UNION ALL: a name that is above two of the keywords counts once,
+        // and a circle would end.
+        try db.execute(sql: """
+            CREATE VIEW assetSearchSource AS
+            SELECT asset.id AS assetId,
+                   folio_fold(
+                       file.name || char(10) || folder.path
+                       || char(10) || COALESCE(exif.cameraMake, '')
+                       || char(10) || COALESCE(exif.cameraModel, '')
+                       || char(10) || COALESCE(exif.lens, '')
+                       || char(10) || COALESCE((
+                           SELECT GROUP_CONCAT(name, char(10)) FROM (
+                               WITH RECURSIVE up(id) AS (
+                                   SELECT keywordId FROM assetKeyword WHERE assetKeyword.assetId = asset.id
+                                   UNION
+                                   SELECT keyword.parentId FROM keyword JOIN up ON keyword.id = up.id
+                                   WHERE keyword.parentId IS NOT NULL)
+                               SELECT keyword.name AS name FROM up
+                               JOIN keyword ON keyword.id = up.id
+                               ORDER BY keyword.foldedName)), '')
+                       || char(10) || COALESCE((
+                           SELECT GROUP_CONCAT(name, char(10)) FROM (
+                               SELECT DISTINCT person.name AS name FROM face
+                               JOIN person ON person.id = face.personId
+                               WHERE face.assetId = asset.id
+                               ORDER BY person.foldedName)), '')
+                       || char(10) || COALESCE(asset.title, '')
+                       || char(10) || COALESCE(asset.caption, '')
+                   ) AS text
+            FROM asset
+            JOIN file ON file.id = asset.fileId
+            JOIN folder ON folder.id = file.folderId
+            LEFT JOIN exif ON exif.assetId = asset.id
+            """)
+        // Every keyword with itself and all the keywords below it. A view, because SQLite
+        // does not support WITH in the statements of a trigger.
+        try db.execute(sql: """
+            CREATE VIEW keywordBelow AS
+            WITH RECURSIVE below(topId, id) AS (
+                SELECT id, id FROM keyword
+                UNION
+                SELECT below.topId, keyword.id FROM keyword JOIN below ON keyword.parentId = below.id)
+            SELECT topId, id FROM below
+            """)
+        // A new name or place now concerns the photos of every keyword below as well.
+        let assets = """
+            SELECT assetId FROM assetKeyword
+            WHERE keywordId IN (SELECT id FROM keywordBelow WHERE topId = NEW.id)
+            """
+        try db.execute(sql: "DROP TRIGGER assetSearch_keywordRename")
+        try db.execute(sql: """
+            CREATE TRIGGER assetSearch_keywordChange AFTER UPDATE OF name, parentId ON keyword BEGIN
+                DELETE FROM assetSearch WHERE rowid IN (\(assets));
+                INSERT INTO assetSearch(rowid, text)
+                SELECT assetId, text FROM assetSearchSource WHERE assetId IN (\(assets));
             END
             """)
         try rebuild(db)

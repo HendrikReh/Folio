@@ -187,8 +187,8 @@ and work apart.
 
 ## 4. Finding photos
 
-**Search field (⌘F).** Searches file name, folder, camera, lens, keywords, the
-names of people, title and description.
+**Search field (⌘F).** Searches file name, folder, camera, lens, keywords and the
+keywords above them, the names of people, title and description.
 
 | Input | Effect |
 | --- | --- |
@@ -282,12 +282,20 @@ shows a collection whose rule has new parts as empty; its tooltip in the sidebar
 
 **Groups of collections.** A group holds collections and other groups, such as “Travel”
 with one group for each trip. Create it with “New Collection Group …” in the **+** menu, or
-inside another group with the context menu of that group. “Move To” in the context menu puts
-a collection or a group into another one, or back at the top level. A group shows the photos
+inside another group with the context menu of that group. A group shows the photos
 of all collections in it, also of those in the groups inside it. A photo that is in several
 of them counts once. Click the arrow to fold a group away. Deleting a group deletes nothing
 else: what is in it moves up one level. The commands in the File menu create a collection
 in the selected group. Folio 0.11 and earlier shows all collections in one list.
+
+**Moving collections and groups.** Drag them in the sidebar. A frame shows where they go:
+
+- onto a group: into it,
+- onto a collection: next to it, so into the same group,
+- onto the heading “Collections”: back to the top level.
+
+A group takes everything in it along. It cannot go into itself or into a group inside it.
+“Move To” in the context menu does the same without dragging, and ⌘Z undoes either.
 
 macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”,
 “Bearbeiten” and “Darstellung” when the system runs in German.
@@ -306,8 +314,8 @@ to all photos; if the new name exists already, Folio merges the two.
   Sub-Keyword …”) or puts it somewhere else (“Move To”). “File › New Keyword …”
   creates one below the selected keyword.
 - A keyword also shows the photos of its sub-keywords, and its number in the
-  sidebar counts them. The search field, on the other hand, finds a photo only by
-  its own keywords.
+  sidebar counts them. The search field finds them too: “places” finds a photo with
+  “Iceland”.
 - A deleted keyword hands its sub-keywords to the one above it.
 - Sidecars and exports list a photo with “Iceland” under “Places” too. In sidecars
   the hierarchy is written the way Lightroom writes and reads it, and an import
@@ -918,7 +926,7 @@ The settings (⌘,) have three tabs.
 | R | Developing: crop |
 | [ and ] | Developing, brush: smaller, larger |
 | ⇧⌘C, ⇧⌘V | Copy and paste develop settings |
-| ⌘Z, ⇧⌘Z | Undo or redo ratings, flags and develop changes |
+| ⌘Z, ⇧⌘Z | Undo or redo ratings, flags, develop changes and moving a collection or group |
 | ⌘F | Search field |
 | ⇧⌘I | Add photos or folders |
 | ⇧⌘E | Export |

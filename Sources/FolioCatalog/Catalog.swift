@@ -338,6 +338,10 @@ public final class Catalog: Sendable {
             try CollectionGroup.createTable(db)
         }
 
+        migrator.registerMigration("v19-search-keywords-above") { db in
+            try SearchIndex.addKeywordsAbove(db)
+        }
+
         return migrator
     }
 }

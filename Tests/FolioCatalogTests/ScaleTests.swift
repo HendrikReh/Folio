@@ -178,6 +178,13 @@ struct ScaleTests {
         let keyword = try catalog.dbPool.read { db in try Int64.fetchOne(db, sql: "SELECT id FROM keyword ORDER BY id DESC")! }
         try write("keyword onto 5000 photos") { db in try Keyword.assign(db, keywordId: keyword, to: ids) }
         try write("keyword renamed") { db in _ = try Keyword.rename(db, id: keyword, name: "Umbenannt \(UUID().uuidString.prefix(4))") }
+        // The search finds every photo below by it.
+        let topic = try catalog.dbPool.read { db in
+            try Int64.fetchOne(db, sql: "SELECT id FROM keyword WHERE name = ?", arguments: [ScaleLibrary.topics[0]])!
+        }
+        try write("keyword at the top of a tree renamed") { db in _ = try Keyword.rename(db, id: topic, name: "Umbenannt") }
+        try catalog.dbPool.write { db in _ = try Keyword.rename(db, id: topic, name: ScaleLibrary.topics[0]) }
+        try write("search index built again, as in a migration") { db in try SearchIndex.rebuild(db) }
         let collection = try catalog.dbPool.read { db in try Int64.fetchOne(db, sql: "SELECT id FROM collection WHERE kind = 'manual'")! }
         try write("5000 photos into a collection") { db in try PhotoCollection.add(db, assetIds: ids, to: collection) }
         try write("stack of 3") { db in _ = try PhotoStack.group(db, assetIds: Array(ids[10..<13])) }

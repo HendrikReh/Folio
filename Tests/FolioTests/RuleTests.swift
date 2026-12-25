@@ -342,6 +342,127 @@ import Testing
         #expect(model.collectionGroupPendingDeletion?.id == work)
     }
 
+    /// Drags rows as AppKit does it: the list hands out what is dragged, the view under the
+    /// pointer is asked whether it takes it.
+    @Test func draggingMovesCollectionsAndGroups() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (trips, iceland, work, best, prints) = try await catalog.dbPool.write { db in
+            let trips = try CollectionGroup.create(db, name: "Trips")
+            let iceland = try CollectionGroup.create(db, name: "Iceland", parentId: trips)
+            let work = try CollectionGroup.create(db, name: "Work")
+            return (trips, iceland, work, try PhotoCollection.create(db, name: "Best", groupId: trips),
+                    try PhotoCollection.create(db, name: "Prints"))
+        }
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        _ = NSApplication.shared
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        model.undoManager = undo
+        let content = NSHostingView(rootView: LibrarySidebar().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 250, height: 700),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        model.observeCatalog()
+
+        func outline(_ view: NSView) -> NSOutlineView? {
+            (view as? NSOutlineView) ?? view.subviews.lazy.compactMap { outline($0) }.first
+        }
+        /// Where each collection and group stands in the list, and the heading as nil.
+        func rows() throws -> (list: NSOutlineView, collections: [SidebarSelection?: Int]) {
+            content.layoutSubtreeIfNeeded()
+            let list = try #require(outline(content))
+            var found: [SidebarSelection?: Int] = [:]
+            for row in 0..<list.numberOfRows {
+                model.selection = .all
+                list.selectRowIndexes([row], byExtendingSelection: false)
+                switch model.selection {
+                case .collection, .collectionGroup: found[model.selection] = row
+                default: break
+                }
+            }
+            model.selection = .all
+            // The heading is not a choice. It is right above the first group.
+            if let first = found.values.min() { found[nil] = first - 1 }
+            return (list, found)
+        }
+        /// The view that takes a drag at this height, and whether there is one.
+        func destination(in list: NSOutlineView, y: CGFloat) -> NSView? {
+            let point = list.convert(NSPoint(x: 120, y: y), to: nil)
+            func deepest(_ view: NSView) -> NSView? {
+                guard view.bounds.contains(view.convert(point, from: nil)) else { return nil }
+                return view.subviews.reversed().lazy.compactMap { deepest($0) }.first
+                    ?? (view.registeredDraggedTypes.isEmpty || view === list ? nil : view)
+            }
+            return deepest(list)
+        }
+        /// Picks up a row and lets go over another. Returns whether that one took it.
+        func drag(_ item: SidebarSelection, onto target: SidebarSelection?, at height: CGFloat = 0.5) throws -> Bool {
+            let (list, rows) = try rows()
+            let row = try #require(rows[item])
+            let picked = try #require(list.item(atRow: row))
+            let writer = try #require(list.dataSource?.outlineView?(list, pasteboardWriterForItem: picked))
+            let pasteboard = NSPasteboard(name: .init("folio-test-\(UUID().uuidString)"))
+            defer { pasteboard.releaseGlobally() }
+            pasteboard.clearContents()
+            pasteboard.writeObjects([writer])
+            let targetRow = try #require(rows[target])
+            let place = list.rect(ofRow: targetRow)
+            let y = place.minY + place.height * height
+            let view = try #require(destination(in: list, y: y))
+            let info = FakeDrag(pasteboard: pasteboard, window: window,
+                                location: list.convert(NSPoint(x: 120, y: y), to: nil))
+            guard view.draggingEntered(info) != [] else { return false }
+            defer { view.draggingEnded(info) }
+            return view.draggingUpdated(info) != [] && view.prepareForDragOperation(info) && view.performDragOperation(info)
+        }
+        func grouped<T>(_ work: () throws -> T) rethrows -> T {
+            undo.beginUndoGrouping()
+            defer { undo.endUndoGrouping() }
+            return try work()
+        }
+        func place(of collection: Int64) -> Int64? { model.collections.first { $0.id == collection }?.groupId }
+        try await until { (try? rows().collections.count) == 6 }
+
+        // Into a group, also at the edge of its row, and next to a collection in one.
+        #expect(try grouped { try drag(.collection(prints), onto: .collectionGroup(work), at: 0.05) })
+        try await until { place(of: prints) == work }
+        #expect(try grouped { try drag(.collection(best), onto: .collection(prints), at: 0.95) })
+        try await until { place(of: best) == work }
+        // A group with what is in it, and out to the top.
+        #expect(try grouped { try drag(.collectionGroup(iceland), onto: .collectionGroup(work)) })
+        try await until { model.collectionGroups[iceland]?.parentId == work }
+        #expect(try grouped { try drag(.collection(prints), onto: nil) })
+        try await until { place(of: prints) == nil }
+
+        // Not where it is already, not into itself and not into what is inside it.
+        #expect(try !drag(.collection(best), onto: .collectionGroup(work)))
+        #expect(try !drag(.collectionGroup(trips), onto: nil))
+        #expect(try !drag(.collectionGroup(work), onto: .collectionGroup(work)))
+        #expect(try !drag(.collectionGroup(work), onto: .collectionGroup(iceland)))
+        #expect(try !drag(.collectionGroup(work), onto: .collection(best)))
+
+        // ⌘Z takes back one drag at a time, ⇧⌘Z does it again.
+        // Other tests change the language meanwhile.
+        #expect(["Sammlung verschieben", "Move Collection"].contains(undo.undoActionName))
+        undo.undo()
+        try await until { place(of: prints) == work }
+        undo.undo()
+        try await until { model.collectionGroups[iceland]?.parentId == trips }
+        undo.redo()
+        try await until { model.collectionGroups[iceland]?.parentId == work }
+    }
+
+    /// macOS drops a drag whose type no app declares, which the test above cannot see.
+    @Test func theAppDeclaresWhatIsDragged() throws {
+        let script = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "scripts/release.py")
+        #expect(try String(contentsOf: script, encoding: .utf8)
+            .contains("UTTypeIdentifier=\"\(CollectionDrag.type.identifier)\""))
+    }
+
     // MARK: On to the next photo
 
     private func key(_ character: String, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
@@ -403,4 +524,34 @@ import Testing
         #expect(model.selectedIDs == [order[3]])
         try await until { model.items.last?.rating == 5 }
     }
+}
+
+/// A drag that is over a window, as AppKit describes it to the view below.
+@MainActor private final class FakeDrag: NSObject, @preconcurrency NSDraggingInfo {
+    let draggingPasteboard: NSPasteboard
+    let draggingDestinationWindow: NSWindow?
+    let draggingLocation: NSPoint
+    let draggingSourceOperationMask: NSDragOperation = [.copy, .move, .generic]
+    var draggedImageLocation: NSPoint { draggingLocation }
+    var draggedImage: NSImage? { nil }
+    var draggingSource: Any? { nil }
+    let draggingSequenceNumber = Int.random(in: 1...Int(Int32.max))
+    var draggingFormation = NSDraggingFormation.default
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 1
+    var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+
+    init(pasteboard: NSPasteboard, window: NSWindow, location: NSPoint) {
+        draggingPasteboard = pasteboard
+        draggingDestinationWindow = window
+        draggingLocation = location
+    }
+
+    func slideDraggedImage(to screenPoint: NSPoint) {}
+    func resetSpringLoading() {}
+    func enumerateDraggingItems(
+        options: NSDraggingItemEnumerationOptions, for view: NSView?, classes: [AnyClass],
+        searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+        using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
+    ) {}
 }

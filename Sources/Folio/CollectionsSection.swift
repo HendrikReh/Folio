@@ -1,26 +1,32 @@
 import FolioCatalog
 import FolioCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The sidebar's list of collections in their groups, with a menu to create one.
 struct CollectionsSection: View {
     @Environment(AppModel.self) private var model
 
     @AppStorage("showsCollectionsList") private var isExpanded = true
+    @State private var drag = CollectionDrag()
 
     var body: some View {
-        HStack(spacing: 0) {
-            PanelHeading(title: L10n.text("Sammlungen", en: "Collections"), expanded: $isExpanded,
-                         inset: PanelHeading.insetInList)
-            addCollection.padding(.trailing, 10)
-        }
-        .sectionHeadingRow()
-        if isExpanded {
-            CollectionRows(group: nil)
-            if model.collections.isEmpty && model.collectionGroups.summaries.isEmpty {
-                EmptySectionHint(L10n.text("Mit + eine Sammlung anlegen.", en: "Create a collection with +."))
+        Group {
+            HStack(spacing: 0) {
+                PanelHeading(title: L10n.text("Sammlungen", en: "Collections"), expanded: $isExpanded,
+                             inset: PanelHeading.insetInList)
+                addCollection.padding(.trailing, 10)
+            }
+            .sectionHeadingRow()
+            .collectionDrop(at: nil, in: nil)
+            if isExpanded {
+                CollectionRows(group: nil)
+                if model.collections.isEmpty && model.collectionGroups.summaries.isEmpty {
+                    EmptySectionHint(L10n.text("Mit + eine Sammlung anlegen.", en: "Create a collection with +."))
+                }
             }
         }
+        .environment(drag)
     }
 
     private var addCollection: some View {
@@ -43,6 +49,101 @@ struct CollectionsSection: View {
         case .manual: "rectangle.stack"
         case .smart: "line.3.horizontal.decrease.circle"
         }
+    }
+}
+
+/// Dragging a collection or a group to another place in the list.
+@MainActor @Observable
+final class CollectionDrag {
+    /// Marks the drag as one of Folio's own. No other program sees it.
+    static let type = UTType(exportedAs: "com.hendrikreh.folio.collection")
+
+    /// What was picked up last. A drag of `type` is always the one that set it.
+    @ObservationIgnored var item: SidebarSelection?
+    /// The row the pointer is over if it takes the item, and the group it would go into.
+    var target: Target?
+
+    struct Target: Equatable {
+        /// Nil for the heading.
+        let row: SidebarSelection?
+        /// Nil for the top.
+        let group: Int64?
+    }
+
+    func provider(for item: SidebarSelection) -> NSItemProvider {
+        self.item = item
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(
+            forTypeIdentifier: Self.type.identifier, visibility: .ownProcess
+        ) { completion in
+            completion(Data(), nil)
+            return nil
+        }
+        return provider
+    }
+}
+
+/// A row that takes a collection or a group: a group puts it inside, a collection next to
+/// itself, the heading at the top.
+private struct CollectionDrop: ViewModifier, DropDelegate {
+    @Environment(AppModel.self) private var model
+    @Environment(CollectionDrag.self) private var drag
+    let row: SidebarSelection?
+    let group: Int64?
+
+    /// The heading fills its row. The list centers the content of the others, and without
+    /// an outset the drop would miss between two rows.
+    private var outset: CGFloat { row == nil ? 0 : 6 }
+
+    private var target: CollectionDrag.Target { CollectionDrag.Target(row: row, group: group) }
+
+    /// The row of the place itself is marked, also while the pointer is over a collection
+    /// in it.
+    private var isMarked: Bool {
+        guard let target = drag.target, target.group == group else { return false }
+        return row == group.map(SidebarSelection.collectionGroup)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, outset)
+            .contentShape(Rectangle())
+            .background {
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .padding(EdgeInsets(top: 1, leading: -4, bottom: 1, trailing: -4))
+                    .opacity(isMarked ? 1 : 0)
+            }
+            .onDrop(of: [CollectionDrag.type], delegate: self)
+            .padding(.vertical, -outset)
+    }
+
+    func validateDrop(info: DropInfo) -> Bool {
+        guard let item = drag.item, info.hasItemsConforming(to: [CollectionDrag.type]) else { return false }
+        return model.canMove(item, toGroup: group)
+    }
+
+    func dropEntered(info: DropInfo) { drag.target = target }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func dropExited(info: DropInfo) {
+        // The next row may have been entered already.
+        if drag.target == target { drag.target = nil }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        drag.target = nil
+        guard let item = drag.item, model.canMove(item, toGroup: group) else { return false }
+        model.move(item, toGroup: group)
+        return true
+    }
+}
+
+extension View {
+    fileprivate func collectionDrop(at row: SidebarSelection?, in group: Int64?) -> some View {
+        modifier(CollectionDrop(row: row, group: group))
     }
 }
 
@@ -99,19 +200,22 @@ private struct CollectionRows: View {
 
 private struct CollectionGroupRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(CollectionDrag.self) private var drag
     let group: CollectionGroupSummary
 
     var body: some View {
         Label(group.name, systemImage: CollectionsSection.groupSymbol)
+            .collectionDrop(at: group.sidebarRow, in: group.id)
             .countBadge(group.photoCount)
             .help(L10n.text("Sammlungsgruppe: alle Fotos der Sammlungen darin",
                             en: "Collection group: every photo of the collections in it"))
             .tag(group.sidebarRow)
+            .itemProvider { drag.provider(for: group.sidebarRow) }
             .contextMenu {
                 NewCollectionButtons(group: group.id)
                 Divider()
                 MoveToGroupMenu(place: group.parentId, excluded: model.collectionGroups.subtree(of: group.id)) {
-                    model.moveCollectionGroup(group.id, under: $0)
+                    model.move(group.sidebarRow, toGroup: $0)
                 }
                 Button(L10n.text("Umbenennen …", en: "Rename …")) { model.promptToRename(group) }
                 Button(L10n.text("Löschen …", en: "Delete …")) { model.collectionGroupPendingDeletion = group }
@@ -121,13 +225,16 @@ private struct CollectionGroupRow: View {
 
 private struct CollectionRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(CollectionDrag.self) private var drag
     let collection: CollectionSummary
 
     var body: some View {
         Label(collection.name, systemImage: CollectionsSection.symbol(for: collection.kind))
+            .collectionDrop(at: collection.sidebarRow, in: collection.groupId)
             .countBadge(collection.photoCount)
             .help(help)
             .tag(collection.sidebarRow)
+            .itemProvider { drag.provider(for: collection.sidebarRow) }
             .contextMenu {
                 if collection.kind == .manual {
                     Button(L10n.text("Auswahl hinzufügen", en: "Add Selection")) {
@@ -139,7 +246,7 @@ private struct CollectionRow: View {
                         .disabled(collection.rule == nil)
                 }
                 Divider()
-                MoveToGroupMenu(place: collection.groupId) { model.moveCollection(collection.id, toGroup: $0) }
+                MoveToGroupMenu(place: collection.groupId) { model.move(collection.sidebarRow, toGroup: $0) }
                 Button(L10n.text("Umbenennen …", en: "Rename …")) { model.promptToRename(collection) }
                 Button(L10n.text("Löschen …", en: "Delete …")) { model.collectionPendingDeletion = collection }
             }
@@ -192,8 +299,8 @@ struct EmptyCollectionGroupView: View {
             systemImage: CollectionsSection.groupSymbol,
             description: Text(
                 L10n.text(
-                    "Eine Gruppe zeigt die Fotos aller Sammlungen darin. Mit einem Rechtsklick auf eine Sammlung verschiebst du sie hierher.",
-                    en: "A group shows the photos of every collection in it. Right-click a collection to move it here."
+                    "Eine Gruppe zeigt die Fotos aller Sammlungen darin. Ziehe eine Sammlung in der Seitenleiste auf die Gruppe.",
+                    en: "A group shows the photos of every collection in it. Drag a collection onto the group in the sidebar."
                 )
             )
         )

@@ -184,6 +184,7 @@ the photo with everything attached to it.
 | `v16-color-labels` | `asset.colorLabel` stores zero for unlabeled photos and 1–5 for the five catalog colors |
 | `v17-image-editors` | `externalDeveloper.input` (`original` or `developed`: what the app gets), `editedCopy`: the TIFFs Folio made for an image editor |
 | `v18-collection-groups` | `collectionGroup` with `parentId`: the group a group is in; `collection.groupId` |
+| `v19-search-keywords-above` | `assetSearchSource` with the keywords above a photo's own, view `keywordBelow`, trigger `assetSearch_keywordChange` |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -227,7 +228,10 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   of the index. View
   and triggers call the SQL function `folio_fold`, which `Catalog` registers on
   every connection. That is why the `sqlite3` tool can read the catalog but cannot
-  write to these tables.
+  write to these tables. A photo's text holds the keywords above its own as well, so a
+  keyword with a new name or place rewrites the photos of all keywords below it. The
+  trigger finds them through the view `keywordBelow`, because SQLite does not support
+  `WITH` in the statements of a trigger.
 - **The integrity check needs a connection of its own.** A connection that has read
   the search index keeps part of it in memory. Once another connection has written
   to the index, `PRAGMA integrity_check` on the first one reports
@@ -263,8 +267,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   `Asset` record**, so that importing again does not reset them.
 - **Keywords form a tree** through `keyword.parentId` (since 0.9.0).
   `Keyword.subtreeSQL` is the recursive query below a keyword; `PhotoFilter.keywordId`
-  and the counts of the sidebar (`KeywordSummary.shownCount`) use it, the search
-  index does not. `setParent` refuses a cycle, `delete` hands the children up,
+  and the counts of the sidebar (`KeywordSummary.shownCount`) use it; the search index
+  looks the other way, up from a photo's keywords. `setParent` refuses a cycle, `delete` hands the children up,
   `rename` to an existing name merges and moves the children along. A sidecar holds
   the paths in `lr:hierarchicalSubject` (“Places|Iceland”) and every name with its
   parents in `dc:subject`; `Keyword.forFile` gives both, `Keyword.paths(names:
@@ -852,6 +856,12 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   number. Show counts with `countBadge`, because `badge(_: Int)` groups digits as in
   the Mac's region. Groups of collections nest `DisclosureGroup`s, and which ones are
   folded is stored for each catalog under its path (`collapsedCollectionGroups`).
+- **Dragging in the sidebar** uses `.itemProvider`, which leaves a click to the list,
+  and one `CollectionDrop` for each row. `CollectionDrag.item` remembers what was picked
+  up, so a row can refuse it while the pointer is still moving. macOS drops a drag whose
+  type no app declares: `CollectionDrag.type` stands in the `Info.plist` that
+  `release.py` writes, and under `swift run` dragging does nothing. Use “Move To” there,
+  or a bundle with that entry. `LibraryChange.collectionPlace` and `groupPlace` undo both.
 - **The grid stays mounted behind Loupe, Develop and Map** to keep its position. It is
   hidden from assistive access there; a new view mode must do the same.
 - **Panels and viewing in 0.10.0.** `ResizablePanel` stores a preferred size
@@ -958,7 +968,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v19-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v20-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create
@@ -1283,8 +1293,8 @@ So that nobody takes them for done:
   photo is unchanged.
 - Of the image editors only Affinity 3.2.3 has been tried. A copy saved under another
   name or renamed in the Finder is not followed.
-- The search finds a photo by its own keywords only, not by their parents.
-- Collections and groups move with “Move To” in the context menu, not by dragging.
+- Keywords move with “Move To” in the context menu, not by dragging. Photos cannot be
+  dragged onto a collection.
 - Thumbnails that version 0.6.0 wrote squeezed for Sony ARW are not replaced by
   Folio on its own. The user has to run “Make Thumbnails Again” or
   `folio-cli thumbnails`; nothing recognises a squeezed thumbnail.
