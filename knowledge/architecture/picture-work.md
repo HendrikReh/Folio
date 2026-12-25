@@ -3,26 +3,29 @@ type: Architecture
 title: "Why RAW rendering can stall"
 description: "Explain how Folio keeps synchronous image decoding off Swift’s cooperative thread pool, limits concurrency and sets priorities."
 tags: [concurrency, raw, dispatch, performance]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:16:46Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T13:32:33Z" }
 sources:
   - id: work
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/PictureWork.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/PictureWork.swift"
     title: "Sources/FolioCore/PictureWork.swift"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCoreTests/PictureWorkTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCoreTests/PictureWorkTests.swift"
     title: "Tests/FolioCoreTests/PictureWorkTests.swift"
   - id: engine
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/RenderEngine.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/RenderEngine.swift"
     title: "Sources/FolioRender/RenderEngine.swift"
   - id: importer
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/Importer.swift#L159-L167"
-    title: "Sources/FolioImport/Importer.swift lines 159–167"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/Importer.swift#L190-L198"
+    title: "Sources/FolioImport/Importer.swift lines 190–198"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L635-L652"
-    title: "docs/TestManual.md lines 635–652"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L655-L672"
+    title: "docs/TestManual.md lines 655–672"
   - id: concurrency
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L707-L752"
-    title: "docs/DeveloperGuide.md lines 707–752"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L764-L812"
+    title: "docs/DeveloperGuide.md lines 764–812"
+  - id: nap
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/EditedCopyFollower.swift#L3-L15"
+    title: "Sources/Folio/EditedCopyFollower.swift lines 3–15"
 ---
 
 A RAW decoder can block its caller while waiting for work it submitted to Dispatch. If every Swift worker is blocked in that state, progress can stop. `Task.detached` still runs on the cooperative pool. Folio routes blocking picture work from asynchronous callers through `PictureWork.run`.[^work]
@@ -40,15 +43,18 @@ Use the shared helpers instead of a task group of your own. `PictureWork.map` re
 
 `PictureWork.runUnlessCancelled` skips work whose task was cancelled before its turn came. The grid uses it for thumbnails of cells that were scrolled past.[^work][^concurrency]
 
+Priority does not help while other windows cover Folio. App Nap then slows the whole process, whatever `qos` says. `AppNapPause` holds it off, but so far only for photos on their way to and from an [image editor](../workflows/editors.md). Import, previews and export behind another window still slow down.[^nap][^concurrency]
+
 # Interactive rendering
 
 `DevelopSession` serializes frames on a dedicated queue and can reuse decoded data. `RenderEngine` requests `deferred: false` so drawing a large image repeatedly does not trigger a new render on the drawing thread.[^engine]
 
 For a hang, take a process sample and inspect the blocked workers before changing parallelism. Check calls to `RenderEngine` and `PreviewRenderer` from asynchronous code. `PictureWorkTests` exercises the limit, the helpers, cancellation and the error path. See the [diagnostic playbook](../playbooks/troubleshooting.md).[^manual][^work][^tests]
 
-[^work]: [Sources/FolioCore/PictureWork.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/PictureWork.swift)
-[^tests]: [Tests/FolioCoreTests/PictureWorkTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCoreTests/PictureWorkTests.swift)
-[^engine]: [Sources/FolioRender/RenderEngine.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/RenderEngine.swift)
-[^importer]: [Sources/FolioImport/Importer.swift lines 159–167](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/Importer.swift#L159-L167)
-[^manual]: [docs/TestManual.md lines 635–652](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L635-L652)
-[^concurrency]: [docs/DeveloperGuide.md lines 707–752](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L707-L752)
+[^work]: [Sources/FolioCore/PictureWork.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/PictureWork.swift)
+[^tests]: [Tests/FolioCoreTests/PictureWorkTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCoreTests/PictureWorkTests.swift)
+[^engine]: [Sources/FolioRender/RenderEngine.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/RenderEngine.swift)
+[^importer]: [Sources/FolioImport/Importer.swift lines 190–198](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/Importer.swift#L190-L198)
+[^manual]: [docs/TestManual.md lines 655–672](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L655-L672)
+[^concurrency]: [docs/DeveloperGuide.md lines 764–812](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L764-L812)
+[^nap]: [Sources/Folio/EditedCopyFollower.swift lines 3–15](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/EditedCopyFollower.swift#L3-L15)

@@ -6,50 +6,50 @@ tags: [masks, luminosity, sky, brush, monochrome, core-image, core-ml]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L297-L474"
-    title: "docs/Manual.md lines 297–474"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L328-L505"
+    title: "docs/Manual.md lines 328–505"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L647-L705"
-    title: "docs/DeveloperGuide.md lines 647–705"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L704-L762"
+    title: "docs/DeveloperGuide.md lines 704–762"
   - id: graph
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/DevelopPipeline.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DevelopPipeline.swift"
     title: "Sources/FolioRender/DevelopPipeline.swift"
   - id: selection
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/Selection.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/Selection.swift"
     title: "Sources/FolioRender/Selection.swift"
   - id: sky
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/SkyMask.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/SkyMask.swift"
     title: "Sources/FolioRender/SkyMask.swift"
   - id: tools
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/TonalTools.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/TonalTools.swift"
     title: "Sources/FolioCore/TonalTools.swift"
   - id: model
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/DevelopModel.swift#L191-L217"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/DevelopModel.swift#L191-L217"
     title: "Sources/Folio/DevelopModel.swift lines 191–217"
   - id: brush
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/BrushMask.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/BrushMask.swift"
     title: "Sources/FolioRender/BrushMask.swift"
   - id: tiff
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/MaskTIFF.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/MaskTIFF.swift"
     title: "Sources/FolioRender/MaskTIFF.swift"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L330-L357"
-    title: "docs/TestManual.md lines 330–357"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L337-L364"
+    title: "docs/TestManual.md lines 337–364"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioRenderTests/TonalToolsTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioRenderTests/TonalToolsTests.swift"
     title: "Tests/FolioRenderTests/TonalToolsTests.swift"
   - id: skytests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioRenderTests/SkyMaskTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioRenderTests/SkyMaskTests.swift"
     title: "Tests/FolioRenderTests/SkyMaskTests.swift"
   - id: lumtests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioRenderTests/LuminosityMaskTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioRenderTests/LuminosityMaskTests.swift"
     title: "Tests/FolioRenderTests/LuminosityMaskTests.swift"
   - id: cache
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/MaskCache.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/MaskCache.swift"
     title: "Sources/FolioRender/MaskCache.swift"
   - id: status
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L156-L184"
-    title: "README.md lines 156–184"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L164-L192"
+    title: "README.md lines 164–192"
 ---
 
 Open **Develop › Local Adjustments** to limit a change to part of a photo. The gradient, subject and brush masks are joined by luminosity masks since 0.10.0 and by **Select Sky** since [0.11.0](../reference/status.md). The settings live in the photo’s `DevelopSettings`, so [undo, presets and sidecars](development.md) carry them.[^manual][^guide]
@@ -106,18 +106,18 @@ ENT-17 through ENT-23 cover these tools by hand. For the automated part, run the
 swift test --disable-automatic-resolution --filter 'LuminosityMaskTests|TonalToolsTests|SkyMaskTests'
 ```
 
-[^manual]: [docs/Manual.md lines 297–474](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L297-L474)
-[^guide]: [docs/DeveloperGuide.md lines 647–705](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L647-L705)
-[^graph]: [Sources/FolioRender/DevelopPipeline.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/DevelopPipeline.swift)
-[^selection]: [Sources/FolioRender/Selection.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/Selection.swift)
-[^sky]: [Sources/FolioRender/SkyMask.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/SkyMask.swift)
-[^tools]: [Sources/FolioCore/TonalTools.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/TonalTools.swift)
-[^model]: [Sources/Folio/DevelopModel.swift lines 191–217](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/DevelopModel.swift#L191-L217)
-[^brush]: [Sources/FolioRender/BrushMask.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/BrushMask.swift)
-[^tiff]: [Sources/FolioRender/MaskTIFF.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/MaskTIFF.swift)
-[^checks]: [docs/TestManual.md lines 330–357](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L330-L357)
-[^tests]: [Tests/FolioRenderTests/TonalToolsTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioRenderTests/TonalToolsTests.swift)
-[^skytests]: [Tests/FolioRenderTests/SkyMaskTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioRenderTests/SkyMaskTests.swift)
-[^lumtests]: [Tests/FolioRenderTests/LuminosityMaskTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioRenderTests/LuminosityMaskTests.swift)
-[^cache]: [Sources/FolioRender/MaskCache.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioRender/MaskCache.swift)
-[^status]: [README.md lines 156–184](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L156-L184)
+[^manual]: [docs/Manual.md lines 328–505](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L328-L505)
+[^guide]: [docs/DeveloperGuide.md lines 704–762](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L704-L762)
+[^graph]: [Sources/FolioRender/DevelopPipeline.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DevelopPipeline.swift)
+[^selection]: [Sources/FolioRender/Selection.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/Selection.swift)
+[^sky]: [Sources/FolioRender/SkyMask.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/SkyMask.swift)
+[^tools]: [Sources/FolioCore/TonalTools.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/TonalTools.swift)
+[^model]: [Sources/Folio/DevelopModel.swift lines 191–217](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/DevelopModel.swift#L191-L217)
+[^brush]: [Sources/FolioRender/BrushMask.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/BrushMask.swift)
+[^tiff]: [Sources/FolioRender/MaskTIFF.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/MaskTIFF.swift)
+[^checks]: [docs/TestManual.md lines 337–364](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L337-L364)
+[^tests]: [Tests/FolioRenderTests/TonalToolsTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioRenderTests/TonalToolsTests.swift)
+[^skytests]: [Tests/FolioRenderTests/SkyMaskTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioRenderTests/SkyMaskTests.swift)
+[^lumtests]: [Tests/FolioRenderTests/LuminosityMaskTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioRenderTests/LuminosityMaskTests.swift)
+[^cache]: [Sources/FolioRender/MaskCache.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/MaskCache.swift)
+[^status]: [README.md lines 164–192](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L164-L192)

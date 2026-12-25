@@ -6,13 +6,15 @@ description: "Use this guide to understand Folio’s macOS photo workflows, trac
 
 # Folio knowledge base
 
-This guide covers [version 0.11.0](reference/status.md), released on 24 December 2026, at [`5b569f1`](https://github.com/HendrikReh/Folio/commit/5b569f1d9ced940b8c2002c822ff992c06192640). Each topic cites the source files at that revision. The footnote labels also give repository paths for offline use.
+This guide covers [version 0.12.0](reference/status.md), released on 25 December 2026, at [`18e5152`](https://github.com/HendrikReh/Folio/commit/18e515242ada559c455763669350b4d9a03258c7). Each topic cites the source files at that revision. The footnote labels also give repository paths for offline use.
 
 ## Start with a task
 
 * [Run Folio with a disposable catalog](playbooks/setup.md) - Build the app and CLI, select the same throwaway package for both and keep source photos safe.
 * [Import and reimport](workflows/import.md) - Trace what gets scanned, unchanged-file skips, metadata precedence and invalidation after an original changes.
 * [DNG input, export and color reproduction](reference/dng.md) - Check the primary image and metadata, compare color across readers and apply Folio’s optional RawTherapee profile.
+* [Round trip to an image editor](workflows/editors.md) - Follow a developed photo as a TIFF into Affinity and back, and find out why a saved change does not show in Folio.
+* [Filters, collections and the timeline](catalog/filters.md) - See how filters, rules and groups choose photos and why the grid, sidebar counts, map and monthly timeline can show different totals.
 * [Previews and offline work](workflows/previews.md) - Choose the right preview before disconnecting a volume and diagnose a missing or stale image.
 * [Duplicate review and Trash](workflows/cleanup.md) - Distinguish catalog-wide duplicate rejection from moving only the visible rejected originals to the macOS Trash.
 * [Masks and black and white](workflows/masks.md) - Trace how Folio builds a selection, combines masks and mixes black and white, and why a mask can come out empty.
@@ -24,7 +26,7 @@ This guide covers [version 0.11.0](reference/status.md), released on 24 December
 * [Working on Folio with a coding agent](playbooks/agents.md) - Check the source revision, choose documentation and tests for a change, and use Stack Overflow for Agents when useful.
 * [Troubleshoot missing photos, stale images and hangs](playbooks/troubleshooting.md) - Choose a first check for common symptoms and capture enough evidence for a reproducible report.
 
-## Browse all 28 topics
+## Browse all 29 topics
 
 * [Workflows](workflows/index.md) - Trace a photograph from import through editing, output and recovery.
 * [Catalog](catalog/index.md) - Look up photo identity, selection rules, metadata and local analysis.
@@ -36,10 +38,10 @@ This guide covers [version 0.11.0](reference/status.md), released on 24 December
 
 | Audience | English | Deutsch |
 | --- | --- | --- |
-| Photographers | [Manual](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md) | [Handbuch](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Handbuch.md) |
-| Testers | [Test manual](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md) | [Testhandbuch](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Testhandbuch.md) |
-| Developers | [Developer guide](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md) | [Entwicklerhandbuch](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Entwicklerhandbuch.md) |
+| Photographers | [Manual](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md) | [Handbuch](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Handbuch.md) |
+| Testers | [Test manual](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md) | [Testhandbuch](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Testhandbuch.md) |
+| Developers | [Developer guide](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md) | [Entwicklerhandbuch](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Entwicklerhandbuch.md) |
 
 ## About this bundle
 
-The [bundle history](log.md) records changes to this guide. The [German changelog](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md) records changes to Folio. These pages were generated from the repository and have no independent review recorded. When working on a newer checkout, compare the cited revision with the current files.
+The [bundle history](log.md) records changes to this guide. The [German changelog](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md) records changes to Folio. These pages were generated from the repository and have no independent review recorded. When working on a newer checkout, compare the cited revision with the current files.

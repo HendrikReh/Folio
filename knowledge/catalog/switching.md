@@ -3,65 +3,71 @@ type: Data model
 title: "Several catalogs and shared settings"
 description: "See how Folio switches between catalogs, what every catalog on the Mac shares and why a missing catalog is never replaced by an empty one."
 tags: [catalogs, switching, presets, external, settings, sqlite]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:21:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T13:30:26Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L151-L171"
-    title: "docs/Manual.md lines 151–171"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L157-L177"
+    title: "docs/Manual.md lines 157–177"
   - id: presets
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L467-L470"
-    title: "docs/Manual.md lines 467–470"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L498-L501"
+    title: "docs/Manual.md lines 498–501"
   - id: external
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L476-L494"
-    title: "docs/Manual.md lines 476–494"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L507-L569"
+    title: "docs/Manual.md lines 507–569"
   - id: restore
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L738-L772"
-    title: "docs/Manual.md lines 738–772"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L819-L853"
+    title: "docs/Manual.md lines 819–853"
   - id: history
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogHistory.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CatalogHistory.swift"
     title: "Sources/Folio/CatalogHistory.swift"
   - id: views
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogViews.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CatalogViews.swift"
     title: "Sources/Folio/CatalogViews.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/FolioApp.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/FolioApp.swift"
     title: "Sources/Folio/FolioApp.swift"
   - id: catalog
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L18-L64"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Catalog.swift#L18-L64"
     title: "Sources/FolioCatalog/Catalog.swift lines 18–64"
   - id: shared
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/SharedSettings.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/SharedSettings.swift"
     title: "Sources/FolioCatalog/SharedSettings.swift"
   - id: developers
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/SharedDevelopers.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/SharedDevelopers.swift"
     title: "Sources/FolioCatalog/SharedDevelopers.swift"
   - id: model
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L484-L578"
-    title: "Sources/Folio/AppModel.swift lines 484–578"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel.swift#L510-L605"
+    title: "Sources/Folio/AppModel.swift lines 510–605"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L281-L304"
-    title: "docs/DeveloperGuide.md lines 281–304"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L297-L322"
+    title: "docs/DeveloperGuide.md lines 297–322"
   - id: run
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L840-L851"
-    title: "docs/DeveloperGuide.md lines 840–851"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L902-L913"
+    title: "docs/DeveloperGuide.md lines 902–913"
   - id: command
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExternalCommands.swift#L18-L37"
-    title: "Sources/folio-cli/ExternalCommands.swift lines 18–37"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/ExternalCommands.swift#L18-L38"
+    title: "Sources/folio-cli/ExternalCommands.swift lines 18–38"
   - id: trial
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L72-L87"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L72-L87"
     title: "docs/TestManual.md lines 72–87"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L466-L478"
-    title: "docs/TestManual.md lines 466–478"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L485-L497"
+    title: "docs/TestManual.md lines 485–497"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioTests/CatalogHistoryTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioTests/CatalogHistoryTests.swift"
     title: "Tests/FolioTests/CatalogHistoryTests.swift"
   - id: listtests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/SharedSettingsTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCatalogTests/SharedSettingsTests.swift"
     title: "Tests/FolioCatalogTests/SharedSettingsTests.swift"
   - id: devtests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/SharedDevelopersTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCatalogTests/SharedDevelopersTests.swift"
     title: "Tests/FolioCatalogTests/SharedDevelopersTests.swift"
+  - id: advance
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/PhotoCommand.swift#L56-L69"
+    title: "Sources/Folio/PhotoCommand.swift lines 56–69"
+  - id: folded
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CollectionsSection.swift#L67-L98"
+    title: "Sources/Folio/CollectionsSection.swift lines 67–98"
 ---
 
 Since [0.11.0](../reference/status.md) Folio can keep several [catalogs](storage.md). One is still the simplest choice, because search, people and collections work within one catalog only. A second one can keep family and work apart.[^manual]
@@ -93,9 +99,9 @@ Everything in `AppModel` belongs to one catalog, so Folio starts again to switch
 | Setting | Applies to |
 | --- | --- |
 | [Presets](../workflows/development.md) and [external developers](../workflows/stacks.md) | All catalogs, through the shared list below. [^guide] |
-| Language, preview limits, backup schedule, export options | All catalogs, in the user defaults. Each catalog’s previews count separately. [^guide][^manual] |
+| Language, preview limits, backup schedule, export options, **Auto Advance** | All catalogs, in the user defaults. Each catalog’s previews count separately. [^guide][^manual][^advance] |
 | [Sidecar writing](../workflows/sidecars.md) and [image analysis](analysis.md) | One catalog. [^guide][^manual] |
-| Search, people, keywords and collections | One catalog. [^manual] |
+| Search, people, keywords, collections and their [groups](filters.md) | One catalog. Which groups are folded is stored per catalog path. [^manual][^folded] |
 
 If the same photo is in two catalogs that both write sidecars, they share its one sidecar and the last change wins. Write sidecars from only one of them.[^manual]
 
@@ -104,7 +110,8 @@ If the same photo is in two catalogs that both write sidecars, they share its on
 The list is an SQLite file of its own, `~/Library/Application Support/Folio/Shared.sqlite`. `FOLIO_SHARED` names another one. A trial with `FOLIO_CATALOG` and without `FOLIO_SHARED` uses only what its own catalog holds.[^guide][^model][^trial]
 
 * **Presets.** Each catalog keeps a copy, so its backups contain them. The setting `presets.copy` marks a copy that came from the list. When Folio opens a catalog with an unchanged copy, the list wins. Otherwise the catalog’s presets are added to the list. Two presets with the same name and different settings both stay, and one gets a number.[^shared][^presets][^listtests]
-* **External developers.** `SharedSettings.syncDevelopers` compares the list, the catalog and what both held at the last sync. A change on one side goes to the other. Changes on both sides leave two developers. A removed developer stays in a catalog that still waits for its results.[^developers][^external][^devtests]
+* **External developers.** `SharedSettings.syncDevelopers` compares the list, the catalog and what both held at the last sync. A change on one side goes to the other. Changes on both sides leave two developers. A removed developer stays in a catalog that still waits for its results. The list also says whether an app gets the original or the [developed photo](../workflows/editors.md). Notes from 0.11.0 or earlier lack this and count as “original”.[^developers][^external][^guide][^devtests]
+* **Known apps.** Folio enters an installed PureRAW and an installed Affinity once. The list remembers that, so a new catalog does not bring back one you removed.[^developers]
 * **After a restore**, presets saved since the backup stay and those only the backup has come back. External developers stay as they are now.[^restore][^shared]
 
 If the list cannot be opened, Folio reports it and goes on with the copy in the catalog.[^model] In code, change presets only through `AppModel.writePresets` and developers only through `AppModel.writeDevelopers`, which update both places.[^guide]
@@ -121,22 +128,24 @@ KAT-1 through KAT-6 cover creating, switching, a missing and a damaged catalog b
 swift test --disable-automatic-resolution --filter 'CatalogFileTests|CatalogHistoryTests|SharedSettingsTests|SharedDevelopersTests'
 ```
 
-[^manual]: [docs/Manual.md lines 151–171](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L151-L171)
-[^presets]: [docs/Manual.md lines 467–470](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L467-L470)
-[^external]: [docs/Manual.md lines 476–494](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L476-L494)
-[^restore]: [docs/Manual.md lines 738–772](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L738-L772)
-[^history]: [Sources/Folio/CatalogHistory.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogHistory.swift)
-[^views]: [Sources/Folio/CatalogViews.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogViews.swift)
-[^app]: [Sources/Folio/FolioApp.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/FolioApp.swift)
-[^catalog]: [Sources/FolioCatalog/Catalog.swift lines 18–64](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L18-L64)
-[^shared]: [Sources/FolioCatalog/SharedSettings.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/SharedSettings.swift)
-[^developers]: [Sources/FolioCatalog/SharedDevelopers.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/SharedDevelopers.swift)
-[^model]: [Sources/Folio/AppModel.swift lines 484–578](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L484-L578)
-[^guide]: [docs/DeveloperGuide.md lines 281–304](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L281-L304)
-[^run]: [docs/DeveloperGuide.md lines 840–851](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L840-L851)
-[^command]: [Sources/folio-cli/ExternalCommands.swift lines 18–37](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/ExternalCommands.swift#L18-L37)
-[^trial]: [docs/TestManual.md lines 72–87](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L72-L87)
-[^checks]: [docs/TestManual.md lines 466–478](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L466-L478)
-[^tests]: [Tests/FolioTests/CatalogHistoryTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioTests/CatalogHistoryTests.swift)
-[^listtests]: [Tests/FolioCatalogTests/SharedSettingsTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/SharedSettingsTests.swift)
-[^devtests]: [Tests/FolioCatalogTests/SharedDevelopersTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCatalogTests/SharedDevelopersTests.swift)
+[^manual]: [docs/Manual.md lines 157–177](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L157-L177)
+[^presets]: [docs/Manual.md lines 498–501](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L498-L501)
+[^external]: [docs/Manual.md lines 507–569](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L507-L569)
+[^restore]: [docs/Manual.md lines 819–853](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L819-L853)
+[^history]: [Sources/Folio/CatalogHistory.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CatalogHistory.swift)
+[^views]: [Sources/Folio/CatalogViews.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CatalogViews.swift)
+[^app]: [Sources/Folio/FolioApp.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/FolioApp.swift)
+[^catalog]: [Sources/FolioCatalog/Catalog.swift lines 18–64](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Catalog.swift#L18-L64)
+[^shared]: [Sources/FolioCatalog/SharedSettings.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/SharedSettings.swift)
+[^developers]: [Sources/FolioCatalog/SharedDevelopers.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/SharedDevelopers.swift)
+[^model]: [Sources/Folio/AppModel.swift lines 510–605](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel.swift#L510-L605)
+[^guide]: [docs/DeveloperGuide.md lines 297–322](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L297-L322)
+[^run]: [docs/DeveloperGuide.md lines 902–913](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L902-L913)
+[^command]: [Sources/folio-cli/ExternalCommands.swift lines 18–38](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/ExternalCommands.swift#L18-L38)
+[^trial]: [docs/TestManual.md lines 72–87](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L72-L87)
+[^checks]: [docs/TestManual.md lines 485–497](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L485-L497)
+[^tests]: [Tests/FolioTests/CatalogHistoryTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioTests/CatalogHistoryTests.swift)
+[^listtests]: [Tests/FolioCatalogTests/SharedSettingsTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCatalogTests/SharedSettingsTests.swift)
+[^devtests]: [Tests/FolioCatalogTests/SharedDevelopersTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCatalogTests/SharedDevelopersTests.swift)
+[^advance]: [Sources/Folio/PhotoCommand.swift lines 56–69](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/PhotoCommand.swift#L56-L69)
+[^folded]: [Sources/Folio/CollectionsSection.swift lines 67–98](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CollectionsSection.swift#L67-L98)
