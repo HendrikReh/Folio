@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Das Handbuch zeigt Folio jetzt in Bildern, auf Deutsch und auf Englisch: das leere
+  Fenster beim ersten Start, das Bibliotheksfenster mit Nummern zu jedem Bereich, die
+  Lupe, die Regel einer Smart-Sammlung, die Ansicht Entwickeln und den Exportdialog.
+
 ## [0.12.0] – 2026-12-25
 
 ### Hinzugefügt

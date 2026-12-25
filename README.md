@@ -22,6 +22,8 @@ was designed around a library of about 100,000 Canon and Sony RAW files.
 [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS) ·
 [Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0)
 
+![Folio's library with folders and collections on the left, photos in the middle and the details of the selected photo on the right](docs/assets/screens/library-en.webp)
+
 Folio runs on **Apple Silicon with macOS 15 or later**. Unzip the download,
 drag `Folio.app` to Applications and open it. Press ⇧⌘I to add your first photos.
 
