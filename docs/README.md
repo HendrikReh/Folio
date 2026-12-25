@@ -5,7 +5,7 @@
 ## Deutsch
 
 Drei Handbücher, je eines für die Frage, mit der man kommt, jedes auf Deutsch und
-auf Englisch. Alle gelten für Version 0.11.0.
+auf Englisch. Alle gelten für Version 0.12.0.
 
 | Wer | Dokument | Inhalt |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Außerhalb dieses Ordners:
 ## English
 
 Three manuals, one for each question you come with, each in German and English.
-All describe version 0.11.0.
+All describe version 0.12.0.
 
 | For | Document | Content |
 | --- | --- | --- |

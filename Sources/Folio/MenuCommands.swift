@@ -9,23 +9,26 @@ import SwiftUI
 /// `PhotoCommand.keyCommand`.
 struct MenuCommands: Commands {
     let model: AppModel
+    /// Every menu takes it as its id. Without that SwiftUI sees the same model as before
+    /// and keeps the old texts until something else in the menu changes.
+    let language: AppLanguage
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button(L10n.text("Über Folio", en: "About Folio")) { AboutPanel.show() }
         }
         CommandGroup(after: .newItem) {
-            CatalogMenu(model: model)
-            FileMenu(model: model)
+            CatalogMenu(model: model).id(language)
+            FileMenu(model: model).id(language)
         }
         CommandGroup(after: .pasteboard) {
             Divider()
             Button(L10n.text("Fotos suchen", en: "Find Photos")) { model.focusSearchField() }
                 .keyboardShortcut("f", modifiers: .command)
         }
-        CommandGroup(before: .toolbar) { ViewMenu(model: model) }
-        CommandMenu(L10n.text("Foto", en: "Photo")) { PhotoMenu(model: model) }
-        CommandMenu(L10n.text("Entwickeln", en: "Develop")) { DevelopMenu(model: model) }
+        CommandGroup(before: .toolbar) { ViewMenu(model: model).id(language) }
+        CommandMenu(L10n.text("Foto", en: "Photo")) { PhotoMenu(model: model).id(language) }
+        CommandMenu(L10n.text("Entwickeln", en: "Develop")) { DevelopMenu(model: model).id(language) }
         CommandGroup(replacing: .help) {
             Button(L10n.text("Tastaturkürzel (?)", en: "Keyboard Shortcuts (?)")) { model.perform(.showShortcuts) }
         }

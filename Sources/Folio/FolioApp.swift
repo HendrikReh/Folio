@@ -8,8 +8,8 @@ struct FolioApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        // Texts are read when a view is built. Reading the language here rebuilds the
-        // menus when it changes, and the id below does the same for the window's views.
+        // Texts are read when a view is built. A new language gives the menus and the
+        // window's views a new id, so that they are built again.
         let language = model.language
 
         Window("Folio", id: "library") {
@@ -19,7 +19,7 @@ struct FolioApp: App {
                 .id(language)
         }
         .windowToolbarStyle(.unified)
-        .commands { MenuCommands(model: model) }
+        .commands { MenuCommands(model: model, language: language) }
 
         Settings {
             SettingsView()
