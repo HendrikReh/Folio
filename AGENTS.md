@@ -55,7 +55,7 @@ FOLIO_CATALOG="$catalog" FOLIO_LANGUAGE=de swift run Folio
 swift run folio-cli stats --catalog "$catalog"
 ```
 
-- **State untested surfaces:** Explicitly report when a change affects areas automated tests do not cover (live UI, MapKit, macOS open panels, macOS Trash, real external developers, or removable volumes).
+- **State untested surfaces:** Explicitly report when a change affects areas automated tests do not cover (live UI, MapKit, macOS open panels, real external developers, or removable volumes).
 
 ## Non-negotiable rules
 
@@ -65,7 +65,7 @@ swift run folio-cli stats --catalog "$catalog"
 - **Keep docs in sync in the same commit:** Update `README.md` and both languages of `docs/Manual.md`/`Handbuch.md` for user-visible changes, `docs/TestManual.md`/`Testhandbuch.md` for new manual checks, and `docs/DeveloperGuide.md`/`Entwicklerhandbuch.md` (plus this file only for repo-wide rules) for architecture or rule changes. `DocumentationTests` enforces matching heading levels, check IDs, table/code-block counts, and valid relative links across root docs and `docs/`.
 
 ### Data safety & persistence
-- **Originals stay untouched:** Import and editing only read originals; `PhotoTrasher` is the sole path that moves rejected originals/sidecars to the macOS Trash after explicit confirmation. Store folder paths relative to their volume root, keyed by volume UUID (`VolumeLocator`).
+- **Originals stay untouched:** Folio only reads originals and never deletes, moves or trashes one. Rejected photos leave the catalog through `Catalog.excludeRejected`, which remembers them as `ExcludedFile` so a re-import leaves them out. Store folder paths relative to their volume root, keyed by volume UUID (`VolumeLocator`).
 - **Atomic writes:** Write thumbnails, previews (`PreviewRenderer.writeHEIC`), exports, and sidecars to a temporary file and rename.
 - **Append-only schema:** Change the database only via a new `registerMigration` step; leave existing migrations untouched. Keep `asset.stackId` and `asset.derivedFromId` off the `Asset` record so re-import cannot clear them.
 - **Backward-compatible JSON:** Decode every new key in `PhotoFilter` / `ExportOptions` with `decodeIfPresent` and in `DevelopSettings` with `value(_:default:)` (omitting defaults on encode).
@@ -79,7 +79,7 @@ swift run folio-cli stats --catalog "$catalog"
 
 ### Testing
 - Use Swift Testing (`import Testing`, `@Suite`, `@Test`, `#expect`), not XCTest.
-- Isolate every test in a temp folder and catalog; inject a temp Trash folder (never `FileManager.trashItem`) and a `launch` closure for `ExternalSender` (never launch real apps); stub Vision/SubjectMask where applicable; run renders through `PictureWork.run`. Keep both copies of `RawSamples` in sync.
+- Isolate every test in a temp folder and catalog; inject a `launch` closure for `ExternalSender` (never launch real apps); stub Vision/SubjectMask where applicable; run renders through `PictureWork.run`. Keep both copies of `RawSamples` in sync.
 
 ## Releases
 

@@ -157,15 +157,21 @@ import Testing
         #expect(try photo(two).flag == .rejected)
     }
 
-    @Test func locationsAreOnlyGivenForRejectedPhotos() throws {
+    @Test func onlyRejectedPhotosAreExcluded() throws {
         let rejected = try add("a.CR2", folder: archive, content: "A", flag: .rejected)
         let kept = try add("b.CR2", folder: archive, content: "B")
-        let locations = try catalog.dbPool.read { db in
-            try PhotoLocation.fetchRejected(db, assetIds: [rejected, kept, 9_999])
+        let (uuids, files, inFolder) = try catalog.dbPool.write { db in
+            (
+                try Asset.excludeRejected(db, assetIds: [rejected, kept, 9_999]), try ExcludedFile.fetchAll(db),
+                try ExcludedFile.fetch(db, volumeUUID: "VOL-C", folderPath: "Archiv/Island")
+            )
         }
-        #expect(locations.map(\.assetId) == [rejected])
-        #expect(locations.first?.relativePath == "Archiv/Island/a.CR2")
-        #expect(locations.first?.volumeUUID == "VOL-C")
+        #expect(uuids.count == 1)
+        #expect(files.map(\.relativePath) == ["Archiv/Island/a.CR2"])
+        #expect(files.first?.volumeUUID == "VOL-C" && files.first?.partialHash == "A")
+        #expect(inFolder["a.CR2"] == files.first)
+        #expect(try sortedNames(PhotoFilter()) == ["b.CR2"])
+        #expect(try summary() == CleanupSummary(excludedCount: 1))
     }
 
     @Test func removedPhotosLeaveNothingBehind() throws {

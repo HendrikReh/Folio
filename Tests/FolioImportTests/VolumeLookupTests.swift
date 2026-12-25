@@ -73,10 +73,6 @@ extension ImporterTests {
             .run(assetIds: ids, options: ExportOptions(), to: root.appending(path: "Export"))
         #expect(exported.offline == 2)
         #expect(volumes.takeCount() == 1, "export")
-        let trash = PhotoTrasher(
-            catalog: catalog, moveToTrash: { _ in Issue.record("Nothing may be moved.") }, volumeRoot: missing)
-        #expect(try await trash.trashRejected(assetIds: ids).offline == 2)
-        #expect(volumes.takeCount() == 1, "Trash")
         let sender = ExternalSender(
             catalog: catalog, launch: { _, _ in Issue.record("Nothing may be sent.") }, volumeRoot: missing)
         #expect(try await sender.send(assetIds: ids, developerId: developerId).unreachable.count == 2)

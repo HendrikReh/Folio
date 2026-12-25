@@ -92,10 +92,12 @@ private struct FileMenu: View {
         }
         .disabled(model.selectedKeyword == nil)
         Divider()
-        Button(L10n.text("Abgelehnte in den Papierkorb legen …", en: "Move Rejected Photos to the Trash …")) {
-            model.askToTrashRejected()
+        Button(L10n.text("Abgelehnte aus dem Katalog ausschließen …", en: "Exclude Rejected Photos from the Catalog …")) {
+            model.askToExcludeRejected()
         }
-        .disabled(!model.canTrashRejected)
+        .disabled(!model.canExcludeRejected)
+        Button(Texts.addExcluded) { model.showsAddExcludedConfirmation = true }
+            .disabled(!model.canAddExcluded)
         Button(L10n.text("Überzählige Duplikate ablehnen …", en: "Reject Surplus Duplicates …")) {
             model.showsSurplusConfirmation = true
         }

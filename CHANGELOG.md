@@ -13,8 +13,17 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   der Überschrift „Sammlungen“ wieder auf der obersten Ebene. Ein Rahmen zeigt, wohin
   es geht. ⌘Z nimmt das Verschieben zurück, auch das über „Verschieben nach“.
 
+- „Ablage › Ausgeschlossene wieder hinzufügen …“ und `folio-cli import --include-excluded`
+  holen Fotos zurück, die aus dem Katalog ausgeschlossen wurden.
+
 ### Geändert
 
+- Folio legt keine Fotos mehr in den Papierkorb. Abgelehnte Fotos schließt es nach einer
+  Rückfrage nur noch aus dem Katalog aus; ihre Dateien und XMP-Dateien bleiben
+  unverändert, wo sie sind. Wer den Ordner erneut hinzufügt, bekommt sie nicht zurück,
+  und der Import nennt ihre Zahl. Ein ausgeschlossenes Foto kommt wieder, sobald man es
+  selbst auswählt. Das Laufwerk muss zum Ausschließen nicht angeschlossen sein. Folio
+  0.12.0 kennt ausgeschlossene Fotos nicht und liest sie wieder ein.
 - Die Suche findet ein Foto auch unter den Stichwörtern, die über seinen eigenen
   stehen: „Orte“ findet ein Foto mit „Island“, und ein Minus davor schließt es aus.
   Das gilt auch für Suchbegriffe in Smart-Sammlungen. Beim ersten Öffnen baut Folio

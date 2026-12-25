@@ -49,26 +49,26 @@ import FolioRender
             sourceLocation: sourceLocation, ready)
     }
 
-    @Test func trashRequiresCurrentScopeAndSettledSearch() async throws {
+    @Test func excludingRequiresCurrentScopeAndSettledSearch() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.library.isCurrent }
         model.selection = .rejected
-        model.askToTrashRejected()
-        #expect(model.photosPendingTrash == nil)
-        try await until { model.canTrashRejected }
+        model.askToExcludeRejected()
+        #expect(model.photosPendingExclusion == nil)
+        try await until { model.canExcludeRejected }
         model.searchText = "absent"
-        model.askToTrashRejected()
-        #expect(model.photosPendingTrash == nil)
+        model.askToExcludeRejected()
+        #expect(model.photosPendingExclusion == nil)
         try await until { model.library.isCurrent && model.items.isEmpty }
         model.resetFilter()
-        #expect(!model.canTrashRejected)
-        try await until { model.canTrashRejected }
+        #expect(!model.canExcludeRejected)
+        try await until { model.canExcludeRejected }
         model.filter.text = "a.jpg"
         model.searchText = "a.jpg"
-        try await until { model.canTrashRejected }
-        model.askToTrashRejected()
+        try await until { model.canExcludeRejected }
+        model.askToExcludeRejected()
         model.selection = .all
-        #expect(model.photosPendingTrash == [ids[0]])
+        #expect(model.photosPendingExclusion == [ids[0]])
     }
 
     @Test func staleGenerationAndChangedOrder() async throws {
@@ -1403,6 +1403,37 @@ import FolioRender
         #expect(model.importProgress?.failed == 0)
         try await until { model.items.count == self.ids.count + 3 }
         #expect(model.items.contains { $0.fileName == "three.jpeg" })
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
+    @Test func rejectedPhotosLeaveTheCatalogAndComeBackOnRequest() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        model.observeCatalog()
+        let photos = root.appending(path: "Photos")
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        let file = photos.appending(path: "one.jpg")
+        try writeImage(file, gray: 0.5)
+        await model.startImport([photos])?.value
+        try await until { model.items.count == self.ids.count + 1 }
+        let id = try #require(model.items.first { $0.fileName == "one.jpg" }?.id)
+        #expect(!model.canAddExcluded && model.addExcluded() == nil)
+
+        // The flag was not set, so the photo stays.
+        await model.excludeRejected([id])?.value
+        #expect(model.items.contains { $0.id == id })
+        try await #require(model.catalog).dbPool.write { db in try Asset.setFlag(db, assetIds: [id], flag: .rejected) }
+        await model.excludeRejected([id])?.value
+        try await until { !self.model.items.contains { $0.id == id } && self.model.cleanup.excludedCount == 1 }
+        #expect(model.cleanupNote?.contains("1") == true)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+
+        await model.startImport([photos])?.value
+        #expect(model.importProgress?.excluded == 1 && model.importProgress?.imported == 0)
+        await model.addExcluded()?.value
+        #expect(model.cleanupNote == nil)
+        #expect(model.importProgress?.imported == 1)
+        try await until { self.model.items.contains { $0.fileName == "one.jpg" } && self.model.cleanup.excludedCount == 0 }
         await model.importCompletion?.value
         await model.previewTask?.value
     }

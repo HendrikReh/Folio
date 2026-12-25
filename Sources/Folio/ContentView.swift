@@ -188,8 +188,8 @@ struct ContentView: View {
                             systemImage: "xmark.circle",
                             description: Text(
                                 L10n.text(
-                                    "Lehne Fotos mit X ab. Hier siehst du sie gesammelt und legst sie in den Papierkorb.",
-                                    en: "Reject photos with X. Here you see them together and move them to the Trash."
+                                    "Lehne Fotos mit X ab. Hier siehst du sie gesammelt und schließt sie aus dem Katalog aus. Die Dateien bleiben erhalten.",
+                                    en: "Reject photos with X. Here you see them together and exclude them from the catalog. The files are kept."
                                 )
                             )
                         )

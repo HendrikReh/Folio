@@ -188,6 +188,13 @@ struct ScaleTests {
         let collection = try catalog.dbPool.read { db in try Int64.fetchOne(db, sql: "SELECT id FROM collection WHERE kind = 'manual'")! }
         try write("5000 photos into a collection") { db in try PhotoCollection.add(db, assetIds: ids, to: collection) }
         try write("stack of 3") { db in _ = try PhotoStack.group(db, assetIds: Array(ids[10..<13])) }
+        try write("5000 photos rejected and excluded") { db in
+            try db.inSavepoint {
+                try Asset.setFlag(db, assetIds: ids, flag: .rejected)
+                #expect(try Asset.excludeRejected(db, assetIds: ids).count == ids.count)
+                return .rollback
+            }
+        }
         var settings = DevelopSettings()
         settings.tone.exposure = 0.3
         try write("settings pasted onto 500 photos") { db in _ = try Edit.paste(db, assetIds: Array(ids.prefix(500)), settings: settings) }

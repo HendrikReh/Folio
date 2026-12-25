@@ -38,8 +38,8 @@ Bestand von etwa 100.000 RAW-Dateien gedacht. Vier Entscheidungen prägen den Co
 
 - **Originale bleiben, wo sie sind.** Der Import kopiert und verschiebt nichts,
   keine Stelle schreibt in eine Bilddatei. Alles, was der Anwender tut, steht im
-  Katalog. Die eine Ausnahme ist `PhotoTrasher`, der abgelehnte Fotos nach einer
-  Rückfrage in den Papierkorb legt.
+  Katalog. Folio löscht und verschiebt nie ein Original. Abgelehnte Fotos verlassen nur
+  den Katalog.
 - **Tempo bei 100.000 Fotos.** Deshalb ist das Raster ein `NSCollectionView` aus
   AppKit, die Abfragen sind handgeschriebenes SQL, die Volltextsuche ist ein
   FTS5-Index, und Vorschauen liegen als Dateien neben der Datenbank.
@@ -139,7 +139,7 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Papierkorb, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoTrasher`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -191,6 +191,7 @@ löscht das Foto mit allem, was daran hängt.
 | `v17-image-editors` | `externalDeveloper.input` (`original` oder `developed`: was die App bekommt), `editedCopy`: die TIFFs, die Folio für eine Bildbearbeitung erstellt hat |
 | `v18-collection-groups` | `collectionGroup` mit `parentId`: die Gruppe, in der eine Gruppe liegt; `collection.groupId` |
 | `v19-search-keywords-above` | `assetSearchSource` mit den Stichwörtern über denen eines Fotos, Sicht `keywordBelow`, Trigger `assetSearch_keywordChange` |
+| `v20-excluded-files` | `excludedFile`: Dateien abgelehnter Fotos, die den Katalog verlassen haben, nach Ordner und Name |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -382,7 +383,16 @@ Ein Durchlauf, in dem einzelne Fotos scheitern können, liefert ein `BatchResult
 Dessen `BatchErrors` zählt jeden Fehler, behält die ersten 50 Meldungen und
 formuliert die Fehlerzahl für die Zusammenfassung. Eigene Grenzen oder Texte
 braucht kein Durchlauf.
-`TrashResult` hat eigene Zähler, weil es Fotos und Sidecars unterscheidet.
+
+**Ausgeschlossene Fotos** (`ExcludedFile`). `Catalog.excludeRejected` löscht die
+Katalogzeilen abgelehnter Fotos samt Vorschauen und merkt sich jede Datei mit Größe,
+Datum und Teil-Hash. Es fasst keine Datei an. `Importer.addFolder` lässt eine Datei aus,
+solange `ExcludedFile.covers` zutrifft: gleiche Größe und gleiches Datum oder derselbe
+Teil-Hash mit anderem Datum, etwa nach dem Zurückholen aus einem Backup. Ein neues Foto
+unter dem alten Namen kommt herein. Eine selbst ausgewählte Datei (`addSelection`,
+`addFiles`), `includesExcluded` und `addExcluded` holen Fotos zurück, und das Speichern
+löscht den Vermerk. Auch `ExternalCollector` prüft die Vermerke, damit es ein
+ausgeschlossenes Ergebnis nicht erneut abholt.
 
 **Lage von Canon-RAWs** (`CameraOrientation`). Mit abgeschalteter automatischer
 Bilddrehung schreibt eine Canon in jede Datei die EXIF-Lage 1, auch ins Hochformat.
@@ -885,8 +895,8 @@ Sidecars.
   Filter, Generation, Auswahl und Details des einzigen Bibliotheksfensters.
   `GridSnapshot` erstellt den Index abseits des Hauptthreads. Raster und Modell
   teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die
-  aktuelle Foto-ID. Der Papierkorb wartet auf eine passende Generation und
-  den aktuellen Suchtext.
+  aktuelle Foto-ID. Das Ausschließen abgelehnter Fotos wartet auf eine passende
+  Generation und den aktuellen Suchtext.
 - **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an. Export,
   Smart-Vorschauen, Miniaturen und das Öffnen in einer Bildbearbeitung laufen über
   `OutputJob.start`, jeweils nur einer zugleich: Es führt die Meldung, solange der Auftrag läuft und wenn er endet,
@@ -1022,7 +1032,7 @@ Sidecars.
    `value(_:default:)`. Sonst laden gespeicherte Smart-Sammlungen, Entwicklungen
    und Sidecars nicht mehr.
 6. **Originale werden nicht angefasst.** Kein neuer Code verschiebt, kopiert oder
-   beschreibt eine Bilddatei. Der Papierkorb bleibt bei `PhotoTrasher`.
+   beschreibt eine Bilddatei, und keiner löscht eine oder legt sie in den Papierkorb.
 7. **Dateien entstehen unter vorläufigem Namen** und werden umbenannt: Vorschauen,
    Exporte, Sidecars.
 8. **Bildarbeit geht durch `PictureWork.run`** (Abschnitt 7).
@@ -1231,8 +1241,8 @@ Wie die Tests laufen und was sie abdecken, steht im
 - Swift Testing: `import Testing`, `@Suite`, `@Test`, `#expect`.
 - Jeder Test arbeitet in einem temporären Ordner mit einem eigenen Katalog. Die
   Importer-Tests erzeugen ihre JPEGs mit EXIF selbst.
-- Kein Test ruft `FileManager.trashItem`. `PhotoTrasher` bekommt einen eigenen
-  Ordner als Papierkorb.
+- `noCodeMovesFilesToTheTrash` schlägt fehl, wenn Code in `Sources`
+  `FileManager.trashItem` aufruft.
 - Kein Test startet ein Programm. `ExternalSender` bekommt einen eigenen
   `launch`-Abschluss.
 - Gesichter werden mit `People.keep` und selbst gebauten Merkmalsvektoren

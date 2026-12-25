@@ -13,8 +13,8 @@ struct CleanupRows: View {
             .countBadge(model.cleanup.rejectedCount)
             .help(
                 L10n.text(
-                    "Alle abgelehnten Fotos des Katalogs, zum Sichten vor dem Papierkorb",
-                    en: "Every rejected photo of the catalog, to look through before the Trash"
+                    "Alle abgelehnten Fotos des Katalogs, zum Sichten vor dem Ausschließen",
+                    en: "Every rejected photo of the catalog, to look through before excluding them"
                 )
             )
             .tag(SidebarSelection.rejected)
@@ -41,23 +41,27 @@ struct CleanupBar: View {
         switch model.selection {
         case .rejected:
             bar(
-                icon: "trash",
+                icon: "xmark.circle",
                 text: L10n.text(
                     "Abgelehnte Fotos aus dem ganzen Katalog. U nimmt eine Ablehnung zurück.",
                     en: "Rejected photos from the whole catalog. U takes a rejection back."
                 )
             ) {
+                if model.cleanup.excludedCount > 0 {
+                    Button(Texts.addExcluded) { model.showsAddExcludedConfirmation = true }
+                        .disabled(!model.canAddExcluded)
+                }
                 Button(
                     model.items.isEmpty
-                        ? L10n.text("In den Papierkorb legen …", en: "Move to the Trash …")
+                        ? L10n.text("Aus dem Katalog ausschließen …", en: "Exclude from the Catalog …")
                         : L10n.text(
-                            "\(Texts.photoCount(model.items.count)) in den Papierkorb legen …",
-                            en: "Move \(Texts.photoCount(model.items.count)) to the Trash …"
+                            "\(Texts.photoCount(model.items.count)) aus dem Katalog ausschließen …",
+                            en: "Exclude \(Texts.photoCount(model.items.count)) from the Catalog …"
                         )
                 ) {
-                    model.askToTrashRejected()
+                    model.askToExcludeRejected()
                 }
-                .disabled(!model.canTrashRejected)
+                .disabled(!model.canExcludeRejected)
             }
         case .duplicates:
             bar(icon: "square.on.square", text: duplicatesText) {
@@ -103,7 +107,7 @@ struct CleanupBar: View {
 }
 
 extension View {
-    /// The two questions asked before cleaning up changes anything.
+    /// The questions asked before cleaning up changes anything.
     func cleanupAlerts() -> some View {
         modifier(CleanupAlerts())
     }
@@ -114,29 +118,50 @@ private struct CleanupAlerts: ViewModifier {
 
     func body(content: Content) -> some View {
         @Bindable var model = model
-        let trashCount = model.photosPendingTrash?.count ?? 0
+        let count = model.photosPendingExclusion?.count ?? 0
+        let excludedCount = model.cleanup.excludedCount
         let summary = model.cleanup
 
         content
             .alert(
                 L10n.text(
-                    "\(Texts.photoCount(trashCount)) in den Papierkorb legen?",
-                    en: "Move \(Texts.photoCount(trashCount)) to the Trash?"
+                    "\(Texts.photoCount(count)) aus dem Katalog ausschließen?",
+                    en: "Exclude \(Texts.photoCount(count)) from the catalog?"
                 ),
-                isPresented: $model.photosPendingTrash.isPresent(),
-                presenting: model.photosPendingTrash
+                isPresented: $model.photosPendingExclusion.isPresent(),
+                presenting: model.photosPendingExclusion
             ) { ids in
-                Button(L10n.text("In den Papierkorb legen", en: "Move to Trash"), role: .destructive) {
-                    model.trashRejected(ids)
+                Button(L10n.text("Ausschließen", en: "Exclude"), role: .destructive) {
+                    model.excludeRejected(ids)
                 }
                 Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
             } message: { _ in
                 Text(
                     L10n.text(
-                        "Die Originaldateien und ihre XMP-Begleitdateien kommen in den Papierkorb von macOS, die Fotos verschwinden aus dem Katalog. Im Finder lassen sich die Dateien zurücklegen. In den Katalog kommen sie nur durch erneutes Hinzufügen zurück, ohne Bewertungen, Stichwörter und Sammlungen.",
-                        en: "The original files and their XMP sidecars go to the macOS Trash, and the photos leave the catalog. The Finder can put the files back. They only return to the catalog by adding them again, without ratings, keywords and collections."
+                        "Die Dateien bleiben unverändert auf dem Laufwerk. Aus dem Katalog verschwinden die Fotos samt Bewertungen, Stichwörtern, Sammlungen und Entwicklungen. Auch wenn du ihren Ordner erneut hinzufügst, bleiben sie draußen. „Ausgeschlossene wieder hinzufügen …“ holt sie zurück, aber nur mit dem, was in den Dateien und ihren XMP-Dateien steht.",
+                        en: "The files stay on the drive unchanged. The photos leave the catalog with their ratings, keywords, collections and edits. They stay out even if you add their folder again. “Add Excluded Photos Again …” brings them back, but only with what their files and XMP files say."
                     )
                 )
+            }
+            .background {
+                Color.clear
+                    .alert(
+                        L10n.text(
+                            "\(Texts.photoCount(excludedCount)) wieder hinzufügen?",
+                            en: "Add \(Texts.photoCount(excludedCount)) again?"
+                        ),
+                        isPresented: $model.showsAddExcludedConfirmation
+                    ) {
+                        Button(L10n.text("Hinzufügen", en: "Add")) { model.addExcluded() }
+                        Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(
+                            L10n.text(
+                                "Folio liest alle ausgeschlossenen Fotos neu ein. Was du ihnen vorher nur in Folio gegeben hast, kommt nicht zurück. Fotos auf nicht angeschlossenen Laufwerken bleiben ausgeschlossen.",
+                                en: "Folio reads all excluded photos in again. What you had given them only in Folio does not come back. Photos on volumes that are not connected stay excluded."
+                            )
+                        )
+                    }
             }
             .background {
                 Color.clear

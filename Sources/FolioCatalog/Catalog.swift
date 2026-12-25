@@ -342,6 +342,10 @@ public final class Catalog: Sendable {
             try SearchIndex.addKeywordsAbove(db)
         }
 
+        migrator.registerMigration("v20-excluded-files") { db in
+            try ExcludedFile.createTable(db)
+        }
+
         return migrator
     }
 }
