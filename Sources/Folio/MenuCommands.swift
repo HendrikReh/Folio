@@ -44,24 +44,37 @@ private struct FileMenu: View {
             .disabled(model.items.isEmpty || model.isWorkingOnOutput)
         Divider()
         Button(L10n.text("Neue Sammlung …", en: "New Collection …")) {
-            model.promptForNewCollection()
+            model.promptForNewCollection(in: model.groupForNewCollection)
         }
         Button(L10n.text("Neue Smart-Sammlung …", en: "New Smart Collection …")) {
-            model.editNewSmartCollection()
+            model.editNewSmartCollection(in: model.groupForNewCollection)
+        }
+        .disabled(model.catalog == nil)
+        Button(L10n.text("Neue Sammlungsgruppe …", en: "New Collection Group …")) {
+            model.promptForNewCollectionGroup(in: model.groupForNewCollection)
         }
         .disabled(model.catalog == nil)
         Button(L10n.text("Smart-Sammlung bearbeiten …", en: "Edit Smart Collection …")) {
             if let collection = model.selectedCollection { model.editRule(of: collection) }
         }
         .disabled(model.selectedCollection?.rule == nil)
-        Button(L10n.text("Sammlung umbenennen …", en: "Rename Collection …")) {
-            if let collection = model.selectedCollection { model.promptToRename(collection) }
+        if let group = model.selectedCollectionGroup {
+            Button(L10n.text("Sammlungsgruppe umbenennen …", en: "Rename Collection Group …")) {
+                model.promptToRename(group)
+            }
+            Button(L10n.text("Sammlungsgruppe löschen …", en: "Delete Collection Group …")) {
+                model.collectionGroupPendingDeletion = group
+            }
+        } else {
+            Button(L10n.text("Sammlung umbenennen …", en: "Rename Collection …")) {
+                if let collection = model.selectedCollection { model.promptToRename(collection) }
+            }
+            .disabled(model.selectedCollection == nil)
+            Button(L10n.text("Sammlung löschen …", en: "Delete Collection …")) {
+                model.collectionPendingDeletion = model.selectedCollection
+            }
+            .disabled(model.selectedCollection == nil)
         }
-        .disabled(model.selectedCollection == nil)
-        Button(L10n.text("Sammlung löschen …", en: "Delete Collection …")) {
-            model.collectionPendingDeletion = model.selectedCollection
-        }
-        .disabled(model.selectedCollection == nil)
         Divider()
         Button(L10n.text("Neues Stichwort …", en: "New Keyword …")) {
             model.promptForNewKeyword(under: model.selectedKeyword?.id)
@@ -162,12 +175,13 @@ private struct PhotoMenu: View {
         Divider()
         ForEach(DevelopSettings.QuarterTurn.allCases, id: \.self) { turn in
             Button(turn.title) { model.perform(.rotate(turn)) }
+                .keyboardShortcut(turn.shortcut, modifiers: .command)
                 .disabled(!model.canRate)
         }
         Divider()
         Menu(L10n.text("Zur Sammlung hinzufügen", en: "Add to Collection")) {
-            ForEach(model.manualCollections) { collection in
-                Button(collection.name) { model.addTargets(toCollection: collection.id) }
+            ForEach(model.collectionChoices, id: \.id) { collection in
+                Button(collection.title) { model.addTargets(toCollection: collection.id) }
             }
         }
         .disabled(!model.canRate || model.manualCollections.isEmpty)

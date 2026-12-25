@@ -334,6 +334,10 @@ public final class Catalog: Sendable {
             }
         }
 
+        migrator.registerMigration("v18-collection-groups") { db in
+            try CollectionGroup.createTable(db)
+        }
+
         return migrator
     }
 }

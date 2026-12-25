@@ -6,9 +6,9 @@ import Foundation
 extension AppModel {
     /// Opens the editor for a new smart collection. If the filter bar is set, the whole
     /// view as it is now is where the rule starts: the scope and the filter bar.
-    func editNewSmartCollection() {
+    func editNewSmartCollection(in group: Int64? = nil) {
         guard catalog != nil else { return }
-        ruleDraft = RuleDraft(rule: filter.narrowsWithinScope ? filter : nil)
+        ruleDraft = RuleDraft(rule: filter.narrowsWithinScope ? filter : nil, groupId: group)
     }
 
     /// Opens the editor for a smart collection. Not for one whose rule comes from a newer
@@ -20,12 +20,12 @@ extension AppModel {
 
     func save(_ draft: RuleDraft) {
         guard draft.canSave else { return }
-        let (id, name, rule) = (draft.collectionId, draft.trimmedName, draft.rule)
+        let (id, name, rule, group) = (draft.collectionId, draft.trimmedName, draft.rule, draft.groupId)
         writeCatalog { db in
             if let id {
                 try PhotoCollection.update(db, id: id, name: name, rule: rule)
             } else {
-                try PhotoCollection.create(db, name: name, rule: rule)
+                try PhotoCollection.create(db, name: name, rule: rule, groupId: group)
             }
         }
     }
@@ -50,7 +50,7 @@ extension AppModel {
             parts.append(L10n.text("Ordner „\(name)“", en: "folder “\(name)”"))
         }
         if let collectionId = rule.collectionId {
-            let name = collections.first { $0.id == collectionId }?.name ?? "?"
+            let name = collections.first { $0.id == collectionId }.map(pathText) ?? "?"
             parts.append(L10n.text("Sammlung „\(name)“", en: "collection “\(name)”"))
         }
         parts += rulesInWords(rule)

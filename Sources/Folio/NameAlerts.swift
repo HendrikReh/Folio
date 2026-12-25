@@ -3,7 +3,7 @@ import FolioCore
 import SwiftUI
 
 extension View {
-    /// The alert that asks for the name of a collection or keyword, and the ones that
+    /// The alert that asks for the name of a collection, group or keyword, and the ones that
     /// confirm deleting.
     func nameAlerts() -> some View {
         modifier(NameAlerts())
@@ -78,6 +78,29 @@ private struct NameAlerts: ViewModifier {
                 Color.clear
                     .alert(
                         L10n.text(
+                            "Sammlungsgruppe „\(model.collectionGroupPendingDeletion?.name ?? "")“ löschen?",
+                            en: "Delete the collection group “\(model.collectionGroupPendingDeletion?.name ?? "")”?"
+                        ),
+                        isPresented: $model.collectionGroupPendingDeletion.isPresent(),
+                        presenting: model.collectionGroupPendingDeletion
+                    ) { group in
+                        Button(L10n.text("Löschen", en: "Delete"), role: .destructive) {
+                            model.deleteCollectionGroup(group.id)
+                        }
+                        Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
+                    } message: { _ in
+                        Text(
+                            L10n.text(
+                                "Die Sammlungen und Gruppen darin bleiben und rücken eine Ebene höher.",
+                                en: "The collections and groups in it stay and move up one level."
+                            )
+                        )
+                    }
+            }
+            .background {
+                Color.clear
+                    .alert(
+                        L10n.text(
                             "Stichwort „\(model.keywordPendingDeletion?.name ?? "")“ löschen?",
                             en: "Delete the keyword “\(model.keywordPendingDeletion?.name ?? "")”?"
                         ),
@@ -107,10 +130,16 @@ private struct NameAlerts: ViewModifier {
             }
     }
 
+    private func place(in group: Int64?) -> String {
+        group.map { " " + Texts.goesInto(group: model.collectionGroups.pathText(of: $0)) } ?? ""
+    }
+
     private func title(for prompt: NamePrompt?) -> String {
         switch prompt {
         case .newCollection: L10n.text("Neue Sammlung", en: "New Collection")
         case .renameCollection: L10n.text("Sammlung umbenennen", en: "Rename Collection")
+        case .newCollectionGroup: L10n.text("Neue Sammlungsgruppe", en: "New Collection Group")
+        case .renameCollectionGroup: L10n.text("Sammlungsgruppe umbenennen", en: "Rename Collection Group")
         case .renameKeyword: L10n.text("Stichwort umbenennen", en: "Rename Keyword")
         case .newKeyword(let parent):
             parent == nil
@@ -124,24 +153,30 @@ private struct NameAlerts: ViewModifier {
 
     private func confirmTitle(for prompt: NamePrompt) -> String {
         switch prompt {
-        case .newCollection, .newKeyword: L10n.text("Anlegen", en: "Create")
+        case .newCollection, .newCollectionGroup, .newKeyword: L10n.text("Anlegen", en: "Create")
         case .newPreset: L10n.text("Sichern", en: "Save")
-        case .renameCollection, .renameKeyword, .renamePerson: L10n.text("Umbenennen", en: "Rename")
+        case .renameCollection, .renameCollectionGroup, .renameKeyword, .renamePerson:
+            L10n.text("Umbenennen", en: "Rename")
         }
     }
 
     private func message(for prompt: NamePrompt) -> String {
         switch prompt {
-        case .newCollection:
+        case .newCollection(let group):
             let count = model.commandTargetCount
-            return count == 0
+            return (count == 0
                 ? L10n.text(
                     "Die Sammlung ist zunächst leer.", en: "The collection starts out empty.")
                 : L10n.text(
                     "\(Texts.photoCount(count)) aus der Auswahl kommen in die Sammlung.",
                     en: "\(Texts.photoCount(count)) from the selection will be added."
-                )
-        case .renameCollection:
+                )) + place(in: group)
+        case .newCollectionGroup(let parent):
+            return L10n.text(
+                "Eine Gruppe enthält Sammlungen und weitere Gruppen und zeigt alle Fotos darin.",
+                en: "A group holds collections and other groups, and shows all the photos in them."
+            ) + place(in: parent)
+        case .renameCollection, .renameCollectionGroup:
             return ""
         case .renameKeyword:
             return L10n.text(

@@ -15,6 +15,11 @@ enum Texts {
         )
     }
 
+    /// Where a new collection or group of collections goes.
+    static func goesInto(group: String) -> String {
+        L10n.text("Sie kommt in die Gruppe „\(group)“.", en: "It goes into the group “\(group)”.")
+    }
+
     static func photoCount(_ count: Int, of total: Int) -> String {
         L10n.text("\(position(count, of: total)) Fotos", en: "\(position(count, of: total)) photos")
     }

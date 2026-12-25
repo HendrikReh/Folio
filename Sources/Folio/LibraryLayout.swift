@@ -286,4 +286,5 @@ extension View {
 // With the bare id, a collection takes the place of the folder with the same number.
 extension FolderSummary { var sidebarRow: SidebarSelection { .folder(id) } }
 extension CollectionSummary { var sidebarRow: SidebarSelection { .collection(id) } }
+extension CollectionGroupSummary { var sidebarRow: SidebarSelection { .collectionGroup(id) } }
 extension PersonSummary { var sidebarRow: SidebarSelection { .person(id) } }

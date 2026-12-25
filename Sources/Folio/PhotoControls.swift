@@ -5,6 +5,9 @@ extension DevelopSettings.QuarterTurn {
     var title: String {
         self == .left ? L10n.text("Links drehen", en: "Rotate Left") : L10n.text("Rechts drehen", en: "Rotate Right")
     }
+
+    /// With ⌘, as in Lightroom.
+    var shortcut: KeyEquivalent { self == .left ? "[" : "]" }
 }
 
 struct RotationButtons: View {

@@ -206,6 +206,8 @@ struct ContentView: View {
                         )
                     } else if model.items.isEmpty, let collection = model.selectedCollection {
                         EmptyCollectionView(collection: collection)
+                    } else if model.items.isEmpty, model.selectedCollectionGroup != nil {
+                        EmptyCollectionGroupView()
                     } else if model.items.isEmpty, model.selectedKeyword != nil {
                         ContentUnavailableView(
                             L10n.text("Keine Fotos", en: "No Photos"),

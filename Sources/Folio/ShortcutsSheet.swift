@@ -61,6 +61,14 @@ struct ShortcutsSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The keys as the Photo menu has them on this keyboard. Where "[" cannot be typed with
+    /// ⌘ alone, macOS takes another key, on a German keyboard "Ö".
+    private static func menuKeys(for turn: DevelopSettings.QuarterTurn) -> String {
+        let items = NSApp.mainMenu?.items.compactMap(\.submenu).flatMap(\.items) ?? []
+        let key = items.first { $0.title == turn.title }?.keyEquivalent ?? ""
+        return "⌘" + (key.isEmpty ? String(turn.shortcut.character) : key.uppercased())
+    }
+
     private static var left: [Section] {
         [
             Section(title: L10n.text("Ansichten", en: "Views"), shortcuts: [
@@ -102,6 +110,8 @@ struct ShortcutsSheet: View {
             ]),
             Section(title: L10n.text("Ordnen und Ausgeben", en: "Organise and output"), shortcuts: [
                 Shortcut(keys: "⌘F", effect: L10n.text("Fotos suchen", en: "Find photos")),
+                Shortcut(keys: DevelopSettings.QuarterTurn.allCases.map(menuKeys).joined(separator: ", "),
+                         effect: L10n.text("Links, rechts drehen", en: "Rotate left, right")),
                 Shortcut(keys: "⌘G, ⇧⌘G", effect: L10n.text("Stapeln, Stapel auflösen", en: "Stack, unstack")),
                 Shortcut(keys: L10n.text("Entf", en: "Delete"),
                          effect: L10n.text("Aus der Sammlung nehmen", en: "Remove from the collection")),

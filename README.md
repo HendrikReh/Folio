@@ -95,7 +95,7 @@ depends on the camera and macOS support.
   black and white. The histogram switches show clipped shadows and highlights.
 - **Organising.** Stars and flags, with an optional jump to the next photo,
   collections, and smart collections with rules you can edit (all, any or none of the
-  conditions), keywords in a
+  conditions), groups for both that can sit in one another, keywords in a
   hierarchy (read from and written to sidecars the way Lightroom does), a title and
   a description per photo, stacks. Use red, blue,
   yellow, green and cyan catalog labels for filtering and smart collections.
@@ -212,7 +212,6 @@ even with sidecars enabled. Names alone cannot restore face regions after a crop
 - Face regions go into sidecars and exports only for photos developed without crop
   or turn, and whether Lightroom and other programs read Folio's regions has not
   been tried.
-- Collections cannot be nested.
 
 ## Language
 
