@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.12.0] – 2026-12-25
+
 ### Hinzugefügt
 
 - „Foto › Bearbeiten in › Affinity“ öffnet das entwickelte Foto in der
@@ -21,7 +23,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   eine App bekommt.
 - Fotos und Ordner lassen sich mit Folio öffnen: aus dem Finder mit „Öffnen mit“ und
   aus Programmen, die ihre Ergebnisse an eine App übergeben, etwa DxO PureRAW mit
-  „Export to application“. Folio importiert sie, geht in ihren Ordner und wählt sie aus.
+  „Export to application“. Folio importiert sie und geht in ihren Ordner. Fotos wählt
+  es dort aus.
 - Ergebnisse von DxO PureRAW und anderen eingerichteten RAW-Entwicklern stapelt Folio
   beim Import von selbst auf ihr RAW, auch wenn das RAW erst später dazukommt. Es
   erkennt sie am Programmnamen in der Datei, am Dateinamen und an der Aufnahmezeit.
@@ -32,7 +35,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   alle Bedingungen, mindestens eine oder keine davon. Sterne gelten mindestens, genau
   oder höchstens, mehrere Farben in einer Bedingung, das Aufnahmedatum auf den Tag
   genau. Der Dialog zählt die passenden Fotos mit. Vorhandene Smart-Sammlungen bleiben,
-  wie sie sind. Eine ältere Version von Folio zeigt die neuen Regeln als nicht lesbar an.
+  wie sie sind. Eine ältere Version von Folio zeigt Sammlungen mit neuen Regeln leer.
 - Nach P, X, U und den Tasten 0 bis 5 springt Folio auf Wunsch zum nächsten Foto: mit
   „Foto › Automatisch weiter“ immer, sonst solange die Feststelltaste an ist.
 - Sammlungen und Smart-Sammlungen lassen sich in Gruppen ordnen, Gruppen auch ineinander:
@@ -56,6 +59,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Beschreibung, soweit es selbst keine hat.
 - `folio-cli external collect --all` sucht auch unter allen Fotos im Katalog und lässt
   Entwickler nicht mehr aus, die ihre Ergebnisse neben das Original legen.
+
+### Behoben
+
+- Stellst du die Sprache um, wechseln auch die Menüs sofort. Bisher blieben sie in der
+  alten Sprache, bis sich in ihnen etwas anderes änderte.
 
 ## [0.11.0] – 2026-12-24
 
@@ -546,7 +554,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.11.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.12.0
 [0.11.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.11.0
 [0.10.1]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.1
 [0.10.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.10.0

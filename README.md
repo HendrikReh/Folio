@@ -1,7 +1,7 @@
 # ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
-  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.11.0"><img src="https://img.shields.io/badge/Version-0.11.0-9B5DE5" alt="Version 0.11.0"></a>
+  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.12.0"><img src="https://img.shields.io/badge/Version-0.12.0-9B5DE5" alt="Version 0.12.0"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -18,9 +18,9 @@ Your originals stay in their folders. Folio saves edits in a local catalog,
 and smart previews let you keep working when a drive is disconnected. Folio
 was designed around a library of about 100,000 Canon and Sony RAW files.
 
-**[Download Folio 0.11.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip)** ·
-[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS) ·
-[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0)
+**[Download Folio 0.12.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip)** ·
+[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS) ·
+[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0)
 
 Folio runs on **Apple Silicon with macOS 15 or later**. Unzip the download,
 drag `Folio.app` to Applications and open it. Press ⇧⌘I to add your first photos.
@@ -47,7 +47,7 @@ before building. The app needs the SwiftUI macros that ship with Xcode.
 
 ## Try Folio with a temporary catalog
 
-Download the [0.11.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0)
+Download the [0.12.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0)
 or clone the repository. Open Terminal in the project folder and keep the same
 shell open for the CLI examples.
 
@@ -105,7 +105,10 @@ depends on the camera and macOS support.
   is a separate action that requires confirmation.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
-  linear, radial, subject, sky and brush masks. Use the global or local
+  linear, radial, subject, sky and brush masks. The
+  [sky model](https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing/tree/1f7811b32b64ddc957269defff84bc87a3f0b74f)
+  runs on your Mac and comes with its
+  [MIT license](Sources/FolioRender/SkyModel/LICENSE.txt). Use the global or local
   [black-and-white mixer](docs/Manual.md#8-developing) with color
   filters and split toning. Sample a tonal zone or hue, constrain a brush
   or gradient by luminosity, combine selections, preview blends and save a
@@ -160,29 +163,29 @@ output names.
 
 ## Status
 
-[Version 0.11.0](CHANGELOG.md) selects the sky for you, keeps several catalogs
-and gives the window a clearer layout.
+[Version 0.12.0](CHANGELOG.md) takes a photo from DxO PureRAW through Folio to
+Affinity and back, and gives you new ways to sort a library.
 
-- **Sky masks.** In **Develop › Local Adjustments**, choose **Select Sky** beside
-  **Subject**. Check the magenta overlay, then lower **Exposure** to recover cloud
-  detail or use **Invert** to adjust the foreground. Folio runs the
-  [sky model](https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing/tree/1f7811b32b64ddc957269defff84bc87a3f0b74f)
-  on your Mac and recalculates the selection for each photo. The
-  [manual](docs/Manual.md#8-developing) has examples and limitations. The model is
-  included under its [MIT license](Sources/FolioRender/SkyModel/LICENSE.txt).
-- **Several catalogs.** Create, open and switch catalogs in the **File** menu.
-  Presets and external developers now apply to every catalog on the Mac. Folio
-  adopts the ones you already have.
-- **One header.** Import and export sit at top right. Search, filters and the
-  timeline stay above the grid and the map, and the filmstrip also appears while
-  developing. Press **?** to see all keyboard shortcuts.
-- **Resetting a section.** The arrow in each Develop heading resets only that
-  section, and a dot shows where something has changed.
+- **From PureRAW.** Let PureRAW open its results in Folio with “Export to
+  application”. Folio imports them, selects them and stacks them on their RAW, even
+  if the RAW arrives later. **Photo › Find Older Results** does the same for files
+  that are already there.
+- **To Affinity and back.** **Photo › Edit In › Affinity** opens the photo as you
+  developed it, as a 16-bit TIFF. Folio shows every later save by itself. See
+  [image editors](docs/Manual.md#9-external-raw-developers-and-image-editors).
+- **Smart collections.** Build a rule from conditions, change it whenever you like and
+  watch the number of matching photos. Photos meet all, at least one or none of them.
+- **Groups.** Put collections into groups, and groups into one another. A group shows
+  the photos of everything in it.
+- **Faster keys.** With **Photo › Auto Advance** or Caps Lock, Folio goes to the next
+  photo after P, X, U and 0–5. ⌘[ and ⌘] rotate photos (⌘Ö and ⌘Ä on a German
+  keyboard).
 
-Catalogs from 0.10.0 and 0.10.1 open without a migration. When opening a 0.9.3
-catalog, Folio backs up the database before upgrading it. Use 0.11.0 or later for
-photos with sky masks, because 0.10.1 can interpret them as gradients. Luminosity
-masks need 0.10.0 or later.
+The first time 0.12.0 opens a catalog from an earlier version, Folio backs up the
+database and then upgrades it. Folio 0.11.0 can still open that catalog. It shows all
+collections in one list, and smart collections with new kinds of rule as empty. Use
+0.11.0 or later for photos with sky masks, because 0.10.1 can interpret them
+as gradients. Luminosity masks need 0.10.0 or later.
 
 Folio tracks backups per catalog and keeps failed XMP writes
 queued for retry. Keep [catalog backups](docs/Manual.md#14-backups-and-restoring)

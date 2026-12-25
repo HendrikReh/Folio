@@ -4,7 +4,7 @@
 
 Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
-liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.11.0.
+liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.12.0.
 
 Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
 und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
@@ -44,9 +44,10 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 - **Der Katalog** ist ein Paket, anfangs `~/Pictures/Folio/Folio.folio`. Darin liegen
   die Datenbank, die Vorschauen und die Backups. Du kannst
   [mehrere Kataloge](#3-das-fenster) führen.
-- **Umstieg von 0.9.3.** Folio sichert die Datenbank vor der Umstellung.
-  Öffne den aktualisierten Katalog und neue Bearbeitungen mit Folio 0.10.0
-  oder neuer.
+- **Umstieg.** Öffnet diese Version einen älteren Katalog zum ersten Mal, sichert
+  Folio die Datenbank und stellt sie dann um. Folio 0.11.0 kann den umgestellten
+  Katalog noch öffnen, kennt aber Gruppen und neue Arten von Regeln nicht, siehe
+  [Abschnitt 6](#6-ordnen-sammlungen-stichwörter-stapel).
 - **Laufwerke dürfen fehlen.** Folio merkt sich jedes Laufwerk an seiner Kennung,
   nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine
   Fotos im Katalog sichtbar und lassen sich sichten. Wofür das Original nötig ist,
@@ -55,7 +56,7 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 
 ## 2. Erste Schritte
 
-**[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS)
+**[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS)
 
 Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die
 ZIP-Datei und ziehe `Folio.app` in den Ordner „Programme“. Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.
@@ -91,7 +92,8 @@ nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import
 geht genauso weiter.
 
 Fotos und Ordner kannst du auch aus dem Finder mit Folio öffnen („Öffnen mit“). Folio
-importiert sie in den geöffneten Katalog, geht in ihren Ordner und wählt sie aus.
+importiert sie in den geöffneten Katalog und geht in ihren Ordner. Hast du Fotos statt
+eines Ordners geöffnet, sind sie ausgewählt.
 
 Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC,
 TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.JPG`,
@@ -276,8 +278,8 @@ Suchtext oder Duplikate. + fügt eine Bedingung hinzu, − entfernt eine. Unten 
 viele Fotos passen. Ein Ordner zählt ohne seine Unterordner, ein Stichwort mit denen
 darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbeiten …“ oder
 „Bearbeiten …“ im Kontextmenü. Ein Ort von der Karte oder eine Regel in der Regel bleibt
-eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt Regeln
-mit neuen Teilen als nicht lesbar an und eine solche Sammlung leer.
+eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt eine
+Sammlung mit neuen Teilen in der Regel leer; der Tooltip in der Seitenleiste nennt den Grund.
 
 **Sammlungsgruppen.** Eine Gruppe enthält Sammlungen und weitere Gruppen, etwa „Reisen“ mit
 einer Gruppe für jede Reise. Lege sie mit „Neue Sammlungsgruppe …“ im **+**-Menü an, in einer
