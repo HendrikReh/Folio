@@ -209,6 +209,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   All parts are joined with AND; only for the filters in `within` does `match` say all,
   any or none. “None” is written as `IS NOT TRUE`, because `NOT` would lose the photos
   whose camera or date is NULL.
+  `GridPhoto.fetchIds` reads only the ids a filter matches, in grid order with open
+  stacks. The CLI selects its photos that way.
 - **The rule editor works on a rule taken apart.** `PhotoFilter.takenApart` gives one
   filter for each condition, `RuleDraft` holds them as rows, and `RuleCriterion` says
   which control a row gets. What has no control stays as it is. A rule with parts that
@@ -220,8 +222,6 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   `match` “any” over the scopes of all collections in it. A group without collections gets
   `collectionId: 0`, because an empty `within` would show the whole catalog. `NameTree`
   holds the groups as it does the keywords.
-  `GridPhoto.fetchIds` reads only the ids a filter matches, in grid order with open
-  stacks. The CLI selects its photos that way.
 - **The search keeps itself up to date.** Triggers on `asset`, `file`, `folder`,
   `exif`, `assetKeyword`, `keyword`, `face` and `person` rewrite the affected rows
   of the index. View
@@ -958,7 +958,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v18-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v19-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create
