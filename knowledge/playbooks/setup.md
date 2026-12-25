@@ -3,40 +3,40 @@ type: Playbook
 title: "Run Folio with a disposable catalog"
 description: "Build the app and CLI, select the same throwaway package for both and keep source photos safe."
 tags: [setup, swiftpm, macos, isolation, localization]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T13:32:52Z" }
 sources:
   - id: tester
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L27-L87"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L27-L87"
     title: "docs/TestManual.md lines 27–87"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L60-L97"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L60-L97"
     title: "docs/DeveloperGuide.md lines 60–97"
   - id: manifest
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Package.swift"
     title: "Package.swift"
   - id: lock
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.resolved"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Package.resolved"
     title: "Package.resolved"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift#L24-L39"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/FolioCLI.swift#L24-L39"
     title: "Sources/folio-cli/FolioCLI.swift lines 24–39"
   - id: locale
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/Localization.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/Localization.swift"
     title: "Sources/FolioCore/Localization.swift"
   - id: setup
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/scripts/check-local.sh"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/scripts/check-local.sh"
     title: "scripts/check-local.sh"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L265-L276"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L265-L276"
     title: "docs/TestManual.md lines 265–276"
   - id: demo
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L48-L74"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L48-L74"
     title: "README.md lines 48–74"
   - id: download
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L1-L46"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L1-L46"
     title: "README.md lines 1–46"
   - id: history
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogHistory.swift#L6-L86"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CatalogHistory.swift#L6-L86"
     title: "Sources/Folio/CatalogHistory.swift lines 6–86"
 ---
 
@@ -44,7 +44,7 @@ Use a dedicated [catalog](../catalog/storage.md) and **copies of test photos**. 
 
 # Prerequisites
 
-To try only the released version, download the [Mac app](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0). Building from source gives you the checkout, which can be newer than the [release](../reference/status.md).[^download]
+To try only the released version, download the [Mac app](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0). Building from source gives you the checkout, which can be newer than the [release](../reference/status.md).[^download]
 
 The documented setup is Apple Silicon, macOS 15 or later and Xcode 16 or later with Swift 6. SwiftPM pins GRDB and ArgumentParser in `Package.resolved`. If the standalone command line tools are selected, set `DEVELOPER_DIR` to the installed Xcode’s `Contents/Developer` directory. The [local check script](testing.md) can also look on the checkout’s volume.[^tester][^manifest][^lock][^setup][^guide]
 
@@ -82,14 +82,14 @@ Repeat the [import](../workflows/import.md) to check that unchanged files are sk
 
 Restore any changed app defaults, including language, preview limits, backup schedule and export settings. The sidecar switch and image analysis belong to the catalog. For a removable-drive issue try local photo copies as a control.[^tester]
 
-[^tester]: [docs/TestManual.md lines 27–87](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L27-L87)
-[^guide]: [docs/DeveloperGuide.md lines 60–97](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L60-L97)
-[^manifest]: [Package.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.swift)
-[^lock]: [Package.resolved](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Package.resolved)
-[^cli]: [Sources/folio-cli/FolioCLI.swift lines 24–39](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/folio-cli/FolioCLI.swift#L24-L39)
-[^locale]: [Sources/FolioCore/Localization.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/Localization.swift)
-[^setup]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/scripts/check-local.sh)
-[^checks]: [docs/TestManual.md lines 265–276](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L265-L276)
-[^demo]: [README.md lines 48–74](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L48-L74)
-[^download]: [README.md lines 1–46](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L1-L46)
-[^history]: [Sources/Folio/CatalogHistory.swift lines 6–86](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/CatalogHistory.swift#L6-L86)
+[^tester]: [docs/TestManual.md lines 27–87](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L27-L87)
+[^guide]: [docs/DeveloperGuide.md lines 60–97](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L60-L97)
+[^manifest]: [Package.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Package.swift)
+[^lock]: [Package.resolved](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Package.resolved)
+[^cli]: [Sources/folio-cli/FolioCLI.swift lines 24–39](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/FolioCLI.swift#L24-L39)
+[^locale]: [Sources/FolioCore/Localization.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/Localization.swift)
+[^setup]: [scripts/check-local.sh](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/scripts/check-local.sh)
+[^checks]: [docs/TestManual.md lines 265–276](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L265-L276)
+[^demo]: [README.md lines 48–74](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L48-L74)
+[^download]: [README.md lines 1–46](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L1-L46)
+[^history]: [Sources/Folio/CatalogHistory.swift lines 6–86](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/CatalogHistory.swift#L6-L86)

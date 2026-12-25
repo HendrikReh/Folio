@@ -6,34 +6,34 @@ tags: [duplicates, trash, safety, rejection]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L280-L295"
-    title: "docs/Manual.md lines 280–295"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L311-L326"
+    title: "docs/Manual.md lines 311–326"
   - id: hash
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/ImageReader.swift#L372-L392"
-    title: "Sources/FolioImport/ImageReader.swift lines 372–392"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ImageReader.swift#L388-L408"
+    title: "Sources/FolioImport/ImageReader.swift lines 388–408"
   - id: verify
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/DuplicateVerification.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/DuplicateVerification.swift"
     title: "Sources/FolioCatalog/DuplicateVerification.swift"
   - id: group
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Cleanup.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Cleanup.swift"
     title: "Sources/FolioCatalog/Cleanup.swift"
   - id: app
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L723-L793"
-    title: "Sources/Folio/AppModel.swift lines 723–793"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel.swift#L708-L778"
+    title: "Sources/Folio/AppModel.swift lines 708–778"
   - id: trash
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/PhotoTrasher.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/PhotoTrasher.swift"
     title: "Sources/FolioImport/PhotoTrasher.swift"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L317-L328"
-    title: "docs/TestManual.md lines 317–328"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L324-L335"
+    title: "docs/TestManual.md lines 324–335"
   - id: log
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L162-L179"
-    title: "CHANGELOG.md lines 162–179"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L221-L238"
+    title: "CHANGELOG.md lines 221–238"
   - id: backup
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L738-L772"
-    title: "docs/Manual.md lines 738–772"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L819-L853"
+    title: "docs/Manual.md lines 819–853"
   - id: errors
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/BatchErrors.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/BatchErrors.swift"
     title: "Sources/FolioImport/BatchErrors.swift"
 ---
 
@@ -59,13 +59,13 @@ The summary counts every error. Folio keeps the messages of the first 50.[^error
 
 Use disposable copies for AUF-1 through AUF-6. Restoring a file in Finder and reimporting gets the photo back into Folio. Keep a [database backup](backups.md) for catalog state.[^tests][^trash][^backup]
 
-[^manual]: [docs/Manual.md lines 280–295](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L280-L295)
-[^hash]: [Sources/FolioImport/ImageReader.swift lines 372–392](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/ImageReader.swift#L372-L392)
-[^verify]: [Sources/FolioCatalog/DuplicateVerification.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/DuplicateVerification.swift)
-[^group]: [Sources/FolioCatalog/Cleanup.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Cleanup.swift)
-[^app]: [Sources/Folio/AppModel.swift lines 723–793](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/Folio/AppModel.swift#L723-L793)
-[^trash]: [Sources/FolioImport/PhotoTrasher.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/PhotoTrasher.swift)
-[^tests]: [docs/TestManual.md lines 317–328](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/TestManual.md?plain=1#L317-L328)
-[^log]: [CHANGELOG.md lines 162–179](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L162-L179)
-[^backup]: [docs/Manual.md lines 738–772](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L738-L772)
-[^errors]: [Sources/FolioImport/BatchErrors.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioImport/BatchErrors.swift)
+[^manual]: [docs/Manual.md lines 311–326](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L311-L326)
+[^hash]: [Sources/FolioImport/ImageReader.swift lines 388–408](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ImageReader.swift#L388-L408)
+[^verify]: [Sources/FolioCatalog/DuplicateVerification.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/DuplicateVerification.swift)
+[^group]: [Sources/FolioCatalog/Cleanup.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Cleanup.swift)
+[^app]: [Sources/Folio/AppModel.swift lines 708–778](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel.swift#L708-L778)
+[^trash]: [Sources/FolioImport/PhotoTrasher.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/PhotoTrasher.swift)
+[^tests]: [docs/TestManual.md lines 324–335](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L324-L335)
+[^log]: [CHANGELOG.md lines 221–238](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L221-L238)
+[^backup]: [docs/Manual.md lines 819–853](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L819-L853)
+[^errors]: [Sources/FolioImport/BatchErrors.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/BatchErrors.swift)

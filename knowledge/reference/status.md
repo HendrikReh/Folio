@@ -1,80 +1,95 @@
 ---
 type: Reference
-title: "Version 0.11.0 and earlier releases"
-description: "Look up what 0.11.0 and the releases before it added, how to upgrade a catalog, which build you have and which limits are known."
+title: "Version 0.12.0 and earlier releases"
+description: "Look up what 0.12.0 and the releases before it added, how to upgrade a catalog, which build you have and which limits are known."
 tags: [version, changelog, limitations, upgrade]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:21:00Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T13:33:34Z" }
 sources:
   - id: info
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/AppInfo.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/AppInfo.swift"
     title: "Sources/FolioCore/AppInfo.swift"
+  - id: v0120
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L9-L66"
+    title: "CHANGELOG.md lines 9–66"
   - id: v0110
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L9-L107"
-    title: "CHANGELOG.md lines 9–107"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L68-L166"
+    title: "CHANGELOG.md lines 68–166"
   - id: v0101
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L109-L121"
-    title: "CHANGELOG.md lines 109–121"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L168-L180"
+    title: "CHANGELOG.md lines 168–180"
   - id: v0100
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L123-L209"
-    title: "CHANGELOG.md lines 123–209"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L182-L268"
+    title: "CHANGELOG.md lines 182–268"
   - id: v093
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L211-L244"
-    title: "CHANGELOG.md lines 211–244"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L270-L303"
+    title: "CHANGELOG.md lines 270–303"
   - id: readme
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L156-L210"
-    title: "README.md lines 156–210"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L164-L217"
+    title: "README.md lines 164–217"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L905-L921"
-    title: "docs/Manual.md lines 905–921"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L995-L1010"
+    title: "docs/Manual.md lines 995–1010"
   - id: upgrade
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L38-L53"
-    title: "docs/Manual.md lines 38–53"
-  - id: masks
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L297-L474"
-    title: "docs/Manual.md lines 297–474"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L38-L55"
+    title: "docs/Manual.md lines 38–55"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCoreTests/AppInfoTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCoreTests/AppInfoTests.swift"
     title: "Tests/FolioCoreTests/AppInfoTests.swift"
   - id: docs
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/README.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/README.md"
     title: "docs/README.md"
   - id: schema
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L303-L328"
-    title: "Sources/FolioCatalog/Catalog.swift lines 303–328"
-  - id: release
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L1113-L1168"
-    title: "docs/DeveloperGuide.md lines 1113–1168"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Catalog.swift#L303-L343"
+    title: "Sources/FolioCatalog/Catalog.swift lines 303–343"
   - id: locking
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L226-L240"
-    title: "docs/DeveloperGuide.md lines 226–240"
-  - id: concurrency
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L707-L752"
-    title: "docs/DeveloperGuide.md lines 707–752"
-  - id: pr36
-    resource: "https://github.com/HendrikReh/Folio/pull/36"
-    title: "PR #36 – automatic sky selection"
-  - id: pr38
-    resource: "https://github.com/HendrikReh/Folio/pull/38"
-    title: "PR #38 – Developer ID and notarization"
-  - id: pr47
-    resource: "https://github.com/HendrikReh/Folio/pull/47"
-    title: "PR #47 – window, menus and photo details"
-  - id: pr51
-    resource: "https://github.com/HendrikReh/Folio/pull/51"
-    title: "PR #51 – import priority"
-  - id: pr52
-    resource: "https://github.com/HendrikReh/Folio/pull/52"
-    title: "PR #52 – faces and guesses only in the loupe"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L242-L256"
+    title: "docs/DeveloperGuide.md lines 242–256"
+  - id: gaps
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L1235-L1276"
+    title: "docs/DeveloperGuide.md lines 1235–1276"
   - id: about
-    resource: "https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L776-L781"
-    title: "docs/Manual.md lines 776–781"
+    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L857-L862"
+    title: "docs/Manual.md lines 857–862"
+  - id: pr82
+    resource: "https://github.com/HendrikReh/Folio/pull/82"
+    title: "PR #82 – PNG with 16 bits per channel"
+  - id: pr85
+    resource: "https://github.com/HendrikReh/Folio/pull/85"
+    title: "PR #85 – round trip to Affinity"
+  - id: pr86
+    resource: "https://github.com/HendrikReh/Folio/pull/86"
+    title: "PR #86 – PureRAW results opened in Folio"
+  - id: pr87
+    resource: "https://github.com/HendrikReh/Folio/pull/87"
+    title: "PR #87 – smart collection rules and Auto Advance"
+  - id: pr88
+    resource: "https://github.com/HendrikReh/Folio/pull/88"
+    title: "PR #88 – collection groups and rotation keys"
+  - id: pr89
+    resource: "https://github.com/HendrikReh/Folio/pull/89"
+    title: "PR #89 – release 0.12.0 and the menu language"
 ---
 
-`AppInfo.version` names **0.11.0**, released on 24 December 2026. This knowledge base describes that release at [`5b569f1`](https://github.com/HendrikReh/Folio/commit/5b569f1d9ced940b8c2002c822ff992c06192640), the commit tagged [`v0.11.0`](https://github.com/HendrikReh/Folio/releases/tag/v0.11.0).[^info][^v0110][^tests]
+`AppInfo.version` names **0.12.0**, released on 25 December 2026. This knowledge base describes that release at [`18e5152`](https://github.com/HendrikReh/Folio/commit/18e515242ada559c455763669350b4d9a03258c7), the commit tagged [`v0.12.0`](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0).[^info][^v0120][^tests]
 
 # Which build is this?
 
 The version alone does not tell a release from a later build. **Folio › About Folio** also names the commit. “modified since” means that the build contained uncommitted changes, “unknown” that it was made without Git. **Copy Details** copies the version, commit, build, macOS, Mac and catalog schema for a bug report, without names or folders.[^about]
+
+# What is new in 0.12.0?
+
+| Change | Where it matters |
+| --- | --- |
+| Image editors ([PR #85](https://github.com/HendrikReh/Folio/pull/85)) | **Photo › Edit In › Affinity** opens the developed photo as a 16-bit TIFF, and Folio shows every later save. See the [round trip to an image editor](../workflows/editors.md). The catalog adds `v17-image-editors`. [^pr85][^v0120][^schema] |
+| Results from PureRAW ([PR #86](https://github.com/HendrikReh/Folio/pull/86)) | The Finder and PureRAW can open photos with Folio. A result is [stacked on its RAW](../workflows/stacks.md) at [import](../workflows/import.md), in either order. **Find Older Results** does this for photos already there. [^pr86][^v0120] |
+| Smart collection rules ([PR #87](https://github.com/HendrikReh/Folio/pull/87)) | Build a [rule](../catalog/filters.md) from conditions and change it later. Photos meet all, at least one or none of them. [^pr87][^v0120] |
+| Auto Advance ([PR #87](https://github.com/HendrikReh/Folio/pull/87)) | The next photo follows after `P`, `X`, `U` and `0` through `5`, always or while Caps Lock is on. See the [library window](../architecture/library-window.md). [^pr87][^v0120] |
+| Groups of collections ([PR #88](https://github.com/HendrikReh/Folio/pull/88)) | Collections and groups go into [groups](../catalog/filters.md). The catalog adds `v18-collection-groups`. [^pr88][^v0120][^schema] |
+| Rotating with keys ([PR #88](https://github.com/HendrikReh/Folio/pull/88)) | ⌘[ and ⌘] turn the selected photos, ⌘Ö and ⌘Ä on a German keyboard. [^pr88][^v0120] |
+| PNG with 16 bits ([PR #82](https://github.com/HendrikReh/Folio/pull/82)) | A choice in the [export](../workflows/export.md) dialog and `--png-depth 16` in the [CLI](cli.md). The default stays at 8 bits. [^pr82][^v0120] |
+| Menus in the chosen language ([PR #89](https://github.com/HendrikReh/Folio/pull/89)) | They change at once. Before, a menu kept the old language until something else in it changed. [^pr89][^v0120] |
+
+Three existing commands behave differently. **New Smart Collection …** replaces “New Smart Collection from Filter …”. A handoff to a [RAW developer](../workflows/stacks.md) goes back to the first original, even from an image editor’s TIFF. `folio-cli external collect --all` also searches all photos in the catalog.[^v0120]
 
 # What changed when?
 
@@ -86,53 +101,48 @@ The version alone does not tell a release from a later build. **Folio › About 
 | 0.10.0: storage and tools | [Backups](../workflows/backups.md) per catalog, a [catalog lock](../catalog/storage.md) held through the last connection, revision-aware [XMP writes](../workflows/sidecars.md), migrations through `v16-color-labels`, [CLI](cli.md) UUID lookup and local checks in place of GitHub Actions. [^v0100][^schema][^locking] |
 | 0.10.0: DNG | [Input checks](dng.md) including floating-point files, small and narrow exports, clean edges when reducing linear DNGs, capture offsets, source-name privacy and the optional RawTherapee profile. [^v0100] |
 | 0.10.1, 18 December 2026 | The first ready-made Mac app. A double-click in [Develop](../workflows/development.md) resets one slider, and Temperature and Tint reset separately. [^v0101] |
-
-# What is new in 0.11.0?
-
-| Change | Where it matters |
-| --- | --- |
-| [Select Sky](https://github.com/HendrikReh/Folio/pull/36) | A new mask type. Version 0.10.1 can read it as a gradient. See [masks](../workflows/masks.md). [^pr36][^v0110][^masks] |
-| Several catalogs ([PR #63](https://github.com/HendrikReh/Folio/pull/63), [PR #66](https://github.com/HendrikReh/Folio/pull/66)) | Create, open and switch catalogs. Folio checks the other catalog first and never replaces a missing one with an empty one. See [several catalogs](../catalog/switching.md). [^v0110] |
-| Shared presets and external developers ([PR #59](https://github.com/HendrikReh/Folio/pull/59), [PR #60](https://github.com/HendrikReh/Folio/pull/60)) | Both apply to every catalog on the Mac. See [the shared list](../catalog/switching.md). [^v0110] |
-| [Reworked window](https://github.com/HendrikReh/Folio/pull/47) | One header, separate View, Photo and Develop menus, `?` for all shortcuts and a filmstrip in Develop. See the [library window](../architecture/library-window.md). [^pr47][^v0110] |
-| Section arrows in Develop ([PR #47](https://github.com/HendrikReh/Folio/pull/47), [PR #74](https://github.com/HendrikReh/Folio/pull/74)) | A dot shows where something changed and an arrow resets that [section](../workflows/development.md). In Local Adjustments it removes all masks. [^v0110] |
-| [About window](https://github.com/HendrikReh/Folio/pull/68) | The commit of every build and details to copy, as described above. [^v0110][^about] |
-| [Signed and notarized app](https://github.com/HendrikReh/Folio/pull/38) | The [release steps](../playbooks/testing.md) sign on the local Mac. GitHub only verifies published files. [^pr38][^release] |
-| Faster background work ([PR #45](https://github.com/HendrikReh/Folio/pull/45), [PR #46](https://github.com/HendrikReh/Folio/pull/46), [PR #51](https://github.com/HendrikReh/Folio/pull/51)) | Up to four smart previews at once, earlier stops after a cancel and an [import](../workflows/import.md) that keeps its speed on a busy Mac. See [picture work](../architecture/picture-work.md). [^v0110][^concurrency][^pr51] |
-| Less decoding in the grid and loupe ([PR #48](https://github.com/HendrikReh/Folio/pull/48), [PR #50](https://github.com/HendrikReh/Folio/pull/50), [PR #52](https://github.com/HendrikReh/Folio/pull/52)) | No thumbnails for cells already scrolled past, one decode for all faces on a photo and [name guesses](../workflows/people.md) only while the loupe is open. [^v0110][^pr52] |
-| Fixes in the window ([PR #42](https://github.com/HendrikReh/Folio/pull/42), [PR #53](https://github.com/HendrikReh/Folio/pull/53)) | The loupe prepares a neighbor even if the other one is offline. Folders, collections and people keep their own sidebar rows. [^v0110] |
-| Fixes in storage and output ([PR #43](https://github.com/HendrikReh/Folio/pull/43), [PR #44](https://github.com/HendrikReh/Folio/pull/44), [PR #49](https://github.com/HendrikReh/Folio/pull/49), [PR #56](https://github.com/HendrikReh/Folio/pull/56), [PR #57](https://github.com/HendrikReh/Folio/pull/57)) | Failed exports leave no temporary file, unreadable presets are reported, `folio-cli stats` says “unknown” in English and errors are counted beyond 50. A program that is just starting no longer keeps a [released lock](../catalog/storage.md). [^v0110][^locking] |
+| 0.11.0, 24 December 2026: developing | [Select Sky](../workflows/masks.md) as a new mask type. A dot marks each changed [section](../workflows/development.md) and an arrow resets it. [^v0110] |
+| 0.11.0: library | [Several catalogs](../catalog/switching.md) with shared presets and external developers. A [reworked window](../architecture/library-window.md) with one header, separate View, Photo and Develop menus and `?` for all shortcuts. [^v0110] |
+| 0.11.0: speed | Up to four smart previews at once, earlier stops after a cancel, less decoding in the grid and loupe and an [import](../workflows/import.md) that keeps its speed on a busy Mac. See [picture work](../architecture/picture-work.md). [^v0110] |
+| 0.11.0: storage and tools | The About window, a [signed and notarized app](../playbooks/testing.md), no temporary files after failed exports and a [catalog lock](../catalog/storage.md) that a starting program no longer keeps. [^v0110][^locking] |
 
 # Upgrading a catalog
 
-Opening a 0.9.3 catalog writes a [backup](../workflows/backups.md) and then applies `v14` through `v16`. Catalogs from 0.10.0 and 0.10.1 open in 0.11.0 without a migration. Use 0.10.0 or later once a photo has luminosity masks or black-and-white mixes, and 0.11.0 or later once it has a sky mask.[^upgrade][^readme][^schema]
+The first time 0.12.0 opens an older catalog, it writes a [backup](../workflows/backups.md) and then updates the database.[^upgrade]
 
-The first time 0.11.0 opens a catalog, it adds that catalog’s presets and external developers to the [shared list](../catalog/switching.md).[^v0110]
+| Catalog last opened in | Steps applied |
+| --- | --- |
+| 0.9.3 | `v14` through `v18` [^schema] |
+| 0.10.0, 0.10.1 or 0.11.0 | `v17` and `v18` [^schema] |
+
+Version 0.11.0 can still open the updated catalog. It shows all collections in one list and smart collections with new kinds of rule as empty. Use 0.11.0 or later once a photo has a sky mask, because 0.10.1 can read it as a gradient. Luminosity masks and black-and-white mixes need 0.10.0 or later.[^readme][^upgrade]
+
+The first time 0.11.0 or later opens a catalog, it adds that catalog’s presets and external developers to the [shared list](../catalog/switching.md).[^v0110]
 
 # Known boundaries
 
-The target library is about 100,000 RAWs. [Synthetic scale measurements](../playbooks/scale.md) measure catalog performance. Check [camera coverage](cameras.md) separately. Smart previews are 2560-pixel HEICs, [DNG exports](dng.md) are rendered, and the feature list excludes AI noise reduction and nested collection sets. Face suggestions need review. Third-party interpretation of face regions, Lightroom and Adobe Camera Raw remain untested.[^readme][^manual]
+The target library is about 100,000 RAWs. [Synthetic scale measurements](../playbooks/scale.md) measure catalog performance. Check [camera coverage](cameras.md) separately. Smart previews are 2560-pixel HEICs, [DNG exports](dng.md) are rendered, and the feature list excludes AI noise reduction. Of the [image editors](../workflows/editors.md) only Affinity 3.2.3 has been tried. Folio does not follow a copy that you rename or save under another name. Face suggestions need review. Third-party interpretation of face regions, Lightroom and Adobe Camera Raw remain untested.[^readme][^manual][^gaps]
 
-The [manuals](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/README.md) pair English and German versions for users, testers and developers. Use the changelog for release attribution and the cited implementation for exact behavior.[^docs][^v0110]
+The [manuals](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/README.md) pair English and German versions for users, testers and developers. Use the changelog for release attribution and the cited implementation for exact behavior.[^docs][^v0120]
 
-[^info]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCore/AppInfo.swift)
-[^v0110]: [CHANGELOG.md lines 9–107](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L9-L107)
-[^v0101]: [CHANGELOG.md lines 109–121](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L109-L121)
-[^v0100]: [CHANGELOG.md lines 123–209](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L123-L209)
-[^v093]: [CHANGELOG.md lines 211–244](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/CHANGELOG.md?plain=1#L211-L244)
-[^readme]: [README.md lines 156–210](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/README.md?plain=1#L156-L210)
-[^manual]: [docs/Manual.md lines 905–921](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L905-L921)
-[^upgrade]: [docs/Manual.md lines 38–53](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L38-L53)
-[^masks]: [docs/Manual.md lines 297–474](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L297-L474)
-[^tests]: [Tests/FolioCoreTests/AppInfoTests.swift](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Tests/FolioCoreTests/AppInfoTests.swift)
-[^docs]: [docs/README.md](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/README.md)
-[^schema]: [Sources/FolioCatalog/Catalog.swift lines 303–328](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/Sources/FolioCatalog/Catalog.swift#L303-L328)
-[^release]: [docs/DeveloperGuide.md lines 1113–1168](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L1113-L1168)
-[^locking]: [docs/DeveloperGuide.md lines 226–240](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L226-L240)
-[^concurrency]: [docs/DeveloperGuide.md lines 707–752](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/DeveloperGuide.md?plain=1#L707-L752)
-[^pr36]: [PR #36 – automatic sky selection](https://github.com/HendrikReh/Folio/pull/36)
-[^pr38]: [PR #38 – Developer ID and notarization](https://github.com/HendrikReh/Folio/pull/38)
-[^pr47]: [PR #47 – window, menus and photo details](https://github.com/HendrikReh/Folio/pull/47)
-[^pr51]: [PR #51 – import priority](https://github.com/HendrikReh/Folio/pull/51)
-[^pr52]: [PR #52 – faces and guesses only in the loupe](https://github.com/HendrikReh/Folio/pull/52)
-[^about]: [docs/Manual.md lines 776–781](https://github.com/HendrikReh/Folio/blob/5b569f1d9ced940b8c2002c822ff992c06192640/docs/Manual.md?plain=1#L776-L781)
+[^info]: [Sources/FolioCore/AppInfo.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/AppInfo.swift)
+[^v0120]: [CHANGELOG.md lines 9–66](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L9-L66)
+[^v0110]: [CHANGELOG.md lines 68–166](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L68-L166)
+[^v0101]: [CHANGELOG.md lines 168–180](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L168-L180)
+[^v0100]: [CHANGELOG.md lines 182–268](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L182-L268)
+[^v093]: [CHANGELOG.md lines 270–303](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L270-L303)
+[^readme]: [README.md lines 164–217](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md?plain=1#L164-L217)
+[^manual]: [docs/Manual.md lines 995–1010](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L995-L1010)
+[^upgrade]: [docs/Manual.md lines 38–55](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L38-L55)
+[^tests]: [Tests/FolioCoreTests/AppInfoTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioCoreTests/AppInfoTests.swift)
+[^docs]: [docs/README.md](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/README.md)
+[^schema]: [Sources/FolioCatalog/Catalog.swift lines 303–343](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Catalog.swift#L303-L343)
+[^locking]: [docs/DeveloperGuide.md lines 242–256](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L242-L256)
+[^gaps]: [docs/DeveloperGuide.md lines 1235–1276](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L1235-L1276)
+[^about]: [docs/Manual.md lines 857–862](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L857-L862)
+[^pr82]: [PR #82 – PNG with 16 bits per channel](https://github.com/HendrikReh/Folio/pull/82)
+[^pr85]: [PR #85 – round trip to Affinity](https://github.com/HendrikReh/Folio/pull/85)
+[^pr86]: [PR #86 – PureRAW results opened in Folio](https://github.com/HendrikReh/Folio/pull/86)
+[^pr87]: [PR #87 – smart collection rules and Auto Advance](https://github.com/HendrikReh/Folio/pull/87)
+[^pr88]: [PR #88 – collection groups and rotation keys](https://github.com/HendrikReh/Folio/pull/88)
+[^pr89]: [PR #89 – release 0.12.0 and the menu language](https://github.com/HendrikReh/Folio/pull/89)

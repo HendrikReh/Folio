@@ -1,5 +1,14 @@
 # Folio knowledge base history
 
+## 2026-12-25
+
+* Updated the bundle to [release 0.12.0 at `18e5152`](https://github.com/HendrikReh/Folio/commit/18e515242ada559c455763669350b4d9a03258c7). Rechecked all source links and line ranges and rewrote the [version guide](reference/status.md). The changes of 0.11.0 moved into its table of earlier releases.
+* Added the [round trip to an image editor](workflows/editors.md) for [PR #85](https://github.com/HendrikReh/Folio/pull/85). Updated [external developers](workflows/stacks.md), [several catalogs](catalog/switching.md), [metadata](catalog/metadata.md) and [picture work](architecture/picture-work.md) to match, including how App Nap slows a covered app.
+* Described how photos opened from the Finder or PureRAW are [imported](workflows/import.md) and how results find their [RAW](workflows/stacks.md), from [PR #86](https://github.com/HendrikReh/Folio/pull/86).
+* Extended [filters and collections](catalog/filters.md) with the rules of smart collections from [PR #87](https://github.com/HendrikReh/Folio/pull/87) and with groups from [PR #88](https://github.com/HendrikReh/Folio/pull/88), and [storage](catalog/storage.md) with the migrations `v17-image-editors` and `v18-collection-groups`.
+* Added Auto Advance from [PR #87](https://github.com/HendrikReh/Folio/pull/87), the rotation keys from [PR #88](https://github.com/HendrikReh/Folio/pull/88) and the menus that follow the language from [PR #89](https://github.com/HendrikReh/Folio/pull/89) to the [library window](architecture/library-window.md), and PNG files with 16 bits from [PR #82](https://github.com/HendrikReh/Folio/pull/82) to [export](workflows/export.md) and the [CLI reference](reference/cli.md).
+* Corrected the test counts and added the new suites and check IDs in the [local checks](playbooks/testing.md). Added three symptoms to [troubleshooting](playbooks/troubleshooting.md).
+
 ## 2026-12-24
 
 * Updated the bundle to [release 0.11.0 at `5b569f1`](https://github.com/HendrikReh/Folio/commit/5b569f1d9ced940b8c2002c822ff992c06192640). Rechecked all source links and line ranges and rewrote the [version guide](reference/status.md). Select Sky, the reworked window and the faster background work are now part of a release.
