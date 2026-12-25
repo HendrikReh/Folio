@@ -108,7 +108,7 @@ public enum PictureWork {
 
     /// Lets `limit` callers through and the others wait in turn, suspended rather than
     /// blocked, so waiting costs no thread.
-    private final class Gate: Sendable {
+    public final class Gate: Sendable {
         private struct State {
             var running = 0
             var waiting: [CheckedContinuation<Void, Never>] = []
@@ -117,9 +117,9 @@ public enum PictureWork {
         private let limit: Int
         private let state = Mutex(State())
 
-        init(limit: Int) { self.limit = limit }
+        public init(limit: Int) { self.limit = limit }
 
-        func enter() async {
+        public func enter() async {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 let admitted = state.withLock { state in
                     guard state.running < limit else {
@@ -134,7 +134,7 @@ public enum PictureWork {
         }
 
         /// Hands the place over to the caller that has waited longest, if there is one.
-        func leave() {
+        public func leave() {
             let next = state.withLock { state -> CheckedContinuation<Void, Never>? in
                 guard !state.waiting.isEmpty else {
                     state.running -= 1

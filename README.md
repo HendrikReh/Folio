@@ -61,7 +61,8 @@ FOLIO_CATALOG="$catalog" swift run Folio
 
 Press ⇧⌘I or click **+ Import**. In **Add Photos or Folders**, select
 individual photos, folders or both. Use **copies** of a few photos for this
-test. Selecting a folder includes its subfolders. Open a photo in the loupe,
+test. For a folder, Folio first shows its photos and those of its subfolders, so you can
+untick what you do not want. Open a photo in the loupe,
 give it a star rating, then quit the app. Run `stats` to check the photo
 count in the same catalog.
 
@@ -82,7 +83,8 @@ CR2, CR3, DNG, NEF, ORF, RAF, RW2, HEIC, JPEG, PNG and TIFF. RAW rendering
 depends on the camera and macOS support.
 
 - **Catalog and import.** A `.folio` package holds a SQLite database and HEIC
-  previews. Import skips files whose size and modification time are unchanged,
+  previews. Adding a folder shows its photos first, and you tick the ones or the
+  subfolders you want. Import skips files whose size and modification time are unchanged,
   so you can resume an interrupted import by adding the folder again. Folio
   recognises a volume by its identifier even if its mount point changes. For
   Canon CR2 files and DNGs made from them, Folio can recover portrait orientation

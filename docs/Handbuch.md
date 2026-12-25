@@ -75,13 +75,31 @@ swift run -c release Folio
    klicken oder ⇧⌘I drücken.
    Unter **Fotos oder Ordner hinzufügen** ein Foto auswählen oder
    mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch
-   Ordner auswählen. Auf **Hinzufügen** klicken. Nur bei ausgewählten Ordnern
-   liest Folio die Unterordner mit ein.
-3. Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster
+   Ordner auswählen. Auf **Hinzufügen** klicken. Einzeln ausgewählte Fotos kommen
+   sofort dazu.
+3. Bei einem Ordner zeigt Folio erst seine Fotos, samt denen der Unterordner. Nimm das
+   Häkchen weg, wo du ein Foto nicht willst, und klicke auf **… Fotos hinzufügen**.
+4. Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster
    läuft der Fortschritt mit.
-4. Ein Doppelklick zeigt ein Foto groß. P wählt es aus, 1 bis 5 geben ihm Sterne, D
+5. Ein Doppelklick zeigt ein Foto groß. P wählt es aus, 1 bis 5 geben ihm Sterne, D
    öffnet es zum Entwickeln, und G führt zurück ins Raster. Der nächste Abschnitt zeigt,
    wo du was findest.
+
+**Aus einem Ordner auswählen.** Neue Fotos sind angehakt. Das Ansehen ändert am Katalog
+nichts, und mit „Abbrechen“ bleibt alles, wie es war.
+
+- Das Häkchen eines Ordners links steht für alle Fotos darin und darunter. So lässt du
+  zum Beispiel den Ordner eines anderen Programms aus. Ein Klick auf den Namen zeigt nur
+  die Fotos dieses Ordners.
+- „Alle“ und „Keine“ setzen oder entfernen die Häkchen der gezeigten Fotos.
+- Mehrere auf einmal änderst du, indem du sie wie im Raster auswählst und eines ihrer
+  Häkchen anklickst. Leertaste, P (Häkchen setzen) und X (entfernen) tun dasselbe.
+- „Im Katalog“ steht an Fotos, die Folio schon hat. Sie lassen sich nicht anhaken, und
+  „Fotos im Katalog ausblenden“ nimmt sie aus der Ansicht. „Geändert“ heißt, dass die
+  Datei eine andere ist als die eingelesene; mit Häkchen liest Folio sie neu ein.
+- „Ausgeschlossen“ steht an Fotos, die du aus dem Katalog genommen hast
+  ([Abschnitt 7](#7-aufräumen)). Sie sind nicht angehakt, und „Alle“ lässt sie aus.
+  Hake sie selbst an, wenn du sie zurückholen willst.
 
 Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
 aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
@@ -94,12 +112,11 @@ hochkant war. Bei RAW-Dateien (CR2) und den DNGs, die DxO PureRAW daraus macht,
 sieht Folio dann in den Kameradaten nach, wie sie wirklich gehalten wurde.
 
 Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos
-nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import
-geht genauso weiter.
+nachzuziehen: Nur sie sind angehakt. Ein abgebrochener Import geht genauso weiter.
 
 Fotos und Ordner kannst du auch aus dem Finder mit Folio öffnen („Öffnen mit“). Folio
-importiert sie in den geöffneten Katalog und geht in ihren Ordner. Hast du Fotos statt
-eines Ordners geöffnet, sind sie ausgewählt.
+importiert sie sofort in den geöffneten Katalog, auch einen Ordner, und geht in ihren
+Ordner. Hast du Fotos statt eines Ordners geöffnet, sind sie ausgewählt.
 
 Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC,
 TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.JPG`,
@@ -356,10 +373,10 @@ nehmen die gezeigten Fotos aus dem Katalog, samt Bewertungen, Stichwörtern, Sam
 und Entwicklungen. Die Dateien und ihre XMP-Dateien bleiben unverändert auf dem
 Laufwerk. Es muss dafür nicht angeschlossen sein.
 
-Ausgeschlossene Fotos bleiben draußen, auch wenn du ihren Ordner erneut hinzufügst; der
-Import nennt ihre Zahl. So holst du sie zurück:
+Ausgeschlossene Fotos bleiben draußen, auch wenn du ihren Ordner erneut hinzufügst; dort
+sind sie gekennzeichnet und nicht angehakt. So holst du sie zurück:
 
-- Wähle das Foto selbst im Importdialog aus oder öffne es mit Folio.
+- Hake sie beim Hinzufügen ihres Ordners an oder öffne das Foto selbst mit Folio.
 - „Ablage › Ausgeschlossene wieder hinzufügen …“ liest alle ein, deren Laufwerk
   angeschlossen ist.
 - `folio-cli import --include-excluded` tut das für einen Ordner.

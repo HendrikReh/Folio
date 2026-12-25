@@ -195,18 +195,12 @@ struct ImageReader {
         return abs(Double(preview.width) / Double(preview.height) / ratio - 1) < 0.03
     }
 
-    /// Writes a HEIC thumbnail, preferring the preview embedded in the file.
+    /// A thumbnail standing upright, preferring the preview embedded in the file.
     ///
     /// Falls back to decoding the full image when the embedded preview is
     /// too small, e.g. the 160 px EXIF thumbnail of older RAW files, or does not
-    /// have the image's proportions. The file appears under its name only when it is
-    /// complete: a thumbnail that is made again replaces one the grid may be reading,
-    /// and a write that fails leaves the old one.
-    static func writeThumbnail(
-        from source: CGImageSource,
-        url: URL,
-        to destination: URL
-    ) throws {
+    /// have the image's proportions.
+    static func thumbnail(from source: CGImageSource, url: URL) throws -> CGImage {
         let maxPixelSize = PreviewStore.thumbnailPixelSize
         var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
@@ -224,7 +218,14 @@ struct ImageReader {
         guard let thumbnail = thumbnail.map({ CameraOrientation.upright($0, from: url) }) else {
             throw ImportError.thumbnailFailed(url)
         }
+        return thumbnail
+    }
 
+    /// Writes the thumbnail as HEIC. The file appears under its name only when it is
+    /// complete: a thumbnail that is made again replaces one the grid may be reading,
+    /// and a write that fails leaves the old one.
+    static func writeThumbnail(from source: CGImageSource, url: URL, to destination: URL) throws {
+        let thumbnail = try thumbnail(from: source, url: url)
         try PreviewRenderer.writeHEIC(thumbnail, to: destination, quality: 0.7, failure: .thumbnailFailed(url))
     }
 }

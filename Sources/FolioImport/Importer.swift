@@ -99,8 +99,7 @@ public struct Importer: Sendable {
         return try await add(scanned, chosen: [], stacksResults: true, progress: report)
     }
 
-    /// A single panel selection can contain both photos and folders. Only
-    /// explicitly selected directories are scanned recursively. A photo selected itself is
+    /// Adds a selection that can contain both photos and folders. A photo selected itself is
     /// wanted, also when it was excluded before.
     @discardableResult
     public func addSelection(
@@ -108,27 +107,7 @@ public struct Importer: Sendable {
         progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
     ) async throws -> ImportProgress {
         report(ImportProgress())
-        var scanned: [ScannedFile] = []
-        var chosen = Set<String>()
-        for url in urls {
-            try Task.checkCancellation()
-            let source = url.standardizedFileURL
-            let values = try source.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isHiddenKey])
-            guard values.isHidden != true else { continue }
-            if values.isDirectory == true {
-                guard values.isPackage != true, source.pathExtension.lowercased() != "folio" else { continue }
-                scanned.append(contentsOf: try Scanner.scan(source))
-            } else if let file = Scanner.file(at: source) {
-                scanned.append(file)
-                chosen.insert(source.path)
-            }
-        }
-        // A selected file may also be in a selected folder. The enumerator
-        // can spell the same path differently, e.g. /private/var and /var.
-        if urls.count > 1 {
-            var seen = Set<String>()
-            scanned.removeAll { !seen.insert($0.url.standardizedFileURL.path).inserted }
-        }
+        let (scanned, chosen) = try Scanner.scan(selection: urls)
         return try await add(scanned, chosen: chosen, stacksResults: true, progress: report)
     }
 
@@ -171,17 +150,18 @@ public struct Importer: Sendable {
         return result
     }
 
-    /// Adds single files the caller knows more about, e.g. which original they belong to,
-    /// so results are not stacked here, and excluded ones come back. Files of a type Folio
-    /// does not read and files that are gone are left out.
+    /// Adds single files, excluded ones too. A caller that knows more about them, e.g. which
+    /// original they belong to, stacks results itself. Files of a type Folio does not read
+    /// and files that are gone are left out.
     @discardableResult
     public func addFiles(
         _ urls: [URL],
+        stacksResults: Bool = false,
         progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
     ) async throws -> ImportProgress {
         let scanned = urls.compactMap { Scanner.file(at: $0.standardizedFileURL) }
         return try await add(
-            scanned, chosen: Set(scanned.map(\.url.path)), stacksResults: false, progress: report)
+            scanned, chosen: Set(scanned.map(\.url.path)), stacksResults: stacksResults, progress: report)
     }
 
     private func add(
@@ -212,15 +192,10 @@ public struct Importer: Sendable {
                 return (folderId, Dictionary(known.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a }), excluded)
             }
 
-            // Only a file that changed its date has to be opened for this.
             let suspects = files.filter { file in
-                !includesExcluded && excluded[file.name] != nil && known[file.name] == nil
-                    && !chosen.contains(file.url.standardizedFileURL.path)
+                !includesExcluded && known[file.name] == nil && !chosen.contains(file.url.standardizedFileURL.path)
             }
-            let stillExcluded = try await PictureWork.map(suspects, qos: .userInitiated) { file in
-                excluded[file.name]?.covers(file) == true ? file.name : nil
-            }
-            let leftOut = Set(stillExcluded.compactMap { $0 })
+            let leftOut = try await ExcludedFile.names(of: suspects, among: excluded)
             progress.excluded += leftOut.count
 
             var work: [WorkItem] = []
@@ -431,5 +406,18 @@ extension ExcludedFile {
     func covers(_ file: ScannedFile) -> Bool {
         if file.isSame(size: size, mtime: mtime) { return true }
         return file.size == size && (try? PartialHash.compute(file.url, size: file.size)) == partialHash
+    }
+
+    /// The names of those of `files`, all from one folder, that are still excluded. Only a
+    /// file that changed its date has to be opened for this.
+    static func names(
+        of files: [ScannedFile], among excluded: [String: ExcludedFile]
+    ) async throws -> Set<String> {
+        let suspects = files.filter { excluded[$0.name] != nil }
+        guard !suspects.isEmpty else { return [] }
+        let names = try await PictureWork.map(suspects, qos: .userInitiated) { file in
+            excluded[file.name]?.covers(file) == true ? file.name : nil
+        }
+        return Set(names.compactMap { $0 })
     }
 }

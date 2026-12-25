@@ -74,12 +74,29 @@ swift run -c release Folio
 2. Click **Add Photos or Folders …** in the middle, **+ Import** at top right or press ⇧⌘I. In
    **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
-   Click **Add**. Folio includes subfolders only for folders you select.
-3. Photos appear in the grid during import. Progress appears at the bottom
+   Click **Add**. Photos you selected one by one are added at once.
+3. If you selected a folder, Folio shows its photos first, with those of its subfolders.
+   Untick what you do not want and click **Add … photos**.
+4. Photos appear in the grid during import. Progress appears at the bottom
    of the window.
-4. Double-click a photo to see it large, press P to pick it or 1 to 5 to give it stars,
+5. Double-click a photo to see it large, press P to pick it or 1 to 5 to give it stars,
    and press D to develop it. G brings you back to the grid. The next section shows
    where everything is.
+
+**Choosing from a folder.** New photos are ticked. Looking at them adds nothing to the
+catalog, and Cancel leaves everything as it was.
+
+- The checkbox of a folder on the left stands for all photos in it and below it. Use it
+  to leave out the folder of another program, for instance. Click a folder's name to see
+  only its photos.
+- “All” and “None” tick or untick the photos shown.
+- To change several at once, select them as in the grid and click one of their
+  checkboxes. Space, P (tick) and X (untick) do the same.
+- “In the catalog” marks photos that Folio already has. They cannot be ticked, and
+  “Hide photos in the catalog” takes them out of view. “Changed” means that the file is
+  another one than Folio read, and ticking it reads it again.
+- “Excluded” marks photos you took out of the catalog ([section 7](#7-cleaning-up)). They
+  are not ticked, and “All” leaves them alone. Tick them yourself to bring them back.
 
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
@@ -91,12 +108,12 @@ a Canon, the file says “upright” even when the camera was held on its side. 
 files (CR2) and the DNGs DxO PureRAW makes of them, Folio then looks in the
 camera's own data to see how it was really held.
 
-Adding the same folder again later is the way to bring in new photos: Folio skips
-unchanged files. An interrupted import carries on the same way.
+Adding the same folder again later is the way to bring in new photos: only those are
+ticked. An interrupted import carries on the same way.
 
 You can also open photos and folders with Folio from the Finder (“Open With”). Folio
-imports them into the open catalog and goes to their folder. If you opened photos rather than
-a folder, they are selected.
+imports them into the open catalog at once, a folder too, and goes to their folder. If you
+opened photos rather than a folder, they are selected.
 
 Folio supports RAW files (among them CR2, CR3, ARW, DNG) as well as JPEG, HEIC,
 TIFF and PNG, whether the extension is written in upper or lower case (`.jpg`,
@@ -336,10 +353,10 @@ a rejection back. “Exclude … from the Catalog …” and a confirmation take
 shown out of the catalog, with their ratings, keywords, collections and edits. The
 files and their XMP files stay on the drive unchanged. The volume need not be connected.
 
-Excluded photos stay out when you add their folder again; the import says how many it
-left out. To bring them back:
+Excluded photos stay out when you add their folder again; they are marked there and not
+ticked. To bring them back:
 
-- Choose the photo itself in the import dialog or open it with Folio.
+- Tick them when you add their folder, or open the photo itself with Folio.
 - “File › Add Excluded Photos Again …” reads in all of them whose volume is connected.
 - `folio-cli import --include-excluded` does it for one folder.
 

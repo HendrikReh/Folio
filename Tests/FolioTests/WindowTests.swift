@@ -1407,6 +1407,162 @@ import FolioRender
         await model.previewTask?.value
     }
 
+    @Test func aFolderShowsItsPhotosBeforeTheImport() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = root.appending(path: "Photos")
+        let cache = photos.appending(path: "Cache/Small")
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        for name in ["one.jpg", "two.jpg", "three.jpg", "Cache/x.jpg", "Cache/Small/y.jpg"] {
+            try writeImage(photos.appending(path: name), gray: 0.5)
+        }
+
+        // Photos chosen one by one are added at once.
+        model.chooseAmong([photos.appending(path: "one.jpg")])
+        #expect(model.importPreview == nil && model.isImporting)
+        try await until { !self.model.isImporting && self.model.importCompletion == nil }
+        #expect(model.importProgress?.imported == 1)
+
+        model.chooseAmong([photos])
+        let preview = try #require(model.importPreview)
+        #expect(!model.isImporting && preview.isScanning)
+        #expect(model.importTicked() == nil)
+        await preview.scan()
+        #expect(!preview.isScanning && preview.problem == nil)
+        #expect(preview.candidates.files.map(\.url.lastPathComponent) == ["one.jpg", "three.jpg", "two.jpg", "x.jpg", "y.jpg"])
+        #expect(preview.ticks == [false, true, true, true, true])
+        #expect(preview.shownFolder == 0 && preview.visible == [0, 1, 2, 3, 4])
+
+        // The folder of another program goes with everything below it.
+        #expect(preview.summary(of: 1) == .init(count: 2, ticked: 2, state: .on, canTick: true))
+        preview.toggle(folder: 1)
+        #expect(preview.summary(of: 1).state == .off && preview.summary(of: 2).state == .off)
+        #expect(preview.summary(of: 0).state == .mixed && preview.tickedCount == 2)
+        preview.toggle(folder: 2)
+        #expect(preview.ticks == [false, true, true, false, true] && preview.summary(of: 1).state == .mixed)
+        preview.setTicks([2, 4], to: false)
+
+        // What is in the catalog cannot be ticked, and can be hidden.
+        preview.setTicks([0], to: true)
+        #expect(preview.tickedCount == 1)
+        preview.hidesKnown = true
+        #expect(preview.visible == [1, 2, 3, 4])
+        preview.shownFolder = 1
+        preview.tickVisible()
+        #expect(preview.ticks == [false, true, false, true, true])
+        preview.untickVisible()
+        #expect(preview.tickedURLs.map(\.lastPathComponent) == ["three.jpg"])
+
+        await model.importTicked()?.value
+        #expect(model.importPreview == nil)
+        #expect(model.importProgress?.imported == 1 && model.importProgress?.discovered == 1)
+        try await until { model.items.count == self.ids.count + 2 }
+        #expect(Set(model.items.map(\.fileName)) == ["a.jpg", "b.jpg", "one.jpg", "three.jpg"])
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
+    @Test func allLeavesExcludedPhotosOutOfThePreview() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = root.appending(path: "Photos")
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        for name in ["one.jpg", "two.jpg"] { try writeImage(photos.appending(path: name), gray: 0.5) }
+        await model.startImport([photos.appending(path: "one.jpg")])?.value
+        try await until { model.items.count == self.ids.count + 1 }
+        let id = try #require(model.items.first { $0.fileName == "one.jpg" }?.id)
+        try await catalog.dbPool.write { db in try Asset.setFlag(db, assetIds: [id], flag: .rejected) }
+        try await catalog.excludeRejected(assetIds: [id])
+
+        let preview = ImportPreview([photos], catalog: catalog)
+        await preview.scan()
+        #expect(preview.candidates.files.map(\.state) == [.excluded, .new])
+        #expect(preview.ticks == [false, true] && preview.summary(of: 0).state == .on)
+        preview.untickVisible()
+        preview.tickVisible()
+        #expect(preview.ticks == [false, true])
+        // Ticked by itself it counts, and goes with the folder.
+        preview.setTicks([0], to: true)
+        #expect(preview.summary(of: 0) == .init(count: 2, ticked: 2, state: .on, canTick: true))
+        preview.toggle(folder: 0)
+        #expect(preview.tickedCount == 0)
+        preview.setTicks([0], to: true)
+        #expect(preview.summary(of: 0).state == .mixed)
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
+    @Test func thePreviewGridShowsAndTicksPhotos() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = root.appending(path: "Photos")
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        for name in ["one.jpg", "two.jpg", "three.jpg"] { try writeImage(photos.appending(path: name), gray: 0.5) }
+        try Data("no picture".utf8).write(to: photos.appending(path: "broken.jpg"))
+        let preview = ImportPreview([photos], catalog: catalog)
+        await preview.scan()
+
+        // The first click on a window that is not in front would only bring it there.
+        final class FrontWindow: NSWindow {
+            override var isKeyWindow: Bool { true }
+        }
+        let window = FrontWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: ImportPreviewSheet(preview: preview).environment(model))
+        window.setFrameOrigin(NSPoint(x: -3000, y: -3000))
+        window.orderBack(nil)
+        func find<V: NSView>(_ type: V.Type, in view: NSView?) -> V? {
+            guard let view else { return nil }
+            if let match = view as? V { return match }
+            return view.subviews.lazy.compactMap { find(type, in: $0) }.first
+        }
+        try await until { find(ImportPreviewCollectionView.self, in: window.contentView)?.visibleItems().count == 4 }
+        let grid = try #require(find(ImportPreviewCollectionView.self, in: window.contentView))
+        #expect(grid.numberOfItems(inSection: 0) == 4)
+
+        grid.selectionIndexPaths = [IndexPath(item: 1, section: 0), IndexPath(item: 2, section: 0)]
+        func press(_ key: String) throws {
+            grid.keyDown(with: try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: 0)))
+        }
+        try press("x")
+        #expect(preview.ticks == [true, false, false, true])
+        try press(" ")
+        #expect(preview.ticks == [true, true, true, true])
+        try press(" ")
+        #expect(preview.ticks == [true, false, false, true])
+        try press("p")
+        #expect(preview.tickedCount == 4)
+
+        // A checkbox takes the selection along if its photo is in it. The clicks on pictures hold
+        // ⌘: AppKit ignores a plain one made up here, in the library's grid as well.
+        func click(_ position: Int, checkbox: Bool) throws {
+            let cell = try #require(grid.item(at: IndexPath(item: position, section: 0))).view
+            let target = checkbox ? try #require(cell.subviews.compactMap { $0 as? NSButton }.first) : cell
+            let point = target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                window.sendEvent(try #require(NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: checkbox ? [] : .command,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                    eventNumber: 0, clickCount: 1, pressure: 1)))
+            }
+        }
+        grid.selectionIndexPaths = []
+        try click(1, checkbox: false)
+        try click(3, checkbox: false)
+        #expect(grid.selectionIndexPaths.map(\.item).sorted() == [1, 3] && preview.tickedCount == 4)
+        try click(3, checkbox: true)
+        #expect(preview.ticks == [true, false, true, false] && grid.selectionIndexPaths.count == 2)
+        try click(0, checkbox: true)
+        #expect(preview.ticks == [false, false, true, false])
+
+        guard case .image = await preview.thumbnails.thumbnail(of: preview.candidates.files[1].url) else {
+            Issue.record("no thumbnail"); return
+        }
+        guard case .unreadable = await preview.thumbnails.thumbnail(of: preview.candidates.files[0].url) else {
+            Issue.record("a broken file has a thumbnail"); return
+        }
+    }
+
     @Test func rejectedPhotosLeaveTheCatalogAndComeBackOnRequest() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         model.observeCatalog()

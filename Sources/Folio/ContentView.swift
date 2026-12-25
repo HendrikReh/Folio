@@ -68,6 +68,10 @@ struct ContentView: View {
             RuleEditor(draft: draft)
                 .environment(model)
         }
+        .sheet(item: $model.importPreview) { preview in
+            ImportPreviewSheet(preview: preview)
+                .environment(model)
+        }
         .sheet(isPresented: $model.showsCaptionEditor) {
             CaptionEditor(summary: model.captionSummary)
                 .environment(model)
