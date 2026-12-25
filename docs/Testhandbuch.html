@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Testhandbuch</title>
-  <meta name="description" content="Folio – Testhandbuch · 0.11.0">
+  <meta name="description" content="Folio – Testhandbuch · 0.12.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Testhandbuch">
-  <meta property="og:description" content="Folio – Testhandbuch · 0.11.0">
+  <meta property="og:description" content="Folio – Testhandbuch · 0.12.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,7 +61,7 @@
       </details>
       <article><h1 id="folio--testhandbuch">Folio – Testhandbuch</h1>
 
-<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.11.0.</p>
+<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.12.0.</p>
 <p>Wie Folio bedient wird, steht im <a href="Handbuch.html">Handbuch</a>. Wie der Code aufgebaut ist, steht im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>.</p>
 <h2 data-alternate="TestManual.html#1-three-rules" id="1-drei-regeln">1. Drei Regeln</h2>
 <ol type="1">
@@ -189,7 +189,7 @@ python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
 swift test --filter RawSample                                            # nur die RAW-Tests
 swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # DNG schreiben und lesen</code></pre>
-<p>Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW4</code> laufen im Normalfall 518 der 523 Tests. Die fünf Lasttests brauchen <code>FOLIO_SCALE</code> (<a href="#8-tempo-messen">Abschnitt 8</a>). Ohne Beispiele entfallen weitere 24 Tests mit echten Dateien.</p>
+<p>Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW4</code> laufen im Normalfall 576 der 581 Tests. Die fünf Lasttests brauchen <code>FOLIO_SCALE</code> (<a href="#8-tempo-messen">Abschnitt 8</a>). Ohne Beispiele entfallen weitere 24 Tests mit echten Dateien.</p>
 <table>
 <thead>
 <tr>
@@ -206,8 +206,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td><code>FolioCatalogTests</code></td>
-<td>179</td>
-<td>Schema und Migrationen, Kataloge anlegen und öffnen, beschädigte und fremde ablehnen, wo ein Original liegt, Auswahlen, die nicht in eine Anweisung passen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben und externe Entwickler für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit <code>FOLIO_SCALE</code>: Lasttest mit einem erfundenen Katalog</td>
+<td>196</td>
+<td>Schema und Migrationen, Kataloge anlegen und öffnen, beschädigte und fremde ablehnen, wo ein Original liegt, Auswahlen, die nicht in eine Anweisung passen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Regeln mit allen, einer oder keiner ihrer Bedingungen, Regeln, die eine ältere Version nicht lesen kann, Sammlungsgruppen (was sie zeigen, Verschieben ohne Kreis, Löschen, Kataloge von vorher), Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, der Weg von einer bearbeiteten Kopie zurück zum RAW, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben und externe Entwickler für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit <code>FOLIO_SCALE</code>: Lasttest mit einem erfundenen Katalog</td>
 </tr>
 <tr>
 <td><code>FolioRenderTests</code></td>
@@ -216,13 +216,13 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td><code>FolioImportTests</code></td>
-<td>131</td>
-<td>Fehler zählen und die ersten Meldungen behalten, Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch während ein Programm startet, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original</td>
+<td>149</td>
+<td>Fehler zählen und die ersten Meldungen behalten, Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch während ein Programm startet, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, PNG mit 16 Bit, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Ergebnisse in jeder Reihenfolge und auch nachträglich auf ihr RAW stapeln, importierte Dateien wiederfinden, TIFFs für eine Bildbearbeitung und was sie hineinsichert, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original, Stapeln darauf beim Import</td>
 </tr>
 <tr>
 <td><code>FolioTests</code></td>
-<td>67</td>
-<td>Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, was Export, Smart-Vorschauen und Miniaturen melden, während sie laufen, am Ende und nach einem Abbruch, Befehle ohne Auswahl, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, die Regler jeder Art von Maske, Verläufe ziehen und Malen, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste, mit welchem Katalog Folio startet, Kataloge wechseln, die Angaben im Über-Dialog in beiden Sprachen, ihr Kopieren, ein Build ohne bekannten Commit</td>
+<td>90</td>
+<td>Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, was Export, Smart-Vorschauen und Miniaturen melden, während sie laufen, am Ende und nach einem Abbruch, Befehle ohne Auswahl, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, die Regler jeder Art von Maske, Verläufe ziehen und Malen, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste, ein Foto in einer Bildbearbeitung öffnen und ihrem Sichern in Lupe und Entwickeln-Ansicht folgen, der Regeleditor der Smart-Sammlungen, nach einer Taste zum nächsten Foto gehen, mit Folio geöffnete Fotos vor und nach dem Öffnen des Katalogs, mit welchem Katalog Folio startet, Kataloge wechseln, die Angaben im Über-Dialog in beiden Sprachen, ihr Kopieren, ein Build ohne bekannten Commit</td>
 </tr>
 </tbody>
 </table>
@@ -419,8 +419,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>ORD-2</td>
-<td>Filter setzen, „Neue Smart-Sammlung aus Filter …“</td>
-<td>Die Sammlung zeigt, was zum Filter passt, auch nach neuen Importen</td>
+<td>Filter setzen, „Ablage › Neue Smart-Sammlung …“</td>
+<td>Die Filter stehen als Bedingungen da. Die Sammlung zeigt, was dazu passt, auch nach neuen Importen</td>
 </tr>
 <tr>
 <td>ORD-3</td>
@@ -461,6 +461,41 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>ORD-10</td>
 <td>Sidecars an, Foto mit „Orte &gt; Island“ verschlagworten, die XMP-Datei ansehen</td>
 <td><code>dc:subject</code> enthält „Orte“ und „Island“, <code>lr:hierarchicalSubject</code> „Orte|Island“</td>
+</tr>
+<tr>
+<td>ORD-11</td>
+<td>„Smart-Sammlung bearbeiten …“: eine Farbbedingung mit Rot und Blau, eine mit genau 3 Sternen; zwischen alle, mindestens eine und keine wechseln</td>
+<td>Die Zahl unten folgt jeder Änderung; nach „Sichern“ zeigt das Raster sofort diese Fotos</td>
+</tr>
+<tr>
+<td>ORD-12</td>
+<td>Für eine Bedingung „Stichwort“ wählen, aber kein Stichwort</td>
+<td>„Eine Bedingung hat noch keinen Wert.“; „Sichern“ ist ausgegraut</td>
+</tr>
+<tr>
+<td>ORD-13</td>
+<td>Nach „Ohne Markierung“ filtern, das erste Foto in der Lupe öffnen, Feststelltaste an, nacheinander P, X und U drücken</td>
+<td>Jede Taste geht zum nächsten Foto, auch wenn das Foto die Ansicht verlässt</td>
+</tr>
+<tr>
+<td>ORD-14</td>
+<td>Feststelltaste aus, „Foto › Automatisch weiter“ an, im Raster 3 drücken; dann mehrere Fotos auswählen und 4 drücken</td>
+<td>Das nächste Foto ist ausgewählt; bei mehreren bleibt die Auswahl</td>
+</tr>
+<tr>
+<td>ORD-15</td>
+<td>Mit <strong>+</strong> zwei Gruppen anlegen, eine davon über das Kontextmenü in der anderen, darin eine Sammlung und eine Smart-Sammlung; die äußere Gruppe anklicken</td>
+<td>Sie zeigt die Fotos beider und zählt ein Foto, das in beiden liegt, einmal; die Filterleiste grenzt sie ein</td>
+</tr>
+<tr>
+<td>ORD-16</td>
+<td>Kontextmenü einer Sammlung und einer Gruppe › „Verschieben nach“; dann die äußere Gruppe löschen</td>
+<td>In sich selbst oder eine Gruppe darin lässt sich eine Gruppe nicht legen. Nach der Rückfrage ist die Gruppe weg, ihr Inhalt steht eine Ebene höher</td>
+</tr>
+<tr>
+<td>ORD-17</td>
+<td>Eine Gruppe zuklappen, Folio neu starten, dann einen anderen Katalog öffnen</td>
+<td>Die Gruppe ist noch zugeklappt; die Gruppen des anderen Katalogs sind offen</td>
 </tr>
 </tbody>
 </table>
@@ -652,7 +687,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tr>
 <td>EXT-1</td>
 <td>Einstellungen › Externe Entwickler</td>
-<td>Ein installiertes DxO PureRAW ist eingetragen</td>
+<td>Ein installiertes DxO PureRAW ist eingetragen und bekommt das Original; ein installiertes Affinity ist eingetragen und bekommt das entwickelte Foto als TIFF</td>
 </tr>
 <tr>
 <td>EXT-2</td>
@@ -673,6 +708,61 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>EXT-5</td>
 <td>Mit derselben Datei <code>FOLIO_SHARED</code> für alle Starts: im ersten Katalog eine App hinzufügen und ihren Ergebnisordner ändern, beenden, mit einem zweiten Katalog starten. Die App dort entfernen, beenden, mit dem ersten starten</td>
 <td>Der zweite Katalog zeigt die App mit diesem Ordner. Zurück im ersten ist sie weg</td>
+</tr>
+<tr>
+<td>EXT-6</td>
+<td>Ein Foto deutlich entwickeln (z. B. drehen), dann „Foto › Bearbeiten in › Affinity“</td>
+<td><code>…-Edit.tif</code> öffnet sich in Affinity wie entwickelt; in Folio liegt es oben auf dem Stapel und bleibt ausgewählt</td>
+</tr>
+<tr>
+<td>EXT-7</td>
+<td>In Affinity eine Anpassungsebene hinzufügen, File › Save, „Save with layers“. Folio bleibt dabei hinter Affinitys Fenster</td>
+<td>Wenige Sekunden nach dem Sichern zeigt Folio das neue Bild in Raster und Lupe; Bewertung, Stichwörter und Titel sind unverändert</td>
+</tr>
+<tr>
+<td>EXT-8</td>
+<td>Folio beenden, das TIFF in Affinity ändern und sichern, Folio starten</td>
+<td>Kurz nach dem Start ist das neue Bild da</td>
+</tr>
+<tr>
+<td>EXT-9</td>
+<td>„Foto › Bearbeiten in › Affinity“ für das <code>…-Edit.tif</code></td>
+<td>Dieselbe Datei öffnet sich mit ihren Ebenen; keine zweite Kopie</td>
+</tr>
+<tr>
+<td>EXT-10</td>
+<td>„Foto › Bearbeiten in“ mit einem RAW-Entwickler für das <code>…-Edit.tif</code></td>
+<td>Übergeben wird das RAW</td>
+</tr>
+<tr>
+<td>EXT-11</td>
+<td>Die RAWs importieren, einem davon Bewertung, Farbe und Titel geben. In PureRAW einige davon verarbeiten, „Export to application“, „Select software“, Folio wählen (eine gepackte App, nicht <code>swift run</code>)</td>
+<td>Folio zeigt die Ergebnisse in ihrem Ordner, jedes oben auf seinem RAW, die letzten ausgewählt. Ein Ergebnis hat Bewertung, Farbe und Titel, die sein RAW hatte</td>
+</tr>
+<tr>
+<td>EXT-12</td>
+<td>Folio beenden und EXT-11 mit anderen Fotos wiederholen</td>
+<td>Folio startet, öffnet den letzten Katalog und zeigt dann die Ergebnisse</td>
+</tr>
+<tr>
+<td>EXT-13</td>
+<td>EXT-11 wiederholen, während ein Foto in „Entwickeln“ offen ist</td>
+<td>Die Entwickeln-Ansicht bleibt; die Ergebnisse sind im Katalog und gestapelt</td>
+</tr>
+<tr>
+<td>EXT-14</td>
+<td>Zuerst einen Ordner mit Ergebnissen aus PureRAW importieren, danach ihre RAWs</td>
+<td>Nach dem zweiten Import liegt jedes Ergebnis oben auf seinem RAW</td>
+</tr>
+<tr>
+<td>EXT-15</td>
+<td>Einen dieser Stapel auflösen, dann „Foto › Ältere Ergebnisse suchen“</td>
+<td>Die Meldung zählt, was gefunden wurde; der aufgelöste Stapel bleibt aufgelöst</td>
+</tr>
+<tr>
+<td>EXT-16</td>
+<td>Im Finder „Öffnen mit“ für ein JPEG und ein CR2</td>
+<td>Folio wird angeboten, ist aber nicht die Standard-App</td>
 </tr>
 </tbody>
 </table>
@@ -842,6 +932,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>EXP-18</td>
 <td>Ein Folio-DNG mit einem grauen Feld wieder öffnen. Tönung auf 10 setzen und die Temperatur von 5000 über 5400, 5800 und 6100 auf 6500 K erhöhen. „Wie Aufnahme“ wählen, dann die Tönung ändern, als DNG exportieren und wieder öffnen.</td>
 <td>Das Grau wird mit jedem Schritt wärmer. „Wie Aufnahme“ stellt die Ausgangsfarben wieder her. Im wieder geöffneten Export wirkt die Tönung genau einmal.</td>
+</tr>
+<tr>
+<td>EXP-19</td>
+<td>⇧⌘E, PNG. „Farbtiefe“ zwischen 8 und 16 Bit umschalten und ein entwickeltes Foto mit beiden exportieren. Ein anderes Format wählen, dann wieder PNG.</td>
+<td>Die Einstellung erscheint nur bei PNG und bleibt gemerkt. <code>sips -g bitsPerSample *.png</code> nennt 8 und 16; beide Dateien sehen gleich aus, die mit 16 Bit ist mehrfach so groß.</td>
 </tr>
 </tbody>
 </table>
@@ -1113,7 +1208,7 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 </tr>
 <tr>
 <td>UI-6</td>
-<td>Auswahl mit Ausschnitt drehen, rückgängig machen, nach Farbe filtern, zoomen, einpassen und Lupenhintergrund wechseln</td>
+<td>Auswahl mit Ausschnitt drehen, mit den Pfeilen und mit ⌘Ö und ⌘Ä (⌘[ und ⌘] auf einer amerikanischen Tastatur), rückgängig machen, nach Farbe filtern, zoomen, einpassen und Lupenhintergrund wechseln</td>
 <td>Ausschnitt dreht sich mit. Rückgängig stellt jedes Foto wieder her. Farbe und Markierung sind unabhängig. Hintergrundwechsel erhält den Zoom</td>
 </tr>
 <tr>
@@ -1240,7 +1335,7 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 <li>Wo es diese Angabe nicht gibt, bleibt ein Hochformat liegen; gedreht wird im Freistellen-Werkzeug.</li>
 </ul>
 <h2 data-alternate="TestManual.html#8-measuring-speed" id="8-tempo-messen">8. Tempo messen</h2>
-<p>Die lokalen Prüfungen verwenden erzeugte Dateien und verfügbare RAW-Beispiele. In einem Worktree verweist <code>FOLIO_ASSETS</code> auf den Ordner <code>assets</code> des Hauptprojekts. Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur Anzeige der Bewertung <code>FOLIO_GRID_FIXTURE</code> auf den erzeugten Lastkatalog setzen und <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code> starten. In 0.10.0 importiert der Lasttest 66 erzeugte JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf einer frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder. Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte Bewertung zeigt. Anschließend wartet der Test auf Import, Entwicklung und angeforderte Vorschauen und prüft die Anzahlen. Pro Testfall gilt eine Minute als Obergrenze. Für die Aktualisierung des Rasters bleiben nach dem Speichern der Bewertungen weiterhin fünf Sekunden.</p>
+<p>Die lokalen Prüfungen verwenden erzeugte Dateien und verfügbare RAW-Beispiele. In einem Worktree verweist <code>FOLIO_ASSETS</code> auf den Ordner <code>assets</code> des Hauptprojekts. Den Lasttest separat im Release-Build ausführen. Für die Zeit bis zur Anzeige der Bewertung <code>FOLIO_GRID_FIXTURE</code> auf den erzeugten Lastkatalog setzen und <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code> starten. In 0.10.0 importiert der Lasttest 66 erzeugte JPEGs mit 80 × 60 Pixeln und wiederholt den Test mit 3200 × 2400 Pixeln auf einer frischen Katalogkopie. Die normalen lokalen Prüfungen nutzen nur die kleinen Bilder. Die Zeitmessung endet, sobald die Rasterzelle außerhalb des Bildschirms die letzte Bewertung zeigt. Anschließend wartet der Test auf Import, Entwicklung und angeforderte Vorschauen und prüft die Anzahlen. Pro Testfall gelten fünf Minuten als Obergrenze. Nach dem Speichern der Bewertungen wartet der Test bis zu 60 Sekunden auf die Aktualisierung des Rasters, damit er auf einem ausgelasteten Mac nicht scheitert. Maßgeblich ist die gemeldete Zeit, nicht dass der Test besteht.</p>
 <p><code>folio-cli import</code> misst seine Zeit selbst und nennt am Ende Dauer und Bilder je Sekunde. Gemessen wird mit dem Release-Build; der Debug-Build ist um ein Mehrfaches langsamer.</p>
 <pre class="bash"><code>swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Fotos/2016
 time swift run -c release folio-cli previews --catalog ~/Desktop/Test.folio --level standard
@@ -1284,7 +1379,7 @@ swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
 <h3 id="lasttest-mit-100000-fotos">Lasttest mit 100.000 Fotos</h3>
 <p><code>ScaleTests</code> legt einen Katalog mit erfundenen Fotos an und misst, was die App von ihm verlangt: Raster, Zeitleiste, Filtermenüs und Seitenleiste, die sie nach jeder Änderung neu liest, dazu Filter, Suche, Karte, ähnliche Fotos, Vorschläge für Personen, Änderungen an vielen Fotos, Backup und Prüfung. Er läuft nur mit <code>FOLIO_SCALE</code>; <code>FOLIO_SCALE_CATALOG</code> hebt den Katalog auf und nimmt ihn beim nächsten Lauf wieder, sonst dauert allein das Anlegen gut eine Minute. Er schlägt fehl, wenn etwas, das nach jeder Änderung läuft, länger braucht als <code>FOLIO_SCALE_LIMIT</code> Millisekunden (1000, wenn nicht gesetzt).</p>
 <pre class="bash"><code>FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests</code></pre>
-<p>Der erfundene Katalog umfasst zehn Jahre in 1525 Ordnern, drei Kameras, 201 Stichwörter in drei Ebenen, 25 Sammlungen, 1493 Stapel, 10.450 entwickelte Fotos, Orte bei drei von zehn Fotos und 60.104 Gesichter, davon 1000 auf 20 Personen benannt. Werte vom 16. Dezember 2026 (Apple Silicon, Release-Build, Mac kaum ausgelastet):</p>
+<p>Der erfundene Katalog umfasst zehn Jahre in 1525 Ordnern, drei Kameras, 201 Stichwörter in drei Ebenen, 25 Sammlungen in sechs Gruppen, 1493 Stapel, 10.450 entwickelte Fotos, Orte bei drei von zehn Fotos und 60.104 Gesichter, davon 1000 auf 20 Personen benannt. Werte vom 16. Dezember 2026 (Apple Silicon, Release-Build, Mac kaum ausgelastet):</p>
 <table>
 <thead>
 <tr>

@@ -150,7 +150,8 @@
 }
 .wrap { width: min(88%, 1160px); }
 .brand img { width: clamp(94px, 13vw, 122px); height: auto; margin: 0; }
-.front h1 { font-size: min(4.95vw, 66px); }
+/* The second line of the German headline is 9.7em wide and has to fit its column. */
+.front h1 { font-size: min(4.5vw, 60px); }
 .front h1 svg { stroke: none; }
 .front .walk h3 a { color: var(--link); }
 .front .walk h3 a::after { content: " ↗"; font-size: .75em; }
@@ -166,7 +167,7 @@
 .github:hover { background: #eeeaff; }
 :focus-visible { outline-color: var(--purple); }
 @media (max-width: 780px) {
-  .front h1 { font-size: min(9.7vw, 58px); }
+  .front h1 { font-size: min(9.05vw, 56px); }
   .front .cta { padding-inline: 3%; }
   .front .hint { font-size: min(3.43vw, 14px); }
 }

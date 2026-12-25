@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Test Manual</title>
-  <meta name="description" content="Folio – Test Manual · 0.11.0">
+  <meta name="description" content="Folio – Test Manual · 0.12.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Test Manual">
-  <meta property="og:description" content="Folio – Test Manual · 0.11.0">
+  <meta property="og:description" content="Folio – Test Manual · 0.12.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/TestManual.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,7 +61,7 @@
       </details>
       <article><h1 id="folio--test-manual">Folio – Test Manual</h1>
 
-<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.11.0.</p>
+<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.12.0.</p>
 <p>How Folio is used is in the <a href="Manual.html">Manual</a>. How the code is laid out is in the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <h2 data-alternate="Testhandbuch.html#1-drei-regeln" id="1-three-rules">1. Three rules</h2>
 <ol type="1">
@@ -189,7 +189,7 @@ python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
 swift test --filter RawSample                                            # only the RAW tests
 swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # writing and reading DNG</code></pre>
-<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 518 of the 523 tests run by default. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 24 tests that read real files.</p>
+<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 576 of the 581 tests run by default. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 24 tests that read real files.</p>
 <table>
 <thead>
 <tr>
@@ -206,8 +206,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td><code>FolioCatalogTests</code></td>
-<td>179</td>
-<td>Schema and migrations, making and opening catalogs, refusing damaged and foreign ones, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with <code>FOLIO_SCALE</code>: a scale test with a made-up catalog</td>
+<td>196</td>
+<td>Schema and migrations, making and opening catalogs, refusing damaged and foreign ones, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, rules with all, any or none of their conditions, rules an older version cannot read, groups of collections (what they show, moving without a cycle, deleting, catalogs from before), keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the way back from an edited copy to the RAW, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with <code>FOLIO_SCALE</code>: a scale test with a made-up catalog</td>
 </tr>
 <tr>
 <td><code>FolioRenderTests</code></td>
@@ -216,13 +216,13 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td><code>FolioImportTests</code></td>
-<td>131</td>
-<td>Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, DNG export with keywords and rating, smart previews, external developers, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original</td>
+<td>149</td>
+<td>Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, PNG with 16 bits, DNG export with keywords and rating, smart previews, external developers, stacking results on their RAW in either order and for older photos, finding imported files again, TIFFs for an image editor and what it saves into them, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original, stacking on it at import</td>
 </tr>
 <tr>
 <td><code>FolioTests</code></td>
-<td>67</td>
-<td>Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, the sliders of every kind of mask, drawing gradients and painting, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, which catalog Folio starts with, switching catalogs, the details in the About dialog in both languages, copying them, a build without a known commit</td>
+<td>90</td>
+<td>Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, the sliders of every kind of mask, drawing gradients and painting, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, opening a photo in an image editor and following its saves in loupe and develop view, the rule editor of smart collections, going on to the next photo after a key, photos opened with Folio before and after the catalog is open, which catalog Folio starts with, switching catalogs, the details in the About dialog in both languages, copying them, a build without a known commit</td>
 </tr>
 </tbody>
 </table>
@@ -419,8 +419,8 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>ORD-2</td>
-<td>Set filters, “New Smart Collection from Filter …”</td>
-<td>The collection shows what matches the filter, also after new imports</td>
+<td>Set filters, “File › New Smart Collection …”</td>
+<td>The filters are there as conditions. The collection shows what matches them, also after new imports</td>
 </tr>
 <tr>
 <td>ORD-3</td>
@@ -461,6 +461,41 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>ORD-10</td>
 <td>Sidecars on, tag a photo with “Places &gt; Iceland”, look at the XMP file</td>
 <td><code>dc:subject</code> holds “Places” and “Iceland”, <code>lr:hierarchicalSubject</code> “Places|Iceland”</td>
+</tr>
+<tr>
+<td>ORD-11</td>
+<td>“Edit Smart Collection …”: a color condition with red and blue, one with exactly 3 stars; switch between all, at least one and none</td>
+<td>The number at the bottom follows each change; after “Save” the grid shows these photos at once</td>
+</tr>
+<tr>
+<td>ORD-12</td>
+<td>Choose “Keyword” for a condition and no keyword</td>
+<td>“A condition has no value yet.”; “Save” is dimmed</td>
+</tr>
+<tr>
+<td>ORD-13</td>
+<td>Filter for “Unflagged”, open the first photo in the loupe, turn on Caps Lock, press P, X and U in turn</td>
+<td>Each key goes on to the next photo, also where the photo leaves the view</td>
+</tr>
+<tr>
+<td>ORD-14</td>
+<td>Caps Lock off, “Photo › Auto Advance” on, press 3 in the grid; then select several photos and press 4</td>
+<td>The next photo is selected; with several the selection stays</td>
+</tr>
+<tr>
+<td>ORD-15</td>
+<td>Create two groups with <strong>+</strong>, one inside the other by its context menu, and a collection and a smart collection in them; click the outer group</td>
+<td>It shows the photos of both and counts a photo that is in both once; the filter bar narrows it</td>
+</tr>
+<tr>
+<td>ORD-16</td>
+<td>Context menu of a collection and of a group › “Move To”; then delete the outer group</td>
+<td>A group cannot go into itself or one inside it. After the question the group is gone, what was in it stands one level higher</td>
+</tr>
+<tr>
+<td>ORD-17</td>
+<td>Fold a group, restart Folio, then open another catalog</td>
+<td>The group is still folded; the groups of the other catalog are open</td>
 </tr>
 </tbody>
 </table>
@@ -652,7 +687,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tr>
 <td>EXT-1</td>
 <td>Settings › External Developers</td>
-<td>An installed DxO PureRAW is listed</td>
+<td>An installed DxO PureRAW is listed and gets the original; an installed Affinity is listed and gets the developed photo as a TIFF</td>
 </tr>
 <tr>
 <td>EXT-2</td>
@@ -673,6 +708,61 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>EXT-5</td>
 <td>With the same <code>FOLIO_SHARED</code> file for every start: add an app and change its result folder in a first catalog, quit, start with a second one. Remove the app there, quit, start with the first</td>
 <td>The second catalog lists the app with that folder. Back in the first it is gone</td>
+</tr>
+<tr>
+<td>EXT-6</td>
+<td>Develop a photo clearly (e.g. turn it), then “Photo › Edit In › Affinity”</td>
+<td><code>…-Edit.tif</code> opens in Affinity as developed; in Folio it lies on top of the stack and stays selected</td>
+</tr>
+<tr>
+<td>EXT-7</td>
+<td>In Affinity add an adjustment layer, File › Save, “Save with layers”. Leave Folio behind Affinity's window meanwhile</td>
+<td>A few seconds after the save Folio shows the new picture in grid and loupe; rating, keywords and title are unchanged</td>
+</tr>
+<tr>
+<td>EXT-8</td>
+<td>Quit Folio, change and save the TIFF in Affinity, start Folio</td>
+<td>The new picture is there shortly after the start</td>
+</tr>
+<tr>
+<td>EXT-9</td>
+<td>“Photo › Edit In › Affinity” for the <code>…-Edit.tif</code></td>
+<td>The same file opens with its layers; no second copy</td>
+</tr>
+<tr>
+<td>EXT-10</td>
+<td>“Photo › Edit In” with a RAW developer for the <code>…-Edit.tif</code></td>
+<td>The RAW is handed over</td>
+</tr>
+<tr>
+<td>EXT-11</td>
+<td>Import the RAWs, give one a rating, a color label and a title. In PureRAW process some of them, “Export to application”, “Select software”, choose Folio (a packaged app, not <code>swift run</code>)</td>
+<td>Folio shows the results in their folder, each on top of its RAW and the last ones selected. A result has the rating, color label and title its RAW had</td>
+</tr>
+<tr>
+<td>EXT-12</td>
+<td>Quit Folio and repeat EXT-11 with other photos</td>
+<td>Folio starts, opens the last catalog and then shows the results</td>
+</tr>
+<tr>
+<td>EXT-13</td>
+<td>Repeat EXT-11 while a photo is open in Develop</td>
+<td>The develop view stays; the results are in the catalog and stacked</td>
+</tr>
+<tr>
+<td>EXT-14</td>
+<td>Import a folder of PureRAW results first, their RAWs afterwards</td>
+<td>After the second import every result lies on top of its RAW</td>
+</tr>
+<tr>
+<td>EXT-15</td>
+<td>Dissolve one of these stacks, then “Photo › Find Older Results”</td>
+<td>The note counts what was found; the dissolved stack stays dissolved</td>
+</tr>
+<tr>
+<td>EXT-16</td>
+<td>In the Finder “Open With” for a JPEG and a CR2</td>
+<td>Folio is offered but is not the default app</td>
 </tr>
 </tbody>
 </table>
@@ -842,6 +932,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>EXP-18</td>
 <td>Reopen a Folio DNG with a grey patch. Set tint to 10 and increase temperature from 5000 through 5400, 5800 and 6100 to 6500 K. Choose “As Shot”, then change tint, export as DNG and reopen.</td>
 <td>The grey warms at each step. “As Shot” restores the initial colours. The reopened export shows the tint once.</td>
+</tr>
+<tr>
+<td>EXP-19</td>
+<td>⇧⌘E, PNG. Switch “Color depth” between 8 and 16 bits and export a developed photo with each. Choose another format, then PNG again.</td>
+<td>The setting shows only for PNG and is remembered. <code>sips -g bitsPerSample *.png</code> gives 8 and 16; both files look alike and the 16-bit file is several times as large.</td>
 </tr>
 </tbody>
 </table>
@@ -1113,7 +1208,7 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 </tr>
 <tr>
 <td>UI-6</td>
-<td>Rotate a cropped selection, undo, filter by color, zoom, fit and switch loupe background</td>
+<td>Rotate a cropped selection with the arrows and with ⌘[ and ⌘] (⌘Ö and ⌘Ä on a German keyboard), undo, filter by color, zoom, fit and switch loupe background</td>
 <td>Crop follows the turn. Undo restores each photo. Color is independent of flags. Background preserves zoom</td>
 </tr>
 <tr>
@@ -1240,7 +1335,7 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 <li>Where this information does not exist, a portrait stays on its side; it is turned in the crop tool.</li>
 </ul>
 <h2 data-alternate="Testhandbuch.html#8-tempo-messen" id="8-measuring-speed">8. Measuring speed</h2>
-<p>The local checks use generated files and any available RAW samples. In a worktree, set <code>FOLIO_ASSETS</code> to the main checkout's <code>assets</code> directory. Run the scale tests separately in release mode. To measure rating updates, set <code>FOLIO_GRID_FIXTURE</code> to the generated scale catalog and run <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code>. In 0.10.0, the scale run imports 66 generated JPEGs at 80 × 60 pixels, then repeats the test at 3200 × 2400 pixels on a fresh copy of the catalog. The normal local checks use only the small images. The reported time ends when the offscreen grid cell shows the final rating. The test then waits for import, edits and requested previews to finish and checks the counts. Each case has a one-minute limit. The grid update still has five seconds after the rating writes finish.</p>
+<p>The local checks use generated files and any available RAW samples. In a worktree, set <code>FOLIO_ASSETS</code> to the main checkout's <code>assets</code> directory. Run the scale tests separately in release mode. To measure rating updates, set <code>FOLIO_GRID_FIXTURE</code> to the generated scale catalog and run <code>swift test -c release -Xswiftc -enable-testing --filter rapidRatingsDuringImportReachTheGrid</code>. In 0.10.0, the scale run imports 66 generated JPEGs at 80 × 60 pixels, then repeats the test at 3200 × 2400 pixels on a fresh copy of the catalog. The normal local checks use only the small images. The reported time ends when the offscreen grid cell shows the final rating. The test then waits for import, edits and requested previews to finish and checks the counts. Each case has a five-minute limit. After the rating writes finish, the test waits up to 60 seconds for the grid update, so that a busy Mac does not fail it. What counts is the reported time, not that the test passes.</p>
 <p><code>folio-cli import</code> times itself and at the end names the duration and the images per second. Measure with the release build; the debug build is several times slower.</p>
 <pre class="bash"><code>swift run -c release folio-cli import --catalog ~/Desktop/Test.folio /Volumes/Photos/2016
 time swift run -c release folio-cli previews --catalog ~/Desktop/Test.folio --level standard
@@ -1284,7 +1379,7 @@ swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
 <h3 id="scale-test-with-100000-photos">Scale test with 100,000 photos</h3>
 <p><code>ScaleTests</code> makes a catalog of made-up photos and measures what the app asks of it: the grid, timeline, filter menus and sidebar, which it reads again after every change, as well as filters, search, the map, similar photos, suggestions for people, changes to many photos, backup and check. It runs only with <code>FOLIO_SCALE</code>; <code>FOLIO_SCALE_CATALOG</code> keeps the catalog and uses it again on the next run, otherwise making it alone takes over a minute. It fails when something that runs after every change takes longer than <code>FOLIO_SCALE_LIMIT</code> milliseconds (1000 if not set).</p>
 <pre class="bash"><code>FOLIO_SCALE=100000 FOLIO_SCALE_CATALOG=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter ScaleTests</code></pre>
-<p>The made-up catalog spans ten years in 1525 folders, three cameras, 201 keywords on three levels, 25 collections, 1493 stacks, 10,450 developed photos, places on three photos in ten and 60,104 faces, 1000 of them named as 20 people. Values of 16 December 2026 (Apple Silicon, release build, Mac hardly loaded):</p>
+<p>The made-up catalog spans ten years in 1525 folders, three cameras, 201 keywords on three levels, 25 collections in six groups, 1493 stacks, 10,450 developed photos, places on three photos in ten and 60,104 faces, 1000 of them named as 20 people. Values of 16 December 2026 (Apple Silicon, release build, Mac hardly loaded):</p>
 <table>
 <thead>
 <tr>

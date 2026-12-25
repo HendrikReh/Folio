@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Manual</title>
-  <meta name="description" content="Folio – Manual · 0.11.0">
+  <meta name="description" content="Folio – Manual · 0.12.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Manual">
-  <meta property="og:description" content="Folio – Manual · 0.11.0">
+  <meta property="og:description" content="Folio – Manual · 0.12.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Manual.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -53,7 +53,7 @@
 <li><a href="#6-organising-collections-keywords-stacks">Organising: collections, keywords, stacks</a></li>
 <li><a href="#7-cleaning-up">Cleaning up</a></li>
 <li><a href="#8-developing">Developing</a></li>
-<li><a href="#9-external-raw-developers">External RAW developers</a></li>
+<li><a href="#9-external-raw-developers-and-image-editors">External RAW developers and image editors</a></li>
 <li><a href="#10-map-similar-photos-people">Map, similar photos, people</a></li>
 <li><a href="#11-exporting">Exporting</a></li>
 <li><a href="#12-previews-and-working-without-the-volume">Previews and working without the volume</a></li>
@@ -69,19 +69,19 @@
       </details>
       <article><h1 id="folio--manual">Folio – Manual</h1>
 
-<p>Folio manages a large library of photos on the Mac: viewing, rating, tagging, developing and exporting. The originals stay where they are and are never changed. This manual describes version 0.11.0.</p>
+<p>Folio manages a large library of photos on the Mac: viewing, rating, tagging, developing and exporting. The originals stay where they are and are never changed. This manual describes version 0.12.0.</p>
 <p>Anyone who tests Folio or works on the code finds what is missing here in the <a href="TestManual.html">Test Manual</a> and the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <p>The <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">license for the current source tree</a> allows noncommercial use only. You keep your rights in your photos. Using Folio for paid client work requires separate permission.</p>
 <h2 data-alternate="Handbuch.html#1-das-wichtigste-vorab" id="1-the-essentials-first">1. The essentials first</h2>
 <ul>
 <li><strong>Originals stay untouched.</strong> Folio copies and moves nothing on import and never writes to an image file. Ratings, keywords and develop settings are kept in the catalog. The only place where Folio touches originals is the command that moves rejected photos to the macOS Trash, and it asks first.</li>
 <li><strong>The catalog</strong> is a package, at first <code>~/Pictures/Folio/Folio.folio</code>. It holds the database, the previews and the backups. You can keep <a href="#3-the-window">several catalogs</a>.</li>
-<li><strong>Upgrading from 0.9.3.</strong> Folio saves a backup before updating the database. Open the updated catalog and its new edits with Folio 0.10.0 or later.</li>
+<li><strong>Upgrading.</strong> The first time this version opens an older catalog, Folio saves a backup and then updates the database. Folio 0.11.0 can still open the updated catalog, but does not know groups and new kinds of rule, see <a href="#6-organising-collections-keywords-stacks">section 6</a>.</li>
 <li><strong>Volumes may be missing.</strong> Folio remembers every volume by its identifier, not by its name or path. If one is not connected, its photos stay visible in the catalog and can be viewed. What needs the original is listed in <a href="#12-previews-and-working-without-the-volume">section 12</a>.</li>
 <li><strong>Language:</strong> German or English, switched in the settings (⌘,).</li>
 </ul>
 <h2 data-alternate="Handbuch.html#2-erste-schritte" id="2-first-steps">2. First steps</h2>
-<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.11.0/Folio-0.11.0-macOS-arm64.zip">Download Folio for Mac</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.11.0/SHA256SUMS">SHA-256 checksum</a></p>
+<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip">Download Folio for Mac</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS">SHA-256 checksum</a></p>
 <p>You need Apple Silicon and macOS 15 or later. Unzip the download and drag <code>Folio.app</code> to Applications. The Mac app is signed with Developer ID and notarized by Apple.</p>
 <p>To build from source instead, install Xcode 16 or later and run this command in the project folder.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
@@ -93,6 +93,7 @@
 <p>On import Folio reads capture data, camera, lens, the place where the photo was taken and keywords from the file and makes a thumbnail. If an XMP file lies next to the photo (<code>IMG_0001.xmp</code> for <code>IMG_0001.CR2</code>), Folio takes keywords, rating and, if the file comes from Folio, flag and develop settings from it.</p>
 <p>Folio turns portrait photos upright. If automatic image rotation is switched off on a Canon, the file says “upright” even when the camera was held on its side. For RAW files (CR2) and the DNGs DxO PureRAW makes of them, Folio then looks in the camera's own data to see how it was really held.</p>
 <p>Adding the same folder again later is the way to bring in new photos: Folio skips unchanged files. An interrupted import carries on the same way.</p>
+<p>You can also open photos and folders with Folio from the Finder (“Open With”). Folio imports them into the open catalog and goes to their folder. If you opened photos rather than a folder, they are selected.</p>
 <p>Folio supports RAW files (among them CR2, CR3, ARW, DNG) as well as JPEG, HEIC, TIFF and PNG, whether the extension is written in upper or lower case (<code>.jpg</code>, <code>.JPG</code>, <code>.jpeg</code>). The import skips hidden files and packages. Folio reads DNG files from DxO PureRAW and the DNG files Folio exports itself like any RAW (<a href="#8-developing">section 8</a> and <a href="#11-exporting">section 11</a>).</p>
 <p><strong>DNG import.</strong> Folio also recognises DNGs named <code>.tif</code> or <code>.tiff</code>. It checks that the main image's strips or tiles are present even when the preview looks intact. Uncompressed 8-bit linear DNGs can appear white in the macOS decoder. Folio reports these files as unsupported.</p>
 <p>For <strong>floating-point linear DNGs</strong>, Folio accepts uncompressed Float16 and Float16 compressed with Deflate and Predictor 3. Without prediction (Predictor absent or 1), Deflate can produce black or distorted pictures. Folio rejects that combination and 24-bit or 32-bit floating-point files that macOS cannot develop. This also protects exports from older catalogs. Keep the original and use the source application to save a separate 16-bit integer linear DNG or 16-bit TIFF. Folio's own DNG exports use 16-bit integers and are unaffected.</p>
@@ -155,18 +156,21 @@
 <p><strong>Loupe.</strong> E, Return or a double-click open the photo large. The arrow keys page through the photos. Space, Z or a click switch between fitted and 100 %, dragging moves the part shown. G or Esc lead back to the grid.</p>
 <p>The half-black circle in the bar below the photo, or View › White Loupe Background, switches the background between black and white. Folio remembers this preference. In a narrow window the bar shows fewer buttons. The rest stays in the menus.</p>
 <p><strong>Zoom.</strong> Use the magnifying glasses below the photo or + and −. From Grid this opens Loupe. <strong>Fit to Screen</strong> (⌘0) keeps the entire photo visible as you resize the viewing area. Zooming and panning also work in Develop. When cropping or painting, dragging controls the tool instead of moving the photo.</p>
-<p><strong>Rotation.</strong> The curved arrows in the bottom bar or Photo › Rotate Left and Rotate Right turn the photo by 90°. The crop turns with it. In Grid this affects the selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z. The rotation appears in exports and leaves the original unchanged.</p>
+<p><strong>Rotation.</strong> The curved arrows in the bottom bar or Photo › Rotate Left (⌘[) and Rotate Right (⌘]) turn the photo by 90°. On a German keyboard the keys are ⌘Ö and ⌘Ä, as the menu shows. The crop turns with it. In Grid this affects the selection, in Loupe and Develop only the photo on screen. Undo with ⌘Z. The rotation appears in exports and leaves the original unchanged.</p>
 <p><strong>Color labels.</strong> In the Rating section, choose red, blue, yellow, green or cyan, or click the slashed circle to clear the label. Photo › Color Label and the grid context menu offer the same choices. Filter by color or save the filter as a smart collection. Labels belong to the catalog and its backups. Folio does not write them to XMP or exported files.</p>
 <p><strong>Rating.</strong> The keys 1 to 5 give stars, 0 takes them away.</p>
 <p><strong>Flagging.</strong> P flags a photo as picked, X as rejected, U removes the flag.</p>
+<p><strong>On to the next photo.</strong> Turn on “Photo › Auto Advance” and Folio goes to the next photo after each of these keys. Without it, Caps Lock does the same for as long as it is on. With several photos selected in the grid the selection stays.</p>
 <p><strong>Title and description (T).</strong> T, “Photo › Title and Description …” or the speech bubble in the loupe's info bar open two fields: the title, one line, and the description, which may have several. Return in the title or ⌘ and Return save. If several photos have different texts, the field says “Mixed”; what you leave unchanged stays as it is on each photo, and a field you empty removes the text from all of them. The loupe shows the title in the info bar and the description when the pointer rests on it. Titles and descriptions that a file or its sidecar holds already (IPTC or XMP, from Lightroom for instance) are taken over on import where Folio has none of its own.</p>
 <p>In the grid the keys apply to all selected photos, in the loupe to the one shown. The same commands are in the “Photo” menu. Press ? for a list of all keys.</p>
 <h2 data-alternate="Handbuch.html#6-ordnen-sammlungen-stichwörter-stapel" id="6-organising-collections-keywords-stacks">6. Organising: collections, keywords, stacks</h2>
 <p><strong>Collections</strong> do not depend on the folders. A photo can be in several.</p>
 <ul>
 <li><em>Collection:</em> create one with the <strong>+</strong> next to “Collections” and put photos into it with “Photo › Add to Collection”. The Delete key takes a photo out again; it stays in the catalog.</li>
-<li><em>Smart collection:</em> remembers the filters that are set as a rule (“File › New Smart Collection from Filter …”) and always shows what matches it.</li>
+<li><em>Smart collection:</em> has a rule instead and always shows the photos that match it. Create one with “File › New Smart Collection …” or the <strong>+</strong>. Filters that are set are there as conditions already.</li>
 </ul>
+<p><strong>The rule of a smart collection.</strong> Choose whether photos meet all conditions, at least one or none of them. A condition looks at the rating (at least, exactly or at most), the flag, one or more color labels, a keyword, a person, faces, the capture date, the camera, the lens, a folder, a collection, the search text or duplicates. + adds a condition, − removes one. At the bottom you see how many photos match. A folder counts without its subfolders, a keyword with those below it. To change the rule later, choose “File › Edit Smart Collection …” or “Edit …” in the context menu. A place from the map or a rule within the rule stays as one condition that you can only remove. Folio 0.11 and earlier shows a collection whose rule has new parts as empty; its tooltip in the sidebar says why.</p>
+<p><strong>Groups of collections.</strong> A group holds collections and other groups, such as “Travel” with one group for each trip. Create it with “New Collection Group …” in the <strong>+</strong> menu, or inside another group with the context menu of that group. “Move To” in the context menu puts a collection or a group into another one, or back at the top level. A group shows the photos of all collections in it, also of those in the groups inside it. A photo that is in several of them counts once. Click the arrow to fold a group away. Deleting a group deletes nothing else: what is in it moves up one level. The commands in the File menu create a collection in the selected group. Folio 0.11 and earlier shows all collections in one list.</p>
 <p>macOS supplies the “File”, “Edit” and “View” menus. They are called “Ablage”, “Bearbeiten” and “Darstellung” when the system runs in German.</p>
 <p><strong>Keywords.</strong> K opens the keyword dialog for the selected photos: type names (several separated by commas), take suggestions, remove existing ones. “Island” and “island” are the same keyword. The sidebar lists all keywords. Renaming applies to all photos; if the new name exists already, Folio merges the two.</p>
 <p><strong>Keywords in a hierarchy.</strong> A keyword can stand below another one, such as “Iceland” below “Places”:</p>
@@ -279,14 +283,43 @@
 <li>“Reset Develop Settings” puts the photos back to how they were taken.</li>
 </ul>
 <p>Developed photos carry a sign ◐ in the grid. Thumbnail and preview follow the develop settings shortly after you leave the view.</p>
-<h2 data-alternate="Handbuch.html#9-externe-raw-entwickler" id="9-external-raw-developers">9. External RAW developers</h2>
-<p>Folio can hand photos to another program, such as DxO PureRAW, and collect its result again.</p>
-<ol type="1">
-<li><strong>Setting up:</strong> Settings › External Developers › “Add App …”. This is also where you say where the program puts its results (a subfolder next to the original, beside the original or one fixed folder) and which file types count. Folio enters an installed DxO PureRAW by itself. The list applies to all catalogs on this Mac; another catalog takes over changes when Folio opens it. If it still waits for results of a developer you removed, it keeps that one until then.</li>
-<li><strong>Handing over:</strong> “Photo › Edit In” or the context menu in the grid. Folio always hands over the original, even when a developed version is selected.</li>
-<li><strong>Collecting:</strong> as long as hand-overs are open, Folio watches the result folders and collects finished files by itself. “Photo › Collect Results” does the same at the press of a button.</li>
-</ol>
-<p>The result comes into the catalog, is stacked with its original, lies on top and takes over rating, flag and keywords where it has none of its own.</p>
+<h2 data-alternate="Handbuch.html#9-externe-raw-entwickler-und-bildbearbeitungen" id="9-external-raw-developers-and-image-editors">9. External RAW developers and image editors</h2>
+<p>Folio can hand photos to another program and bring back what it makes. There are two kinds of program, set apart by what they get:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Gets</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RAW developer</td>
+<td>the original</td>
+<td>DxO PureRAW</td>
+</tr>
+<tr>
+<td>Image editor</td>
+<td>the developed photo as a TIFF</td>
+<td>Affinity</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Setting up.</strong> Settings › External Developers › “Add App …”. “Gets” says which kind the program is. Folio enters an installed DxO PureRAW and an installed Affinity by itself. The list applies to all catalogs on this Mac; another catalog takes over changes when Folio opens it. If it still waits for results of a developer you removed, it keeps that one until then.</p>
+<p><strong>Handing over.</strong> “Photo › Edit In” or the context menu in the grid.</p>
+<p><strong>RAW developers.</strong> Folio always hands over the original, even when a developed version is selected. In the settings you say where the program puts its results (a subfolder next to the original, beside the original or one fixed folder) and which file types count. As long as hand-overs are open, Folio watches the result folders and collects finished files by itself. “Photo › Collect Results” does the same at the press of a button. The result comes into the catalog, is stacked with its original, lies on top and takes over rating, flag, color label, title, description and keywords where it has none of its own. It does not take over your develop settings, because they were made for the RAW; ⇧⌘C and ⇧⌘V copy them.</p>
+<p><strong>Starting in PureRAW.</strong> You need not begin in Folio. In PureRAW choose “Export to application” for the processed photos, then “Select software” and Folio. Folio brings the results into the catalog, goes to their folder and selects them. If you are developing a photo at that moment, Folio stays there and only imports.</p>
+<p><strong>Stacking at import.</strong> Folio stacks the result of a RAW developer on its RAW whenever it imports either of them, in any order and from any folder. Three things must agree: the file names the program that wrote it, its name begins with the RAW's name (<code>IMG_0042-DxO.dng</code> for <code>IMG_0042.CR2</code>), and the capture time is the same. If several RAWs fit equally well, Folio stacks nothing and says so. “Photo › Find Older Results” does the same for photos that are in the catalog already, and also looks through the result folders.</p>
+<p><strong>Image editors.</strong> Folio writes the photo as you developed it into a TIFF with 16 bits in Display P3 and full size, named <code>…-Edit.tif</code>, and opens it. The settings say where these files go; at first they lie beside the original. The TIFF is stacked with its photo at once, lies on top and takes over rating, flag, color label and keywords.</p>
+<ul>
+<li><strong>Every save arrives.</strong> Save in the editor and Folio shows the new picture a few seconds later, however long ago you opened it. What you save while Folio is closed or the volume is away, it reads at the next start or once the volume is back.</li>
+<li><strong>Keep the layers.</strong> Affinity asks at the first save. Choose “Save with layers”: that writes into the same file. Folio does not follow a file you save under another name or as an Affinity document.</li>
+<li><strong>Carry on editing.</strong> “Edit In” for such a TIFF opens the file itself, with its layers. Do so rather than starting from the photo below it, which makes another copy, <code>…-Edit-2.tif</code>.</li>
+<li><strong>What Folio keeps.</strong> Only the picture comes from the saved file. Rating, keywords, title and description stay as they are in Folio.</li>
+<li><strong>Developing a copy.</strong> You can develop the TIFF in Folio too. The editor does not see that: it gets the file as it is, and your settings stay on top of it in Folio.</li>
+</ul>
+<p>A TIFF of a 24-megapixel photo is about 145 MB, with layers more. For more than ten photos at once Folio asks first. A photo whose original is on a volume that is not connected cannot be opened in an editor.</p>
 <h2 data-alternate="Handbuch.html#10-karte-ähnliche-fotos-personen" id="10-map-similar-photos-people">10. Map, similar photos, people</h2>
 <p><strong>Map (M).</strong> Shows where the photos that match the filter right now were taken. Photos close to each other share a mark showing their number; as you zoom in, the marks split up. A click on a mark shows its photos in the grid. The filter bar then shows “Place”; a click on it clears the choice. Only photos in which the camera stored where they were taken appear on the map. The map needs an internet connection.</p>
 <p><strong>Image analysis.</strong> “Similar Photos” and everything about people need the image analysis. It is off at first. Once it is switched on (Settings › General › Image analysis), Folio looks at the thumbnail of every photo once and remembers what it looks like. It looks for faces on the standard preview where there is one, else on the thumbnail, where small faces escape it. That happens in the background on this Mac; nothing is sent anywhere. New photos are added after every import.</p>
@@ -318,6 +351,10 @@
 <tr>
 <td>Quality</td>
 <td>For JPEG and HEIC</td>
+</tr>
+<tr>
+<td>Color depth</td>
+<td>For PNG: 8 bits per channel for the web, 16 bits for further editing</td>
 </tr>
 <tr>
 <td>Color profile</td>
@@ -354,6 +391,7 @@
 </tbody>
 </table>
 <p>Placeholders in the file name: <code>{name}</code> original name, <code>{date}</code> date, <code>{time}</code> time, <code>{seq}</code> running number, <code>{rating}</code> stars. Example: <code>{date}_{name}</code> gives <code>2025-03-02_IMG_0042.jpg</code>.</p>
+<p><strong>PNG with 16 bits</strong> holds the same picture as a TIFF, compressed without loss. At 18 megapixels a file has about 100 MB instead of 27 MB with 8 bits, and one photo takes about three seconds. JPEG and HEIC always have 8 bits per channel, TIFF and DNG 16.</p>
 <p><strong>DNG</strong> is meant for further work in a RAW developer. This has been checked with RawTherapee; Lightroom and Adobe Camera Raw read linear DNGs too, but nobody has tried them with Folio's files yet. Folio writes the developed picture as a linear DNG: 16 bits per colour, compressed without loss, with a preview in JPEG format. White balance, exposure, crop and all other settings are applied in it already; the file does not hold the camera's sensor data, so it does not replace the RAW. With “Include metadata”, the file can carry camera and capture data, keywords, rating, title, description and people.</p>
 <p>Folio keeps the capture time's UTC offset on DNG import and export. With metadata enabled, it records the original camera RAW name when known, including on re-export from a DNG. A smart preview supplies no original name. Turning metadata off also omits that tag. Choose <code>{seq}</code> as the filename template if the output filename should also hide the source name. Very small RAW exports keep the entire chosen crop or frame. New DNG exports also resolve ExifTool's warnings about the missing XMP packet wrapper and the IPTC field type.</p>
 <p>When you reduce a linear DNG, for example from DxO PureRAW, Folio now avoids the dark one-pixel edge that could appear at sizes such as 1024 × 683. To fix an existing export, export again from the original with the same edits.</p>
@@ -447,7 +485,7 @@
 <td>Yes, with a smart preview, up to 2560 px</td>
 </tr>
 <tr>
-<td>Handing over to an external developer</td>
+<td>Handing over to an external developer or image editor</td>
 <td>No</td>
 </tr>
 <tr>
@@ -495,7 +533,7 @@
 <li>Image analysis: switch it on and off, progress, “Analyse Again”.</li>
 <li>Disk space used per kind of preview, with “Empty …”.</li>
 </ul>
-<p><strong>External Developers:</strong> see <a href="#9-external-raw-developers">section 9</a>.</p>
+<p><strong>External Developers:</strong> see <a href="#9-external-raw-developers-and-image-editors">section 9</a>.</p>
 <p><strong>Safekeeping:</strong> backups and sidecars, see sections <a href="#13-xmp-sidecars">13</a> and <a href="#14-backups-and-restoring">14</a>.</p>
 <h2 data-alternate="Handbuch.html#16-tastenkürzel" id="16-keyboard-shortcuts">16. Keyboard shortcuts</h2>
 <table>
@@ -547,6 +585,10 @@
 <td>Picked, rejected, remove flag</td>
 </tr>
 <tr>
+<td>Caps Lock on</td>
+<td>After 0 to 5, P, X and U on to the next photo</td>
+</tr>
+<tr>
 <td>K</td>
 <td>Keywords</td>
 </tr>
@@ -557,6 +599,10 @@
 <tr>
 <td>S</td>
 <td>Expand and collapse stacks</td>
+</tr>
+<tr>
+<td>⌘[, ⌘]</td>
+<td>Rotate left, right (⌘Ö, ⌘Ä on a German keyboard)</td>
 </tr>
 <tr>
 <td>⌘G, ⇧⌘G</td>
@@ -616,6 +662,7 @@ folio-cli thumbnails --search sony              # make thumbnails again
 folio-cli smart --min-rating 4                  # smart previews for the best photos
 folio-cli export --to ~/Desktop/Selection --picked --long-edge 2048 --name &quot;{date}_{name}&quot;
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # linear DNGs
+folio-cli export --to ~/Desktop/PNG --picked --format png --png-depth 16   # PNGs with 16 bits
 folio-cli sidecars on                           # switch sidecars on
 folio-cli sidecars write --all                  # write every sidecar again
 folio-cli backup create --keep 10               # write a backup, keep ten
@@ -629,7 +676,10 @@ folio-cli people suggest Anna                   # faces that look like Anna
 folio-cli people list                           # everyone named
 folio-cli caption IMG_0042.CR2 --title &quot;At the beach&quot;   # set the title, show it without options
 folio-cli export --to ~/Desktop/Web --picked --no-location --no-people   # without place and people
-folio-cli external list                         # external developers and open hand-overs</code></pre>
+folio-cli external list                         # external developers and open hand-overs
+folio-cli external send --developer Affinity --picked   # open developed photos in Affinity
+folio-cli external collect                      # collect results, read saved TIFFs again
+folio-cli external collect --all                # look for older results too</code></pre>
 <p><code>export</code>, <code>smart</code> and <code>thumbnails</code> choose photos with <code>--search &lt;text&gt;</code> (like the search field), <code>--min-rating &lt;n&gt;</code>, <code>--picked</code> or <code>--all</code>. <code>folio-cli &lt;command&gt; --help</code> lists all options.</p>
 <p><code>thumbnails</code> makes thumbnails again from the originals, even if the files have not changed; a new import would not, because it skips unchanged files. The command counts as it goes and says at the end how many thumbnails are new, how many photos it skipped because their volume is not connected, and what could not be read. Details are in <a href="#12-previews-and-working-without-the-volume">section 12</a>.</p>
 <h2 data-alternate="Handbuch.html#18-wenn-etwas-nicht-stimmt" id="18-when-something-is-wrong">18. When something is wrong</h2>
@@ -690,6 +740,14 @@ folio-cli external list                         # external developers and open h
 <td>“Photo › Collect Results”. If that does not help, check in the settings whether the result folder is right</td>
 </tr>
 <tr>
+<td>A result lies beside its RAW instead of on it</td>
+<td>“Photo › Find Older Results”. The volume with the result must be connected, and the program must be PureRAW or listed in the settings as a RAW developer</td>
+</tr>
+<tr>
+<td>Folio does not show what you saved in the image editor</td>
+<td>Was it saved into the same <code>…-Edit.tif</code>? “Photo › Collect Results” looks at the file again</td>
+</tr>
+<tr>
 <td>A photo that still exists is missing from the grid</td>
 <td>Reset the filters. If it is inside a stack, S expands the stacks</td>
 </tr>
@@ -715,7 +773,6 @@ folio-cli external list                         # external developers and open h
 <li>No AI noise reduction; an external developer can be brought in for that.</li>
 <li>You name people yourself. Folio suggests by general picture features, not by a face model, and is often wrong.</li>
 <li>Sidecars and exports say where the faces are only for photos without crop or turn. Whether Lightroom and other programs read Folio's face regions has not been tried yet.</li>
-<li>Collections cannot be arranged in groups.</li>
 <li>A sidecar that changes after the import is only read again by Folio once the photo changes too.</li>
 </ul>
 </article>

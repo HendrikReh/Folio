@@ -11,11 +11,11 @@
   "top": ["Nach oben", "Back to top"],
   "title": ["Folio · RAW-Fotoverwaltung für macOS", "Folio · RAW photo manager for macOS"],
   "news": ["Was ist neu?", "What’s new"],
-  "headline": ["Deine RAW-Fotos,", "Your RAW library,"],
-  "accent": ["auf deinem Mac.", "on your Mac."],
+  "headline": ["Alle deine Fotos,", "All your photos,"],
+  "accent": ["genau da, wo sie sind.", "right where they are."],
   "summary": [
-    "Folio ist eine native Fotoverwaltung für macOS. Ordne, entwickle und exportiere deine Fotos. Die Originale bleiben in ihren Ordnern.",
-    "Folio is a native photo manager for macOS. Organize, edit, and export photos without moving your originals."
+    "Folio ist eine native Fotoverwaltung für macOS. Ordne, entwickle und exportiere RAW-Dateien, JPEGs und mehr.",
+    "Folio is a native photo manager for macOS. Organize, develop, and export RAW files, JPEGs, and more."
   ],
   "download": ["Für Mac laden", "Download for Mac"],
   "read": ["Handbuch", "Manual"],
@@ -31,13 +31,13 @@
   "source": ["Aus dem Quellcode bauen", "Build from source"],
   "organize": ["Fotos finden", "Find a photo"],
   "organize_text": [
-    "Finde Fotos mit Sternen, Stichwörtern und intelligenten Sammlungen, auch bei 100.000 Bildern. Getrennte Projekte bekommen eigene Kataloge.",
-    "Find a shot among 100,000 photos with ratings, keywords, and smart collections. Keep separate projects in their own catalogs."
+    "Finde Fotos mit Sternen, Stichwörtern und Smart-Sammlungen, auch bei 100.000 Bildern. Ordne Sammlungen in Gruppen, etwa eine für jede Reise.",
+    "Find a shot among 100,000 photos with ratings, keywords, and smart collections. Sort collections into groups, such as one for each trip."
   ],
   "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
-    "Dunkle mit „Himmel“ die Wolken ab, ohne den Vordergrund zu verändern. Ein Doppelklick setzt einen Regler zurück, ein Pfeil den ganzen Abschnitt.",
-    "Use Select Sky to darken clouds while keeping the foreground bright. Double-click a slider to reset it, or click the arrow to reset its section."
+    "Dunkle mit „Himmel“ die Wolken ab, ohne den Vordergrund zu verändern. Öffne das entwickelte Foto in Affinity: Folio zeigt jeden gesicherten Stand von selbst.",
+    "Use Select Sky to darken clouds while keeping the foreground bright. Open the developed photo in Affinity, and Folio shows every version you save there."
   ],
   "offline": ["Offline arbeiten", "Offline previews"],
   "offline_text": [
