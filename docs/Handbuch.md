@@ -198,8 +198,8 @@ Arbeit zu trennen.
 
 ## 4. Fotos finden
 
-**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern,
-den Namen der Personen, Titel und Beschreibung.
+**Suchfeld (⌘F).** Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern und
+den Stichwörtern darüber, den Namen der Personen, Titel und Beschreibung.
 
 | Eingabe | Wirkung |
 | --- | --- |
@@ -297,13 +297,23 @@ Sammlung mit neuen Teilen in der Regel leer; der Tooltip in der Seitenleiste nen
 
 **Sammlungsgruppen.** Eine Gruppe enthält Sammlungen und weitere Gruppen, etwa „Reisen“ mit
 einer Gruppe für jede Reise. Lege sie mit „Neue Sammlungsgruppe …“ im **+**-Menü an, in einer
-anderen Gruppe über deren Kontextmenü. „Verschieben nach“ im Kontextmenü legt eine Sammlung
-oder Gruppe in eine andere oder zurück auf die oberste Ebene. Eine Gruppe zeigt die Fotos
+anderen Gruppe über deren Kontextmenü. Eine Gruppe zeigt die Fotos
 aller Sammlungen darin, auch die aus den Gruppen in ihr. Ein Foto, das in mehreren davon
 liegt, zählt einmal. Der Pfeil klappt eine Gruppe zu. Löschst du eine Gruppe, geht sonst
 nichts verloren: Ihr Inhalt rückt eine Ebene höher. Die Befehle im Menü „Ablage“ legen eine
 Sammlung in der ausgewählten Gruppe an. Folio 0.11 und älter zeigt alle Sammlungen in einer
 Liste.
+
+**Sammlungen und Gruppen verschieben.** Ziehe sie in der Seitenleiste. Ein Rahmen zeigt,
+wohin sie kommen:
+
+- auf eine Gruppe: hinein,
+- auf eine Sammlung: daneben, also in dieselbe Gruppe,
+- auf die Überschrift „Sammlungen“: zurück auf die oberste Ebene.
+
+Eine Gruppe nimmt alles mit, was in ihr liegt. In sich selbst oder in eine Gruppe darin
+lässt sie sich nicht legen. „Verschieben nach“ im Kontextmenü macht dasselbe ohne Ziehen,
+und ⌘Z nimmt beides zurück.
 
 Die Menüs „Ablage“, „Bearbeiten“ und „Darstellung“ liefert macOS. Sie heißen
 „File“, „Edit“ und „View“, wenn das System auf Englisch läuft.
@@ -323,8 +333,8 @@ etwa „Island“ unter „Orte“:
   („Neues Unterstichwort …“) oder ordnet es anders ein („Verschieben nach“).
   „Ablage › Neues Stichwort …“ legt eines unter dem gewählten an.
 - Ein Stichwort zeigt auch die Fotos seiner Unterstichwörter, und seine Zahl in der
-  Seitenleiste zählt sie mit. Das Suchfeld findet ein Foto dagegen nur unter
-  seinen eigenen Stichwörtern.
+  Seitenleiste zählt sie mit. Das Suchfeld findet sie auch: „orte“ findet ein Foto
+  mit „Island“.
 - Ein gelöschtes Stichwort gibt seine Unterstichwörter an das darüber ab.
 - Sidecars und Exporte nennen ein Foto mit „Island“ auch unter „Orte“. In den
   Sidecars steht die Hierarchie so, wie Lightroom sie schreibt und liest, und ein
@@ -967,7 +977,7 @@ Die Einstellungen (⌘,) haben drei Reiter.
 | R | Entwickeln: Freistellen |
 | [ und ] | Entwickeln, Pinsel: kleiner, größer |
 | ⇧⌘C, ⇧⌘V | Entwicklung kopieren und einfügen |
-| ⌘Z, ⇧⌘Z | Bewertungen, Markierungen und Entwicklungsschritte zurücknehmen oder wiederholen |
+| ⌘Z, ⇧⌘Z | Bewertungen, Markierungen, Entwicklungsschritte und das Verschieben von Sammlungen und Gruppen zurücknehmen oder wiederholen |
 | ⌘F | Suchfeld |
 | ⇧⌘I | Fotos oder Ordner hinzufügen |
 | ⇧⌘E | Exportieren |

@@ -54,11 +54,31 @@ extension AppModel {
         writeCatalog { db in try CollectionGroup.delete(db, id: id) }
     }
 
-    func moveCollection(_ id: Int64, toGroup group: Int64?) {
-        writeCatalog { db in try PhotoCollection.move(db, id: id, toGroup: group) }
+    /// Whether a collection or a group can go into a group, or to the top with nil: not
+    /// where it is already, and a group not into itself or into one inside it.
+    func canMove(_ item: SidebarSelection, toGroup group: Int64?) -> Bool {
+        switch item {
+        case .collection(let id):
+            collections.first { $0.id == id }.map { $0.groupId != group } ?? false
+        case .collectionGroup(let id):
+            collectionGroups[id].map { moved in
+                moved.parentId != group && !(group.map(collectionGroups.subtree(of: id).contains) ?? false)
+            } ?? false
+        default: false
+        }
     }
 
-    func moveCollectionGroup(_ id: Int64, under parent: Int64?) {
-        writeCatalog { db in try CollectionGroup.setParent(db, id: id, parentId: parent) }
+    /// Puts a collection or a group into a group, or to the top with nil. Can be undone.
+    func move(_ item: SidebarSelection, toGroup group: Int64?) {
+        guard canMove(item, toGroup: group) else { return }
+        switch item {
+        case .collection(let id):
+            performChange(.collectionPlace(id, group: group),
+                          name: L10n.text("Sammlung verschieben", en: "Move Collection"))
+        case .collectionGroup(let id):
+            performChange(.groupPlace(id, parent: group),
+                          name: L10n.text("Sammlungsgruppe verschieben", en: "Move Collection Group"))
+        default: break
+        }
     }
 }

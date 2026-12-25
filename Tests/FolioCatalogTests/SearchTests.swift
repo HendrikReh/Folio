@@ -258,6 +258,64 @@ import Testing
         try expectIndexIsCurrent()
     }
 
+    /// "Places" finds a photo that only carries "Athens", however the tree changes.
+    @Test func keywordsAreFoundByTheOnesAboveThem() throws {
+        let photo = try id("DSC00042.ARW")
+        let other = try id("IMG_0001.CR2")
+        try catalog.dbPool.write { db in
+            try Keyword.assign(db, paths: [["Orte", "Griechenland", "Athen"], ["Tiere", "Katze"]], to: [photo])
+            try Keyword.assign(db, paths: [["Tiere", "Hund"]], to: [other])
+        }
+        func keyword(_ name: String) throws -> Int64 {
+            try #require(try catalog.dbPool.read { db in
+                try Int64.fetchOne(db, sql: "SELECT id FROM keyword WHERE name = ?", arguments: [name])
+            })
+        }
+        #expect(try found("orte") == ["DSC00042.ARW"])
+        #expect(try found("griechenland katze") == ["DSC00042.ARW"])
+        #expect(try found("tiere") == ["DSC00042.ARW", "IMG_0001.CR2"])
+        #expect(try found("tiere -orte") == ["IMG_0001.CR2"])
+        // Only upwards: a photo with "Tiere" itself is not one of a dog.
+        let third = try id("IMG_0002.CR2")
+        try catalog.dbPool.write { db in try Keyword.assign(db, keywordId: try keyword("Tiere"), to: [third]) }
+        #expect(try found("hund") == ["IMG_0001.CR2"])
+        try catalog.dbPool.write { db in try Keyword.remove(db, keywordId: try keyword("Tiere"), from: [third]) }
+        try expectIndexIsCurrent()
+
+        // Renamed at the top, two levels above the photo's own keyword.
+        try catalog.dbPool.write { db in _ = try Keyword.rename(db, id: try keyword("Orte"), name: "Reiseziele") }
+        #expect(try found("orte").isEmpty)
+        #expect(try found("reiseziele") == ["DSC00042.ARW"])
+        try expectIndexIsCurrent()
+
+        // Moved somewhere else with what is below it, and to the top.
+        try catalog.dbPool.write { db in
+            let greece = try keyword("Griechenland")
+            let holidays = try #require(try Keyword.findOrCreate(db, name: "Urlaub"))
+            #expect(try Keyword.setParent(db, id: greece, parentId: holidays))
+        }
+        #expect(try found("reiseziele").isEmpty)
+        #expect(try found("urlaub griechenland athen") == ["DSC00042.ARW"])
+        try catalog.dbPool.write { db in _ = try Keyword.setParent(db, id: try keyword("Griechenland"), parentId: nil) }
+        #expect(try found("urlaub").isEmpty)
+        try expectIndexIsCurrent()
+
+        // Two become one: what was below the one is below the other.
+        try catalog.dbPool.write { db in _ = try Keyword.rename(db, id: try keyword("Tiere"), name: "Urlaub") }
+        #expect(try found("tiere").isEmpty)
+        #expect(try found("urlaub") == ["DSC00042.ARW", "IMG_0001.CR2"])
+        try expectIndexIsCurrent()
+
+        // Deleted in the middle, by Folio and by a tool that only knows the table.
+        try catalog.dbPool.write { db in try Keyword.delete(db, id: try keyword("Griechenland")) }
+        #expect(try found("griechenland").isEmpty)
+        #expect(try found("athen") == ["DSC00042.ARW"])
+        try catalog.dbPool.write { db in try db.execute(sql: "DELETE FROM keyword WHERE name = 'Urlaub'") }
+        #expect(try found("urlaub").isEmpty)
+        #expect(try found("hund") == ["IMG_0001.CR2"])
+        try expectIndexIsCurrent()
+    }
+
     @Test func deletedPhotosLeaveTheIndex() throws {
         try catalog.dbPool.write { db in
             try Keyword.assign(db, names: ["Sphinx"], to: [try id("DSC00042.ARW")])
@@ -311,5 +369,28 @@ import Testing
         }
         #expect(try found("ägypten sony pyramide") == ["DSC00042.ARW"])
         #expect(try found("gibtsnicht").isEmpty)
+    }
+
+    /// A catalog from 0.12.0 finds photos by the keywords above theirs once it is opened.
+    @Test func existingCatalogsLearnTheKeywordsAbove() throws {
+        let url = Self.temporaryCatalogURL()
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        do {
+            var configuration = Configuration()
+            configuration.prepareDatabase { db in db.add(function: SearchIndex.foldFunction) }
+            let old = try DatabaseQueue(
+                path: url.appending(path: "catalog.sqlite").path, configuration: configuration)
+            try Catalog.migrator.migrate(old, upTo: "v18-collection-groups")
+            try old.write { db in
+                let volumeId = try Volume.findOrCreate(db, uuid: "VOL-OLD", name: "Alt")
+                let folder = try Folder.findOrCreate(db, volumeId: volumeId, path: "Fotos")
+                let assetId = try Self.add(db, "DSC00042.ARW", folder: folder, make: nil, camera: nil, lens: nil)
+                try Keyword.assign(db, paths: [["Orte", "Island"]], to: [assetId])
+                #expect(try GridPhoto.fetchGrid(db, filter: PhotoFilter(text: "orte")).isEmpty)
+            }
+        }
+        let reopened = try Catalog(url: url)
+        let found = try reopened.dbPool.read { db in try GridPhoto.fetchGrid(db, filter: PhotoFilter(text: "orte")) }
+        #expect(found.map(\.fileName) == ["DSC00042.ARW"])
     }
 }

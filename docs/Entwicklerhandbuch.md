@@ -190,6 +190,7 @@ löscht das Foto mit allem, was daran hängt.
 | `v16-color-labels` | `asset.colorLabel` speichert 0 für Fotos ohne Farbe und 1–5 für die fünf Katalogfarben |
 | `v17-image-editors` | `externalDeveloper.input` (`original` oder `developed`: was die App bekommt), `editedCopy`: die TIFFs, die Folio für eine Bildbearbeitung erstellt hat |
 | `v18-collection-groups` | `collectionGroup` mit `parentId`: die Gruppe, in der eine Gruppe liegt; `collection.groupId` |
+| `v19-search-keywords-above` | `assetSearchSource` mit den Stichwörtern über denen eines Fotos, Sicht `keywordBelow`, Trigger `assetSearch_keywordChange` |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -236,7 +237,11 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   `exif`, `assetKeyword`, `keyword`, `face` und `person` schreiben die betroffenen
   Zeilen des Index neu. Sicht und Trigger rufen die SQL-Funktion `folio_fold`, die `Catalog` auf
   jeder Verbindung anmeldet. Das Werkzeug `sqlite3` kann den Katalog deshalb lesen,
-  aber nicht in diese Tabellen schreiben.
+  aber nicht in diese Tabellen schreiben. Der Text eines Fotos enthält auch die
+  Stichwörter über seinen eigenen. Bekommt ein Stichwort einen neuen Namen oder Platz,
+  werden deshalb die Fotos aller Stichwörter darunter neu geschrieben. Der Trigger findet
+  sie über die Sicht `keywordBelow`, denn SQLite unterstützt `WITH` in den Anweisungen
+  eines Triggers nicht.
 - **Die Integritätsprüfung braucht eine eigene Verbindung.** Eine Verbindung, die
   den Suchindex einmal gelesen hat, behält einen Teil davon im Speicher. Hat danach
   eine andere Verbindung in den Index geschrieben, meldet `PRAGMA integrity_check`
@@ -275,7 +280,8 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
 - **Stichwörter bilden einen Baum** über `keyword.parentId` (seit 0.9.0).
   `Keyword.subtreeSQL` ist die rekursive Abfrage unter einem Stichwort;
   `PhotoFilter.keywordId` und die Zahlen der Seitenleiste
-  (`KeywordSummary.shownCount`) nutzen sie, der Suchindex nicht. `setParent`
+  (`KeywordSummary.shownCount`) nutzen sie; der Suchindex geht den umgekehrten Weg, von
+  den Stichwörtern eines Fotos nach oben. `setParent`
   verweigert einen Kreis, `delete` gibt die Kinder nach oben ab, `rename` auf einen
   vorhandenen Namen legt zusammen und nimmt die Kinder mit. Ein Sidecar hält die
   Pfade in `lr:hierarchicalSubject` („Orte|Island“) und jeden Namen samt seinen
@@ -920,6 +926,13 @@ Sidecars.
   `countBadge`, denn `badge(_: Int)` gliedert Ziffern nach der Region des Macs.
   Sammlungsgruppen verschachteln `DisclosureGroup`; welche zugeklappt sind, steht für
   jeden Katalog unter seinem Pfad (`collapsedCollectionGroups`).
+- **Ziehen in der Seitenleiste** nutzt `.itemProvider`, das der Liste den Klick lässt,
+  und ein `CollectionDrop` für jede Zeile. `CollectionDrag.item` merkt sich, was
+  aufgenommen wurde, damit eine Zeile es schon ablehnen kann, während der Zeiger sich
+  noch bewegt. macOS verwirft ein Ziehen, dessen Typ keine App anmeldet:
+  `CollectionDrag.type` steht in der `Info.plist`, die `release.py` schreibt, und unter
+  `swift run` bewirkt Ziehen nichts. Dort hilft „Verschieben nach“ oder ein Bundle mit
+  diesem Eintrag. `LibraryChange.collectionPlace` und `groupPlace` nehmen beides zurück.
 - **Das Raster bleibt hinter Lupe, Entwickeln und Karte bestehen** und behält so
   seine Position. Für Bedienungshilfen ist es dort verborgen. Das gilt auch für
   jede neue Ansicht.
@@ -1036,7 +1049,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v19-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v20-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
@@ -1380,10 +1393,8 @@ Damit niemand sie für erledigt hält:
   gelesen, solange das Foto unverändert ist.
 - Von den Bildbearbeitungen ist nur Affinity 3.2.3 ausprobiert. Einer Kopie, die unter
   anderem Namen gesichert oder im Finder umbenannt wurde, folgt Folio nicht.
-- Die Suche findet ein Foto nur unter seinen eigenen Stichwörtern, nicht unter den
-  übergeordneten.
-- Sammlungen und Gruppen wandern mit „Verschieben nach“ im Kontextmenü, nicht durch
-  Ziehen.
+- Stichwörter wandern mit „Verschieben nach“ im Kontextmenü, nicht durch Ziehen. Fotos
+  lassen sich nicht auf eine Sammlung ziehen.
 - Miniaturen, die Version 0.6.0 von Sony-ARW gestaucht geschrieben hat, ersetzt
   Folio nicht von selbst. Der Anwender muss „Miniaturen neu erstellen“ oder
   `folio-cli thumbnails` aufrufen; nichts erkennt eine gestauchte Miniatur.

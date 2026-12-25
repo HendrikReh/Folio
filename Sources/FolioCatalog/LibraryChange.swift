@@ -11,6 +11,10 @@ public enum LibraryChange: Sendable {
     case paste([Int64], DevelopSettings)
     case rotate([Int64], DevelopSettings.QuarterTurn)
     case settings([Int64], [Int64: DevelopSettings])
+    /// A collection into a group, or to the top with nil.
+    case collectionPlace(Int64, group: Int64?)
+    /// A group of collections into another, or to the top with nil.
+    case groupPlace(Int64, parent: Int64?)
 
     public var needsRendering: Bool {
         switch self {
@@ -55,7 +59,21 @@ public enum LibraryChange: Sendable {
                 try Edit.save(db, assetId: id, settings: settings)
             }
             return .settings(ids, old)
+        case .collectionPlace(let id, let group):
+            let old = try Int64.fetchOne(db, sql: "SELECT groupId FROM collection WHERE id = ?", arguments: [id])
+            try PhotoCollection.move(db, id: id, toGroup: Self.existing(db, group))
+            return .collectionPlace(id, group: old)
+        case .groupPlace(let id, let parent):
+            let old = try Int64.fetchOne(db, sql: "SELECT parentId FROM collectionGroup WHERE id = ?", arguments: [id])
+            try CollectionGroup.setParent(db, id: id, parentId: Self.existing(db, parent))
+            return .groupPlace(id, parent: old)
         }
+    }
+
+    /// The group, or nil for the top if it was deleted since the change was made.
+    private static func existing(_ db: Database, _ group: Int64?) throws -> Int64? {
+        guard let group, try CollectionGroup.exists(db, key: group) else { return nil }
+        return group
     }
 
     /// Read only the column the command can undo. Group by value to retain the

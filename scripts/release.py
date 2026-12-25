@@ -94,7 +94,10 @@ def bundle(product, destination, version, commit):
         UTExportedTypeDeclarations=[dict(
             UTTypeIdentifier="com.hendrikreh.folio.catalog", UTTypeDescription="Folio Catalog",
             UTTypeConformsTo=["com.apple.package"],
-            UTTypeTagSpecification={"public.filename-extension": ["folio"]})],
+            UTTypeTagSpecification={"public.filename-extension": ["folio"]}),
+            # What is dragged in the sidebar, see CollectionDrag.type. macOS drops a type it does not know.
+            dict(UTTypeIdentifier="com.hendrikreh.folio.collection", UTTypeDescription="Folio Collection",
+                 UTTypeConformsTo=["public.data"])],
         CFBundleDocumentTypes=document_types(),
         NSHumanReadableCopyright="© 2026 Hendrik Reh", **{key: pair[1] for key, pair in messages.items()},
     )
