@@ -22,6 +22,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Der Regler für die Miniaturgröße reicht im Raster jetzt so weit, dass vier Fotos das
+  Fenster füllen, gleich wie groß es ist. Bisher endete er bei 240 Punkten. Große
+  Miniaturen zeigen die Standard-Vorschau und sind damit scharf; fehlt sie, erstellt
+  Folio sie für die Fotos im Blick.
 - Folio legt keine Fotos mehr in den Papierkorb. Abgelehnte Fotos schließt es nach einer
   Rückfrage nur noch aus dem Katalog aus; ihre Dateien und XMP-Dateien bleiben
   unverändert, wo sie sind. Wer den Ordner erneut hinzufügt, sieht sie ohne Häkchen als

@@ -94,7 +94,8 @@ depends on the camera and macOS support.
   search over file name, folder, camera, lens, keywords and the ones above them, names
   of people, title and description. The title bar names the folder or
   collection and counts its photos, and filters that are set stand out. Drag the
-  panel edges and filmstrip to resize them. Folio remembers the sizes. Rotate photos, zoom in or
+  panel edges and filmstrip to resize them. Folio remembers the sizes. Thumbnails grow
+  until four photos fill the grid. Rotate photos, zoom in or
   out, fit the picture to the window and switch the loupe background between
   black and white. The histogram switches show clipped shadows and highlights.
 - **Organising.** Stars and flags, with an optional jump to the next photo,

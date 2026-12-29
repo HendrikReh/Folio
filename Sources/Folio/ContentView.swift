@@ -13,6 +13,7 @@ struct ContentView: View {
     @AppStorage(PanelKey.filmstrip) private var showsFilmstrip = true
     @AppStorage(PanelKey.gridFilmstrip) private var showsGridFilmstrip = false
     @AppStorage("gridSize") private var gridSize = 140.0
+    @State private var gridWidth: CGFloat = 0
 
     private var browsing: Bool { model.viewMode == .grid || model.viewMode == .loupe }
 
@@ -118,7 +119,7 @@ struct ContentView: View {
                         }
                     }
                 }
-                if model.viewMode == .grid { LibraryFooter(gridSize: $gridSize) }
+                if model.viewMode == .grid { LibraryFooter(gridSize: $gridSize, gridWidth: gridWidth) }
                 // One view for all modes, so the strip keeps its position.
                 if showsStrip {
                     ResizablePanel(.bottom, key: "filmstripHeight", label: L10n.text("Filmstreifen", en: "Filmstrip"),
@@ -142,7 +143,8 @@ struct ContentView: View {
             onCommand: { model.perform($0) },
             contextMenu: { model.makeGridContextMenu() },
             filmstrip: filmstrip,
-            gridSize: gridSize
+            gridSize: gridSize,
+            makePreview: { await model.makeGridPreview(of: $0) }
         )
     }
 
@@ -159,6 +161,7 @@ struct ContentView: View {
                 }
             }
             thumbnails(filmstrip: false)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
                 // VoiceOver must not find the photos behind the loupe, Develop and the map.
                 .accessibilityHidden(model.viewMode != .grid)
                 .overlay {

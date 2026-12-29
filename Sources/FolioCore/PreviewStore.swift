@@ -5,7 +5,7 @@ public enum PreviewLevel: Int, Sendable, CaseIterable, Comparable, Codable {
     /// 320 px for the grid. Every import writes it, and it is never thrown out, only
     /// written anew.
     case thumbnail = 0
-    /// 2560 px for the loupe.
+    /// 2560 px for the loupe and for large tiles of the grid.
     case standard = 1
     /// Every pixel of the original, for the 100 % view.
     case full = 2

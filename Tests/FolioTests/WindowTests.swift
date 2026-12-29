@@ -380,6 +380,55 @@ import FolioRender
         }
     }
 
+    @Test func theLargestTilesShowFourSharpPhotosInAnyWindow() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "Large")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for i in 0..<10 { try writeImage(folder.appending(path: "large-\(i).jpg"), gray: 0.4, width: 1600) }
+        // Nobody has made the larger previews yet, as after an import with thumbnails only.
+        let level = model.importPreviewLevel
+        defer { model.importPreviewLevel = level }
+        model.importPreviewLevel = .thumbnail
+        await model.startImport([folder])?.value
+        await model.importCompletion?.value
+        model.filter.text = "large"
+        try await until { model.items.count == 10 }
+        let previews = catalog.previews
+        #expect(model.items.allSatisfy { !previews.has(.standard, for: $0.uuid) })
+
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let prefs = try #require(UserDefaults(suiteName: suite))
+        defer { prefs.removePersistentDomain(forName: suite) }
+        prefs.set(140.0, forKey: "gridSize")
+        let content = NSHostingView(rootView: ContentView().environment(model).defaultAppStorage(prefs))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
+                              styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.contentView = content
+        defer { window.contentView = nil }
+        func grid(_ view: NSView) -> GridCollectionView? {
+            (view as? GridCollectionView) ?? view.subviews.lazy.compactMap { grid($0) }.first
+        }
+        /// The long edges of the pictures in the tiles that can be seen.
+        func shown() -> [CGFloat] {
+            content.layoutSubtreeIfNeeded()
+            guard let grid = grid(content) else { return [] }
+            return grid.visibleItems().filter { grid.visibleRect.intersects($0.view.frame) }.map { item in
+                item.view.subviews.lazy.compactMap { ($0 as? NSImageView)?.image }.first?.size.width ?? 0
+            }
+        }
+        try await until { shown().count == 10 && shown().allSatisfy { $0 == 320 } }
+        #expect(model.items.allSatisfy { !previews.has(.standard, for: $0.uuid) })
+
+        prefs.set(Double(GridTiles.largest), forKey: "gridSize")
+        try await until { shown().count == 4 && shown().allSatisfy { $0 > 320 } }
+        for size in [NSSize(width: 1900, height: 900), NSSize(width: 900, height: 600), NSSize(width: 900, height: 1300)] {
+            window.setContentSize(size)
+            try await until { shown().count == 4 && shown().allSatisfy { $0 > 320 } }
+        }
+        #expect(model.errorMessage == nil)
+    }
+
     @Test func filmstripStartsHiddenInGridAndFollowsLoupeAndDevelop() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.items.count == 2 }
@@ -1179,7 +1228,7 @@ import FolioRender
             #expect(view.fittingSize.width <= 700)
             #expect(view.fittingSize.height > 0)
             let footer = NSHostingView(rootView: ProposedWidth(width: 900) {
-                LibraryFooter(gridSize: .constant(140)).environment(model)
+                LibraryFooter(gridSize: .constant(140), gridWidth: 700).environment(model)
             })
             #expect(footer.fittingSize.width <= 900)
         }

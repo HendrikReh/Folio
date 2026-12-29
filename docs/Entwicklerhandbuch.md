@@ -937,6 +937,12 @@ Sidecars.
   speichern die Sichtbarkeit der Abschnitte mit `@AppStorage`. Navigator und
   Histogramm folgen der aktuellen Miniatur. Die Pixel vor der Übergabe an
   `Histogram` in RGBA8 umwandeln.
+- **Größe der Kacheln.** `GridTiles` macht aus der Einstellung des Reglers und dem
+  sichtbaren Bereich des Rasters eine Kachel. Die Einstellung (`gridSize`) ist eine
+  Breite in Punkten. Das rechte Ende des Reglers steht dort als `GridTiles.largest`,
+  damit das Raster auch nach einer Änderung des Fensters 2 × 2 Fotos zeigt. Zwei Zeilen
+  passen immer: Mit nur quadratischen Kacheln würden die Fotos in einem breiten Fenster
+  auf der letzten Stufe wieder kleiner.
 - **Aufbau des Fensters.** `LibraryToolbar` ist der einzige Kopf: Schalter für die
   Seitenleisten, Ansichtswahl, Import und Export. `AppModel.scopeTitle` und
   `scopeSubtitle` füllen die Titelleiste. Jede Ansicht hat unten eine eigene
@@ -978,6 +984,12 @@ Sidecars.
   Speicher und zählt `thumbnailGeneration` hoch, woraufhin `ThumbnailGrid` die
   Miniaturen der sichtbaren Zellen neu liest. „Miniaturen neu erstellen“
   (`rebuildThumbnails`) ruft es während des Laufs alle paar Sekunden und am Ende.
+- **Große Kacheln** brauchen mehr als die 320 px einer Miniatur. `ThumbnailItem` richtet
+  sich nach seiner eigenen Größe, zeigt die Miniatur und danach die Standard-Vorschau,
+  verkleinert auf 640, 1280 oder 2560 px (`GridTiles.pixels`). Diese Bilder liegen in
+  einem eigenen, nach Bytes begrenzten Speicher. Fehlt die Standard-Vorschau, erstellt
+  `AppModel.makeGridPreview` sie, wenige zugleich und nur für Kacheln, die im Blick
+  bleiben. Der Filmstreifen bleibt bei Miniaturen.
 - **Gesichter im Speicher.** `FaceCrops` hält die letzten 300 Gesichter, jedes in ein
   eigenes kleines Bild gezeichnet. Ein Ausschnitt nur aus `cropping(to:)` hält die
   ganze Vorschau im Speicher: 240 Gesichter belegten 5 GB. Gesichter eines Fotos

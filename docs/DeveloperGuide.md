@@ -866,6 +866,11 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   thumbnail cache. `LibraryLayout.swift` and `PhotoInspector.swift` store panel
   visibility in `@AppStorage`. The navigator and histogram follow the focused
   thumbnail. Convert its pixels to RGBA8 before passing them to `Histogram`.
+- **Tile size.** `GridTiles` turns the slider's setting and the grid's visible area
+  into a tile. The setting (`gridSize`) is a width in points, and the slider's right end
+  is stored as `GridTiles.largest`, so the grid still shows 2 × 2 photos after the window
+  has changed. Two rows always fit: with square tiles only, the last step in a wide
+  window would make the photos smaller again.
 - **Window layout.** `LibraryToolbar` is the only header: sidebar switches, the view
   picker, Import and Export. `AppModel.scopeTitle` and `scopeSubtitle` fill the
   title bar. Each view has one bar of its own at the bottom, and `FilterBar` and
@@ -902,6 +907,11 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
   `thumbnailGeneration` up, upon which `ThumbnailGrid` reads the thumbnails of the
   visible cells again. “Make Thumbnails Again” (`rebuildThumbnails`) calls it every
   few seconds during the run and at the end.
+- **Large tiles** need more than the 320 px of a thumbnail. `ThumbnailItem` looks at its
+  own size, shows the thumbnail and then the standard preview, reduced to 640, 1280 or
+  2560 px (`GridTiles.pixels`). These lie in a memory of their own, bounded by bytes. If
+  the standard preview is missing, `AppModel.makeGridPreview` makes it, few at once and
+  only for tiles that stay in view. The filmstrip keeps to thumbnails.
 - **Faces in memory.** `FaceCrops` holds the last 300 faces, each drawn into a small
   picture of its own. A crop from `cropping(to:)` alone keeps the whole preview
   alive: 240 faces held 5 GB. Faces of one photo share the decoding of its preview.

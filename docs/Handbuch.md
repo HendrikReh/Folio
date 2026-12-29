@@ -150,7 +150,8 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
    eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
    Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.
 2. **Raster** in der Mitte. Mit dem Regler unten rechts änderst du die Größe der
-   Miniaturen. Unten links steht, wie viele Fotos ausgewählt sind.
+   Miniaturen. Ganz rechts füllen vier Fotos das Raster, gleich wie groß das Fenster
+   ist. Unten links steht, wie viele Fotos ausgewählt sind.
 3. **Fotodetails** rechts im Raster und in der Lupe. Die Überschrift nennt das Foto
    oder die Zahl der ausgewählten Fotos. Das Histogramm nutzt die
    gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte
@@ -834,12 +835,12 @@ Folio hält vier Arten von Vorschauen im Katalog:
 | Vorschau | Größe | Wozu |
 | --- | --- | --- |
 | Miniatur | 320 px | Raster. Entsteht bei jedem Import und bleibt immer |
-| Standard | 2560 px | Lupe |
+| Standard | 2560 px | Lupe und große Miniaturen im Raster |
 | 1:1 | volle Auflösung | 100-%-Ansicht in der Lupe |
 | Smart-Vorschau | 2560 px | Entwickeln und Exportieren ohne Original |
 
 Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach
-Einstellung), beim Ansehen in der Lupe oder über „Foto › Vorschauen ›
+Einstellung), beim Ansehen in der Lupe oder groß im Raster oder über „Foto › Vorschauen ›
 Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen
 belegen höchstens den eingestellten Platz; ist er voll, gehen die am längsten nicht
 angesehenen. 1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.

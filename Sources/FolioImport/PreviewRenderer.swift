@@ -125,12 +125,23 @@ public enum PreviewRenderer {
     }
 
     /// Reads a preview from the cache, decoded and ready to draw, and notes that it was
-    /// used. Nil if there is none or it is damaged.
-    public static func cached(_ level: PreviewLevel, for assetUUID: String, in store: PreviewStore) -> DecodedImage? {
+    /// used. With `maxPixelSize` it comes no larger than that. Nil if there is none or it
+    /// is damaged.
+    public static func cached(
+        _ level: PreviewLevel, for assetUUID: String, in store: PreviewStore, maxPixelSize: Int? = nil
+    ) -> DecodedImage? {
         let url = store.url(for: assetUUID, level: level)
         guard FileManager.default.fileExists(atPath: url.path), let source = openSource(url) else { return nil }
-        let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
-        guard let image = CGImageSourceCreateImageAtIndex(source, 0, options) else {
+        var options: [CFString: Any] = [kCGImageSourceShouldCacheImmediately: true]
+        let image: CGImage?
+        if let maxPixelSize {
+            options[kCGImageSourceCreateThumbnailFromImageAlways] = true
+            options[kCGImageSourceThumbnailMaxPixelSize] = maxPixelSize
+            image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        } else {
+            image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary)
+        }
+        guard let image else {
             // Half a file or not an image: out with it, so it is made again.
             try? FileManager.default.removeItem(at: url)
             return nil
