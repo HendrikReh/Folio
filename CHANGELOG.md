@@ -6,6 +6,13 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Die Ansicht „Duplikate“ spricht von möglichen Duplikaten statt von gleichem Inhalt. Sie
+  geht nur nach Größe, erstem und letztem Megabyte; eine der Dateien kann dazwischen
+  beschädigt sein. Die ganzen Dateien vergleicht erst „Überzählige ablehnen“; das sagt
+  jetzt auch die Rückfrage.
+
 ## [0.13.0] – 2026-12-29
 
 ### Hinzugefügt

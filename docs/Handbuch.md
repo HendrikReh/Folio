@@ -476,7 +476,9 @@ Foto, liest Folio es ganz normal ein.
 Warte vor dem Ausschließen, bis Suche und Seitenleiste aktualisiert sind. Folio merkt
 sich die Fotos, die bei der Rückfrage zu sehen waren, und prüft ihre Ablehnung nochmals.
 
-**Duplikate** zeigt mögliche Treffer. „Überzählige ablehnen“ vergleicht die
+**Duplikate** zeigt mögliche Duplikate: Dateien, bei denen Größe, erstes und letztes
+Megabyte übereinstimmen. Eine davon kann dazwischen trotzdem beschädigt sein. Lösche also
+keine Kopie im Finder, nur weil sie hier steht. „Überzählige ablehnen“ vergleicht die
 vollständigen Dateien im gesamten Katalog. Fehlende, unlesbare oder verschiedene
 Dateien und Gruppen mit unterschiedlicher Entwicklung, Beschriftung oder
 benannten Gesichtern bleiben zur Prüfung unter „Aktivität“ stehen. In bestätigten

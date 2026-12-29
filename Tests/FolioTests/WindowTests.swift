@@ -598,10 +598,22 @@ import FolioRender
         L10n.language = .english
         #expect(Texts.photoCount(2081) == "2,081 photos")
         #expect(Texts.photoCount(1200, of: 2081) == "1,200 of 2,081 photos")
-        #expect(Texts.duplicateGroups(files: 2400, groups: 1200) == "2,400 files in 1,200 groups with the same content")
         L10n.language = .german
         #expect(Texts.photoCount(2081) == "2.081 Fotos")
         #expect(Texts.position(3, of: 2081) == "3 von 2.081")
+    }
+
+    /// The groups go by size, first and last megabyte. Nobody has compared the whole files yet.
+    @Test func duplicatesArePossibleOnesUntilComparedInFull() {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let language = L10n.language
+        defer { L10n.language = language }
+        L10n.language = .english
+        #expect(Texts.duplicateGroups(files: 2400, groups: 1200) == "2,400 possible duplicates in 1,200 groups")
+        #expect(Texts.duplicateGroups(files: 2, groups: 1) == "2 possible duplicates")
+        L10n.language = .german
+        #expect(Texts.duplicateGroups(files: 2400, groups: 1200) == "2.400 mögliche Duplikate in 1.200 Gruppen")
+        #expect(Texts.duplicateGroups(files: 2, groups: 1) == "2 mögliche Duplikate")
     }
 
     @Test(arguments: DevelopSection.allCases)

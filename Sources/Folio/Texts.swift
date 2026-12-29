@@ -35,15 +35,16 @@ enum Texts {
         L10n.text("\(number(position)) von \(number(total))", en: "\(number(position)) of \(number(total))")
     }
 
-    /// E.g. „5 Dateien in 2 Gruppen mit gleichem Inhalt“.
+    /// E.g. „5 mögliche Duplikate in 2 Gruppen“. Only possible ones: the groups go by the
+    /// partial hash, and two files that share it can still differ in the middle.
     static func duplicateGroups(files: Int, groups: Int) -> String {
         L10n.text(
             groups == 1
-                ? "\(number(files)) Dateien mit gleichem Inhalt"
-                : "\(number(files)) Dateien in \(number(groups)) Gruppen mit gleichem Inhalt",
+                ? "\(number(files)) mögliche Duplikate"
+                : "\(number(files)) mögliche Duplikate in \(number(groups)) Gruppen",
             en: groups == 1
-                ? "\(number(files)) files with the same content"
-                : "\(number(files)) files in \(number(groups)) groups with the same content"
+                ? "\(number(files)) possible duplicates"
+                : "\(number(files)) possible duplicates in \(number(groups)) groups"
         )
     }
 

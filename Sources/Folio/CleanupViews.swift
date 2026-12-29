@@ -82,6 +82,10 @@ struct CleanupBar: View {
                     model.showsSurplusConfirmation = true
                 }
                 .disabled(model.cleanup.surplusCount == 0 || model.checkingDuplicates)
+                .help(
+                    L10n.text(
+                        "Vergleicht zuerst die ganzen Dateien. Verschiedene bleiben stehen.",
+                        en: "Compares the whole files first. Different ones stay."))
             }
         case .damaged:
             bar(
@@ -109,7 +113,9 @@ struct CleanupBar: View {
             ? L10n.text(
                 "\(found). Alle überzähligen Kopien sind abgelehnt.",
                 en: "\(found). Every surplus copy is rejected.")
-            : "\(found)."
+            : L10n.text(
+                "\(found): Größe, Anfang und Ende gleich.",
+                en: "\(found): same size, start and end.")
     }
 
     private func bar(icon: String, text: String, @ViewBuilder action: () -> some View) -> some View {
@@ -119,6 +125,7 @@ struct CleanupBar: View {
             Text(text)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .help(text)
             Spacer()
             action()
         }
@@ -201,8 +208,8 @@ private struct CleanupAlerts: ViewModifier {
                         let copies = Texts.photoCount(summary.surplusCount)
                         Text(
                             L10n.text(
-                                "\(found). Höchstens \(copies) werden abgelehnt. Gruppen mit fehlenden oder verschiedenen Dateien, Texten, Entwicklungen oder Personen bleiben zur Prüfung erhalten. Es bleibt die Kopie mit Markierung, bester Bewertung oder den meisten Stichwörtern, sonst die zuerst importierte. Sie übernimmt Stichwörter, Sammlungen und Bewertung der anderen. Gelöscht wird dabei nichts.",
-                                en: "\(found). Up to \(copies) will be rejected. Groups with missing or different files, captions, edits or people stay for review. The copy that stays is the one that is picked, rated best or has the most keywords, else the one imported first. It takes over the keywords, collections and rating of the others. Nothing is deleted."
+                                "\(found). Folio vergleicht zuerst die ganzen Dateien. Höchstens \(copies) werden abgelehnt. Gruppen mit fehlenden oder verschiedenen Dateien, Texten, Entwicklungen oder Personen bleiben zur Prüfung erhalten. Es bleibt die Kopie mit Markierung, bester Bewertung oder den meisten Stichwörtern, sonst die zuerst importierte. Sie übernimmt Stichwörter, Sammlungen und Bewertung der anderen. Gelöscht wird dabei nichts.",
+                                en: "\(found). Folio compares the whole files first. Up to \(copies) will be rejected. Groups with missing or different files, captions, edits or people stay for review. The copy that stays is the one that is picked, rated best or has the most keywords, else the one imported first. It takes over the keywords, collections and rating of the others. Nothing is deleted."
                             )
                         )
                     }
