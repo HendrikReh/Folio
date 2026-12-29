@@ -213,8 +213,11 @@ struct ImageReader {
     /// A thumbnail standing upright, preferring the preview embedded in the file.
     ///
     /// Falls back to decoding the full image when the embedded preview is
-    /// too small, e.g. the 160 px EXIF thumbnail of older RAW files, or does not
-    /// have the image's proportions.
+    /// too small, e.g. the 160 px EXIF thumbnail of JPEGs and older RAW files, or does
+    /// not have the image's proportions. 160 px is exactly half of what the grid wants,
+    /// so half is too small as well. A small preview still serves if the image cannot be
+    /// decoded, e.g. in a RAW file that was cut off: what is left of a photo may be all
+    /// there is, and it must not stay out of the catalog.
     static func thumbnail(from source: CGImageSource, url: URL) throws -> CGImage {
         let maxPixelSize = PreviewStore.thumbnailPixelSize
         var options: [CFString: Any] = [
@@ -224,11 +227,14 @@ struct ImageReader {
             kCGImageSourceShouldCacheImmediately: true,
         ]
         var thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        if let embedded = thumbnail,
-            max(embedded.width, embedded.height) < maxPixelSize / 2 || !hasProportions(embedded, of: source)
-        {
-            options[kCGImageSourceCreateThumbnailFromImageAlways] = true
-            thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        if let embedded = thumbnail {
+            let showsThePicture = hasProportions(embedded, of: source)
+            if max(embedded.width, embedded.height) <= maxPixelSize / 2 || !showsThePicture {
+                options[kCGImageSourceCreateThumbnailFromImageAlways] = true
+                thumbnail =
+                    CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+                    ?? (showsThePicture ? embedded : nil)
+            }
         }
         guard let thumbnail = thumbnail.map({ CameraOrientation.upright($0, from: url) }) else {
             throw ImportError.thumbnailFailed(url)
