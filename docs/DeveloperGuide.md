@@ -1445,10 +1445,11 @@ So that nobody takes them for done:
   RAWs of a Canon (sRAW, mRAW) and in data with restart markers it does not count but only
   looks for forbidden markers. NEF has not been tried on a real file. The import does not
   look for overwritten data, because it would have to read every file in full.
-- The Duplicates view goes by size, first and last megabyte (`PartialHash`), yet its
-  header speaks of “the same content”. In one of about 4,300 groups of a real library
-  one copy was damaged in between. `rejectVerified` compares the whole files and leaves
-  such a group alone; whoever deletes files by hand does not have that check.
+- The Duplicates view goes by size, first and last megabyte (`PartialHash`) and does not
+  tell verified groups from others; its header speaks of possible duplicates. In one of
+  about 4,300 groups of a real library one copy was damaged in between. `rejectVerified`
+  compares the whole files and leaves such a group alone; whoever deletes files by hand
+  does not have that check.
 - Smart previews are HEIC and not the linear DNG that the specification names.
   `LinearDNG` could write them by now; nobody has switched them over.
 - DNG exports contain the developed 16-bit picture. Values above white are

@@ -452,7 +452,9 @@ the new one in as usual.
 Wait until search and the sidebar finish updating before you exclude photos. Folio
 remembers the photos shown when you were asked and checks their rejection once more.
 
-**Duplicates** shows candidates. “Reject Surplus Copies” compares the whole
+**Duplicates** shows possible duplicates: files whose size, first and last megabyte match.
+One of them can still be damaged in between, so do not delete a copy in the Finder on the
+strength of this list. “Reject Surplus Copies” compares the whole
 files across the catalog. Offline, unreadable or different files and groups
 with different edits, captions or named faces stay for inspection in Activity.
 For verified groups the keeper gets the keywords, collections and best rating.

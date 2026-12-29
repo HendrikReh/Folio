@@ -1554,11 +1554,11 @@ Damit niemand sie für erledigt hält:
   Restart-Markern zählt es nicht, sondern sucht nur verbotene Marker. NEF ist an keiner
   echten Datei ausprobiert. Der Import sucht überschriebene Daten nicht, weil er dafür
   jede Datei ganz lesen müsste.
-- Die Ansicht „Duplikate“ geht nach Größe, erstem und letztem Megabyte (`PartialHash`),
-  ihre Kopfzeile spricht aber von „gleichem Inhalt“. In einer von rund 4.300 Gruppen
-  eines echten Bestands war eine Kopie dazwischen beschädigt. `rejectVerified` vergleicht
-  die ganzen Dateien und lässt eine solche Gruppe in Ruhe; wer Dateien von Hand löscht,
-  hat diese Prüfung nicht.
+- Die Ansicht „Duplikate“ geht nach Größe, erstem und letztem Megabyte (`PartialHash`)
+  und unterscheidet geprüfte Gruppen nicht von anderen; ihre Kopfzeile spricht von
+  möglichen Duplikaten. In einer von rund 4.300 Gruppen eines echten Bestands war eine
+  Kopie dazwischen beschädigt. `rejectVerified` vergleicht die ganzen Dateien und lässt
+  eine solche Gruppe in Ruhe; wer Dateien von Hand löscht, hat diese Prüfung nicht.
 - Smart-Vorschauen sind HEIC und nicht das lineare DNG, das die Spezifikation
   nennt. `LinearDNG` könnte sie inzwischen schreiben; umgestellt ist es nicht.
 - DNG-Exporte enthalten das entwickelte 16-Bit-Bild. Werte über Weiß sind
