@@ -665,7 +665,8 @@ passen. Nahe beieinander liegende Fotos teilen sich eine Marke mit ihrer Anzahl;
 beim Hineinzoomen teilen sich die Marken auf. Ein Klick auf eine Marke zeigt ihre
 Fotos im Raster. In der Filterleiste steht dann „Ort“, ein Klick darauf hebt die
 Wahl auf. Auf der Karte erscheinen nur Fotos, in denen die Kamera den Aufnahmeort
-gespeichert hat. Die Karte braucht eine Internetverbindung.
+gespeichert hat; ein Foto, das ohne GPS-Empfang entstanden ist, hat keinen Ort. Die
+Karte braucht eine Internetverbindung.
 
 **Bildanalyse.** „Ähnliche Fotos“ und alles über Personen brauchen die
 Bildanalyse. Sie ist anfangs aus. Eingeschaltet (Einstellungen › Allgemein ›

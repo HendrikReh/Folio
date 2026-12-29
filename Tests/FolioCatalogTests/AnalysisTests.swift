@@ -19,16 +19,25 @@ import Testing
         try catalog.dbPool.write { db in
             let volumeId = try Volume.findOrCreate(db, uuid: "VOL-A", name: "Extern")
             let folderId = try Folder.findOrCreate(db, volumeId: volumeId, path: "Reisen")
-            var file = FileRecord(folderId: folderId, name: name, size: 1, mtime: .now, partialHash: name)
-            try file.insert(db)
-            var asset = Asset(
-                uuid: UUID().uuidString.lowercased(), fileId: try #require(file.id), captureTime: nil, width: nil,
-                height: nil)
-            try asset.insert(db)
-            let assetId = try #require(asset.id)
-            try ExifRecord(assetId: assetId, gpsLatitude: latitude, gpsLongitude: longitude).insert(db)
-            return assetId
+            return try Self.add(db, name, folder: folderId, latitude: latitude, longitude: longitude)
         }
+    }
+
+    @discardableResult
+    private static func add(
+        _ db: Database, _ name: String, folder: Int64, latitude: Double?, longitude: Double?
+    ) throws -> Int64 {
+        var file = FileRecord(folderId: folder, name: name, size: 1, mtime: .now, partialHash: name)
+        try file.insert(db)
+        var asset = Asset(
+            uuid: UUID().uuidString.lowercased(), fileId: try #require(file.id), captureTime: nil, width: nil,
+            height: nil)
+        try asset.insert(db)
+        let assetId = try #require(asset.id)
+        try ExifRecord(
+            assetId: assetId, cameraModel: "Canon EOS-1D X", gpsLatitude: latitude, gpsLongitude: longitude
+        ).insert(db)
+        return assetId
     }
 
     @Test func anAreaMatchesThePhotosTakenInside() throws {
@@ -61,6 +70,36 @@ import Testing
         // Zoomed in far enough, every photo stands by itself.
         #expect(GeoCluster.make(points, cellSize: 0.001).count == 3)
         #expect(GeoCluster.make([], cellSize: 1).isEmpty)
+    }
+
+    /// Up to 0.12.0 a photo taken without GPS reception counted as taken at 0°/0°.
+    @Test func existingCatalogsForgetPlacesWithoutReception() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "folio-places-\(UUID().uuidString).folio", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        do {
+            var configuration = Configuration()
+            configuration.prepareDatabase { db in db.add(function: SearchIndex.foldFunction) }
+            let old = try DatabaseQueue(
+                path: url.appending(path: "catalog.sqlite").path, configuration: configuration)
+            try Catalog.migrator.migrate(old, upTo: "v20-excluded-files")
+            try old.write { db in
+                let volumeId = try Volume.findOrCreate(db, uuid: "VOL-OLD", name: "Alt")
+                let folder = try Folder.findOrCreate(db, volumeId: volumeId, path: "Fotos")
+                for (name, latitude, longitude) in [
+                    ("ohne-empfang.cr2", 0.0, 0.0), ("aequator.cr2", 0, 32.45), ("nullmeridian.cr2", 51.48, 0),
+                ] {
+                    try Self.add(db, name, folder: folder, latitude: latitude, longitude: longitude)
+                }
+            }
+        }
+
+        let reopened = try Catalog(url: url)
+
+        let records = try reopened.dbPool.read { db in try ExifRecord.order(Column("assetId")).fetchAll(db) }
+        #expect(records.map(\.gpsLatitude) == [nil, 0, 51.48])
+        #expect(records.map(\.gpsLongitude) == [nil, 32.45, 0])
+        #expect(records.allSatisfy { $0.cameraModel == "Canon EOS-1D X" })
     }
 
     @Test func aListOfPhotosAndTheFaceFilterNarrowTheGrid() throws {

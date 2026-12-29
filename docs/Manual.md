@@ -624,8 +624,8 @@ connected cannot be opened in an editor.
 Photos close to each other share a mark showing their number; as you zoom in, the
 marks split up. A click on a mark shows its photos in the grid. The filter bar
 then shows “Place”; a click on it clears the choice. Only photos in which the
-camera stored where they were taken appear on the map. The map needs an internet
-connection.
+camera stored where they were taken appear on the map; a photo taken without GPS
+reception has no place. The map needs an internet connection.
 
 **Image analysis.** “Similar Photos” and everything about people need the image
 analysis. It is off at first. Once it is switched on (Settings › General › Image

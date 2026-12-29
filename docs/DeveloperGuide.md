@@ -185,6 +185,7 @@ the photo with everything attached to it.
 | `v18-collection-groups` | `collectionGroup` with `parentId`: the group a group is in; `collection.groupId` |
 | `v19-search-keywords-above` | `assetSearchSource` with the keywords above a photo's own, view `keywordBelow`, trigger `assetSearch_keywordChange` |
 | `v20-excluded-files` | `excludedFile`: files of rejected photos that left the catalog, by folder and name |
+| `v21-places-without-reception` | Clears `exif.gpsLatitude` and `gpsLongitude` where both are 0: a photo taken without GPS reception |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -362,6 +363,11 @@ single write saves the batch, in file-name order.
   “upright” there, the orientation from its camera data (see “Orientation of Canon
   RAWs”).
 - `captureTime` falls back to the file's modification date when EXIF has no date.
+- A position of exactly 0°/0° is no place: Canon cameras write it without GPS reception,
+  with `GPSStatus` “V”. The status alone does not decide, because shortly after losing
+  reception they write the last known position with “V” too. In a real library those
+  positions were at most 0.8 km from the next valid one. An export with location copies
+  the original's GPS block as it is.
 - Keywords come from IPTC, embedded XMP and a sidecar. The import only adds
   keywords and never removes one.
 - Title, description and people come from the embedded XMP (title and description
@@ -1001,7 +1007,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v20-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v22-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create
@@ -1359,10 +1365,6 @@ So that nobody takes them for done:
   the loupe, a DNG with Lightroom's noise reduction clearly so.
 - One of about 70,000 thumbnails came out black, without an error. Eleven more imports
   of that photo went well; the cause is unknown.
-- Photos taken without GPS reception can lie at 0°/0° on the map, off West Africa. The
-  EOS-1D X and 5D Mark III then mark the position as invalid (`GPSStatus` “V”) and
-  mostly write zeros, but `ImageReader.metadata` does not read the status. Unchanged
-  files are skipped on import, so a fix has to correct existing catalogs too.
 - Import works on only four files at a time (`PictureWork.backgroundLimit`, since
   0.10.0) to keep the loupe responsive. On a 14-core M4 Pro it managed 72 of the RAW
   samples per second, with 14 at a time 143. How many the loupe can take has not been

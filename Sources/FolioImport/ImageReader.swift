@@ -112,8 +112,13 @@ struct ImageReader {
         meta.fNumber = exif[kCGImagePropertyExifFNumber] as? Double
         meta.focalLength = exif[kCGImagePropertyExifFocalLength] as? Double
 
+        // Without GPS reception a Canon writes 0°/0° and marks the position as invalid
+        // (GPSStatus "V"). The status alone does not decide: shortly after losing reception
+        // the camera writes the last position it knew, also with "V", and that is close
+        // enough to be worth showing.
         if let lat = gps[kCGImagePropertyGPSLatitude] as? Double,
-            let lon = gps[kCGImagePropertyGPSLongitude] as? Double
+            let lon = gps[kCGImagePropertyGPSLongitude] as? Double,
+            lat != 0 || lon != 0
         {
             let latRef = gps[kCGImagePropertyGPSLatitudeRef] as? String
             let lonRef = gps[kCGImagePropertyGPSLongitudeRef] as? String
