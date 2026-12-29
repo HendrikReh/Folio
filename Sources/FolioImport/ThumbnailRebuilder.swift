@@ -55,6 +55,9 @@ public struct ThumbnailRebuildResult: BatchResult, Sendable, Equatable {
 /// what it has, and so does one whose thumbnail cannot be made. Originals are only
 /// read.
 ///
+/// The previews of a DNG that `RenderSource.needsMoreExposure` go with its old thumbnail:
+/// 0.13.0 and older made all of them too dark.
+///
 /// Repair a wrong Canon orientation or dimensions taken from a small DNG's
 /// thumbnail. Previews made with the old geometry are no longer usable.
 public struct ThumbnailRebuilder: Sendable {
@@ -195,6 +198,11 @@ public struct ThumbnailRebuilder: Sendable {
             } else {
                 try EditRenderer.writeDeveloped(
                     uuid: file.uuid, settings: settings, from: (original, false), previews: previews)
+            }
+            if RenderSource.needsMoreExposure(original) {
+                // The standard preview of a developed photo was just made with the thumbnail.
+                previews.remove(settings.isNeutral ? [.standard, .full] : [.full], for: file.uuid)
+                previews.removeSmart(for: file.uuid)
             }
             return nil
         } catch {

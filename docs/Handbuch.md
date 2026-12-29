@@ -961,7 +961,9 @@ erstellen“, für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa
 Foto und werden nie von selbst gelöscht.
 
 **Miniaturen** schreibt Folio beim Import und danach nur, wenn sich die Datei ändert
-oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht
+oder das Foto entwickelt wird. Die Miniatur eines RAW ist so hell wie das Foto in der
+Lupe. Die Vorschau vor einem Import zeigt dagegen das Bild, das die Kamera eingebettet
+hat; es kann heller sein. Stimmt eine Miniatur nicht, etwa weil sie gestaucht
 oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Vorschauen ›
 Miniaturen neu erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein
 Foto ausgewählt ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt
@@ -979,6 +981,10 @@ die neuen Miniaturen sofort.
   entfernt Folio dabei, weil sie das liegende Bild zeigen. Standard- und
   1:1-Vorschau entstehen beim Ansehen neu, die Smart-Vorschau erstellst du bei
   Bedarf noch einmal.
+- Ein DNG aus einem Canon-Foto mit Tonwert-Priorität, etwa aus Lightrooms
+  Rauschminderung, war in der Lupe bis Version 0.13.0 zu dunkel. Auch seine größeren
+  Vorschauen und seine Smart-Vorschau entfernt Folio; neu entstehen sie wie eben
+  beschrieben.
 - Fotos, deren Laufwerk nicht angeschlossen ist, werden übersprungen; die
   Statuszeile nennt ihre Zahl, und ihre Miniatur bleibt, wie sie ist. Dasselbe gilt
   für ein Foto, dessen Original fehlt oder nicht lesbar ist.
@@ -1203,6 +1209,7 @@ den Status 1.
 | Ein anderes Hochformat liegt auf der Seite | Folio findet in der Datei keine Angabe zur Lage. D, dann R, „Links drehen“ oder „Rechts drehen“, „Fertig“ |
 | Ein Hochformat, das du früher selbst gedreht hast, liegt jetzt auf der anderen Seite oder auf dem Kopf | Folio stellt es inzwischen selbst aufrecht, deine Drehung kommt dazu. D, dann R, zurückdrehen, „Fertig“. Einen Ausschnitt und Masken danach prüfen |
 | Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all`. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren |
+| Ein RAW ist im Raster heller als in der Lupe | Version 0.13.0 oder älter hat es eingelesen, und die Miniatur zeigt das Bild, das die Kamera eingebettet hat. Das betrifft unter anderem Sony und Fujifilm und manche DNGs aus Lightroom. Laufwerk anschließen, die Fotos auswählen und „Foto › Vorschauen › Miniaturen neu erstellen“ wählen |
 | Manche JPEGs, meist in 4:3, sind im Raster unscharf, in der Lupe aber scharf | Version 0.12.0 oder älter hat sie eingelesen und die Miniatur von 160 Pixeln aus der Datei behalten. Laufwerk anschließen, die Fotos auswählen und „Foto › Vorschauen › Miniaturen neu erstellen“ wählen. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all` |
 | Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild | Foto auswählen, „Foto › Vorschauen › Miniaturen neu erstellen“ ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Ein RAW sieht im Raster gut aus und ist in Entwickeln schwarz, einfarbig oder voller Streifen | Die Datei ist wahrscheinlich beschädigt. „Foto › Originale auf Schäden prüfen“ sagt es. Dann die Datei aus einem Backup holen ([Abschnitt 7](#7-aufräumen)) |

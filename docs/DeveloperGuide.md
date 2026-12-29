@@ -432,10 +432,14 @@ single write saves the batch, in file-name order.
   (see “Checking originals for damage”). An incomplete file comes in all the same, with
   `file.damage`: what is left of it may be all there is. A changed file is judged anew, one
   known to be damaged thoroughly.
-- The thumbnail comes from the embedded preview. The image is decoded only when that
-  preview is too small (160 px or less, the usual EXIF thumbnail) or does not have the
-  image's proportions (`ImageReader.hasProportions`). If the image cannot be decoded, as
-  in a RAW that was cut off, the small preview serves after all.
+- The thumbnail of a camera's RAW shows what the loupe shows (`PreviewRenderer.picture`,
+  see “One picture at every size”). An incomplete RAW keeps its embedded preview, because
+  ImageIO shows a RAF that was cut off all black. All other files take the embedded
+  preview. Their image is decoded only when that preview is too small (160 px or less, the
+  usual EXIF thumbnail) or does not have the image's proportions
+  (`ImageReader.hasProportions`). If the image cannot be decoded, the small preview serves
+  after all. The preview before an import (`ImportCandidates`) always takes the embedded
+  one, since whole RAWs take too long to read from a memory card.
   `ImageReader.writeThumbnail` writes under a temporary name and renames.
 - `asset.orientation` is the file's EXIF orientation or, when a Canon reports only
   “upright” there, the orientation from its camera data (see “Orientation of Canon
@@ -504,6 +508,15 @@ run leaves the list as it is. `PreviewRenderer` decodes for the generator and fo
 the loupe; `store` writes under a temporary name and renames, so that nobody reads
 half a preview.
 
+**One picture at every size.** A camera embeds a JPEG of its own making in a RAW. Sony and
+Fujifilm embed a small one and brighten it, in the samples up to 1.8 times as bright on
+average as what macOS makes of the RAW data. If the grid shows that one and the loupe the
+RAW, the brightness jumps. So `PreviewRenderer.picture` asks ImageIO for the image itself
+at every size, with `kCGImageSourceCreateThumbnailFromImageAlways`. ImageIO then takes the
+embedded JPEG by itself where it has the full size, as in a CR2 or a DNG from DxO PureRAW:
+the thumbnails of 494 CR2 were identical to the pixel either way and took 24 ms each.
+Decoding an ARW or RAF takes about 150 ms.
+
 **Developing.** The app stores `DevelopSettings` as JSON in `edit`.
 `EditRenderer.run` then makes the thumbnail and the standard preview of every
 pending edit again, so that the grid and the loupe show the developed picture.
@@ -550,6 +563,8 @@ that 0.6.0 wrote of Sony ARW, or for a damaged one.
   `asset.width` and `asset.height` using the uncropped primary image. A change
   in geometry invalidates the full and smart previews and any old standard
   preview. Keep the standard preview just rendered for an edited photo.
+- A DNG that `RenderSource.needsMoreExposure` loses its larger previews and its smart
+  preview the same way: up to 0.13.0 they were made too dark.
 - A photo on a volume that is not connected is skipped and counted (`offline`). If
   the original is missing or cannot be read, the photo counts as failed. In both
   cases the old thumbnail stays.
@@ -593,7 +608,15 @@ preview and export share the check so it also covers existing catalogs.
 It requires no pixel decode.
 
 For TIFF suffixes `RenderSource.rawFilter` supplies mapped data with a DNG
-type hint so that Core Image selects the primary image. Below the RAW
+type hint so that Core Image selects the primary image. It also sets the
+`BaselineExposure` (50730) of a DNG with sensor data if the file asks for more than half a
+stop above macOS's value. macOS 27.3 has a value of its own for every camera it knows
+(0.25 for an EOS-1D X from ISO 100) and ignores the one in the file, whatever it says; it
+goes by the file for unknown cameras and in linear DNGs. The two differ when the camera
+exposed less on purpose. Canon's Highlight Tone Priority does, and Lightroom writes 1.0
+into the DNG. ImageIO cannot be told, so `PreviewRenderer.picture` takes such a DNG through
+the pipeline (`RenderSource.needsMoreExposure`) unless it embeds a preview of the full size.
+Checked on one real file, with 29 instead of 20 as its mean brightness; its CR2 has 33. Below the RAW
 decoder's 1% minimum
 `DevelopPipeline` scales the full frame again before masks and geometry.
 
@@ -1492,10 +1515,15 @@ So that nobody takes them for done:
 - Nor does Folio replace the 160 px thumbnails that 0.12.0 or older kept of JPEGs, mostly
   4:3 pictures, which look soft in the grid. `ImageReader.thumbnail` now decodes such a
   picture itself, and “Make Thumbnails Again” takes the same path.
-- Thumbnail and standard preview of a RAW can differ in brightness. The thumbnail comes
-  from the embedded picture; where that is too small for the preview, ImageIO decodes the
-  RAW. Canon CR2 look the same in both, Sony and Fujifilm files are at times darker in
-  the loupe, a DNG with Lightroom's noise reduction clearly so.
+- A RAW looks the same in grid and loupe, but Develop can differ from both: where a file
+  embeds a JPEG of the full size, they show that one and Develop shows the RAW data. In one
+  CR2 the mean brightness was 117 against 98.
+- For cameras that embed a JPEG of between 2048 px and the full size, the loupe took that one
+  up to 0.13.0. “Make Thumbnails Again” leaves such standard previews in the cache; emptying
+  it in the settings removes them. No such camera has been tried.
+- Importing RAWs with a small embedded picture takes about three times as long since they are
+  decoded: 18 files from Sony and Fujifilm came in at 9 per second instead of 28, on a busy
+  M4 Pro from the internal disk.
 - macOS's encoder wrote one of about 70,000 thumbnails as a HEIC that nobody can decode.
   `HEICFile` checks new files ([section 7](#7-concurrency)), but Folio does not look for
   such pictures from 0.12.0 or older. “Make Thumbnails Again” replaces them.

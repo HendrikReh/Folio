@@ -177,11 +177,12 @@ public struct ImportCandidates: Sendable {
 }
 
 extension ImportCandidates.File {
-    /// The thumbnail the import would make. Nil if the file cannot be read. This blocks: call
-    /// it through `PictureWork`.
+    /// A quick thumbnail, for a RAW from the preview embedded in it: whole RAWs take too long
+    /// to read from a memory card. The import's own can be darker (`ImageReader.thumbnail`).
+    /// Nil if the file cannot be read. This blocks: call it through `PictureWork`.
     public static func thumbnail(of url: URL) -> DecodedImage? {
         guard let reader = try? ImageReader(url),
-            let image = try? ImageReader.thumbnail(from: reader.source, url: url)
+            let image = try? ImageReader.thumbnail(from: reader.source, url: url, quick: true)
         else { return nil }
         return DecodedImage(image)
     }

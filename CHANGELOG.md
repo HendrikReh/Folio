@@ -6,8 +6,21 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Der Import von RAWs, die nur ein kleines Bild einbetten, etwa von Sony und Fujifilm,
+  dauert etwa dreimal so lange, weil Folio für die Miniatur das RAW dekodiert. Bei Canon
+  ändert sich nichts.
+
 ### Behoben
 
+- Raster und Lupe zeigen ein RAW gleich hell. Die Miniatur kam bisher aus dem Bild, das
+  die Kamera einbettet. Sony und Fujifilm hellen es auf, manchmal auf fast das Doppelte.
+  Für Fotos, die schon im Katalog sind: „Foto › Vorschauen › Miniaturen neu erstellen“.
+- DNGs aus Canon-Fotos mit Tonwert-Priorität, zum Beispiel aus Lightrooms Rauschminderung,
+  waren in Lupe, Entwicklung und Export eine Dreiviertelblende zu dunkel. macOS übergeht
+  dort die Belichtung, die in der Datei steht; Folio setzt sie jetzt selbst. Solche Fotos
+  sehen auch mit vorhandener Entwicklung heller aus als bisher.
 - Die Ansicht „Duplikate“ spricht von möglichen Duplikaten statt von gleichem Inhalt. Sie
   geht nur nach Größe, erstem und letztem Megabyte; eine der Dateien kann dazwischen
   beschädigt sein. Die ganzen Dateien vergleicht erst „Überzählige ablehnen“; das sagt

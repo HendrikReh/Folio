@@ -13,6 +13,11 @@ package struct DNGInput: Sendable, Equatable {
     let rendered: Bool
     package let offsetTimeOriginal: String?
     package let originalRawFileName: String?
+    /// How many stops the whole picture has to be lifted before anything else.
+    let baselineExposure: Double?
+    /// True if a preview of about the size of the picture is in the file. ImageIO shows that
+    /// one instead of decoding the picture.
+    package let embedsFullSize: Bool
 
     enum Failure: LocalizedError {
         case damaged(URL)
@@ -82,6 +87,9 @@ package struct DNGInput: Sendable, Equatable {
                 reader.directory(at: $0, selecting: [36881], byteLimit: 16)
             }
             let name = reader.directory(at: first, selecting: [50827], byteLimit: 4096)?[50827]
+            let exposure = reader.directory(at: first, selecting: [50730], byteLimit: 8)?[50730]
+            let previews = candidates.compactMap { reader.directory(at: $0, selecting: [254, 256, 257], byteLimit: 64) }
+                .filter { $0[254]?.integers.first == 1 }
             // Always validate storage against the real EOF before extending the
             // decoder's view. Never let the extra bytes satisfy a missing tile.
             let rendered = linear && main[50879]?.integers.first == 1
@@ -94,9 +102,14 @@ package struct DNGInput: Sendable, Equatable {
             return DNGInput(
                 paddedData: paddedData, linear: linear, rendered: rendered,
                 offsetTimeOriginal: exif?[36881]?.text.flatMap { ExifDate.zone(fromOffset: $0) == nil ? nil : $0 },
-                originalRawFileName: originalName(name))
+                originalRawFileName: originalName(name), baselineExposure: exposure?.rationals.first,
+                embedsFullSize: (previews.map(longEdge).max() ?? 0) * 10 > longEdge(image) * 9)
         }
         throw Failure.damaged(url)
+    }
+
+    private static func longEdge(_ image: TIFFDirectory) -> Int {
+        max(image[256]?.integers.first ?? 0, image[257]?.integers.first ?? 0)
     }
 
     /// Check only the primary LinearRaw encoding. A working thumbnail says
