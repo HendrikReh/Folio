@@ -960,7 +960,8 @@ These rules came out of bugs, and the code does not show them by itself.
   cancel every one of these tasks.
 - **Beyond that, the caller decides how much runs at once.** The preview generator,
   making thumbnails again, smart previews and the analysis work in groups of at
-  most four, export and developing one photo after another. That keeps the app
+  most four, export and developing one photo after another. Only the import reads
+  more files at once (below). That keeps the app
   below the limit of `PictureWork`, and the loupe does not wait behind a run in
   the background. `PictureWork.forEach` does this for a list of photos: it reports
   each result as soon as it is there and starts nothing more once cancelled.
@@ -976,8 +977,24 @@ These rules came out of bugs, and the code does not show them by itself.
   Only work for an image editor holds it off so far (`AppNapPause`); import, previews
   and export behind another window do not.
 
-Import feeds at most four files at once from each batch of 64 through
-`PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,
+Import takes batches of 64 through `PictureWork` in two rounds. In the first it reads up
+to `PictureWork.readLimit` files at once: ten, or fewer so that four cores stay free, but
+never fewer than `backgroundLimit`. JPEGs, and RAWs that embed a JPEG of the full size (CR2
+by `EmbeddedPicture`, DNG by `DNGInput.embedsFullSize`), get their thumbnail there. The
+others wait for the second round, which decodes at most four at once. Measured on a 14-core
+M4 Pro beside the loupe (`ImportSpeedTests`, 29 December 2026):
+
+| Files | 4 at once | 10 at once | Loupe without import, with 4, with 10 |
+| --- | --- | --- | --- |
+| 494 CR2 and one ARW, external SSD, not in memory | 70 per second | 141 per second | 57 ms (in memory), 55 ms, 67 ms |
+| 192 JPEGs of 18 megapixels | 81 | 140 | 38 ms, 39 ms, 39 ms |
+| 64 ARW, all decoded ten at once | 16 | 14 | 293 ms, 306 ms, 760 ms |
+| 96 HEICs, all decoded ten at once | 12 | 11 | 70 ms, 186 ms, 479 ms |
+
+The last two rows are why decoding keeps its own limit: macOS's decoders use the whole
+Mac for a single picture already.
+
+`PreviewRenderer.writeHEIC` atomically publishes thumbnails,
 previews and smart previews, and only files that can be decoded: in a trial import
 of 69,597 photos macOS's encoder (27.3) once reported success for a thumbnail its own
 decoder cannot read. ImageIO gives no error for such a file. It hands out an image of
@@ -1527,11 +1544,10 @@ So that nobody takes them for done:
 - macOS's encoder wrote one of about 70,000 thumbnails as a HEIC that nobody can decode.
   `HEICFile` checks new files ([section 7](#7-concurrency)), but Folio does not look for
   such pictures from 0.12.0 or older. “Make Thumbnails Again” replaces them.
-- Import works on only four files at a time (`PictureWork.backgroundLimit`, since
-  0.10.0) to keep the loupe responsive. On a 14-core M4 Pro it managed 72 of the RAW
-  samples per second, with 14 at a time 143. How many the loupe can take has not been
-  tried. The import speed in the
-  [Test Manual](TestManual.md#scale-test-with-100000-photos) is from before that change.
+- Import decodes RAWs other than CR2 and DNG four at a time even if they embed a JPEG of
+  the full size, as a Nikon's NEF may: `EmbeddedPicture` cannot tell. How many files at
+  once suit the loupe has only been measured on a 14-core M4 Pro, and not with the real
+  library below: it was imported with four at once.
 - The catalog is measured with 100,000 made-up photos (`ScaleTests`) and with a real
   library of about 70,000 photos on an external SSD. There an M4 Pro imported 58 photos
   per second, made 16 standard previews and analysed about 96; the grid took 0.1 s.
