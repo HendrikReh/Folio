@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = "HendrikReh/Folio"
 BUILD = ROOT / ".build/app"
 ICON = ROOT / "Branding/Folio.icns"
+ENTITLEMENTS = ROOT / "scripts/Folio.entitlements"
 SKY = ROOT / "Sources/FolioRender/SkyModel"
 # What macOS calls the file types in SupportedFormats.swift.
 PHOTO_TYPES = {
@@ -77,6 +78,10 @@ def bundle(product, destination, version, commit):
         "NSNetworkVolumesUsageDescription": (
             "Folio liest Fotos und speichert Exporte auf ausgewählten Netzlaufwerken.",
             "Folio reads photos and saves exports on network drives you select."),
+        # Without it macOS ends Folio when it asks for access, see ApplePhotos.isAvailable.
+        "NSPhotoLibraryUsageDescription": (
+            "Folio kopiert die Originale der Fotos, die du auswählst. An der Mediathek ändert es nichts.",
+            "Folio copies the originals of the photos you choose. It changes nothing in the library."),
     }
     for i, lang in enumerate(("de", "en")):
         folder = resources / (lang + ".lproj")
@@ -109,7 +114,8 @@ def bundle(product, destination, version, commit):
     for path in re.findall(r"^\s*path (.+) \(offset \d+\)", output("otool", "-l", exe), re.M):
         if path.startswith("/") and not path.startswith(("/usr/lib/", "/System/Library/")):
             run("install_name_tool", "-delete_rpath", path, exe)
-    run("codesign", "--sign", "-", "--timestamp=none", "--options", "runtime", app)
+    run("codesign", "--sign", "-", "--timestamp=none", "--options", "runtime",
+        "--entitlements", ENTITLEMENTS, app)
     return app
 
 
@@ -142,6 +148,11 @@ def verify(archive, version, commit, team=None, *, distribution=True):
         require(os.access(exe, os.X_OK) and output("lipo", exe, "-archs") == "arm64", "Expected arm64 Folio")
         for line in output("otool", "-L", exe).splitlines()[1:]:
             require(line.strip().startswith(("/System/Library/", "/usr/lib/")), f"Non-system dependency: {line}")
+        # Under the hardened runtime macOS denies access to Apple Photos without asking otherwise.
+        granted = plistlib.loads(subprocess.check_output(
+            ["codesign", "--display", "--entitlements", "-", "--xml", app], stderr=subprocess.DEVNULL))
+        require(granted == plistlib.loads(ENTITLEMENTS.read_bytes()) and info.get("NSPhotoLibraryUsageDescription"),
+                "Missing access to Apple Photos")
         if distribution:
             mac.verify(app, team)
         else:
@@ -164,7 +175,7 @@ def build(archive, version, commit, team=None):
     product = Path(subprocess.check_output([*command, "--show-bin-path"], text=True, env=env).strip())
     with tempfile.TemporaryDirectory() as folder:
         app = bundle(product, Path(folder), version, commit)
-        mac.app_zip(app, archive, team)
+        mac.app_zip(app, archive, team, entitlements=ENTITLEMENTS)
     verify(archive, version, commit, team, distribution=bool(team))
 
 

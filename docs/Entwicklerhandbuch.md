@@ -139,7 +139,7 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ApplePhotos`, `LibraryOriginals`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -409,6 +409,32 @@ Aufnahme nach der anderen wird kopiert; nach je 64 Fotos laufen die Kopien durch
   eigenen Task, den der Abbruch nicht erreicht.
 - Dateiflags und erweiterte Attribute der Quelle bleiben zurück: Ein in der Kamera gesperrtes
   Foto kommt von einer FAT-Karte als `uchg`, und die Kopie ließe sich nicht einmal umbenennen.
+
+**Apple Fotos** (`ApplePhotos`, `LibraryOriginals`, `AppModel.chooseFromApplePhotos`). Im
+`PHPickerViewController` wählt der Nutzer aus, zurück kommen Kennungen. `ImportPreview` lädt
+dann die Originale in einen temporären Ordner, und von da an sind sie Fotos eines Ordners,
+die sich nur kopieren lassen. Das Paket der Mediathek wird nie geöffnet.
+
+- Das Auswahlfenster allein käme ohne Erlaubnis aus, gibt das Foto aber bearbeitet heraus. Das
+  Original kommt aus `PHAssetResource`: `.photo`, dazu `.alternatePhoto` für die andere Datei
+  eines Paars aus RAW und JPEG. Das braucht Zugriff auf die Mediathek, und den gibt es nur als
+  `.readWrite`.
+- macOS beendet einen Prozess, der ohne `NSPhotoLibraryUsageDescription` in der `Info.plist`
+  fragt, und lehnt einen mit Hardened Runtime ohne das Recht aus `scripts/Folio.entitlements`
+  ab. `scripts/release.py` setzt beides und prüft es. `swift run Folio` hat keines davon,
+  deshalb hält `ApplePhotos.isAvailable` es vorher auf; `folio-cli` hat aus demselben Grund
+  keinen solchen Befehl.
+- `LibraryOriginals` gibt jedem Foto einen eigenen Ordner, nummeriert nach Aufnahmezeit. Zwei
+  Fotos namens `IMG_1` gälten sonst als eine Aufnahme, und ein Paar mit verschiedenen
+  Dateinamen kommt unter einen. 5.000 Ordner durchzusehen dauert im Debug-Build 1,3 s.
+- Ein Foto kommt ganz oder gar nicht. Eine volle Platte beendet den Lauf, jeder andere Fehler
+  betrifft nur dieses Foto.
+- `ApplePhotos.Transfer` schreibt die Daten, wie sie kommen, weil sich nur `requestData`
+  abbrechen lässt. PhotoKit kann antworten, bevor es die Nummer der Anfrage zurückgibt, oder
+  noch nach dem Ende; das erste Ende zählt.
+- Der Ordner gehört der Vorschau, bis `takeOriginals` ihn dem Import übergibt. Wer ihn hat,
+  löscht ihn. Beim Start löscht `removeLeftovers` die von Prozessen, die nicht mehr laufen.
+- Die Tests setzen einen eigenen `PhotoLibraryAccess` an die Stelle von Apple Fotos.
 
 Beim Durchsuchen der Ordner bleiben versteckte Dateien, Pakete und
 `.folio`-Kataloge außen vor. Dateien, deren Größe und
@@ -1117,7 +1143,8 @@ Sidecars.
    und Sidecars nicht mehr.
 6. **Originale werden nicht angefasst.** Kein neuer Code verschiebt oder beschreibt eine
    Bilddatei, und keiner löscht eine oder legt sie in den Papierkorb. Nur `PhotoCopier`
-   kopiert Fotos, und er ersetzt nie eine Datei.
+   kopiert Fotos, und er ersetzt nie eine Datei. Was `LibraryOriginals` löscht, sind eigene
+   temporäre Dateien.
 7. **Dateien entstehen unter vorläufigem Namen** und werden umbenannt: Vorschauen,
    Exporte, Sidecars.
 8. **Bildarbeit geht durch `PictureWork.run`** (Abschnitt 7).
@@ -1411,7 +1438,8 @@ Checkouts ab.
    Entpacke das Archiv aus `.build/distribution/` und teste die App mit einem
    Wegwerfkatalog. Das Skript baut die festgelegten Abhängigkeiten, bindet das
    Icon, Lizenztexte und Swift-Ressourcen ein, signiert ad hoc und prüft die
-   entpackte App.
+   entpackte App. Nach jedem ad hoc signierten Build kann macOS erneut nach dem Zugriff auf
+   Apple Fotos fragen: Es kennt eine solche App nur an ihrem Inhalt.
 3. Führe die Änderungen in `main` zusammen. Markiere den Release-Commit und
    veröffentliche von diesem Stand aus. Nenne in den Notizen Änderungen,
    Hinweise zum Umstieg, Testergebnisse und Einschränkungen.
@@ -1490,6 +1518,8 @@ Damit niemand sie für erledigt hält:
   echten Karte im Lesegerät, einer mittendrin herausgezogenen Karte oder einem Netzlaufwerk.
   `KnownContent` vergleicht den Teil-Hash; eine beschädigte Datei in der Bibliothek gilt also
   noch als dasselbe Foto.
+- Der Import aus Apple Fotos ist mit zwei JPEGs aus einer echten Mediathek erprobt. Ein Paar
+  aus RAW und JPEG, ein Live Photo und das Laden aus iCloud sind damit nicht bestätigt.
 - Keine KI-Rauschminderung.
 - Die Vorschläge für Gesichter vergleichen Visions allgemeinen Bild-Merkmalsvektor
   (`VNGenerateImageFeaturePrintRequest`) des Gesichtsausschnitts, kein

@@ -8,7 +8,7 @@ import Observation
 /// found, and which of them are ticked.
 @MainActor @Observable
 final class ImportPreview: Identifiable {
-    let urls: [URL]
+    private(set) var urls: [URL]
     @ObservationIgnored private let catalog: Catalog
     @ObservationIgnored let thumbnails = ImportThumbnails()
 
@@ -32,6 +32,48 @@ final class ImportPreview: Identifiable {
     /// What is typed into the field for keywords, see `Keyword.splitPaths`. Every photo added
     /// gets them.
     var keywordDraft = ""
+
+    // MARK: From a library
+
+    /// The photos chosen in Apple Photos. Their originals are fetched first, and can only be
+    /// copied: the files fetched are gone after the import.
+    @ObservationIgnored private let library: (@Sendable () -> [LibraryPhoto])?
+    @ObservationIgnored private var originals: LibraryOriginals?
+    @ObservationIgnored private var isClosed = false
+    var isFromLibrary: Bool { library != nil }
+    let libraryCount: Int
+    private(set) var isFetching = false
+    private(set) var fetchedCount = 0
+    /// The photos whose originals could not be fetched.
+    private(set) var fetchErrors = BatchErrors()
+
+    /// Hands over the files fetched. Who takes them has to remove them.
+    func takeOriginals() -> LibraryOriginals? {
+        defer { originals = nil }
+        return originals
+    }
+
+    /// Thousands of files take a second to delete.
+    private func removeOriginals() {
+        guard let originals = takeOriginals() else { return }
+        Task.detached(priority: .utility) { originals.remove() }
+    }
+
+    private func fetchOriginals(_ library: @escaping @Sendable () -> [LibraryPhoto]) async throws {
+        isFetching = true
+        defer { isFetching = false }
+        let photos = await PictureWork.run(qos: .userInitiated) { library() }
+        let fetched = try await LibraryOriginals.fetch(photos) { [weak self] count in
+            Task { @MainActor in self?.fetchedCount = count }
+        }
+        originals = fetched
+        guard !isClosed, !Task.isCancelled else {
+            removeOriginals()
+            throw CancellationError()
+        }
+        fetchErrors = fetched.errors
+        urls = [fetched.folder]
+    }
 
     // MARK: Copying
 
@@ -141,7 +183,7 @@ final class ImportPreview: Identifiable {
     /// True once the photos ticked can be added or copied.
     var isReady: Bool {
         guard !isScanning, tickedCount > 0 else { return false }
-        guard copies else { return true }
+        guard copies else { return !isFromLibrary }
         return !isChecking && folder != nil && folderProblem == nil && (!renames || pattern.problem == nil)
     }
 
@@ -206,8 +248,12 @@ final class ImportPreview: Identifiable {
         }
     }
 
-    /// Ends what still runs when the preview closes.
-    func close() { checkTask?.cancel() }
+    /// Ends what still runs when the preview closes, and removes the files fetched for it.
+    func close() {
+        isClosed = true
+        checkTask?.cancel()
+        removeOriginals()
+    }
 
     /// How many of the photos before a position are ticked, suggested, or both: the numbers of
     /// a folder are the difference between its two ends.
@@ -221,8 +267,24 @@ final class ImportPreview: Identifiable {
     }
 
     /// `copies` is the way suggested: for a memory card, copying.
-    init(_ urls: [URL], catalog: Catalog, copies: Bool = false, defaults: UserDefaults = .standard) {
+    convenience init(_ urls: [URL], catalog: Catalog, copies: Bool = false, defaults: UserDefaults = .standard) {
+        self.init(urls, library: nil, count: 0, catalog: catalog, copies: copies, defaults: defaults)
+    }
+
+    /// For photos of a library, which `library` looks up. That may take a while.
+    convenience init(
+        library: @escaping @Sendable () -> [LibraryPhoto], count: Int, catalog: Catalog, defaults: UserDefaults = .standard
+    ) {
+        self.init([], library: library, count: count, catalog: catalog, copies: true, defaults: defaults)
+    }
+
+    private init(
+        _ urls: [URL], library: (@Sendable () -> [LibraryPhoto])?, count: Int, catalog: Catalog, copies: Bool,
+        defaults: UserDefaults
+    ) {
         self.urls = urls
+        self.library = library
+        libraryCount = count
         self.catalog = catalog
         self.copies = copies
         self.defaults = defaults
@@ -239,6 +301,7 @@ final class ImportPreview: Identifiable {
 
     func scan() async {
         do {
+            if let library, originals == nil { try await fetchOriginals(library) }
             let found = try await ImportCandidates.find(urls, in: catalog) { [weak self] count in
                 Task { @MainActor in self?.foundCount = count }
             }

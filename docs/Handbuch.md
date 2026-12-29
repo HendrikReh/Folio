@@ -154,6 +154,23 @@ Die Karte liest Folio nur. Es leert sie nicht und wirft sie nicht aus. Sieh dir 
 an, bevor du sie formatierst: Fehler stehen unter „Aktivität“ unten im Fenster. Videos werden
 nicht kopiert.
 
+**Aus Apple Fotos.** Wähle **Ablage › Aus Apple Fotos kopieren …** und suche die Fotos in
+Apples eigenem Fenster aus. Folio lädt dann ihre Originale, zeigt sie wie oben und kopiert
+sie in deinen Ordner. Neue Namen und Stichwörter gehen genauso.
+
+- Beim ersten Mal fragt macOS, ob Folio auf deine Fotos zugreifen darf. Einen Zugriff nur zum
+  Lesen kennt macOS nicht, Folio ändert an der Mediathek aber nichts. Hast du abgelehnt,
+  erlaube es in den Systemeinstellungen unter „Datenschutz & Sicherheit“ > „Fotos“.
+- Du bekommst das Foto, wie es in Apple Fotos kam, ohne deine Bearbeitung dort. Von einem Paar
+  aus RAW und JPEG bekommst du beide Dateien, von einem Live Photo das Bild ohne das Video.
+- Originale, die nur in iCloud liegen, werden heruntergeladen. Das kann dauern; **Abbrechen**
+  beendet es.
+- Bis sie kopiert sind, liegen die Originale in einem temporären Ordner auf dem Startlaufwerk,
+  das dafür Platz braucht. Nach dem Import oder beim Abbrechen löscht Folio den Ordner.
+- Alben, Titel, Stichwörter, Favoriten und berichtigte Daten oder Orte bleiben in Apple Fotos.
+- Dateitypen, die Folio nicht liest, etwa GIF, fehlen. Wie viele Fotos nicht geladen wurden,
+  steht in der untersten Zeile; der Mauszeiger darauf zeigt, warum.
+
 Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
 aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
 (`IMG_0001.xmp` zu `IMG_0001.CR2`), übernimmt Folio daraus Stichwörter, Bewertung

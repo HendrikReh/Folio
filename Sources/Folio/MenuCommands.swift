@@ -42,6 +42,8 @@ private struct FileMenu: View {
         Button(L10n.text("Fotos oder Ordner hinzufügen …", en: "Add Photos or Folders …")) { model.choosePhotosToImport() }
             .keyboardShortcut("i", modifiers: [.command, .shift])
             .disabled(model.isImporting || model.catalog == nil)
+        Button(L10n.text("Aus Apple Fotos kopieren …", en: "Copy from Apple Photos …")) { model.chooseFromApplePhotos() }
+            .disabled(model.isImporting || model.catalog == nil || model.isChoosingFromLibrary || model.importPreview != nil)
         Button(L10n.text("Exportieren …", en: "Export …")) { model.beginExport() }
             .keyboardShortcut("e", modifiers: [.command, .shift])
             .disabled(model.items.isEmpty || model.isWorkingOnOutput)

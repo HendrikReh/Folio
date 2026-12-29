@@ -27,6 +27,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Originalname, Datum, Uhrzeit und laufender Nummer samt Startwert und Stellenzahl. Das
   Fenster zeigt den fertigen Namen des ersten Fotos, und Muster lassen sich sichern, ändern
   und löschen. Im Terminal geht es mit `folio-cli import --copy-to … --rename`.
+- „Ablage › Aus Apple Fotos kopieren …“ holt ausgesuchte Fotos aus der Mediathek von Apple
+  Fotos: die unbearbeiteten Originale, bei einem Paar RAW und JPEG, bei Bedarf aus iCloud
+  geladen. Sie werden wie von einer Speicherkarte kopiert, auf Wunsch mit neuen Namen und
+  Stichwörtern. macOS fragt beim ersten Mal nach dem Zugriff; Folio ändert an der Mediathek
+  nichts.
 - Ein laufender Import lässt sich unten im Fenster abbrechen.
 - Sammlungen und Gruppen lassen sich in der Seitenleiste mit der Maus umordnen: auf
   eine Gruppe gezogen, landen sie darin, auf eine Sammlung gezogen, daneben, und auf
