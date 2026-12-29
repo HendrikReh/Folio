@@ -391,6 +391,12 @@ der Reihenfolge der Dateinamen.
   Export mit Ort übernimmt den GPS-Block des Originals, wie er ist.
 - Stichwörter kommen aus IPTC, eingebettetem XMP und einem Sidecar. Der Import
   fügt Stichwörter nur hinzu und entfernt nie eines.
+- `Importer.keywords` sind die, die der Benutzer für diesen Import eingegeben hat, in der
+  Vorschau oder mit `--keywords`. Der Stapel, der die Fotos speichert, weist sie zu; ein
+  abgebrochener Import hinterlässt also kein Foto ohne sie. Sie werden vor denen der
+  Dateien angelegt: Bei einem neuen Stichwort zählen Schreibweise und Platz in der
+  Hierarchie, wie sie eingegeben sind. Ein neu eingelesenes Foto bekommt sie auch, eine
+  bearbeitete Kopie eingeschlossen; ein übersprungenes nicht.
 - Titel, Beschreibung und Personen kommen aus dem eingebetteten XMP (Titel und
   Beschreibung sonst aus IPTC) und aus dem Sidecar, das vorgeht. Sie füllen nur,
   was Folio noch nicht hat.

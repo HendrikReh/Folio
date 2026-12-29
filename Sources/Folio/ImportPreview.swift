@@ -24,6 +24,10 @@ final class ImportPreview: Identifiable {
     var shownFolder: Int? { didSet { if shownFolder != oldValue { updateVisible() } } }
     var hidesKnown = false { didSet { if hidesKnown != oldValue { updateVisible() } } }
 
+    /// What is typed into the field for keywords, see `Keyword.splitPaths`. Every photo added
+    /// gets them.
+    var keywordDraft = ""
+
     /// How many of the photos before a position are ticked, suggested, or both: the numbers of
     /// a folder are the difference between its two ends.
     private var totals = [Totals()]

@@ -968,12 +968,7 @@ final class AppModel {
     /// one that only some of them carry so far.
     func addKeywordToTargets(_ id: Int64, replacingTypedToken: Bool = false) {
         if replacingTypedToken {
-            // What was typed so far only served to find the suggestion.
-            if let separator = keywordDraft.lastIndex(where: { $0 == "," || $0 == ";" }) {
-                keywordDraft = String(keywordDraft[...separator]) + " "
-            } else {
-                keywordDraft = ""
-            }
+            keywordDraft = Self.withoutLastKeyword(keywordDraft)
         }
         let ids = keywordEditorTargets
         writeCatalog { db in try Keyword.assign(db, keywordId: id, to: ids) }
@@ -992,16 +987,42 @@ final class AppModel {
     /// Keywords to offer below the field: those that match what is being typed, or the
     /// most used ones while nothing is typed. Keywords all photos carry are left out.
     var keywordSuggestions: [KeywordSummary] {
-        let typed = keywordDraft.split(
+        let complete = Set(
+            targetKeywords.filter { $0.photoCount >= keywordEditorTargets.count }.map(\.id))
+        return Array(matches(for: keywordDraft, among: keywords.filter { !complete.contains($0.id) }).prefix(8))
+    }
+
+    /// The same for the field of the import preview. Keywords typed already are left out, and
+    /// those whose name could not be typed there.
+    func keywordSuggestions(for preview: ImportPreview) -> [KeywordSummary] {
+        let typed = Set(Keyword.splitPaths(preview.keywordDraft).compactMap { $0.last.map(Keyword.fold) })
+        let tree = keywordTree
+        let found = matches(
+            for: preview.keywordDraft, among: keywords.filter { !typed.contains(Keyword.fold($0.name)) })
+        return Array(found.lazy.filter { Keyword.typed(tree.path(of: $0.id)) != nil }.prefix(8))
+    }
+
+    /// Puts a suggested keyword into the field of the import preview, with those above it.
+    func addKeyword(_ id: Int64, to preview: ImportPreview) {
+        guard let text = Keyword.typed(keywordTree.path(of: id)) else { return }
+        preview.keywordDraft = Self.withoutLastKeyword(preview.keywordDraft) + text + ", "
+    }
+
+    /// The text without the keyword being typed, which only served to find a suggestion.
+    private static func withoutLastKeyword(_ draft: String) -> String {
+        guard let separator = draft.lastIndex(where: { $0 == "," || $0 == ";" }) else { return "" }
+        return String(draft[...separator]) + " "
+    }
+
+    /// The keywords that fit what is typed last in `draft`, the best first.
+    private func matches(for draft: String, among candidates: [KeywordSummary]) -> [KeywordSummary] {
+        let typed = draft.split(
             omittingEmptySubsequences: false, whereSeparator: { $0 == "," || $0 == ";" || $0 == ">" }
         ).last ?? ""
         let token = Keyword.clean(String(typed)).lowercased()
-        let complete = Set(
-            targetKeywords.filter { $0.photoCount >= keywordEditorTargets.count }.map(\.id))
-        let candidates = keywords.filter { !complete.contains($0.id) }
 
         if token.isEmpty {
-            return Array(candidates.sorted { $0.photoCount > $1.photoCount }.prefix(8))
+            return candidates.sorted { $0.photoCount > $1.photoCount }
         }
         let matches = candidates.filter { $0.name.lowercased().contains(token) }
         // Names that start with the text come before names that only contain it.
@@ -1009,7 +1030,7 @@ final class AppModel {
             matches.filter { $0.name.lowercased().hasPrefix(token) },
             matches.filter { !$0.name.lowercased().hasPrefix(token) }
         )
-        return Array((starting + containing).prefix(8))
+        return starting + containing
     }
 
     func promptToRename(_ keyword: KeywordSummary) {
@@ -1356,10 +1377,15 @@ final class AppModel {
     /// Adds the photos ticked in the preview and closes it.
     @discardableResult
     func importTicked() -> Task<Void, Never>? {
-        guard let urls = importPreview?.tickedURLs, !urls.isEmpty, !isImporting else { return nil }
+        guard let preview = importPreview, !isImporting else { return nil }
+        let urls = preview.tickedURLs
+        guard !urls.isEmpty else { return nil }
+        let keywords = Keyword.splitPaths(preview.keywordDraft)
         importPreview = nil
         return runImport { importer, report in
-            try await importer.addFiles(urls, stacksResults: true, progress: report)
+            var importer = importer
+            importer.keywords = keywords
+            return try await importer.addFiles(urls, stacksResults: true, progress: report)
         }
     }
 

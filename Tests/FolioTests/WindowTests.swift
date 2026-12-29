@@ -1510,6 +1510,43 @@ import FolioRender
         await model.previewTask?.value
     }
 
+    @Test func thePreviewGivesKeywordsToThePhotosAdded() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = root.appending(path: "Photos")
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        for name in ["one.jpg", "two.jpg"] { try writeImage(photos.appending(path: name), gray: 0.5) }
+        try await catalog.dbPool.write { [ids] db in
+            try Keyword.assign(db, paths: [["Places", "Iceland"], ["Ice cave"], ["Doe, Jane"]], to: ids)
+        }
+        model.observeCatalog()
+        try await until { model.keywords.count == 4 }
+
+        model.chooseAmong([photos])
+        let preview = try #require(model.importPreview)
+        await preview.scan()
+        func suggested() -> [String] { model.keywordSuggestions(for: preview).map(\.name) }
+        // A name with a comma would fall apart in the field.
+        #expect(Set(suggested()) == ["Places", "Iceland", "Ice cave"])
+        preview.keywordDraft = "Trip, ice"
+        #expect(Set(suggested()) == ["Iceland", "Ice cave"])
+        let iceland = try #require(model.keywords.first { $0.name == "Iceland" })
+        model.addKeyword(iceland.id, to: preview)
+        #expect(preview.keywordDraft == "Trip, Places > Iceland, ")
+        #expect(Set(suggested()) == ["Places", "Ice cave"])
+
+        preview.setTicks([1], to: false)
+        await model.importTicked()?.value
+        try await until { model.items.count == self.ids.count + 1 }
+        let added = try #require(model.items.first { $0.fileName == "one.jpg" }?.id)
+        #expect(try await catalog.dbPool.read { db in try Keyword.names(db, assetId: added) } == ["Iceland", "Trip"])
+
+        // The next import starts with an empty field.
+        try await until { !self.model.isImporting && self.model.importCompletion == nil }
+        model.chooseAmong([photos])
+        #expect(model.importPreview?.keywordDraft == "")
+        await model.previewTask?.value
+    }
+
     @Test func allLeavesExcludedPhotosOutOfThePreview() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Photos")

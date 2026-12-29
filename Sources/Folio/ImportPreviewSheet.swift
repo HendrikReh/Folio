@@ -27,6 +27,10 @@ struct ImportPreviewSheet: View {
             Divider()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
+            if !preview.candidates.files.isEmpty {
+                ImportKeywordField(preview: preview)
+                Divider()
+            }
             footer
         }
         .frame(
@@ -139,6 +143,47 @@ struct ImportPreviewSheet: View {
             parts.append(L10n.text("\(Texts.number(excluded)) ausgeschlossen", en: "\(Texts.number(excluded)) excluded"))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// The keywords every photo added gets, with suggestions from the catalog beside the field.
+private struct ImportKeywordField: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var preview: ImportPreview
+    @FocusState private var isFocused: Bool
+    @State private var caret: TextSelection?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(L10n.text("Stichwörter", en: "Keywords"))
+            TextField(
+                L10n.text("Stichwörter für alle hinzugefügten Fotos", en: "Keywords for all photos added"),
+                text: $preview.keywordDraft, selection: $caret,
+                prompt: Text(L10n.text("Für alle, durch Komma getrennt", en: "For all, separated by commas")))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .focused($isFocused)
+                .frame(minWidth: 240, maxWidth: 420)
+                .help(L10n.text("Alle hinzugefügten Fotos bekommen diese Stichwörter zu denen aus der Datei dazu. „Orte > Island“ legt Island unter Orte.",
+                                en: "All photos added get these keywords besides those from the file. “Places > Iceland” puts Iceland under Places."))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(model.keywordSuggestions(for: preview)) { keyword in
+                        Button(keyword.name) {
+                            model.addKeyword(keyword.id, to: preview)
+                            isFocused = true
+                            // A field that gets the focus selects its text, and the next key
+                            // would replace the keyword just picked.
+                            caret = TextSelection(insertionPoint: preview.keywordDraft.endIndex)
+                        }
+                        .help(model.keywordTree.pathText(of: keyword.id))
+                    }
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 42)
     }
 }
 

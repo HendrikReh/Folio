@@ -100,6 +100,11 @@ nichts, und mit „Abbrechen“ bleibt alles, wie es war.
 - „Ausgeschlossen“ steht an Fotos, die du aus dem Katalog genommen hast
   ([Abschnitt 7](#7-aufräumen)). Sie sind nicht angehakt, und „Alle“ lässt sie aus.
   Hake sie selbst an, wenn du sie zurückholen willst.
+- Die Stichwörter im Feld unten bekommt jedes Foto, das du hinzufügst, zu denen aus der
+  Datei dazu. Mehrere trennst du mit Komma, „Orte > Island“ legt Island unter Orte. Die
+  Knöpfe daneben schlagen Stichwörter aus dem Katalog vor. Fotos, die schon im Katalog
+  sind, bleiben, wie sie sind. Einzeln ausgewählte Fotos kommen ohne dieses Feld dazu;
+  ihnen gibst du danach mit K Stichwörter ([Abschnitt 6](#6-ordnen-sammlungen-stichwörter-stapel)).
 
 Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
 aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
@@ -1036,6 +1041,7 @@ ohne Metadaten des Originals schreibt `--format dng --no-metadata --name '{seq}'
 ```bash
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
 folio-cli import --include-excluded /Volumes/Fotos/2016   # auch ausgeschlossene Fotos
+folio-cli import --keywords "Orte > Island, Reise" /Volumes/Fotos/2016   # mit Stichwörtern für alle
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen

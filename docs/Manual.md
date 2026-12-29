@@ -97,6 +97,11 @@ catalog, and Cancel leaves everything as it was.
   another one than Folio read, and ticking it reads it again.
 - “Excluded” marks photos you took out of the catalog ([section 7](#7-cleaning-up)). They
   are not ticked, and “All” leaves them alone. Tick them yourself to bring them back.
+- Every photo you add gets the keywords in the field at the bottom, besides those from its
+  file. Separate several with commas; “Places > Iceland” puts Iceland under Places. The
+  buttons beside it suggest keywords from the catalog. Photos already in the catalog stay
+  as they are. Photos chosen one by one come in without this field; give them keywords
+  with K afterwards ([section 6](#6-organising-collections-keywords-stacks)).
 
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
@@ -983,6 +988,7 @@ success. For a numbered DNG export without source metadata, use
 ```bash
 folio-cli import /Volumes/Photos/2016           # import a folder, timed
 folio-cli import --include-excluded /Volumes/Photos/2016   # excluded photos as well
+folio-cli import --keywords "Places > Iceland, Trip" /Volumes/Photos/2016   # with keywords for all
 folio-cli stats                                 # figures about the catalog
 folio-cli previews --level standard             # make the missing previews
 folio-cli thumbnails --search sony              # make thumbnails again

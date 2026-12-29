@@ -49,6 +49,13 @@ extension Keyword {
         split(text).map { path(String($0), separator: ">") }.filter { !$0.isEmpty }
     }
 
+    /// A path the way `splitPaths` reads it: "Places > Iceland". Nil if one of its names
+    /// holds a separator, as a name read from a file can.
+    public static func typed(_ path: [String]) -> String? {
+        let text = path.joined(separator: " > ")
+        return splitPaths(text) == [path] ? text : nil
+    }
+
     /// The names of one path, from the top: Lightroom writes "Places|Iceland|Reykjavík".
     static func path(_ text: String, separator: Character) -> [String] {
         text.split(separator: separator).map { clean(String($0)) }.filter { !$0.isEmpty }
