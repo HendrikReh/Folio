@@ -211,6 +211,17 @@ struct ContentView: View {
                                 )
                             )
                         )
+                    } else if model.items.isEmpty, model.selection == .damaged {
+                        ContentUnavailableView(
+                            L10n.text("Keine beschädigten Dateien", en: "No Damaged Files"),
+                            systemImage: "checkmark.circle",
+                            description: Text(
+                                L10n.text(
+                                    "Von keiner Datei im Katalog ist ein Schaden bekannt. „Foto › Originale auf Schäden prüfen“ liest sie ganz.",
+                                    en: "No file in the catalog is known to be damaged. “Photo › Check Originals for Damage” reads them in full."
+                                )
+                            )
+                        )
                     } else if model.items.isEmpty, let collection = model.selectedCollection {
                         EmptyCollectionView(collection: collection)
                     } else if model.items.isEmpty, model.selectedCollectionGroup != nil {

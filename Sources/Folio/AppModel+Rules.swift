@@ -76,6 +76,7 @@ extension AppModel {
         }
         if let flag = rule.flag { parts.append(Texts.title(for: flag)) }
         if rule.duplicatesOnly { parts.append(L10n.text("Duplikate", en: "duplicates")) }
+        if rule.damagedOnly { parts.append(L10n.text("beschädigte Dateien", en: "damaged files")) }
         if let faces = rule.hasFaces { parts.append(Texts.title(forFaces: faces)) }
         if rule.assetIds != nil { parts.append(L10n.text("Ähnliche Fotos", en: "Similar Photos")) }
         if rule.area != nil { parts.append(L10n.text("Ort", en: "Place")) }

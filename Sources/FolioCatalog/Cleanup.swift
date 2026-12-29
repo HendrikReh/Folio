@@ -13,16 +13,19 @@ public struct CleanupSummary: Decodable, Sendable, Equatable, FetchableRecord {
     public var surplusCount: Int
     /// Files of rejected photos that left the catalog, see `ExcludedFile`.
     public var excludedCount: Int
+    /// Photos whose original is damaged, see `FileDamage`.
+    public var damagedCount: Int
 
     public init(
         rejectedCount: Int = 0, duplicateCount: Int = 0, duplicateGroupCount: Int = 0, surplusCount: Int = 0,
-        excludedCount: Int = 0
+        excludedCount: Int = 0, damagedCount: Int = 0
     ) {
         self.rejectedCount = rejectedCount
         self.duplicateCount = duplicateCount
         self.duplicateGroupCount = duplicateGroupCount
         self.surplusCount = surplusCount
         self.excludedCount = excludedCount
+        self.damagedCount = damagedCount
     }
 
     public static func fetch(_ db: Database) throws -> CleanupSummary {
@@ -34,7 +37,8 @@ public struct CleanupSummary: Decodable, Sendable, Equatable, FetchableRecord {
                        COUNT(*) AS duplicateCount,
                        COALESCE(SUM(position = 1), 0) AS duplicateGroupCount,
                        COALESCE(SUM(position > 1 AND flag <> \(PhotoFlag.rejected.rawValue)), 0) AS surplusCount,
-                       (SELECT COUNT(*) FROM excludedFile) AS excludedCount
+                       (SELECT COUNT(*) FROM excludedFile) AS excludedCount,
+                       (SELECT COUNT(*) FROM file WHERE \(DamagedFiles.condition)) AS damagedCount
                 FROM ranked
                 """
         ) ?? CleanupSummary()

@@ -120,7 +120,51 @@ struct ImportCommand: AsyncParsableCommand {
 
         printer.finish(result.summary)
         printRate(count: result.imported + result.updated, elapsed: clock.now - start)
+        printDamage(result.damaged)
         try finishCommand(incomplete: result.failed > 0 || result.stop != nil, failures: result.failures)
+    }
+}
+
+struct CheckCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "check",
+        abstract: L10n.text(
+            "Originale auf Schäden prüfen und die beschädigten im Katalog vermerken.",
+            en: "Check originals for damage and note the damaged ones in the catalog."
+        ),
+        discussion: L10n.text(
+            "Die Originale werden nur gelesen. Endet mit einem Fehler, wenn eine Datei beschädigt ist oder nicht geprüft werden konnte.",
+            en: "The originals are only read. Ends with an error if a file is damaged or could not be checked."
+        )
+    )
+
+    @OptionGroup var options: CatalogOptions
+    @OptionGroup var selection: SelectionOptions
+
+    @Flag(
+        help: ArgumentHelp(
+            L10n.text(
+                "Nur prüfen, ob die Dateien vollständig sind, ohne die RAW-Daten zu lesen.",
+                en: "Only check whether the files are complete, without reading the RAW data.")))
+    var quick = false
+
+    func run() async throws {
+        let catalog = try options.open()
+        let ids = try await selection.assetIds(in: catalog)
+        let clock = ContinuousClock()
+        let start = clock.now
+        let printer = ProgressPrinter()
+        var checker = OriginalChecker(catalog: catalog)
+        checker.depth = quick ? .structure : .everything
+        let result = try await checker.run(assetIds: ids) { progress in
+            printer.print(progress.summary)
+        }
+
+        printer.finish(result.summary)
+        printRate(count: result.checked, elapsed: clock.now - start)
+        printDamage(result.damaged)
+        try finishCommand(
+            incomplete: result.damaged.count > 0 || result.offline > 0 || result.failed > 0, failures: result.failures)
     }
 }
 

@@ -92,6 +92,8 @@ struct RawSampleImportTests {
     let catalog: Catalog
     let before: [String]
 
+    static var samples: [URL] { RawSamples.files + RawSamples.pureRawFiles }
+
     init() throws {
         root = FileManager.default.temporaryDirectory
             .appending(path: "folio-raw-\(UUID().uuidString)", directoryHint: .isDirectory)

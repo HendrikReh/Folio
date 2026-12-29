@@ -234,6 +234,29 @@ extension AppModel {
         thumbnailGeneration += 1
     }
 
+    // MARK: Damaged originals
+
+    /// Reads the originals of the selected photos, or of every photo shown if none is
+    /// selected, and notes which are damaged. What it found so far stays when it is cancelled.
+    func checkOriginals() {
+        let ids = targetsOrAll.ids
+        guard let catalog, !ids.isEmpty else { return }
+        output.start(
+            L10n.text("Prüfe Originale …", en: "Checking originals …"),
+            cancelled: OutputNote(
+                text: L10n.text(
+                    "Prüfung abgebrochen. Was schon geprüft ist, bleibt vermerkt.",
+                    en: "Check cancelled. What was checked so far stays noted."))
+        ) { report in
+            let result = try await OriginalChecker(catalog: catalog).run(assetIds: ids) { progress in
+                if !progress.isFinished { report(progress.summary) }
+            }
+            return OutputNote(
+                text: result.summary, isProblem: result.damaged.count + result.failed + result.offline > 0,
+                details: result.damaged.messages + result.failures)
+        }
+    }
+
     // MARK: Sidecars
 
     func setWritesSidecars(_ enabled: Bool) {

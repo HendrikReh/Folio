@@ -3,8 +3,9 @@ import FolioCore
 import FolioImport
 import SwiftUI
 
-/// The sidebar's two entries for cleaning up: every rejected photo of the catalog, and
-/// every photo whose file is in the catalog more than once.
+/// The sidebar's entries for cleaning up: every rejected photo of the catalog, every photo
+/// whose file is in the catalog more than once and, if there are any, those whose file is
+/// damaged.
 struct CleanupRows: View {
     @Environment(AppModel.self) private var model
 
@@ -29,6 +30,18 @@ struct CleanupRows: View {
             )
             .tag(SidebarSelection.duplicates)
             .listRowSeparator(.hidden)
+        if model.cleanup.damagedCount > 0 || model.selection == .damaged {
+            Label(Texts.damagedFiles, systemImage: "exclamationmark.triangle")
+                .countBadge(model.cleanup.damagedCount)
+                .help(
+                    L10n.text(
+                        "Fotos, deren Datei unvollständig ist oder beschädigte RAW-Daten hat",
+                        en: "Photos whose file is incomplete or has damaged RAW data"
+                    )
+                )
+                .tag(SidebarSelection.damaged)
+                .listRowSeparator(.hidden)
+        }
     }
 }
 
@@ -69,6 +82,17 @@ struct CleanupBar: View {
                     model.showsSurplusConfirmation = true
                 }
                 .disabled(model.cleanup.surplusCount == 0 || model.checkingDuplicates)
+            }
+        case .damaged:
+            bar(
+                icon: "exclamationmark.triangle",
+                text: L10n.text(
+                    "Hole diese Dateien aus einem Backup. Zu sehen ist oft nur noch ihre Vorschau.",
+                    en: "Get these files back from a backup. What you see is often only their preview."
+                )
+            ) {
+                Button(L10n.text("Erneut prüfen", en: "Check Again")) { model.checkOriginals() }
+                    .disabled(model.items.isEmpty || model.isWorkingOnOutput)
             }
         default:
             EmptyView()

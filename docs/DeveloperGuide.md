@@ -131,10 +131,10 @@ graph TD
 
 | Module | Task | Important files |
 | --- | --- | --- |
-| `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
-| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
-| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, image analysis | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ApplePhotos`, `LibraryOriginals`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `FileDamage`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
+| `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `Damage`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
+| `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs, finding damaged originals | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation`, `OriginalCheck` |
+| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, image analysis | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ApplePhotos`, `LibraryOriginals`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `OriginalChecker`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
 
@@ -187,6 +187,7 @@ the photo with everything attached to it.
 | `v19-search-keywords-above` | `assetSearchSource` with the keywords above a photo's own, view `keywordBelow`, trigger `assetSearch_keywordChange` |
 | `v20-excluded-files` | `excludedFile`: files of rejected photos that left the catalog, by folder and name |
 | `v21-places-without-reception` | Clears `exif.gpsLatitude` and `gpsLongitude` where both are 0: a photo taken without GPS reception |
+| `v22-damaged-files` | Column `file.damage`, `truncated` or `corrupt` and otherwise `NULL`, with an index over the damaged ones only |
 
 Migrations run when a catalog is opened. Before it migrates a catalog that has data,
 `Catalog.init` writes a backup `…-pre-migration.sqlite`.
@@ -217,8 +218,9 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
 - **The rule editor works on a rule taken apart.** `PhotoFilter.takenApart` gives one
   filter for each condition, `RuleDraft` holds them as rows, and `RuleCriterion` says
   which control a row gets. What has no control stays as it is. A rule with parts that
-  Folio 0.11 does not know is stored in an envelope (`needsNewerFolio`), so that version
-  calls it unreadable instead of showing the wrong photos.
+  an older Folio does not know is stored in envelopes (`envelopeCount`), so that version
+  calls it unreadable instead of showing the wrong photos. Folio 0.11 reads no envelope,
+  0.12 one, later ones two.
 - **Groups are no kind of collection.** A Folio before 0.12 cannot read a
   `CollectionKind` it does not know, but it passes over the table `collectionGroup`.
   `CollectionList.fetch` reads both together and gives each group a scope: one filter with
@@ -266,7 +268,8 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   still `NULL`. `CaptionSummary` says for a selection whether the photos share
   their text.
 - **`asset.stackId` and `asset.derivedFromId` are deliberately not part of the
-  `Asset` record**, so that importing again does not reset them.
+  `Asset` record**, so that importing again does not reset them. `file.damage` is not part
+  of `FileRecord`; `Asset.setDamage` writes it.
 - **Keywords form a tree** through `keyword.parentId` (since 0.9.0).
   `Keyword.subtreeSQL` is the recursive query below a keyword; `PhotoFilter.keywordId`
   and the counts of the sidebar (`KeywordSummary.shownCount`) use it; the search index
@@ -423,6 +426,10 @@ single write saves the batch, in file-name order.
 
 - The partial hash is SHA-256 over the size, the first and the last megabyte,
   truncated to 16 bytes. It is for finding duplicates, not for integrity.
+- `OriginalCheck.run(_:depth:)` compares the length of the file with what it should hold
+  (see “Checking originals for damage”). An incomplete file comes in all the same, with
+  `file.damage`: what is left of it may be all there is. A changed file is judged anew, one
+  known to be damaged thoroughly.
 - The thumbnail comes from the embedded preview. The image is decoded only when
   that preview is too small or does not have the image's proportions
   (`ImageReader.hasProportions`). `ImageReader.writeThumbnail` writes under a
@@ -497,6 +504,35 @@ half a preview.
 **Developing.** The app stores `DevelopSettings` as JSON in `edit`.
 `EditRenderer.run` then makes the thumbnail and the standard preview of every
 pending edit again, so that the grid and the loupe show the developed picture.
+
+**Checking originals for damage** (`OriginalChecker.run(assetIds:progress:)`). Neither
+ImageIO nor `CIRAWFilter` reports damage: a RAW that lacks its end shows its embedded
+preview, and one with overwritten blocks turns into a black picture without an error.
+`OriginalCheck` therefore looks for itself, at two depths:
+
+- `.structure` follows every TIFF directory (CR2, ARW, NEF, DNG, TIFF) or reads the header
+  of a RAF and checks that everything they point to lies before the end of the file. That
+  is a few reads at the beginning; the import does it for every file. 69,525 RAWs on an
+  external SSD took 8 s.
+- `.everything` also reads the RAW data as far as it is lossless JPEG (CR2 and most DNGs).
+  `LosslessJPEG.isUndamaged` does not decode it but counts: every code says how many bits
+  it and its difference take, and after as many samples as the header names, the data must
+  be at its end. A foreign block throws the count off, whatever it holds. Rules about
+  zeros, text or forbidden markers were not enough: blocks from another photo keep to
+  them. Checked with 400 copies of 40 CR2s that each held 4 KB from another CR2: all
+  found, none of the 40 intact ones reported. In a real library of 69,525
+  RAWs and TIFFs (1.8 TB) the run found exactly the four files that developing every photo
+  in full had shown to be damaged, two cut off and two overwritten. It took 2,152 s on a
+  busy M4 Pro, limited by the processor.
+
+Three habits of real files are allowed for: PowerShot cameras give compression 6 (JPEG) for
+uncompressed pixels, so in a CR2 only the directory its header points to counts as RAW.
+Long runs of zeros are no damage but plain areas. And a tile may have up to three bytes of
+padding after its end marker.
+
+The file is read with `FileHandle` and not through `mmap`: if the drive fails, that gives an
+error and not a crash. A read error says nothing about the file and does not change
+`file.damage`. Nor does `.structure` acquit a file that is known as `corrupt`.
 
 **Making thumbnails again** (`ThumbnailRebuilder.run(assetIds:)`). An import skips
 unchanged files, and no tidying up touches thumbnails. To replace a thumbnail whose
@@ -1098,7 +1134,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
    `decodeIfPresent`.
 2. Add the condition for the WHERE clause in `appendConditions` and the part in
    `takenApart`; without it the rule editor would drop it. An older Folio skips a key it
-   does not know, so add it to `needsNewerFolio` as well.
+   does not know, so add it to `envelopeCount` as well.
 3. Decide which layer the filter belongs to. A part of the scope goes into `scope`,
    a part of the filter bar into `narrowsWithinScope`.
 4. Add the control in `FilterBar`, a `RuleCriterion` with its control in `RuleEditor`,
@@ -1389,11 +1425,12 @@ So that nobody takes them for done:
   they open, not that their colours are right; only a few have been looked at closely,
   together with four DNGs from DxO PureRAW 4. Not one file from the EOS-1D X Mark II,
   no CR3.
-- Damaged RAW files go unnoticed. The picture embedded in the file is often intact, so
-  grid and loupe look fine and only Develop shows the damage. Import, previews and
-  analysis reported none of the four such files in a real library. Two were cut short,
-  which comparing the TIFF directories with the file size would reveal; in the other two
-  a few kilobytes were overwritten, which only decoding the whole file brings to light.
+- `OriginalCheck` does not find every kind of damage. It finds overwritten RAW data only in
+  lossless JPEG, that is in CR2 and most DNGs; in ARW, RAF, NEF and uncompressed data only
+  that the end is missing; in CR3, ORF, RW2, JPEG, HEIC and PNG nothing. In the reduced
+  RAWs of a Canon (sRAW, mRAW) and in data with restart markers it does not count but only
+  looks for forbidden markers. NEF has not been tried on a real file. The import does not
+  look for overwritten data, because it would have to read every file in full.
 - The Duplicates view goes by size, first and last megabyte (`PartialHash`), yet its
   header speaks of “the same content”. In one of about 4,300 groups of a real library
   one copy was damaged in between. `rejectVerified` compares the whole files and leaves

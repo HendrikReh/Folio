@@ -239,6 +239,8 @@ private struct PhotoMenu: View {
             .disabled(model.isWorkingOnOutput)
         }
         .disabled(!model.canMakePreviews)
+        Button(L10n.text("Originale auf Schäden prüfen", en: "Check Originals for Damage")) { model.checkOriginals() }
+            .disabled(model.items.isEmpty || model.isWorkingOnOutput)
     }
 }
 

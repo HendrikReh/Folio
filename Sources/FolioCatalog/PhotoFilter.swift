@@ -55,6 +55,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var colors: [PhotoColor]
     /// Only photos whose file content is in the catalog more than once, see `Duplicates`.
     public var duplicatesOnly: Bool
+    /// Only photos whose original is damaged, see `FileDamage`.
+    public var damagedOnly: Bool
     /// Only photos taken inside this area. Photos without a place never match it.
     public var area: GeoArea?
     /// Only these photos, e.g. the ones similar to another.
@@ -81,6 +83,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         colorLabel: PhotoColor? = nil,
         colors: [PhotoColor] = [],
         duplicatesOnly: Bool = false,
+        damagedOnly: Bool = false,
         area: GeoArea? = nil,
         assetIds: [Int64]? = nil,
         hasFaces: Bool? = nil,
@@ -101,6 +104,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         self.colorLabel = colorLabel
         self.colors = colors
         self.duplicatesOnly = duplicatesOnly
+        self.damagedOnly = damagedOnly
         self.area = area
         self.assetIds = assetIds
         self.hasFaces = hasFaces
@@ -126,6 +130,7 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         colorLabel = try container.decodeIfPresent(PhotoColor.self, forKey: .colorLabel)
         colors = try container.decodeIfPresent([PhotoColor].self, forKey: .colors) ?? []
         duplicatesOnly = try container.decodeIfPresent(Bool.self, forKey: .duplicatesOnly) ?? false
+        damagedOnly = try container.decodeIfPresent(Bool.self, forKey: .damagedOnly) ?? false
         area = try container.decodeIfPresent(GeoArea.self, forKey: .area)
         assetIds = try container.decodeIfPresent([Int64].self, forKey: .assetIds)
         hasFaces = try container.decodeIfPresent(Bool.self, forKey: .hasFaces)
@@ -136,7 +141,8 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
     public var narrowsWithinScope: Bool {
         !query.isEmpty || cameraModel != nil || lens != nil || keywordId != nil
             || captureRange != nil || minimumRating > 0 || maximumRating != nil || flag != nil || colorLabel != nil
-            || !colors.isEmpty || duplicatesOnly || area != nil || assetIds != nil || hasFaces != nil || personId != nil
+            || !colors.isEmpty || duplicatesOnly || damagedOnly || area != nil || assetIds != nil || hasFaces != nil
+            || personId != nil
     }
 
     /// The same filter without the area. The map uses it, so it keeps showing every
@@ -235,6 +241,9 @@ public struct PhotoFilter: Sendable, Equatable, Codable {
         if duplicatesOnly {
             conditions.append(Duplicates.condition)
         }
+        if damagedOnly {
+            conditions.append(DamagedFiles.condition)
+        }
         if let area {
             conditions.append("exif.gpsLatitude BETWEEN ? AND ? AND exif.gpsLongitude BETWEEN ? AND ?")
             arguments += [area.minLatitude, area.maxLatitude, area.minLongitude, area.maxLongitude]
@@ -316,6 +325,7 @@ extension PhotoFilter {
         if let colorLabel { parts.append(PhotoFilter(colorLabel: colorLabel)) }
         if !colors.isEmpty { parts.append(PhotoFilter(colors: colors)) }
         if duplicatesOnly { parts.append(PhotoFilter(duplicatesOnly: true)) }
+        if damagedOnly { parts.append(PhotoFilter(damagedOnly: true)) }
         if let area { parts.append(PhotoFilter(area: area)) }
         if let assetIds { parts.append(PhotoFilter(assetIds: assetIds)) }
         if let hasFaces { parts.append(PhotoFilter(hasFaces: hasFaces)) }
@@ -323,9 +333,12 @@ extension PhotoFilter {
         return parts
     }
 
-    /// Whether a Folio before 0.12 would leave out part of this rule.
-    var needsNewerFolio: Bool {
-        match != .all || maximumRating != nil || !colors.isEmpty || within.contains(where: \.needsNewerFolio)
+    /// How many envelopes `PhotoCollection.encode` puts around this rule, so that an older
+    /// Folio does not leave out part of it: one for what 0.12 brought, two for what came
+    /// after it.
+    var envelopeCount: Int {
+        let own = damagedOnly ? 2 : match != .all || maximumRating != nil || !colors.isEmpty ? 1 : 0
+        return within.map(\.envelopeCount).reduce(own, max)
     }
 }
 

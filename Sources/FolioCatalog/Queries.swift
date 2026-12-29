@@ -188,6 +188,8 @@ public struct PhotoDetail: LocatedFile, Decodable, Sendable, Hashable, Identifia
     public var title: String?
     /// The description, `dc:description` in a sidecar.
     public var caption: String?
+    /// What is wrong with the original, nil if nothing was found.
+    public var damage: FileDamage?
 
     /// The photo's keywords, sorted by name.
     public var keywords: [String] {
@@ -242,7 +244,7 @@ public struct PhotoDetail: LocatedFile, Decodable, Sendable, Hashable, Identifia
                             JOIN keyword ON keyword.id = assetKeyword.keywordId
                             WHERE assetKeyword.assetId = asset.id
                             ORDER BY keyword.foldedName)) AS keywordList,
-                       asset.title, asset.caption
+                       asset.title, asset.caption, file.damage
                 FROM asset
                 \(FileLocation.joins)
                 LEFT JOIN exif ON exif.assetId = asset.id
@@ -282,13 +284,14 @@ public struct KnownFile: Decodable, Sendable, FetchableRecord {
     public var name: String
     public var size: Int64
     public var mtime: Date
+    public var damage: FileDamage?
 
     public static func fetchKnown(_ db: Database, folderId: Int64) throws -> [KnownFile] {
         try KnownFile.fetchAll(
             db,
             sql: """
                 SELECT file.id AS fileId, asset.id AS assetId, asset.uuid AS assetUUID,
-                       file.name, file.size, file.mtime
+                       file.name, file.size, file.mtime, file.damage
                 FROM file
                 JOIN asset ON asset.fileId = file.id
                 WHERE file.folderId = ?

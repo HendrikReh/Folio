@@ -23,6 +23,15 @@ def png():
             + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
 
 
+def tiff():
+    """A picture of 64 × 64 grey pixels whose data stands at the end of the file."""
+    pixels = bytes(range(64)) * 64
+    entries = [(256, 4, 64), (257, 4, 64), (258, 3, 8), (259, 3, 1), (262, 3, 1), (273, 4, 122),
+               (277, 3, 1), (278, 4, 64), (279, 4, len(pixels))]
+    directory = b"".join(struct.pack("<HHII", tag, kind, 1, value) for tag, kind, value in entries)
+    return b"II*\0" + struct.pack("<IH", 8, len(entries)) + directory + bytes(4) + pixels
+
+
 def check(binary, root):
     catalog = root / "CLI test.folio"
     database = catalog / "catalog.sqlite"
@@ -181,6 +190,24 @@ def check(binary, root):
     assert "Gets: the original" in listed and "Gets: the developed photo as a TIFF" in listed, listed
     assert "/nowhere/Editor.app" in run("external", "send", *selected, "--developer", "Trial Editor", expected=1)
     assert not list(photos.rglob("*-Edit*"))
+
+    # A file that loses its end after the import is found, noted and acquitted once it is
+    # whole again. A PNG cannot be checked, which is no error.
+    whole = tiff()
+    scan = root / "Scans" / "scan.tif"
+    scan.parent.mkdir()
+    scan.write_bytes(whole)
+    assert "damaged" not in run("import", scan.parent)
+    assert "1 original checked · no damage found · 3 cannot be checked" in run("check", "--all")
+    scan.write_bytes(whole[:-1000])
+    for depth in ((), ("--quick",)):
+        listed = run("check", "--all", *depth, expected=1)
+        assert "1 damaged" in listed and "scan.tif: File incomplete, at least 1 kB missing" in listed, listed
+    assert "Damaged files: 1\n" in run("stats")
+    assert "scan.tif: Datei unvollständig" in run("check", "--search", "scan", expected=1, language="de")
+    scan.write_bytes(whole)
+    assert "1 no longer damaged" in run("check", "--all")
+    assert "Damaged files: 0\n" in run("stats")
 
     destination = root / "Shared"
     destination.mkdir()

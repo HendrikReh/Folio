@@ -13,7 +13,8 @@ struct FolioCLI: AsyncParsableCommand {
             en: "Fill and inspect a Folio catalog from the command line."
         ),
         subcommands: [
-            ImportCommand.self, PreviewsCommand.self, ThumbnailsCommand.self, ExternalCommand.self, ExportCommand.self,
+            ImportCommand.self, CheckCommand.self, PreviewsCommand.self, ThumbnailsCommand.self, ExternalCommand.self,
+            ExportCommand.self,
             SmartCommand.self,
             SidecarsCommand.self, BackupCommand.self, AnalyzeCommand.self, SimilarCommand.self, PeopleCommand.self,
             CaptionCommand.self, StatsCommand.self,
@@ -97,6 +98,13 @@ final class ProgressPrinter: @unchecked Sendable {
     /// Ends the progress line with what came of the run.
     func finish(_ summary: String) {
         Swift.print("\r\(summary)        ")
+    }
+}
+
+/// Names damaged originals on the error output, where a script does not take them for a result.
+func printDamage(_ damaged: BatchErrors) {
+    for message in damaged.messages {
+        FileHandle.standardError.write(Data("  \(L10n.text("Beschädigt", en: "Damaged")): \(message)\n".utf8))
     }
 }
 
