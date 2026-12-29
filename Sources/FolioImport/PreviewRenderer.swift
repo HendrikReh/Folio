@@ -20,16 +20,13 @@ public enum PreviewRenderer {
     /// HEIC quality of standard and full-size previews.
     static let quality = 0.8
 
-    /// An embedded preview is used when it reaches this share of the size asked for.
-    /// Canon RAWs embed a JPEG of the full size. Sony RAWs embed 1920 × 1080, which is
-    /// soft on a large display and squeezed besides, so for those the image itself is
-    /// decoded.
+    /// The preview embedded in a JPEG, HEIC or TIFF is used when it reaches this share of
+    /// the size asked for. For a camera's RAW see `picture(in:url:maxPixelSize:)`.
     static let embeddedPreviewShare = 0.8
 
     /// The image a preview of `level` holds, upright. Nil if the file cannot be read.
     /// With develop settings it is the developed picture, which takes a decode of the
-    /// image itself; without, the preview embedded in the file serves where it is
-    /// large enough.
+    /// image itself; without, the preview embedded in the file can serve (`fitted`).
     public static func render(_ url: URL, level: PreviewLevel, settings: DevelopSettings? = nil) -> DecodedImage? {
         if let settings, !settings.isNeutral {
             return developed(url, settings: settings, maxPixelSize: maxPixelSize(of: level))
@@ -76,11 +73,14 @@ public enum PreviewRenderer {
     }
 
     /// An image with a long edge of `maxPixelSize`, or the original's size if that is
-    /// smaller. Tries the preview embedded in the file first, which is quick even for
-    /// RAW files, and decodes the image itself when that preview is too small or does
-    /// not have the image's proportions.
+    /// smaller. Tries the preview embedded in the file first, which is quick, and decodes
+    /// the image itself when that preview is too small or does not have the image's
+    /// proportions. A camera's RAW always shows the image itself, as in the grid.
     public static func fitted(_ url: URL, maxPixelSize: Int) -> DecodedImage? {
         guard let source = openSource(url) else { return nil }
+        if isCameraRaw(url), let image = picture(in: source, url: url, maxPixelSize: maxPixelSize) {
+            return DecodedImage(image)
+        }
         var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -112,16 +112,39 @@ public enum PreviewRenderer {
     public static func fullSize(_ url: URL) -> DecodedImage? {
         if let picture = finishedPicture(url, maxPixelSize: nil) { return picture }
         guard let source = openSource(url) else { return nil }
+        return picture(in: source, url: url, maxPixelSize: nil).map(DecodedImage.init)
+    }
+
+    /// True for what a camera took: a RAW, but not a DNG that holds a finished picture. The
+    /// preview embedded in one of those was made from the same picture.
+    static func isCameraRaw(_ url: URL) -> Bool {
+        (SupportedFormats.isRaw(url) || DNGInput.isDNG(url)) && !RenderSource.holdsRenderedPicture(url)
+    }
+
+    /// The image itself instead of the preview embedded in the file, upright. Nil for
+    /// `maxPixelSize` means every pixel.
+    ///
+    /// A camera's RAW is shown this way at every size, or its brightness jumps between grid
+    /// and loupe: Sony and Fujifilm embed a small JPEG that the camera brightened, up to
+    /// twice as bright as what macOS makes of the RAW data. That does not cost a Canon
+    /// anything. ImageIO takes the embedded JPEG by itself where it has the full size.
+    static func picture(in source: CGImageSource, url: URL, maxPixelSize: Int?) -> CGImage? {
+        if RenderSource.needsMoreExposure(url), (try? DNGInput.read(url))?.embedsFullSize == false,
+            let picture = developed(url, settings: DevelopSettings(), maxPixelSize: maxPixelSize)
+        {
+            return picture.image
+        }
         // Without a maximum size the "thumbnail" is the full image, and unlike
         // CGImageSourceCreateImageAtIndex this applies the EXIF orientation. For a Canon
         // whose tag does not tell the truth the rest follows below.
-        let options: [CFString: Any] = [
+        var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]
+        if let maxPixelSize { options[kCGImageSourceThumbnailMaxPixelSize] = maxPixelSize }
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-            .map { DecodedImage(CameraOrientation.upright($0, from: url)) }
+            .map { CameraOrientation.upright($0, from: url) }
     }
 
     /// Reads a preview from the cache, decoded and ready to draw, and notes that it was

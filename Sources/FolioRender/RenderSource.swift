@@ -77,9 +77,37 @@ public struct RenderSource: Sendable, Equatable {
         size = (5...8).contains(orientation) ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 
+    /// The RAW decoder for `url`, with the exposure a DNG asks for.
+    static func rawFilter(for url: URL, dng: DNGInput?) -> CIRAWFilter? {
+        let raw = plainRawFilter(for: url, dng: dng)
+        if let raw, let exposure = missingExposure(of: dng, in: raw) { raw.baselineExposure = exposure }
+        return raw
+    }
+
+    /// The `BaselineExposure` of a DNG with sensor data if macOS (27.3) gives it clearly less.
+    ///
+    /// For a camera it knows, macOS goes by an exposure of its own and ignores the one in the
+    /// file. The two are about the same unless the camera exposed less on purpose, like a
+    /// Canon with Highlight Tone Priority: the file then asks for a stop more. In the Canon's
+    /// own RAW macOS sees to that itself. Up to half a stop counts as the two makers' views of
+    /// the same camera. For linear DNGs macOS goes by the file.
+    private static func missingExposure(of dng: DNGInput?, in raw: CIRAWFilter) -> Float? {
+        guard let dng, !dng.linear, let asked = dng.baselineExposure.map(Float.init),
+            asked > raw.baselineExposure + 0.5
+        else { return nil }
+        return asked
+    }
+
+    /// True if `url` is a DNG that asks for more exposure than macOS gives it. The pipeline
+    /// sees to that; ImageIO shows such a file too dark and cannot be told.
+    public static func needsMoreExposure(_ url: URL) -> Bool {
+        guard let dng = try? DNGInput.read(url), let raw = plainRawFilter(for: url, dng: dng) else { return false }
+        return missingExposure(of: dng, in: raw) != nil
+    }
+
     /// Core Image dispatches by filename. For a DNG called .tif it can return
     /// IFD0's thumbnail, even though ImageIO identifies the file as a DNG.
-    static func rawFilter(for url: URL, dng: DNGInput?) -> CIRAWFilter? {
+    private static func plainRawFilter(for url: URL, dng: DNGInput?) -> CIRAWFilter? {
         if let data = dng?.paddedData {
             return CIRAWFilter(imageData: data, identifierHint: "com.adobe.raw-image")
         }

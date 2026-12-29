@@ -210,16 +210,30 @@ struct ImageReader {
         return abs(Double(preview.width) / Double(preview.height) / ratio - 1) < 0.03
     }
 
-    /// A thumbnail standing upright, preferring the preview embedded in the file.
+    /// True if the thumbnail of `url` has to show the RAW data, as the loupe does. Not if the
+    /// file is incomplete: ImageIO shows a RAF that was cut off all black, and the embedded
+    /// preview may be all that is left of the photo.
+    static func showsRawData(_ url: URL) -> Bool {
+        guard PreviewRenderer.isCameraRaw(url) else { return false }
+        return (try? OriginalCheck.run(url, depth: .structure).finding) == nil
+    }
+
+    /// A thumbnail standing upright. A camera's RAW looks as it does in the loupe. All
+    /// others, and with `quick` a RAW too, prefer the preview embedded in the file.
     ///
-    /// Falls back to decoding the full image when the embedded preview is
+    /// That falls back to decoding the full image when the embedded preview is
     /// too small, e.g. the 160 px EXIF thumbnail of JPEGs and older RAW files, or does
     /// not have the image's proportions. 160 px is exactly half of what the grid wants,
     /// so half is too small as well. A small preview still serves if the image cannot be
     /// decoded, e.g. in a RAW file that was cut off: what is left of a photo may be all
     /// there is, and it must not stay out of the catalog.
-    static func thumbnail(from source: CGImageSource, url: URL) throws -> CGImage {
+    static func thumbnail(from source: CGImageSource, url: URL, quick: Bool = false) throws -> CGImage {
         let maxPixelSize = PreviewStore.thumbnailPixelSize
+        if !quick, showsRawData(url),
+            let picture = PreviewRenderer.picture(in: source, url: url, maxPixelSize: maxPixelSize)
+        {
+            return picture
+        }
         var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

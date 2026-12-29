@@ -909,7 +909,9 @@ Previews”, for the selection or for every photo shown. They take about 1 MB pe
 photo and are never deleted by themselves.
 
 **Thumbnails** are written by Folio on import and after that only when the file
-changes or the photo is developed. If a thumbnail is wrong, for instance because it
+changes or the photo is developed. The thumbnail of a RAW is as bright as the photo in
+the loupe. The preview before an import shows the picture the camera embedded instead,
+which can be brighter. If a thumbnail is wrong, for instance because it
 is squeezed or damaged or lies on its side, “Photo › Previews › Make Thumbnails
 Again” makes it again from the original: for the selection or, if no photo is
 selected, after a confirmation for every photo shown. The grid shows the new
@@ -926,6 +928,10 @@ thumbnails at once.
   preview in the process, because they show the picture lying down. Standard and
   1:1 preview are made again when the photo is viewed; you make the smart preview
   again if you need it.
+- A DNG made from a Canon photo with Highlight Tone Priority, for instance by
+  Lightroom's noise reduction, was too dark in the loupe up to version 0.13.0. Folio
+  removes its larger previews and its smart preview too; what was said above holds for
+  making them again.
 - Photos whose volume is not connected are skipped; the status line gives their
   number, and their thumbnail stays as it is. The same goes for a photo whose
   original is missing or cannot be read.
@@ -1144,6 +1150,7 @@ but does not return status 1 because of them.
 | Another portrait photo lies on its side | Folio finds nothing in the file about which way up it is. D, then R, “Rotate Left” or “Rotate Right”, “Done” |
 | A portrait photo you turned yourself earlier now lies on the other side or upside down | Folio now turns it upright by itself, and your turn comes on top. D, then R, turn it back, “Done”. Check any crop and masks afterwards |
 | Thumbnails of Sony RAWs are squeezed | They come from version 0.6.0. Connect the volume, choose the Sony under “Camera” in the filter bar and, without selecting a photo, “Photo › Previews › Make Thumbnails Again”. For the whole library from the command line: `folio-cli thumbnails --all`. If the loupe shows a photo squeezed too, also empty the standard previews in the settings |
+| A RAW is brighter in the grid than in the loupe | Version 0.13.0 or older read it in, and the thumbnail shows the picture the camera embedded. This affects Sony and Fujifilm among others, and some DNGs from Lightroom. Connect the volume, select the photos and choose “Photo › Previews › Make Thumbnails Again” |
 | Some JPEGs, mostly in 4:3, look soft in the grid but sharp in the loupe | They were imported by version 0.12.0 or older, which kept the 160 px thumbnail in the file. Connect the volume, select the photos and choose “Photo › Previews › Make Thumbnails Again”. For the whole library from the command line: `folio-cli thumbnails --all` |
 | A thumbnail is empty, damaged or shows another picture | Select the photo, “Photo › Previews › Make Thumbnails Again” ([section 12](#12-previews-and-working-without-the-volume)) |
 | A RAW looks fine in the grid and is black, of one colour or full of stripes in Develop | The file is probably damaged. “Photo › Check Originals for Damage” tells. Then get the file back from a backup ([section 7](#7-cleaning-up)) |

@@ -454,10 +454,14 @@ der Reihenfolge der Dateinamen.
   soll (siehe „Originale auf Schäden prüfen“). Eine unvollständige Datei kommt trotzdem
   herein, mit `file.damage`: Was von ihr da ist, kann alles sein, was es noch gibt. Eine
   geänderte Datei wird neu beurteilt, eine als beschädigt bekannte gründlich.
-- Die Miniatur kommt aus der eingebetteten Vorschau. Dekodiert wird nur, wenn die zu
-  klein ist (160 px oder weniger, die übliche EXIF-Miniatur) oder nicht das
-  Seitenverhältnis des Bildes hat (`ImageReader.hasProportions`). Lässt sich das Bild
-  nicht dekodieren, etwa bei einem abgeschnittenen RAW, genügt die kleine Vorschau doch.
+- Die Miniatur eines Kamera-RAW zeigt, was die Lupe zeigt (`PreviewRenderer.picture`,
+  siehe „Ein Bild in jeder Größe“). Ein unvollständiges RAW behält seine eingebettete
+  Vorschau, weil ImageIO ein abgeschnittenes RAF ganz schwarz zeigt. Alle anderen Dateien
+  nehmen die eingebettete Vorschau. Dekodiert wird bei ihnen nur, wenn die zu klein ist
+  (160 px oder weniger, die übliche EXIF-Miniatur) oder nicht das Seitenverhältnis des
+  Bildes hat (`ImageReader.hasProportions`). Lässt sich das Bild nicht dekodieren, genügt
+  die kleine Vorschau doch. Die Vorschau vor einem Import (`ImportCandidates`) nimmt immer
+  die eingebettete, weil ganze RAWs von einer Speicherkarte zu lange dauern.
   `ImageReader.writeThumbnail` schreibt unter einem vorläufigen Namen und benennt um.
 - `asset.orientation` ist die EXIF-Lage der Datei oder, wenn eine Canon dort nur
   „aufrecht“ meldet, die Lage aus ihren Kameradaten (siehe „Lage von Canon-RAWs“).
@@ -527,6 +531,16 @@ voll ist. Ein abgebrochener Lauf lässt die Liste stehen. `PreviewRenderer`
 dekodiert für den Generator und für die Lupe; `store` schreibt unter einem
 vorläufigen Namen und benennt um, damit niemand eine halbe Vorschau liest.
 
+**Ein Bild in jeder Größe.** Eine Kamera bettet in ein RAW ein JPEG ein, das sie selbst
+entwickelt. Sony und Fujifilm betten ein kleines ein und hellen es auf, in den Beispielen
+im Mittel bis auf das 1,8-Fache dessen, was macOS aus den RAW-Daten macht. Zeigt das
+Raster dieses Bild und die Lupe das RAW, springt die Helligkeit. `PreviewRenderer.picture`
+verlangt deshalb von ImageIO in jeder Größe das Bild selbst, mit
+`kCGImageSourceCreateThumbnailFromImageAlways`. ImageIO nimmt dann von allein das
+eingebettete JPEG, wo es die volle Größe hat, etwa bei einem CR2 oder einem DNG aus DxO
+PureRAW: Die Miniaturen von 494 CR2 waren auf beiden Wegen bis auf das Pixel gleich und
+dauerten je 24 ms. Ein ARW oder RAF zu dekodieren dauert etwa 150 ms.
+
 **Entwickeln.** Die App speichert `DevelopSettings` als JSON in `edit`.
 `EditRenderer.run` macht danach Miniatur und Standard-Vorschau jeder offenen
 Entwicklung neu, damit Raster und Lupe das entwickelte Bild zeigen.
@@ -578,6 +592,8 @@ hat, oder für eine beschädigte.
   Ändert sich die Geometrie, entfallen die 1:1- und die Smart-Vorschau sowie
   eine alte Standard-Vorschau. Die gerade neu erstellte Standard-Vorschau
   eines bearbeiteten Fotos bleibt erhalten.
+- Ein DNG, bei dem `RenderSource.needsMoreExposure` zutrifft, verliert ebenso seine
+  größeren Vorschauen und seine Smart-Vorschau: Bis 0.13.0 entstanden sie zu dunkel.
 - Ein Foto auf einem nicht angeschlossenen Laufwerk wird übersprungen und gezählt
   (`offline`). Fehlt das Original oder ist es nicht lesbar, zählt das Foto als
   Fehler. In beiden Fällen bleibt die alte Miniatur.
@@ -625,6 +641,15 @@ Kataloge und muss keine Bilddaten dekodieren.
 
 Bei TIFF-Endungen übergibt `RenderSource.rawFilter` die
 eingeblendeten Daten mit DNG-Typangabe, damit Core Image das Hauptbild wählt.
+Außerdem setzt es `BaselineExposure` (50730) eines DNG mit Sensordaten, wenn die Datei
+mehr als eine halbe Blende über dem Wert von macOS verlangt. macOS 27.3 hat für jede
+Kamera, die es kennt, einen eigenen Wert (0,25 für eine EOS-1D X ab ISO 100) und übergeht
+den in der Datei, gleich was dort steht; nach der Datei geht es bei unbekannten Kameras
+und in linearen DNGs. Die beiden weichen ab, wenn die Kamera mit Absicht knapper belichtet
+hat. Das tut Canons Tonwert-Priorität, und Lightroom schreibt dann 1,0 in das DNG. ImageIO
+lässt sich das nicht sagen, deshalb nimmt `PreviewRenderer.picture` ein solches DNG aus der
+Pipeline (`RenderSource.needsMoreExposure`), außer es bettet eine Vorschau in voller Größe
+ein. Geprüft an einer echten Datei: mittlere Helligkeit 29 statt 20, ihr CR2 hat 33.
 Unterhalb der Mindestgröße des RAW-Decoders von 1 % verkleinert
 `DevelopPipeline` das ganze Bild vor Masken und Geometrie ein zweites Mal.
 
@@ -1603,10 +1628,16 @@ Damit niemand sie für erledigt hält:
   Fotos in 4:3, ersetzt Folio nicht von selbst; sie wirken im Raster unscharf.
   `ImageReader.thumbnail` dekodiert ein solches Bild jetzt selbst, und „Miniaturen neu
   erstellen“ geht denselben Weg.
-- Miniatur und Standard-Vorschau eines RAW können verschieden hell sein. Die Miniatur
-  kommt aus dem eingebetteten Bild; ist das für die Vorschau zu klein, dekodiert ImageIO
-  das RAW. CR2 von Canon sehen in beiden gleich aus, Dateien von Sony und Fujifilm sind
-  in der Lupe manchmal dunkler, ein DNG mit der Rauschminderung von Lightroom deutlich.
+- Ein RAW sieht in Raster und Lupe gleich aus, in der Entwicklung aber manchmal anders: Wo
+  eine Datei ein JPEG in voller Größe einbettet, zeigen Raster und Lupe dieses und die
+  Entwicklung die RAW-Daten. Bei einem CR2 war die mittlere Helligkeit 117 gegen 98.
+- Bettet eine Kamera ein JPEG zwischen 2048 px und der vollen Größe ein, nahm die Lupe bis
+  0.13.0 dieses. „Miniaturen neu erstellen“ lässt solche Standard-Vorschauen im
+  Zwischenspeicher; ihn in den Einstellungen zu leeren entfernt sie. Eine solche Kamera
+  ist nicht ausprobiert.
+- Der Import von RAWs mit kleinem eingebettetem Bild dauert etwa dreimal so lange, seit sie
+  dekodiert werden: 18 Dateien von Sony und Fujifilm kamen mit 9 statt 28 pro Sekunde
+  herein, auf einem ausgelasteten M4 Pro von der internen Platte.
 - Der Encoder von macOS schrieb eine von rund 70.000 Miniaturen als HEIC, das sich nicht
   dekodieren lässt. Neue Dateien prüft `HEICFile` ([Abschnitt 7](#7-nebenläufigkeit)),
   nach solchen Bildern aus 0.12.0 oder älter sucht Folio aber nicht. „Miniaturen neu

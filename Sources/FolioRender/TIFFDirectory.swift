@@ -75,6 +75,16 @@ struct TIFFField: Equatable, Sendable {
         }
     }
 
+    /// The values of a rational or signed rational field. One without a value is left out.
+    var rationals: [Double] {
+        guard type == 5 || type == 10 else { return [] }
+        return stride(from: 0, to: bytes.count - 7, by: 8).compactMap { offset in
+            let parts = [0, 4].map { TIFFField.read(UInt32.self, bytes, offset + $0) }
+            let numbers = parts.map { type == 10 ? Double(Int32(bitPattern: $0)) : Double($0) }
+            return numbers[1] == 0 ? nil : numbers[0] / numbers[1]
+        }
+    }
+
     fileprivate static func read<T: FixedWidthInteger>(_: T.Type, _ data: Data, _ offset: Int, bigEndian: Bool = false) -> T {
         var value: T = 0
         for index in 0..<MemoryLayout<T>.size {
