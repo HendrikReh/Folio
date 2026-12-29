@@ -13,6 +13,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   auslassen. Fotos, die schon im Katalog, geändert, ausgeschlossen oder nicht lesbar sind,
   sind gekennzeichnet. Einzeln ausgewählte Fotos kommen wie bisher sofort dazu, ebenso
   alles, was man aus dem Finder mit Folio öffnet.
+- Beim Hinzufügen eines Ordners lassen sich Stichwörter für alle Fotos dieses Imports
+  eingeben, auch mit Ebenen wie „Orte > Island“. Sie kommen zu denen aus den Dateien dazu;
+  Fotos, die schon im Katalog sind, bleiben unverändert. Im Terminal geht es mit
+  `folio-cli import --keywords`.
 - Sammlungen und Gruppen lassen sich in der Seitenleiste mit der Maus umordnen: auf
   eine Gruppe gezogen, landen sie darin, auf eine Sammlung gezogen, daneben, und auf
   der Überschrift „Sammlungen“ wieder auf der obersten Ebene. Ein Rahmen zeigt, wohin

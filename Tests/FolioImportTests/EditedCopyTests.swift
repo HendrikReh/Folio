@@ -252,11 +252,14 @@ extension ImporterTests {
         try saveInEditor(file, gray: 0.8, keywords: ["Island"], at: .now.addingTimeInterval(-600))
         #expect(try await tracker().refresh().updated == 1)
         try saveInEditor(file, gray: 0.55, keywords: ["Island"], at: .now.addingTimeInterval(-300))
-        // Reading the whole folder again comes to the same.
-        #expect(try await Importer(catalog: catalog).addFolder(photos).updated == 1)
+        // Reading the whole folder again comes to the same, except for the keywords the user
+        // types for that import.
+        var importer = Importer(catalog: catalog)
+        importer.keywords = [["Reise"]]
+        #expect(try await importer.addFolder(photos).updated == 1)
 
         let about = try await detail(copy)
-        #expect(about.title == nil && about.keywords.isEmpty)
+        #expect(about.title == nil && about.keywords == ["Reise"])
         #expect(about.width == 640 && about.height == 426)
         // The editor may drop what the camera wrote; the date and the camera stay all the same.
         #expect(about.captureTime == (try await detail(source)).captureTime)

@@ -364,6 +364,11 @@ single write saves the batch, in file-name order.
 - `captureTime` falls back to the file's modification date when EXIF has no date.
 - Keywords come from IPTC, embedded XMP and a sidecar. The import only adds
   keywords and never removes one.
+- `Importer.keywords` are the ones the user typed for this import, in the preview or with
+  `--keywords`. The batch that saves the photos assigns them, so an interrupted import
+  leaves no photo without them. They are created before those of the files: for a new
+  keyword the typed spelling and place in the tree count. A photo that is read again gets
+  them too, an edited copy included; one that is skipped does not.
 - Title, description and people come from the embedded XMP (title and description
   else from IPTC) and from the sidecar, which wins. They fill only what Folio does
   not have yet.

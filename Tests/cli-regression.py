@@ -44,7 +44,15 @@ def check(binary, root):
         (photos / folder / "same.png").write_bytes(png())
     (photos / "unique.png").write_bytes(png())
     (photos / "broken.png").write_bytes(b"not an image")
-    assert "broken.png" in run("import", photos, expected=1)
+    assert "broken.png" in run("import", photos, "--keywords", "Places > Iceland, Trip", expected=1)
+    with closing(sqlite3.connect(database)) as db:
+        given = db.execute("""
+            SELECT keyword.name, parent.name, COUNT(assetKeyword.assetId) FROM keyword
+            LEFT JOIN keyword parent ON parent.id = keyword.parentId
+            LEFT JOIN assetKeyword ON assetKeyword.keywordId = keyword.id
+            GROUP BY keyword.id ORDER BY keyword.name
+        """).fetchall()
+    assert given == [("Iceland", "Places", 3), ("Places", None, 0), ("Trip", None, 3)], given
     run("caption", "unique.png", "--title", "Unique")
 
     # The pictures name no camera, and the word for that follows the language.

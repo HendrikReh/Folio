@@ -38,6 +38,9 @@ import Testing
     @Test func typedPathsPutKeywordsUnderOthers() throws {
         #expect(Keyword.splitPaths("Tiere > Vögel >  Adler, Island") == [["Tiere", "Vögel", "Adler"], ["Island"]])
         #expect(Keyword.splitPaths(" > , Orte >") == [["Orte"]])
+        #expect(Keyword.typed(["Tiere", "Vögel"]) == "Tiere > Vögel")
+        // Names from files can hold what separates them here.
+        #expect(Keyword.typed(["Familie", "Reh, Ada"]) == nil && Keyword.typed(["a > b"]) == nil && Keyword.typed([]) == nil)
 
         let photos = try ids("a.jpg")
         try catalog.dbPool.write { db in

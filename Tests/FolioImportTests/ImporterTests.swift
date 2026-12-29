@@ -161,6 +161,44 @@ import UniformTypeIdentifiers
         #expect(try await keywords(of: "a.jpg") == ["Eigenes", "Gletscher", "Island", "Wasserfall"])
     }
 
+    @Test func everyPhotoReadGetsTheKeywordsOfTheImport() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", keywords: ["island", "Gletscher"])
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")
+        try Data("keine Bilddatei".utf8).write(to: photos.appending(path: "c.jpg"))
+        var importer = Importer(catalog: catalog)
+        // One photo a batch: a later batch gets them like the first.
+        importer.batchSize = 1
+        importer.keywords = Keyword.splitPaths("Orte > Island, Familie")
+        let result = try await importer.addFolder(photos)
+        #expect(result.imported == 2 && result.failed == 1)
+
+        // What was typed decides the spelling and the place in the tree, not the file.
+        #expect(try await keywords(of: "a.jpg") == ["Familie", "Gletscher", "Island"])
+        #expect(try await keywords(of: "b.jpg") == ["Familie", "Island"])
+        let tree = KeywordTree(try await catalog.dbPool.read(KeywordSummary.fetchSummaries))
+        let iceland = try #require(tree.summaries.first { $0.name == "Island" })
+        #expect(tree.path(of: iceland.id) == ["Orte", "Island"])
+
+        // The next import has its own. A photo that is skipped keeps what it has, one whose
+        // file changed is read again and gets them.
+        importer.keywords = [["Reise"]]
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00", width: 800)
+        try makeJPEG(named: "d.jpg", date: "2016:08:14 12:00:00")
+        let second = try await importer.addFolder(photos)
+        #expect(second.imported == 1 && second.updated == 1 && second.skipped == 1)
+        #expect(try await keywords(of: "a.jpg") == ["Familie", "Gletscher", "Island"])
+        #expect(try await keywords(of: "b.jpg") == ["Familie", "Island", "Reise"])
+        #expect(try await keywords(of: "d.jpg") == ["Reise"])
+    }
+
+    @Test func anImportThatReadsNothingMakesNoKeywords() async throws {
+        try Data("keine Bilddatei".utf8).write(to: photos.appending(path: "a.jpg"))
+        var importer = Importer(catalog: catalog)
+        importer.keywords = [["Orte", "Island"]]
+        #expect(try await importer.addFolder(photos).failed == 1)
+        #expect(try await catalog.dbPool.read(KeywordSummary.fetchSummaries).isEmpty)
+    }
+
     @Test func readsLightroomsKeywordTreeFromASidecar() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00", keywords: ["Island"])
         // As Lightroom writes it: every name in the plain list, the paths beside it.

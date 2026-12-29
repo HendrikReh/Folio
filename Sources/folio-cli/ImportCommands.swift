@@ -25,6 +25,14 @@ struct ImportCommand: AsyncParsableCommand {
                 en: "Bring back photos that were excluded from the catalog as well.")))
     var includeExcluded = false
 
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Stichwörter für alle neu eingelesenen Fotos, durch Komma getrennt; „Orte > Island“ für eine Ebene darunter.",
+                en: "Keywords for all photos read, separated by commas; “Places > Iceland” for a level below."),
+            valueName: "keywords"))
+    var keywords: String?
+
     func run() async throws {
         let catalog = try options.open()
         let root = URL(typedPath: folder)
@@ -34,6 +42,7 @@ struct ImportCommand: AsyncParsableCommand {
 
         var importer = Importer(catalog: catalog)
         importer.includesExcluded = includeExcluded
+        importer.keywords = Keyword.splitPaths(keywords ?? "")
         let result = try await importer.addFolder(root) { progress in
             printer.print(progress)
         }

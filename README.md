@@ -84,8 +84,9 @@ depends on the camera and macOS support.
 
 - **Catalog and import.** A `.folio` package holds a SQLite database and HEIC
   previews. Adding a folder shows its photos first, and you tick the ones or the
-  subfolders you want. Import skips files whose size and modification time are unchanged,
-  so you can resume an interrupted import by adding the folder again. Folio
+  subfolders you want and can type keywords for all of them. Import skips files whose
+  size and modification time are unchanged, so you can resume an interrupted import by
+  adding the folder again. Folio
   recognises a volume by its identifier even if its mount point changes. For
   Canon CR2 files and DNGs made from them, Folio can recover portrait orientation
   even when the camera's automatic rotation was switched off.

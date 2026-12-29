@@ -273,6 +273,7 @@ photos as described in sections 2 and 3.
 | IMP-8 | Open **Add Photos or Folders** with ⇧⌘I. Select one JPEG, then use ⌘ to select a PNG and a CR2 together. Leave another photo unselected. | All three files are selectable and import with thumbnails. The unselected photo stays out. |
 | IMP-9 | Add a folder with subfolders, a photo already in the catalog and a damaged file. Untick one subfolder, select three photos and untick them with X, then add the rest | The preview counts along and marks “In the catalog” and “Cannot be read”. A subfolder in part has a dash in the checkbox of the folder above. Only the ticked photos come in |
 | IMP-10 | Add a folder on an external drive with more than 10,000 photos, RAWs of several cameras among them, scroll quickly through the preview, then cancel | The number found counts up, scrolling stays smooth and thumbnails follow. After Cancel the catalog has no new photo and no new folder |
+| IMP-11 | Add a folder. In the preview click a suggested keyword, type `, Places > Scotland` right after it, select a photo and press X, then click into the keyword field and press Return | What is typed goes after the picked keyword and changes no tick; X unticks the photo and does not end up in the field. Return adds the ticked photos, and each has both keywords besides its own, Scotland under Places |
 
 ### Finding
 

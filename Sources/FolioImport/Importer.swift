@@ -83,6 +83,9 @@ public struct Importer: Sendable {
     public var previewLevel = PreviewLevel.thumbnail
     /// Brings excluded photos back when their folder is added.
     public var includesExcluded = false
+    /// Keywords for every photo this import reads, as paths from the top, besides those
+    /// from the files. Files that are skipped because they are unchanged do not get them.
+    public var keywords: [[String]] = []
     var volumeRoot: @Sendable (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) }
 
     public init(catalog: Catalog) {
@@ -294,7 +297,11 @@ public struct Importer: Sendable {
         // the result the same from run to run, e.g. which spelling of a keyword is first.
         let processed = processed.sorted { $0.file.name < $1.file.name }
         let previewLevel = previewLevel
+        let keywords = keywords
         return try await catalog.dbPool.write { db in
+            // Before those of the files, so that the spelling and the place in the tree the
+            // user typed count for a keyword that is new.
+            for path in keywords { try Keyword.findOrCreate(db, path: path) }
             let copies = try EditedCopy.ids(db, among: processed.compactMap { $0.existing?.assetId })
             var assetIds: [Int64] = []
             for item in processed {
@@ -374,6 +381,8 @@ public struct Importer: Sendable {
                 try Asset.adoptCaptions(db, assetId: assetId, title: meta.title, caption: meta.caption)
                 try People.adopt(db, assetId: assetId, faces: meta.people)
             }
+            // An edited copy gets them too: these are the user's word, not the file's.
+            try Keyword.assign(db, paths: keywords, to: assetIds)
             try PreviewRequest.add(db, assetIds: assetIds, level: previewLevel)
             // A file that was read again got its thumbnail from the file as it is. If
             // the photo is developed, the thumbnail has to be made again.
