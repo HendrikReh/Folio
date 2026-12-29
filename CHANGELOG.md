@@ -83,6 +83,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Miniatur von 160 × 120 Pixeln bei, und Folio nahm sie, statt das Bild selbst zu
   verkleinern. Für Fotos, die schon im Katalog sind, stellt „Foto › Vorschauen ›
   Miniaturen neu erstellen“ oder `folio-cli thumbnails` das richtig.
+- Keinem Foto fehlt mehr das Bild, weil sich seine Miniatur nicht öffnen lässt. macOS
+  schreibt sehr selten, im Probelauf einmal bei 70.000 Fotos, eine HEIC-Datei, die es
+  selbst nicht lesen kann, und meldet keinen Fehler. Folio prüft jetzt jede Miniatur und
+  jede Vorschau nach dem Schreiben und schreibt sie bei Bedarf noch einmal. Was schon im
+  Katalog ist, stellt „Foto › Vorschauen › Miniaturen neu erstellen“ richtig.
 
 ## [0.12.0] – 2026-12-25
 

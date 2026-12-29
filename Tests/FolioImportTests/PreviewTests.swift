@@ -342,6 +342,95 @@ extension ImporterTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    /// Coloured stripes, or a picture that is transparent all over.
+    private func drawing(isTransparent: Bool = false) throws -> DecodedImage {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 320, height: 213, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: (isTransparent ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue))
+        for index in 0..<(isTransparent ? 0 : 8) {
+            context.setFillColor(CGColor(red: 0.9, green: Double(index) / 8, blue: 0.4, alpha: 1))
+            context.fill(CGRect(x: index * 40, y: 0, width: 40, height: 213))
+        }
+        return DecodedImage(try #require(context.makeImage()))
+    }
+
+    /// Writes a HEIC as Folio does and clears its picture data, so that it cannot be
+    /// decoded any more.
+    private static func encodeSpoiled(_ image: CGImage, quality: Double, to url: URL) -> Bool {
+        guard PreviewRenderer.encodeHEIC(image, quality: quality, to: url), var data = try? Data(contentsOf: url),
+            let start = data.range(of: Data("mdat".utf8))?.upperBound
+        else { return false }
+        data.replaceSubrange(start..., with: Data(count: data.count - start))
+        return (try? data.write(to: url)) != nil
+    }
+
+    private func files(beside url: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
+    }
+
+    @Test func aThumbnailThatCannotBeDecodedIsWrittenAgain() async throws {
+        let picture = try drawing()
+        // ImageIO does not say that it cannot decode the file. The image draws nothing.
+        let spoiled = root.appending(path: "spoiled.heic")
+        #expect(await PictureWork.run { Self.encodeSpoiled(picture.image, quality: 0.7, to: spoiled) })
+        #expect(try pixelSize(spoiled) == [320, 213])
+        #expect(try brightness(of: spoiled) == 0)
+
+        let url = catalog.previews.thumbnailURL(for: "0a1b2c3d-0000-4000-8000-000000000001")
+        let attempts = try await PictureWork.run {
+            var attempts = 0
+            try PreviewRenderer.writeHEIC(picture.image, to: url, quality: 0.7, failure: .thumbnailFailed(url)) {
+                attempts += 1
+                return attempts == 1
+                    ? Self.encodeSpoiled($0, quality: $1, to: $2) : PreviewRenderer.encodeHEIC($0, quality: $1, to: $2)
+            }
+            return attempts
+        }
+
+        #expect(attempts == 2)
+        #expect(try brightness(of: url) > 100)
+        #expect(try files(beside: url) == [url.lastPathComponent])
+    }
+
+    @Test func aThumbnailThatNeverCanBeDecodedLeavesTheOldOne() async throws {
+        let picture = try drawing()
+        let url = catalog.previews.thumbnailURL(for: "0a1b2c3d-0000-4000-8000-000000000001")
+        try await PictureWork.run {
+            try PreviewRenderer.writeHEIC(picture.image, to: url, quality: 0.7, failure: .thumbnailFailed(url))
+        }
+        let old = try Data(contentsOf: url)
+
+        await #expect(throws: ImportError.self) {
+            try await PictureWork.run {
+                try PreviewRenderer.writeHEIC(
+                    picture.image, to: url, quality: 0.7, failure: .thumbnailFailed(url), encode: Self.encodeSpoiled)
+            }
+        }
+
+        #expect(try Data(contentsOf: url) == old)
+        #expect(try files(beside: url) == [url.lastPathComponent])
+    }
+
+    /// Nothing to see is not the same as not to be decoded.
+    @Test func aTransparentPictureIsWrittenAtTheFirstAttempt() async throws {
+        let picture = try drawing(isTransparent: true)
+        let url = catalog.previews.thumbnailURL(for: "0a1b2c3d-0000-4000-8000-000000000001")
+
+        let attempts = try await PictureWork.run {
+            var attempts = 0
+            try PreviewRenderer.writeHEIC(picture.image, to: url, quality: 0.7, failure: .thumbnailFailed(url)) {
+                attempts += 1
+                return PreviewRenderer.encodeHEIC($0, quality: $1, to: $2)
+            }
+            return attempts
+        }
+
+        #expect(attempts == 1)
+        #expect(try brightness(of: url) == 0)
+    }
+
     @Test func excludingAPhotoRemovesAllItsPreviews() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         _ = try await importing(.full).addFolder(photos)

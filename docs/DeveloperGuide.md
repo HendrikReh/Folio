@@ -954,7 +954,12 @@ These rules came out of bugs, and the code does not show them by itself.
 
 Import feeds at most four files at once from each batch of 64 through
 `PictureWork`. `PreviewRenderer.writeHEIC` atomically publishes thumbnails,
-previews and smart previews. `XMPList` encodes lists for export and sidecars.
+previews and smart previews, and only files that can be decoded: in a trial import
+of 69,597 photos macOS's encoder (27.3) once reported success for a thumbnail its own
+decoder cannot read. ImageIO gives no error for such a file. It hands out an image of
+the right size that draws nothing and whose `dataProvider?.data` is nil, so
+`writeHEIC` looks at that and encodes the picture again, three times at most.
+`XMPList` encodes lists for export and sidecars.
 
 ## 8. The app
 

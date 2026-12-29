@@ -1025,8 +1025,13 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
 
 Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
 `PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,
-Vorschauen und Smart-Vorschauen atomar. `XMPList` kodiert Listen für Export und
-Sidecars.
+Vorschauen und Smart-Vorschauen atomar, und nur Dateien, die sich dekodieren lassen:
+Bei einem Probeimport von 69.597 Fotos meldete der Encoder von macOS (27.3) einmal
+Erfolg für eine Miniatur, die sein eigener Decoder nicht lesen kann. ImageIO nennt bei
+so einer Datei keinen Fehler. Es liefert ein Bild der richtigen Größe, das nichts
+zeichnet und dessen `dataProvider?.data` nil ist. Darauf achtet `writeHEIC` und kodiert
+das Bild noch einmal, insgesamt höchstens dreimal. `XMPList` kodiert Listen für Export
+und Sidecars.
 
 ## 8. Die App
 
