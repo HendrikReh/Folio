@@ -1,7 +1,7 @@
 # ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
-  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.12.0"><img src="https://img.shields.io/badge/Version-0.12.0-9B5DE5" alt="Version 0.12.0"></a>
+  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.13.0"><img src="https://img.shields.io/badge/Version-0.13.0-9B5DE5" alt="Version 0.13.0"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -18,9 +18,9 @@ Your originals stay in their folders. Folio saves edits in a local catalog,
 and smart previews let you keep working when a drive is disconnected. Folio
 was designed around a library of about 100,000 Canon and Sony RAW files.
 
-**[Download Folio 0.12.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip)** ·
-[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS) ·
-[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0)
+**[Download Folio 0.13.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip)** ·
+[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS) ·
+[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.13.0)
 
 ![Folio's library with folders and collections on the left, photos in the middle and the details of the selected photo on the right](docs/assets/screens/library-en.webp)
 
@@ -49,7 +49,7 @@ before building. The app needs the SwiftUI macros that ship with Xcode.
 
 ## Try Folio with a temporary catalog
 
-Download the [0.12.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.12.0)
+Download the [0.13.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.13.0)
 or clone the repository. Open Terminal in the project folder and keep the same
 shell open for the CLI examples.
 
@@ -176,27 +176,30 @@ output names.
 
 ## Status
 
-[Version 0.12.0](CHANGELOG.md) takes a photo from DxO PureRAW through Folio to
-Affinity and back, and gives you new ways to sort a library.
+[Version 0.13.0](CHANGELOG.md) shows you the photos before it adds them, copies them
+from memory cards and Apple Photos, and finds damaged originals.
 
-- **From PureRAW.** Let PureRAW open its results in Folio with “Export to
-  application”. Folio imports them, selects them and stacks them on their RAW, even
-  if the RAW arrives later. **Photo › Find Older Results** does the same for files
-  that are already there.
-- **To Affinity and back.** **Photo › Edit In › Affinity** opens the photo as you
-  developed it, as a 16-bit TIFF. Folio shows every later save by itself. See
-  [image editors](docs/Manual.md#9-external-raw-developers-and-image-editors).
-- **Smart collections.** Build a rule from conditions, change it whenever you like and
-  watch the number of matching photos. Photos meet all, at least one or none of them.
-- **Groups.** Put collections into groups, and groups into one another. A group shows
-  the photos of everything in it.
-- **Faster keys.** With **Photo › Auto Advance** or Caps Lock, Folio goes to the next
-  photo after P, X, U and 0–5. ⌘[ and ⌘] rotate photos (⌘Ö and ⌘Ä on a German
-  keyboard).
+- **Choose before importing.** Add a folder, look at its photos and untick the ones or
+  the subfolders you do not want. Type keywords for all of them in the same window.
+- **Copy from a memory card.** Folio puts copies into your folder, by day if you like, and
+  names them by a pattern of yours. It compares every copy with the card, keeps RAW, JPEG
+  and XMP files together and never replaces a file. See
+  [first steps](docs/Manual.md#2-first-steps).
+- **Copy from Apple Photos.** **File › Copy from Apple Photos** fetches the unedited
+  originals of the photos you pick, from iCloud if need be.
+- **Find damaged originals.** Import marks RAW files that are incomplete. **Photo › Check
+  Originals for Damage** also reads the RAW data of CR2 and losslessly compressed DNG
+  files. The sidebar gathers what it finds.
+- **Larger thumbnails.** Drag the slider until four photos fill the grid.
+- **Quicker to sort and search.** Drag collections and groups in the sidebar. Searching for
+  “Places” also finds photos with the keyword “Iceland” below it.
+- **Rejected photos stay on your drive.** Folio no longer moves files to the Trash. It
+  takes rejected photos out of the catalog and leaves them out of the next import.
 
-The first time 0.12.0 opens a catalog from an earlier version, Folio backs up the
-database and then upgrades it. Folio 0.11.0 can still open that catalog. It shows all
-collections in one list, and smart collections with new kinds of rule as empty. Use
+The first time 0.13.0 opens a catalog from an earlier version, Folio backs up the
+database and then upgrades it. Folio 0.12.0 can still open that catalog. It adds excluded
+photos again when you import their folder, and shows smart collections that look for
+damaged files as empty. Use
 0.11.0 or later for photos with sky masks, because 0.10.1 can interpret them
 as gradients. Luminosity masks need 0.10.0 or later.
 
@@ -206,11 +209,15 @@ even with sidecars enabled. Names alone cannot restore face regions after a crop
 
 ### Limits and test coverage
 
-- The original RAW sample set covered four photos from the Canon EOS-1D X
-  and 5D Mark III (CR2) and Sony ILCE-7M2 (ARW), plus four DNGs made by DxO
-  PureRAW 4. It did not cover the EOS-1D X Mark II or CR3. The [sample tests](docs/TestManual.md)
-  use local files under `assets/RAW` and `assets/PureRAW<version>`. These
-  files are excluded from Git.
+- About 65,000 RAW files have been imported and decoded once: CR2 from the Canon EOS-1D X,
+  5D Mark III, PowerShot G10 and S95, ARW from the Sony ILCE-7 and ILCE-7M2, and RAF from
+  the Fujifilm X100S. Colors were checked closely on only a few of them and on four DNGs
+  from DxO PureRAW 4. The EOS-1D X Mark II, CR3 and NEF are untested. The
+  [sample tests](docs/TestManual.md) use local files under `assets/RAW` and
+  `assets/PureRAW<version>`, which are excluded from Git.
+- Copying was tried with FAT32 and exFAT disk images, not with a real card in a reader.
+  From Apple Photos, two JPEGs were copied. RAW and JPEG pairs, Live Photos and downloads
+  from iCloud are untested with a real library.
 - Smart previews use HEIC at 2560 px.
 - A DNG export contains the developed picture. Keep the original RAW for the
   sensor data. Apple's RAW decoder can mute saturated colours. In RawTherapee

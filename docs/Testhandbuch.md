@@ -5,7 +5,7 @@
 Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer
 neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut,
 was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für
-Version 0.12.0.
+Version 0.13.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie der Code aufgebaut
 ist, steht im [Entwicklerhandbuch](Entwicklerhandbuch.md).
@@ -134,6 +134,9 @@ Stand der Prüfung mit echten RAW-Dateien:
 | Canon EOS-1D X | CR2 | Ja |
 | Canon EOS 5D Mark III | CR2 | Ja |
 | Sony ILCE-7M2 | ARW | Ja |
+| Canon PowerShot G10 und S95 | CR2 | Einmal importiert und dekodiert, Farben nicht angesehen |
+| Sony ILCE-7 | ARW | Einmal importiert und dekodiert, Farben nicht angesehen |
+| Fujifilm X100S | RAF | Einmal importiert und dekodiert, Farben nicht angesehen |
 | Canon EOS-1D X Mark II | CR2 | Nein |
 | Kameras mit CR3 | CR3 | Nein |
 | DxO PureRAW 4 (aus den drei CR2 und dem ARW oben) | lineares DNG | Ja |

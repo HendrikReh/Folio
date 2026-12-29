@@ -5,7 +5,7 @@
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
-Version 0.12.0.
+Version 0.13.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
 im [Testhandbuch](Testhandbuch.md). Kompakte Regeln und Einstiegspunkte für
@@ -1043,9 +1043,9 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   aktuelle Foto-ID. Das Ausschließen abgelehnter Fotos wartet auf eine passende
   Generation und den aktuellen Suchtext.
 - **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an. Export,
-  Smart-Vorschauen, Miniaturen und das Öffnen in einer Bildbearbeitung laufen über
-  `OutputJob.start`, jeweils nur einer zugleich: Es führt die Meldung, solange der Auftrag läuft und wenn er endet,
-  scheitert oder abgebrochen wird.
+  Smart-Vorschauen, Miniaturen, die Prüfung auf Schäden und das Öffnen in einer
+  Bildbearbeitung laufen über `OutputJob.start`, jeweils nur einer zugleich: Es führt die
+  Meldung, solange der Auftrag läuft und wenn er endet, scheitert oder abgebrochen wird.
   `LibraryChange` erfasst den vorherigen Zustand in derselben Transaktion.
   Rückgängig und Wiederholen arbeiten auf den ursprünglichen IDs. Rendern und
   Beenden warten auf offene Schreibvorgänge. `finishImport` erneuert Miniaturen
@@ -1218,7 +1218,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v22-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v23-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
@@ -1355,8 +1355,9 @@ Die Bilder der Handbücher liegen in [assets/screens](assets/screens/README.md),
 eine Datei. Nimm die neu auf, die etwas zeigen, was du geändert hast, immer in beiden Sprachen.
 
 1. Verwende nur Fotos, die veröffentlicht werden dürfen. Die [Liste](assets/screens/README.md)
-   nennt die CC0-Fotos der jetzigen Bilder. Kopiere sie mit sprechenden Namen in einen
-   Ordner je Sprache.
+   nennt die CC0-Fotos der jetzigen Bilder. Wikimedia Commons gibt höchstens rund zehn
+   Originale am Stück her; die 1920 px breiten Fassungen dort sind groß genug. Kopiere die
+   Fotos mit sprechenden Namen in einen Ordner je Sprache.
 2. Importiere sie in einen Wegwerfkatalog namens `Folio.folio`, denn die Titelleiste zeigt
    diesen Namen. Vergib Bewertungen, Markierungen, Stichwörter, Sammlungen und eine Gruppe.
 3. Starte die App mit `FOLIO_CATALOG` und `FOLIO_LANGUAGE` und hole sie nach vorn, damit
@@ -1369,7 +1370,9 @@ eine Datei. Nimm die neu auf, die etwas zeigen, was du geändert hast, immer in 
    cwebp -q 88 fenster.png -o docs/assets/screens/loupe-de.webp
    ```
 
-   Bei einem Dialog schneide das Bild auf den Dialog und einen schmalen Rand zu.
+   Bei einem Dialog schneide das Bild auf den Dialog und einen schmalen Rand zu. Das
+   Importfenster in `import-de.webp` gehört zu einem Katalog, der nur einen Teil der Ordner
+   kennt. So zeigt es neue Fotos und einige „Im Katalog“.
 5. Die Nummern in `window-de.webp` und `window-en.webp` entsprechen der Liste in
    Abschnitt 3 des Handbuchs. Ändere beides zusammen.
 
@@ -1604,8 +1607,10 @@ Damit niemand sie für erledigt hält:
   kommt aus dem eingebetteten Bild; ist das für die Vorschau zu klein, dekodiert ImageIO
   das RAW. CR2 von Canon sehen in beiden gleich aus, Dateien von Sony und Fujifilm sind
   in der Lupe manchmal dunkler, ein DNG mit der Rauschminderung von Lightroom deutlich.
-- Eine von rund 70.000 Miniaturen geriet schwarz, ohne eine Fehlermeldung. Elf weitere
-  Importe dieses Fotos gelangen; die Ursache ist unbekannt.
+- Der Encoder von macOS schrieb eine von rund 70.000 Miniaturen als HEIC, das sich nicht
+  dekodieren lässt. Neue Dateien prüft `HEICFile` ([Abschnitt 7](#7-nebenläufigkeit)),
+  nach solchen Bildern aus 0.12.0 oder älter sucht Folio aber nicht. „Miniaturen neu
+  erstellen“ ersetzt sie.
 - Der Import verarbeitet nur vier Dateien gleichzeitig (`PictureWork.backgroundLimit`,
   seit 0.10.0), damit die Lupe flüssig bleibt. Auf einem M4 Pro mit 14 Kernen schaffte
   er 72 der RAW-Beispiele je Sekunde, mit 14 gleichzeitig 143. Wie viele die Lupe

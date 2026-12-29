@@ -4,7 +4,7 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It covers version 0.12.0.
+catalog, a filter, a control, a text, a release. It covers version 0.13.0.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). Concise rules and navigation pointers for coding
@@ -971,8 +971,8 @@ sidecars.
   share it while order stays unchanged. The loupe observes the focused ID.
   Excluding rejected photos waits for a matching query generation and search string.
 - **Jobs.** `ActivityBar` shows independent job notes. Export, smart previews,
-  thumbnails and opening photos in an image editor run through `OutputJob.start`, each
-  one at a time: it keeps the note while the
+  thumbnails, the check for damage and opening photos in an image editor run through
+  `OutputJob.start`, each one at a time: it keeps the note while the
   job runs, and when it ends, fails or is cancelled. `LibraryChange` captures
   prior values within the write transaction. Undo and redo retain the original
   IDs. Rendering and termination await pending saves. `finishImport` refreshes
@@ -1127,7 +1127,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### A field in the catalog
 
-1. In `Catalog.swift`, append a new step `registerMigration("v22-…")`.
+1. In `Catalog.swift`, append a new step `registerMigration("v23-…")`.
 2. Extend the record in `Records.swift` or in the file of the subject.
 3. Adjust the read models in `Queries.swift` if the interface shows the field.
 4. If the field is to be searchable: add it to the view `assetSearchSource`, create
@@ -1257,7 +1257,9 @@ The pictures in the manuals are in [assets/screens](assets/screens/README.md), o
 per language. Retake the ones that show something you changed, always in both languages.
 
 1. Use only photographs that may be published. The [list](assets/screens/README.md) names
-   the CC0 photos shown so far. Copy them into one folder per language with speaking names.
+   the CC0 photos shown so far. Wikimedia Commons refuses more than about ten originals in
+   a row; its versions 1920 px wide are large enough. Copy the photos into one folder per
+   language with speaking names.
 2. Import them into a throwaway catalog named `Folio.folio`, because the title bar shows
    this name. Add ratings, flags, keywords, collections and a group.
 3. Start the app with `FOLIO_CATALOG` and `FOLIO_LANGUAGE` and bring it to the front, so
@@ -1270,7 +1272,9 @@ per language. Retake the ones that show something you changed, always in both la
    cwebp -q 88 window.png -o docs/assets/screens/loupe-en.webp
    ```
 
-   For a dialog, crop the picture to the dialog and a narrow margin.
+   For a dialog, crop the picture to the dialog and a narrow margin. The import window in
+   `import-en.webp` belongs to a catalog that has only some of the folders, so that it
+   shows new photos and some “In the catalog”.
 5. The numbers in `window-en.webp` and `window-de.webp` match the list in section 3 of
    the manual. Change both together.
 
@@ -1491,8 +1495,9 @@ So that nobody takes them for done:
   from the embedded picture; where that is too small for the preview, ImageIO decodes the
   RAW. Canon CR2 look the same in both, Sony and Fujifilm files are at times darker in
   the loupe, a DNG with Lightroom's noise reduction clearly so.
-- One of about 70,000 thumbnails came out black, without an error. Eleven more imports
-  of that photo went well; the cause is unknown.
+- macOS's encoder wrote one of about 70,000 thumbnails as a HEIC that nobody can decode.
+  `HEICFile` checks new files ([section 7](#7-concurrency)), but Folio does not look for
+  such pictures from 0.12.0 or older. “Make Thumbnails Again” replaces them.
 - Import works on only four files at a time (`PictureWork.backgroundLimit`, since
   0.10.0) to keep the loupe responsive. On a 14-core M4 Pro it managed 72 of the RAW
   samples per second, with 14 at a time 143. How many the loupe can take has not been
