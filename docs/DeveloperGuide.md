@@ -564,8 +564,9 @@ that 0.6.0 wrote of Sony ARW, or for a damaged one.
 **Export** (`Exporter.run`). Renders each photo with its settings (16 bits for TIFF
 and DNG, and for PNG on request, `ExportOptions.isDeep`) and writes JPEG, HEIC,
 TIFF, PNG or DNG. It never overwrites, cleans the name so that a template cannot
-leave the folder, writes to a temporary file and renames. If the original is
-missing, it takes the smart preview. For DNG it renders in linear Rec. 2020
+leave the folder, writes to a temporary file and renames. A HEIC must be decodable
+first (`HEICFile`, [section 7](#7-concurrency)). If the original is missing, it takes
+the smart preview. For DNG it renders in linear Rec. 2020
 (`LinearDNG.colorSpace`; the colour profile in the options does not apply to it) and
 hands the picture to `LinearDNG.write`, since ImageIO reads DNG but does not write
 it. The metadata goes along twice: as properties (EXIF, TIFF, IPTC, GPS) and as XMP
@@ -958,8 +959,9 @@ previews and smart previews, and only files that can be decoded: in a trial impo
 of 69,597 photos macOS's encoder (27.3) once reported success for a thumbnail its own
 decoder cannot read. ImageIO gives no error for such a file. It hands out an image of
 the right size that draws nothing and whose `dataProvider?.data` is nil, so
-`writeHEIC` looks at that and encodes the picture again, three times at most.
-`XMPList` encodes lists for export and sidecars.
+`HEICFile.write` looks at that and has the picture encoded again, three times at most.
+The export writes its HEIC files through it too. `XMPList` encodes lists for export and
+sidecars.
 
 ## 8. The app
 

@@ -204,6 +204,63 @@ extension ImporterTests {
         #expect(try Data(contentsOf: taken) == Data("other".utf8))
     }
 
+    /// macOS's encoder can report success for a HEIC nobody can open, see
+    /// `HEICFile`. Such a file must not leave Folio.
+    @Test func aHEICThatCannotBeDecodedIsExportedAgain() async throws {
+        try await importPhotos(1)
+        let id = try await assetId(named: "IMG_0000.jpg")
+        try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [id], rating: 4) }
+        let file = try #require(try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: [id]) }.first)
+        let original = photos.appending(path: "IMG_0000.jpg")
+        try FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        let exported = exportFolder.appending(path: "IMG_0000.heic")
+        var chosen = ExportOptions()
+        chosen.format = .heic
+        let options = chosen
+
+        let attempts = try await PictureWork.run {
+            var attempts = 0
+            try Exporter.export(
+                file, keywords: FileKeywords(), from: original, isStandIn: false, options: options, to: exported
+            ) { written in
+                attempts += 1
+                if attempts == 1 { try? clearPictureData(of: written) }
+            }
+            return attempts
+        }
+
+        #expect(attempts == 2)
+        #expect(abs(try brightness(of: exported) - brightness(of: original)) < 3)
+        // The second file says the same about itself as the first would have.
+        let tiff = try #require(try properties(of: exported)[kCGImagePropertyTIFFDictionary] as? [CFString: Any])
+        #expect(tiff[kCGImagePropertyTIFFModel] as? String == "Canon EOS-1D X Mark II")
+        let source = try #require(CGImageSourceCreateWithURL(exported as CFURL, nil))
+        #expect(CGImageSourceCopyMetadataAtIndex(source, 0, nil).flatMap(ImageReader.rating(in:)) == 4)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exportFolder.path) == ["IMG_0000.heic"])
+    }
+
+    @Test func aHEICThatNeverCanBeDecodedIsNamedAndNotExported() async throws {
+        try await importPhotos(1)
+        let id = try await assetId(named: "IMG_0000.jpg")
+        let file = try #require(try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: [id]) }.first)
+        let original = photos.appending(path: "IMG_0000.jpg")
+        try FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        let exported = exportFolder.appending(path: "IMG_0000.heic")
+        var chosen = ExportOptions()
+        chosen.format = .heic
+        let options = chosen
+
+        await #expect(throws: ExportError.self) {
+            try await PictureWork.run {
+                try Exporter.export(
+                    file, keywords: FileKeywords(), from: original, isStandIn: false, options: options, to: exported
+                ) { try? clearPictureData(of: $0) }
+            }
+        }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exportFolder.path).isEmpty)
+    }
+
     @Test func aNameTemplateCannotLeadOutOfTheFolder() {
         let file = AssetFile(
             assetId: 1, uuid: "u", volumeUUID: "v", folderPath: "", fileName: "a.jpg", captureTime: nil, rating: 3,

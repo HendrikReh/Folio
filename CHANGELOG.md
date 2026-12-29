@@ -88,6 +88,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   selbst nicht lesen kann, und meldet keinen Fehler. Folio prüft jetzt jede Miniatur und
   jede Vorschau nach dem Schreiben und schreibt sie bei Bedarf noch einmal. Was schon im
   Katalog ist, stellt „Foto › Vorschauen › Miniaturen neu erstellen“ richtig.
+- Auch beim Export prüft Folio jede HEIC-Datei nach dem Schreiben und schreibt sie bei
+  Bedarf noch einmal. Lässt sie sich auch dann nicht öffnen, nennt Folio das Foto als
+  Fehler, statt eine unbrauchbare Datei als exportiert zu melden.
 
 ## [0.12.0] – 2026-12-25
 
