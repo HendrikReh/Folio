@@ -8,6 +8,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Der Import von JPEGs und Canon-RAWs (CR2) ist auf einem Mac mit vielen Kernen bis zu
+  doppelt so schnell: Folio liest bis zu zehn solcher Dateien gleichzeitig statt vier. Auf
+  einem M4 Pro kamen 141 statt 70 CR2 pro Sekunde herein, ohne dass die Lupe daneben
+  spürbar langsamer wurde. RAWs, die dekodiert werden müssen, und HEICs bleiben bei vier,
+  weil mehr davon nichts bringt. Auf Macs mit acht Kernen ändert sich nichts.
 - Der Import von RAWs, die nur ein kleines Bild einbetten, etwa von Sony und Fujifilm,
   dauert etwa dreimal so lange, weil Folio für die Miniatur das RAW dekodiert. Bei Canon
   ändert sich nichts.

@@ -1030,7 +1030,8 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
 - **Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.** Der
   Vorschau-Generator, das Neuerstellen der Miniaturen, die Smart-Vorschauen und
   die Analyse arbeiten in Gruppen von höchstens vier, Export und Entwickeln ein
-  Foto nach dem anderen. So bleibt die App unter der Grenze von `PictureWork`, und
+  Foto nach dem anderen. Nur der Import liest mehr Dateien gleichzeitig (siehe
+  unten). So bleibt die App unter der Grenze von `PictureWork`, und
   die Lupe wartet nicht hinter einem Lauf im Hintergrund. `PictureWork.forEach`
   übernimmt das für eine Liste von Fotos: Es meldet jedes Ergebnis, sobald es da
   ist, und beginnt nach einem Abbruch nichts Neues mehr. `PictureWork.map` liefert
@@ -1049,8 +1050,25 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   (`AppNapPause`); Import, Vorschauen und Export hinter einem anderen Fenster tun es
   nicht.
 
-Der Import schickt pro 64er-Stapel höchstens vier Dateien gleichzeitig über
-`PictureWork`. `PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,
+Der Import schickt 64er-Stapel in zwei Runden über `PictureWork`. In der ersten liest er
+bis zu `PictureWork.readLimit` Dateien gleichzeitig: zehn oder so viele, dass vier Kerne
+frei bleiben, aber nie weniger als `backgroundLimit`. JPEGs und RAWs, die ein JPEG in
+voller Größe einbetten (CR2 laut `EmbeddedPicture`, DNG laut `DNGInput.embedsFullSize`),
+bekommen dort ihre Miniatur. Die anderen warten auf die zweite Runde, die höchstens vier
+gleichzeitig dekodiert. Gemessen auf einem M4 Pro mit 14 Kernen neben der Lupe
+(`ImportSpeedTests`, 29. Dezember 2026):
+
+| Dateien | 4 gleichzeitig | 10 gleichzeitig | Lupe ohne Import, mit 4, mit 10 |
+| --- | --- | --- | --- |
+| 494 CR2 und ein ARW, externe SSD, nicht im Speicher | 70 je Sekunde | 141 je Sekunde | 57 ms (im Speicher), 55 ms, 67 ms |
+| 192 JPEGs mit 18 Megapixeln | 81 | 140 | 38 ms, 39 ms, 39 ms |
+| 64 ARW, alle zehn auf einmal dekodiert | 16 | 14 | 293 ms, 306 ms, 760 ms |
+| 96 HEICs, alle zehn auf einmal dekodiert | 12 | 11 | 70 ms, 186 ms, 479 ms |
+
+Wegen der letzten beiden Zeilen hat das Dekodieren seine eigene Grenze: Die Decoder von
+macOS nutzen schon für ein einzelnes Bild den ganzen Mac.
+
+`PreviewRenderer.writeHEIC` veröffentlicht Miniaturen,
 Vorschauen und Smart-Vorschauen atomar, und nur Dateien, die sich dekodieren lassen:
 Bei einem Probeimport von 69.597 Fotos meldete der Encoder von macOS (27.3) einmal
 Erfolg für eine Miniatur, die sein eigener Decoder nicht lesen kann. ImageIO nennt bei
@@ -1642,11 +1660,11 @@ Damit niemand sie für erledigt hält:
   dekodieren lässt. Neue Dateien prüft `HEICFile` ([Abschnitt 7](#7-nebenläufigkeit)),
   nach solchen Bildern aus 0.12.0 oder älter sucht Folio aber nicht. „Miniaturen neu
   erstellen“ ersetzt sie.
-- Der Import verarbeitet nur vier Dateien gleichzeitig (`PictureWork.backgroundLimit`,
-  seit 0.10.0), damit die Lupe flüssig bleibt. Auf einem M4 Pro mit 14 Kernen schaffte
-  er 72 der RAW-Beispiele je Sekunde, mit 14 gleichzeitig 143. Wie viele die Lupe
-  verträgt, ist nicht ausprobiert. Das Importtempo im
-  [Testhandbuch](Testhandbuch.md#lasttest-mit-100000-fotos) stammt aus der Zeit davor.
+- Der Import dekodiert andere RAWs als CR2 und DNG auch dann nur zu viert, wenn sie ein
+  JPEG in voller Größe einbetten, wie es das NEF einer Nikon tun kann: `EmbeddedPicture`
+  erkennt das nicht. Wie viele Dateien gleichzeitig die Lupe verträgt, ist nur auf einem
+  M4 Pro mit 14 Kernen gemessen und nicht mit dem echten Bestand unten: Der kam mit vier
+  gleichzeitig herein.
 - Der Katalog ist mit 100.000 erfundenen Fotos gemessen (`ScaleTests`) und mit einem
   echten Bestand von rund 70.000 Fotos auf einer externen SSD. Dort importierte ein
   M4 Pro 58 Fotos je Sekunde, machte 16 Standard-Vorschauen und analysierte rund 96; das

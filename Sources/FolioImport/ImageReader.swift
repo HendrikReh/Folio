@@ -210,6 +210,13 @@ struct ImageReader {
         return abs(Double(preview.width) / Double(preview.height) / ratio - 1) < 0.03
     }
 
+    /// True if the thumbnail may take more than reading a JPEG: decoding RAW data, a HEIC or a
+    /// large TIFF. `longEdge` is that of the picture.
+    func hasToDecode(longEdge: Int) -> Bool {
+        if CGImageSourceGetType(source) as String? == UTType.jpeg.identifier { return false }
+        return !(dng?.embedsFullSize ?? EmbeddedPicture.isFullSize(in: url, longEdge: longEdge))
+    }
+
     /// True if the thumbnail of `url` has to show the RAW data, as the loupe does. Not if the
     /// file is incomplete: ImageIO shows a RAF that was cut off all black, and the embedded
     /// preview may be all that is left of the photo.

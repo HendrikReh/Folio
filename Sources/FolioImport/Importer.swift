@@ -3,6 +3,7 @@ import FolioCore
 import FolioRender
 import Foundation
 import GRDB
+import ImageIO
 
 /// Counters reported while an import runs.
 public struct ImportProgress: BatchResult, Sendable, Equatable {
@@ -116,6 +117,9 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
 public struct Importer: Sendable {
     public let catalog: Catalog
     public var batchSize = 64
+    /// How many files are read at once. No more than `PictureWork.backgroundLimit` of them
+    /// are decoded at once.
+    public var concurrency = PictureWork.readLimit
     /// The largest preview the photos read by this import should get. For anything
     /// above the thumbnail they go on the `PreviewRequest` list.
     public var previewLevel = PreviewLevel.thumbnail
@@ -125,6 +129,10 @@ public struct Importer: Sendable {
     /// from the files. Files that are skipped because they are unchanged do not get them.
     public var keywords: [[String]] = []
     var volumeRoot: @Sendable (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) }
+    /// There for the tests.
+    var writeThumbnail: @Sendable (CGImageSource, URL, URL) throws -> Void = {
+        try ImageReader.writeThumbnail(from: $0, url: $1, to: $2)
+    }
     /// See `PhotoCopier.written`.
     var copyWritten: @Sendable (URL) throws -> Void = { _ in }
 
@@ -391,21 +399,49 @@ public struct Importer: Sendable {
     }
 
     /// The results come in the order of the batch.
+    ///
+    /// Files whose picture has to be decoded get their thumbnail in a second round, fewer at
+    /// once. macOS's decoders use the whole Mac for a single picture already: ten RAWs at
+    /// once were no faster than four, and the loupe took twice as long beside them.
     private func process(_ batch: [WorkItem]) async throws -> [Result<ProcessedFile, any Error>] {
-        let previews = catalog.previews
         // Somebody waits for an import. At the default priority other programs crowd it
         // out on a busy Mac: 96 RAWs took 40 seconds and more instead of 3.
-        return try await PictureWork.map(batch, qos: .userInitiated) { item in
-            Result { try Self.processFile(item, previews: previews) }
+        var results = try await PictureWork.map(batch, limit: concurrency, qos: .userInitiated) { item in
+            Result {
+                let reader = try ImageReader(item.file.url)
+                var file = try Self.readFile(item, with: reader)
+                file.waitsForThumbnail = reader.hasToDecode(longEdge: max(file.metadata.width ?? 0, file.metadata.height ?? 0))
+                if !file.waitsForThumbnail { try makeThumbnail(for: file, with: reader) }
+                return file
+            }
+        }
+        let waiting = results.enumerated().compactMap { index, result in
+            (try? result.get()).flatMap { $0.waitsForThumbnail ? (index: index, file: $0) : nil }
+        }
+        let made = try await PictureWork.map(
+            waiting, limit: min(concurrency, PictureWork.backgroundLimit), qos: .userInitiated
+        ) { _, file in
+            Result {
+                try makeThumbnail(for: file, with: ImageReader(file.file.url))
+                return file
+            }
+        }
+        for (item, result) in zip(waiting, made) { results[item.index] = result }
+        return results
+    }
+
+    private func makeThumbnail(for file: ProcessedFile, with reader: ImageReader) throws {
+        let previews = catalog.previews
+        try writeThumbnail(reader.source, file.file.url, previews.thumbnailURL(for: file.uuid))
+        if file.existing != nil {
+            // The file changed, so its larger previews show an old picture.
+            previews.remove([.standard, .full], for: file.uuid)
+            previews.removeSmart(for: file.uuid)
         }
     }
 
-    private static func processFile(
-        _ item: WorkItem,
-        previews: PreviewStore
-    ) throws -> ProcessedFile {
+    private static func readFile(_ item: WorkItem, with reader: ImageReader) throws -> ProcessedFile {
         let url = item.file.url
-        let reader = try ImageReader(url)
         var metadata = try reader.metadata()
         let sidecar = Sidecar.content(for: url)
         metadata.keywords += sidecar.keywords
@@ -423,21 +459,10 @@ public struct Importer: Sendable {
         // What only reading the whole file could find does not go away because the file
         // got a new date.
         let check = try OriginalCheck.run(url, depth: item.existing?.damage == nil ? .structure : .everything)
-        let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
-        try ImageReader.writeThumbnail(
-            from: reader.source,
-            url: url,
-            to: previews.thumbnailURL(for: uuid)
-        )
-        if item.existing != nil {
-            // The file changed, so its larger previews show an old picture.
-            previews.remove([.standard, .full], for: uuid)
-            previews.removeSmart(for: uuid)
-        }
         return ProcessedFile(
             file: item.file,
             existing: item.existing,
-            uuid: uuid,
+            uuid: item.existing?.assetUUID ?? UUID().uuidString.lowercased(),
             partialHash: hash,
             finding: check.finding,
             metadata: metadata
@@ -567,6 +592,8 @@ struct ProcessedFile: Sendable {
     var partialHash: String
     var finding: OriginalCheck.Finding?
     var metadata: ImageMetadata
+    /// True as long as the thumbnail is missing because the picture has to be decoded for it.
+    var waitsForThumbnail = false
 }
 
 extension ExcludedFile {

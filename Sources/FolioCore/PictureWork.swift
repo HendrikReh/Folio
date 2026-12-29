@@ -30,6 +30,10 @@ public enum PictureWork {
     /// and more, and the loupe needs room beside it.
     public static let backgroundLimit = min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
 
+    /// How many files an import reads at once. With most of them it is done quickly, and
+    /// four cores stay free for the loupe. Pictures it has to decode go by `backgroundLimit`.
+    public static let readLimit = min(10, max(backgroundLimit, ProcessInfo.processInfo.activeProcessorCount - 4))
+
     private static let gate = Gate(limit: limit)
 
     public static func run<T: Sendable>(
