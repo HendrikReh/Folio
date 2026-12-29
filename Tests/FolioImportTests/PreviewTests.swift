@@ -356,14 +356,9 @@ extension ImporterTests {
         return DecodedImage(try #require(context.makeImage()))
     }
 
-    /// Writes a HEIC as Folio does and clears its picture data, so that it cannot be
-    /// decoded any more.
+    /// Writes a HEIC as Folio does that cannot be decoded.
     private static func encodeSpoiled(_ image: CGImage, quality: Double, to url: URL) -> Bool {
-        guard PreviewRenderer.encodeHEIC(image, quality: quality, to: url), var data = try? Data(contentsOf: url),
-            let start = data.range(of: Data("mdat".utf8))?.upperBound
-        else { return false }
-        data.replaceSubrange(start..., with: Data(count: data.count - start))
-        return (try? data.write(to: url)) != nil
+        PreviewRenderer.encodeHEIC(image, quality: quality, to: url) && (try? clearPictureData(of: url)) != nil
     }
 
     private func files(beside url: URL) throws -> [String] {

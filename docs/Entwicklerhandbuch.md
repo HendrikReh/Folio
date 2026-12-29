@@ -592,7 +592,8 @@ hat, oder für eine beschädigte.
 **Export** (`Exporter.run`). Rendert jedes Foto mit seinen Einstellungen (16 Bit für
 TIFF und DNG, für PNG auf Wunsch, `ExportOptions.isDeep`) und schreibt JPEG, HEIC,
 TIFF, PNG oder DNG. Er überschreibt nie, säubert den Namen, damit eine Vorlage den
-Ordner nicht verlassen kann, schreibt in eine vorläufige Datei und benennt um. Fehlt
+Ordner nicht verlassen kann, schreibt in eine vorläufige Datei und benennt um. Ein HEIC
+muss sich vorher dekodieren lassen (`HEICFile`, [Abschnitt 7](#7-nebenläufigkeit)). Fehlt
 das Original, nimmt er die Smart-Vorschau. Für DNG rendert er in linearem Rec. 2020
 (`LinearDNG.colorSpace`, das Farbprofil der Optionen gilt dafür nicht) und gibt das
 Bild `LinearDNG.write`, denn ImageIO liest DNG, schreibt es aber nicht. Die
@@ -1029,9 +1030,9 @@ Vorschauen und Smart-Vorschauen atomar, und nur Dateien, die sich dekodieren las
 Bei einem Probeimport von 69.597 Fotos meldete der Encoder von macOS (27.3) einmal
 Erfolg für eine Miniatur, die sein eigener Decoder nicht lesen kann. ImageIO nennt bei
 so einer Datei keinen Fehler. Es liefert ein Bild der richtigen Größe, das nichts
-zeichnet und dessen `dataProvider?.data` nil ist. Darauf achtet `writeHEIC` und kodiert
-das Bild noch einmal, insgesamt höchstens dreimal. `XMPList` kodiert Listen für Export
-und Sidecars.
+zeichnet und dessen `dataProvider?.data` nil ist. Darauf achtet `HEICFile.write` und
+lässt das Bild noch einmal kodieren, insgesamt höchstens dreimal. Auch der Export
+schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und Sidecars.
 
 ## 8. Die App
 

@@ -256,9 +256,11 @@ public struct Exporter: Sendable {
 
     // MARK: One photo
 
+    /// `written` runs each time ImageIO has written the file, before a HEIC is checked and
+    /// the file gets its name. It is there for the tests.
     static func export(
         _ file: AssetFile, keywords: FileKeywords, people: [NamedFace] = [], from url: URL, isStandIn: Bool,
-        options: ExportOptions, to destination: URL
+        options: ExportOptions, to destination: URL, written: (URL) -> Void = { _ in }
     ) throws {
         guard let source = try RenderSource(validating: url, isStandIn: isStandIn),
             var image = DevelopPipeline.image(
@@ -321,18 +323,21 @@ public struct Exporter: Sendable {
                 throw ExportError.cannotWrite(destination)
             }
         } else {
-            guard
-                let output = CGImageDestinationCreateWithURL(
-                    temporary as CFURL, options.format.type.identifier as CFString, 1, nil)
-            else {
-                throw ExportError.cannotWrite(destination)
+            func encode() -> Bool {
+                guard
+                    let output = CGImageDestinationCreateWithURL(
+                        temporary as CFURL, options.format.type.identifier as CFString, 1, nil)
+                else { return false }
+                if let xmp {
+                    CGImageDestinationAddImageAndMetadata(output, picture, xmp, properties as CFDictionary)
+                } else {
+                    CGImageDestinationAddImage(output, picture, properties as CFDictionary)
+                }
+                guard CGImageDestinationFinalize(output) else { return false }
+                written(temporary)
+                return true
             }
-            if let xmp {
-                CGImageDestinationAddImageAndMetadata(output, picture, xmp, properties as CFDictionary)
-            } else {
-                CGImageDestinationAddImage(output, picture, properties as CFDictionary)
-            }
-            guard CGImageDestinationFinalize(output) else {
+            guard options.format == .heic ? HEICFile.write(to: temporary, encode: encode) : encode() else {
                 throw ExportError.cannotWrite(destination)
             }
         }

@@ -41,6 +41,15 @@ func properties(of url: URL) throws -> [CFString: Any] {
     return try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
 }
 
+/// Clears the picture data of a HEIC, so that it cannot be decoded any more. ImageIO still
+/// hands out an image of the right size for it.
+func clearPictureData(of url: URL) throws {
+    var data = try Data(contentsOf: url)
+    let start = try #require(data.range(of: Data("mdat".utf8))).upperBound
+    data.replaceSubrange(start..., with: Data(count: data.count - start))
+    try data.write(to: url)
+}
+
 /// The mean brightness of an image file, 0 … 255.
 func brightness(of url: URL) throws -> Double {
     let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
