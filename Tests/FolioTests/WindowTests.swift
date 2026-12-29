@@ -1555,6 +1555,62 @@ import FolioRender
         #expect(second.folderProblem != nil)
     }
 
+    @Test func copiesAreNamedByAPattern() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suite = "folio-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let (photos, archive) = (root.appending(path: "Photos"), root.appending(path: "Archive"))
+        for folder in [photos, archive] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        for (index, name) in ["one.jpg", "two.jpg"].enumerated() {
+            try writeImage(photos.appending(path: name), gray: 0.3 + 0.3 * Double(index))
+        }
+        let preview = ImportPreview([photos], catalog: catalog, copies: true, defaults: defaults)
+        #expect(!preview.renames && preview.pattern == NamePattern() && preview.savedPatterns.isEmpty)
+        preview.folder = archive
+        preview.subfolders = .none
+        await preview.scan()
+        await preview.checkTask?.value
+        #expect(preview.isReady && preview.destination?.names == nil)
+        // Else the old name would stand there for a moment once names are to be new.
+        await preview.updateExample()
+        #expect(preview.example == nil)
+
+        preview.renames = true
+        preview.pattern.text = "Trip_{rating}"
+        #expect(!preview.isReady)
+        preview.pattern.text = "Trip"
+        let end = preview.insert(.number, at: nil)
+        #expect(preview.pattern.text == "Trip{seq}" && end == preview.pattern.text.endIndex)
+        let text = preview.pattern.text
+        let place = text.index(text.startIndex, offsetBy: 4)
+        let behind = preview.insert(.date, at: place..<place)
+        #expect(preview.pattern.text == "Trip{date}{seq}" && preview.pattern.text[behind...] == "{seq}")
+        preview.pattern = NamePattern("Trip_{seq}", start: 5, digits: 2)
+        await preview.updateExample()
+        #expect(preview.example == .init(source: "one.jpg", copy: "Trip_05.jpg"))
+        // The name is that of the first photo that is ticked.
+        preview.setTicks([0], to: false)
+        await preview.updateExample()
+        #expect(preview.example == .init(source: "two.jpg", copy: "Trip_05.jpg"))
+        preview.rememberDestination()
+
+        preview.savePattern(named: " Trip ")
+        preview.pattern.digits = 3
+        preview.savePattern(named: "trip")
+        preview.savePattern(named: "By number")
+        preview.savePattern(named: "  ")
+        let later = ImportPreview([photos], catalog: catalog, copies: true, defaults: defaults)
+        #expect(later.renames && later.pattern == NamePattern("Trip_{seq}", start: 5, digits: 2))
+        #expect(later.savedPatterns.map(\.name) == ["By number", "trip"])
+        later.apply(later.savedPatterns[1])
+        #expect(later.pattern.digits == 3 && later.patternName == "trip")
+        later.deletePattern(later.savedPatterns[1])
+        #expect(later.savedPatterns.map(\.name) == ["By number"] && later.patternName == nil && later.pattern.digits == 3)
+    }
+
     @Test func thePreviewGivesKeywordsToThePhotosAdded() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Photos")

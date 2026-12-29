@@ -67,6 +67,16 @@ def check(binary, root):
     assert "1 already in the catalog" in run(*copy, catalog=copied)
     assert [file.name for file in archive.iterdir()] == ["IMG_1.png"]
     assert "--copy-to" in run("import", source, "--subfolders", "day", expected=64)
+    # New names: the number goes on behind the highest in the folder.
+    (source / "DCIM" / "third.png").write_bytes(png() + b"3")
+    renamed = (*copy, "--rename", "Trip_{seq}", "--start", "7", "--digits", "2")
+    assert "1 copied" in run(*renamed, catalog=copied)
+    (source / "DCIM" / "fourth.png").write_bytes(png() + b"4")
+    assert "1 copied" in run(*renamed[:-4], "--digits", "2", catalog=copied)
+    assert sorted(file.name for file in archive.iterdir()) == ["IMG_1.png", "Trip_07.png", "Trip_08.png"]
+    assert "{rating}" in run(*copy, "--rename", "{rating}", expected=64)
+    assert "{seq}" in run(*copy, "--rename", "{name}", "--start", "7", expected=64)
+    assert "--copy-to" in run("import", source, "--rename", "{name}", expected=64)
     run("caption", "unique.png", "--title", "Unique")
 
     # The pictures name no camera, and the word for that follows the language.

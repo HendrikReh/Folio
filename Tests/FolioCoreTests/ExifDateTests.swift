@@ -47,4 +47,10 @@ import Testing
         #expect(ExifDate.day("2016:13:01 10:00:00") == nil)
         #expect(ExifDate.day("    :  :     :  :  ") == nil)
     }
+
+    @Test func theTimeIsTheOneOfTheCamera() {
+        #expect(ExifDate.time("2016:08:14 07:05:09") == "070509")
+        #expect(ExifDate.time("2016-08-14T23:59:59.123+09:00") == "235959")
+        #expect(ExifDate.time("2016:08:14") == nil && ExifDate.time("2016:08:14 25:00:00") == nil)
+    }
 }

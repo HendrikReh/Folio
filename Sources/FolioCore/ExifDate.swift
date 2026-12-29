@@ -35,6 +35,15 @@ public enum ExifDate {
         return String(format: "%04d-%02d-%02d", parts[0], parts[1], parts[2])
     }
 
+    /// The time by the clock of the camera for a file name, "173205". Nil if there is no such
+    /// time.
+    public static func time(_ text: String) -> String? {
+        let parts = text.split(whereSeparator: { ":- T+Z.".contains($0) }).dropFirst(3).prefix(3).compactMap { Int($0) }
+        guard parts.count == 3, (0...23).contains(parts[0]), (0...59).contains(parts[1]), (0...60).contains(parts[2])
+        else { return nil }
+        return String(format: "%02d%02d%02d", parts[0], parts[1], parts[2])
+    }
+
     package static func zone(fromOffset offset: String) -> TimeZone? {
         let sign: Int
         switch offset.first {

@@ -142,13 +142,14 @@ struct ImageReader {
         return meta
     }
 
-    /// Only the day the photo was taken, by the clock of the camera, see `ExifDate.day`.
-    static func captureDay(of url: URL) -> String? {
+    /// Only when the photo was taken, by the clock of the camera, as text for `ExifDate.day` and
+    /// `ExifDate.time`.
+    static func captureText(of url: URL) -> String? {
         guard let source = imageSource(for: url, dng: try? DNGInput.read(url)),
             let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any]
         else { return nil }
-        return (exif[kCGImagePropertyExifDateTimeOriginal] as? String).flatMap(ExifDate.day)
+        return exif[kCGImagePropertyExifDateTimeOriginal] as? String
     }
 
     /// Only the program that wrote the file, without the rest of the metadata.

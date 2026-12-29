@@ -130,6 +130,26 @@ eingestellt.
 - **Abbrechen** unten im Fenster beendet den Import nach dem laufenden Foto. Was bis dahin
   kopiert ist, steht im Katalog. Importiere die Karte noch einmal, um den Rest zu kopieren.
 
+**Neue Namen für die Kopien.** Mit **Umbenennen** heißen die Kopien nach einem Muster aus Text
+und Platzhaltern. Die Zeile darunter zeigt, wohin das erste angehakte Foto kommt und wie es
+heißen wird. Die Dateien auf der Karte behalten ihre Namen.
+
+- **Einfügen** setzt einen Platzhalter ein: `{name}` Originalname, `{date}` Datum, `{time}`
+  Uhrzeit und `{seq}` laufende Nummer. `{date}_Island_{seq}` ergibt
+  `2019-09-29_Island_0001.CR2`. Datum und Uhrzeit sind die der Kamerauhr, die Endung bleibt.
+- Für die laufende Nummer wählst du den Startwert und die Stellenzahl. Gezählt wird in der
+  Reihenfolge der Vorschau. Liegen im Ordner schon Fotos dieses Musters, geht es hinter der
+  höchsten Nummer weiter.
+- Ein RAW, sein JPEG und ihre XMP-Dateien bekommen denselben neuen Namen. Was ein Programm aus
+  dem RAW gemacht hat, behält seinen Zusatz, wenn das RAW mitkopiert wird: Aus
+  `IMG_1-DxO.dng` wird `Island_0001-DxO.dng`.
+- Ohne `{name}` oder `{seq}` können Fotos gleich heißen. Sie bekommen dann eine Nummer:
+  `Island.CR2`, `Island-2.CR2`.
+- Das Menü am Ende der Zeile sichert das Muster unter einem Namen und holt gesicherte zurück.
+  Zum Ändern wählst du eines, bearbeitest es und sicherst es unter demselben Namen. „Muster
+  löschen“ entfernt eines.
+- Den alten Namen merkt sich Folio nicht. Lass `{name}` im Muster, wenn du ihn noch brauchst.
+
 Die Karte liest Folio nur. Es leert sie nicht und wirft sie nicht aus. Sieh dir das Ergebnis
 an, bevor du sie formatierst: Fehler stehen unter „Aktivität“ unten im Fenster. Videos werden
 nicht kopiert.
@@ -1070,6 +1090,7 @@ folio-cli import --include-excluded /Volumes/Fotos/2016   # auch ausgeschlossene
 folio-cli import --keywords "Orte > Island, Reise" /Volumes/Fotos/2016   # mit Stichwörtern für alle
 folio-cli import --copy-to ~/Pictures/Archiv /Volumes/KARTE/DCIM   # erst kopieren, nach 2019/2019-09-29
 folio-cli import --copy-to ~/Pictures/Archiv --subfolders day /Volumes/KARTE/DCIM   # oder nach Tagen, oder none
+folio-cli import --copy-to ~/Pictures/Archiv --rename "{date}_Island_{seq}" --start 1 --digits 3 /Volumes/KARTE/DCIM   # mit neuen Namen
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen
