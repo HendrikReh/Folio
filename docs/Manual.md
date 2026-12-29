@@ -116,6 +116,10 @@ which is what you want for a memory card; there it is chosen already.
   have another name there. They are marked “In the catalog” and not ticked. The comparison
   takes in the size, the beginning and the end of the file, so it does not notice damage in
   between. To copy such a photo all the same, tick it yourself.
+- If “Photo › Check Originals for Damage” has found the file in the catalog to be damaged
+  ([section 7](#7-cleaning-up)), an intact photo counts as new and is copied. The damaged
+  file stays beside it. So check your library before you empty a card whose photos are in
+  the catalog already.
 - A photo that is in the catalog only from the card itself does not count as in the
   catalog. You can still copy it.
 - A RAW, the JPEG of the same name and their XMP files stay together. If the folder already
@@ -189,6 +193,13 @@ TIFF and PNG, whether the extension is written in upper or lower case (`.jpg`,
 from DxO PureRAW and the DNG files Folio exports itself like any RAW
 ([section 8](#8-developing) and [section 11](#11-exporting)).
 
+**Incomplete files.** If copying a card breaks off, a RAW lacks its end. The preview
+embedded in it stands at the beginning and still looks fine. On import Folio therefore
+compares the length of the file with what it should hold. An incomplete RAW comes into the
+catalog all the same; Activity gives its name and how much is missing at least. Folio
+rejects a DNG whose main image is incomplete. [Section 7](#7-cleaning-up) shows where to
+find damaged files and how to check the RAW data too.
+
 **DNG import.** Folio also recognises DNGs named
 `.tif` or `.tiff`. It checks that the main image's strips or tiles are present
 even when the preview looks intact. Uncompressed 8-bit linear DNGs can appear
@@ -210,7 +221,8 @@ including values written as `4.0`.
 ![The library window in Grid. Numbers mark the library, the grid, the photo details, the filter bar, the view switcher, Import and Export, and the filmstrip button](assets/screens/window-en.webp)
 
 1. **Library** on the left. Choose All Photos, Rejected, Duplicates, a folder,
-   collection, keyword or person. Folding a section keeps your selection.
+   collection, keyword or person. “Damaged Files” is only there if Folio knows of any.
+   Folding a section keeps your selection.
    Expand Navigator to see the focused photo.
 2. **Grid** in the middle. Drag the slider at bottom right to change thumbnail
    size. At its right end four photos fill the grid, whatever size the window has.
@@ -357,12 +369,13 @@ The same commands are in the “Photo” menu. Press ? for a list of all keys.
 **The rule of a smart collection.** Choose whether photos meet all conditions, at least
 one or none of them. A condition looks at the rating (at least, exactly or at most), the
 flag, one or more color labels, a keyword, a person, faces, the capture date, the camera,
-the lens, a folder, a collection, the search text or duplicates. + adds a condition,
-− removes one. At the bottom you see how many photos match. A folder counts without its
+the lens, a folder, a collection, the search text, duplicates or damaged files. + adds a
+condition, − removes one. At the bottom you see how many photos match. A folder counts without its
 subfolders, a keyword with those below it. To change the rule later, choose “File › Edit
 Smart Collection …” or “Edit …” in the context menu. A place from the map or a rule
 within the rule stays as one condition that you can only remove. Folio 0.11 and earlier
-shows a collection whose rule has new parts as empty; its tooltip in the sidebar says why.
+shows a collection whose rule has new parts as empty, Folio 0.12 one with damaged files; its
+tooltip in the sidebar says why.
 
 ![The rule of a smart collection with three conditions and the number of matching photos at bottom left](assets/screens/collection-en.webp)
 
@@ -440,6 +453,26 @@ remembers the photos shown when you were asked and checks their rejection once m
 files across the catalog. Offline, unreadable or different files and groups
 with different edits, captions or named faces stay for inspection in Activity.
 For verified groups the keeper gets the keywords, collections and best rating.
+
+**Damaged Files** is in the sidebar as soon as Folio knows of any. It holds photos whose
+file is incomplete or whose RAW data is damaged. The photo details say which under
+“Condition”. The picture in the grid is often only the embedded preview. Folio cannot
+repair such files: get them back from a backup to the same place and choose “Check Again”.
+If the file is intact, the mark goes away.
+
+The import only looks whether new files are complete. “Photo › Check Originals for Damage”
+reads the RAW data too, for the selection or, if no photo is selected, for all photos
+shown. That way you can also check what has been in the catalog for long. The files are
+only read, and their volume must be connected. A large library
+takes a while: 69,525 RAWs and TIFFs on an external SSD took 36 minutes on a Mac with an
+M4 Pro that was busy with other work. You can cancel the check in Activity; what was checked
+so far stays noted.
+
+| Format | Is the file complete? | Is the RAW data intact? |
+| --- | --- | --- |
+| CR2, losslessly compressed DNG | checked | checked |
+| ARW, NEF, RAF, TIFF, other DNGs | checked | cannot be checked |
+| CR3, ORF, RW2, JPEG, HEIC, PNG | cannot be checked | cannot be checked |
 
 ## 8. Developing
 
@@ -1058,6 +1091,7 @@ folio-cli import --copy-to ~/Pictures/Archive --rename "{date}_Iceland_{seq}" --
 folio-cli stats                                 # figures about the catalog
 folio-cli previews --level standard             # make the missing previews
 folio-cli thumbnails --search sony              # make thumbnails again
+folio-cli check --all                           # check originals for damage
 folio-cli smart --min-rating 4                  # smart previews for the best photos
 folio-cli export --to ~/Desktop/Selection --picked --long-edge 2048 --name "{date}_{name}"
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # linear DNGs
@@ -1081,7 +1115,7 @@ folio-cli external collect                      # collect results, read saved TI
 folio-cli external collect --all                # look for older results too
 ```
 
-`export`, `smart` and `thumbnails` choose photos with `--search <text>` (like the
+`export`, `smart`, `thumbnails` and `check` choose photos with `--search <text>` (like the
 search field), `--min-rating <n>`, `--picked` or `--all`. `folio-cli <command> --help`
 lists all options.
 
@@ -1090,6 +1124,12 @@ changed; a new import would not, because it skips unchanged files. The command
 counts as it goes and says at the end how many thumbnails are new, how many photos
 it skipped because their volume is not connected, and what could not be read.
 Details are in [section 12](#12-previews-and-working-without-the-volume).
+
+`check` checks originals like “Photo › Check Originals for Damage” and names the damaged
+ones ([section 7](#7-cleaning-up)). With `--quick` it only looks whether the files are
+complete, which takes seconds even for tens of thousands. It returns status 1 if a file is
+damaged, missing or on a volume that is not connected. `import` names incomplete files too
+but does not return status 1 because of them.
 
 ## 18. When something is wrong
 
@@ -1100,6 +1140,7 @@ Details are in [section 12](#12-previews-and-working-without-the-volume).
 | A portrait photo you turned yourself earlier now lies on the other side or upside down | Folio now turns it upright by itself, and your turn comes on top. D, then R, turn it back, “Done”. Check any crop and masks afterwards |
 | Thumbnails of Sony RAWs are squeezed | They come from version 0.6.0. Connect the volume, choose the Sony under “Camera” in the filter bar and, without selecting a photo, “Photo › Previews › Make Thumbnails Again”. For the whole library from the command line: `folio-cli thumbnails --all`. If the loupe shows a photo squeezed too, also empty the standard previews in the settings |
 | A thumbnail is empty, damaged or shows another picture | Select the photo, “Photo › Previews › Make Thumbnails Again” ([section 12](#12-previews-and-working-without-the-volume)) |
+| A RAW looks fine in the grid and is black, of one colour or full of stripes in Develop | The file is probably damaged. “Photo › Check Originals for Damage” tells. Then get the file back from a backup ([section 7](#7-cleaning-up)) |
 | The loupe stays blurred | The volume with the original is missing and there is only the thumbnail. Connect the volume; next time make standard previews beforehand |
 | Developing reports “Original Not Available” | Connect the volume, or make a smart preview beforehand ([section 12](#12-previews-and-working-without-the-volume)) |
 | The number keys give no stars | The cursor is in the search field. Esc or a click into the grid |
@@ -1125,6 +1166,8 @@ If a problem remains, a report with the details from the
 - A DNG export contains the developed picture. Keep the original RAW for the
   sensor data. For differences between readers and the optional RawTherapee
   profile, see [section 11](#11-exporting).
+- Folio finds damaged RAW data only in CR2 and losslessly compressed DNGs, an incomplete
+  file also in ARW, NEF, RAF and TIFF ([section 7](#7-cleaning-up)).
 - No AI noise reduction; an external developer can be brought in for that.
 - You name people yourself. Folio suggests by general picture features, not by a
   face model, and is often wrong.

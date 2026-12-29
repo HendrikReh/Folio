@@ -113,7 +113,9 @@ depends on the camera and macOS support.
   before rejecting duplicate copies. Groups with different edits, captions, color labels or
   people stay available for review. After a confirmation, rejected photos leave the
   catalog. Their files stay where they are, and importing the folder again leaves
-  them out until you ask for them.
+  them out until you ask for them. Import marks RAW files that are incomplete, and
+  “Check Originals for Damage” also reads the RAW data of CR2 and losslessly compressed
+  DNG files. Damaged photos are gathered in the sidebar.
 - **Developing.** Adjust white balance, tone curves, HSL, sharpening and noise
   reduction with Core Image. Crop, straighten and apply local adjustments with
   linear, radial, subject, sky and brush masks. The
@@ -148,7 +150,7 @@ depends on the camera and macOS support.
 - **Safety.** XMP writing is off by default. Schedule catalog backups on quit,
   check database integrity and restore from a backup. Folio also backs up the
   catalog before a migration.
-- **Command line.** `folio-cli` for import, previews, thumbnails, export, sidecars,
+- **Command line.** `folio-cli` for import, previews, thumbnails, damage checks, export, sidecars,
   backups, analysis, people and captions.
 
 **DNG support.** Folio recognises DNGs named `.tif` or
@@ -290,7 +292,7 @@ for imports, captions, face analysis and other commands.
 | `FolioCatalog` | Database schema, migrations, queries, backups |
 | `FolioImport` | Import, previews, export, sidecars, external developers, image analysis |
 | `Folio` | SwiftUI app with an AppKit grid and loupe |
-| `folio-cli` | Command line: `import`, `previews`, `thumbnails`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `people`, `caption`, `stats` |
+| `folio-cli` | Command line: `import`, `previews`, `thumbnails`, `check`, `external`, `export`, `smart`, `sidecars`, `backup`, `analyze`, `similar`, `people`, `caption`, `stats` |
 
 ## Branding
 

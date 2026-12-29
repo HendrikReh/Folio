@@ -528,14 +528,18 @@ import FolioRender
         try await until { model.folders.count == 2 && model.collections.count == 2 && model.people.count == 2 }
         try await until { Set(scopes()).isSuperset(of: folders) }
 
+        // The entry for damaged files is only there while there are any.
+        #expect(!scopes().contains(.damaged))
+
         // One more while the list is on screen: it must not take the place of a folder.
         try await catalog.dbPool.write { db in
             _ = try Folder.findOrCreate(db, volumeId: try #require(try Int64.fetchOne(db, sql: "SELECT id FROM volume")), path: "Third")
             _ = try PhotoCollection.create(db, name: "Third")
+            try Asset.setDamage(db, assetId: try #require(try Int64.fetchOne(db, sql: "SELECT id FROM asset")), damage: .truncated)
         }
         try await until { model.folders.count == 3 && model.collections.count == 3 }
         let expected: Set<SidebarSelection> = [
-            .all, .rejected, .duplicates, .folder(1), .folder(2), .folder(3),
+            .all, .rejected, .duplicates, .damaged, .folder(1), .folder(2), .folder(3),
             .collection(1), .collection(2), .collection(3), .collectionGroup(1), .collectionGroup(2),
             .person(1), .person(2),
         ]

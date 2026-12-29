@@ -120,6 +120,10 @@ eingestellt.
   heißen. Sie tragen „Im Katalog“ und sind nicht angehakt. Verglichen werden Größe, Anfang
   und Ende der Datei; einen Schaden dazwischen bemerkt das nicht. Willst du ein solches Foto
   trotzdem kopieren, hake es selbst an.
+- Hat „Foto › Originale auf Schäden prüfen“ die Datei im Katalog als beschädigt erkannt
+  ([Abschnitt 7](#7-aufräumen)), gilt ein heiles Foto als neu und wird kopiert. Die
+  beschädigte Datei bleibt daneben liegen. Prüfe den Bestand also, bevor du eine Karte
+  leerst, deren Fotos schon im Katalog sind.
 - Ein Foto, das der Katalog nur von der Karte selbst kennt, gilt nicht als im Katalog. Du
   kannst es noch kopieren.
 - Ein RAW, das JPEG gleichen Namens und ihre XMP-Dateien bleiben zusammen. Liegt im Ordner
@@ -194,6 +198,14 @@ TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.J
 DxO PureRAW und die DNG-Dateien, die Folio selbst exportiert, liest Folio wie jedes
 RAW ([Abschnitt 8](#8-entwickeln) und [Abschnitt 11](#11-exportieren)).
 
+**Unvollständige Dateien.** Bricht das Kopieren einer Karte ab, fehlt einem RAW das Ende.
+Seine eingebettete Vorschau steht am Anfang und sieht trotzdem gut aus. Folio vergleicht
+deshalb beim Import die Länge der Datei mit dem, was sie enthalten soll. Ein
+unvollständiges RAW kommt dennoch in den Katalog; „Aktivität“ nennt seinen Namen und wie
+viel mindestens fehlt. Ein DNG, dessen Hauptbild unvollständig ist, lehnt Folio ab.
+[Abschnitt 7](#7-aufräumen) zeigt, wo du beschädigte Dateien findest und wie du auch die
+RAW-Daten prüfst.
+
 **DNG-Import.** Folio erkennt DNGs auch an ihrem
 Inhalt, wenn sie auf `.tif` oder `.tiff` enden. Es prüft, ob die Streifen oder
 Kacheln des Hauptbilds vollständig vorliegen, auch wenn die Vorschau intakt
@@ -217,8 +229,8 @@ Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von
 ![Das Bibliotheksfenster im Raster. Nummern zeigen Bibliothek, Raster, Fotodetails, Filterleiste, Ansichten, Import und Export und den Knopf für den Filmstreifen](assets/screens/window-de.webp)
 
 1. **Bibliothek** links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner,
-   eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die
-   Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.
+   eine Sammlung, ein Stichwort oder eine Person. „Beschädigte Dateien“ steht nur da,
+   wenn Folio welche kennt. Beim Zuklappen bleibt die Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.
 2. **Raster** in der Mitte. Mit dem Regler unten rechts änderst du die Größe der
    Miniaturen. Ganz rechts füllen vier Fotos das Raster, gleich wie groß das Fenster
    ist. Unten links steht, wie viele Fotos ausgewählt sind.
@@ -374,12 +386,13 @@ Tastaturkürzel.
 eine oder keine davon. Eine Bedingung betrifft die Bewertung (mindestens, genau oder
 höchstens), die Markierung, eine oder mehrere Farben, ein Stichwort, eine Person,
 Gesichter, das Aufnahmedatum, die Kamera, das Objektiv, einen Ordner, eine Sammlung, den
-Suchtext oder Duplikate. + fügt eine Bedingung hinzu, − entfernt eine. Unten steht, wie
-viele Fotos passen. Ein Ordner zählt ohne seine Unterordner, ein Stichwort mit denen
+Suchtext, Duplikate oder beschädigte Dateien. + fügt eine Bedingung hinzu, − entfernt
+eine. Unten steht, wie viele Fotos passen. Ein Ordner zählt ohne seine Unterordner, ein Stichwort mit denen
 darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbeiten …“ oder
 „Bearbeiten …“ im Kontextmenü. Ein Ort von der Karte oder eine Regel in der Regel bleibt
 eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt eine
-Sammlung mit neuen Teilen in der Regel leer; der Tooltip in der Seitenleiste nennt den Grund.
+Sammlung mit neuen Teilen in der Regel leer, Folio 0.12 eine mit beschädigten Dateien; der
+Tooltip in der Seitenleiste nennt den Grund.
 
 ![Die Regel einer Smart-Sammlung mit drei Bedingungen, unten links die Zahl der passenden Fotos](assets/screens/collection-de.webp)
 
@@ -464,6 +477,27 @@ vollständigen Dateien im gesamten Katalog. Fehlende, unlesbare oder verschieden
 Dateien und Gruppen mit unterschiedlicher Entwicklung, Beschriftung oder
 benannten Gesichtern bleiben zur Prüfung unter „Aktivität“ stehen. In bestätigten
 Gruppen übernimmt die verbleibende Kopie Stichwörter, Sammlungen und beste Bewertung.
+
+**Beschädigte Dateien** steht in der Seitenleiste, sobald Folio welche kennt. Hier liegen
+Fotos, deren Datei unvollständig ist oder deren RAW-Daten beschädigt sind. Was zutrifft,
+sagen die Fotodetails unter „Zustand“. Das Bild im Raster ist oft nur noch die
+eingebettete Vorschau. Reparieren kann Folio solche Dateien nicht: Hole sie aus einem
+Backup an denselben Ort und wähle „Erneut prüfen“. Ist die Datei heil, verschwindet der
+Vermerk.
+
+Der Import sieht nur nach, ob neue Dateien vollständig sind. „Foto › Originale auf Schäden
+prüfen“ liest auch die RAW-Daten, für die Auswahl oder, wenn kein Foto ausgewählt ist, für
+alle gezeigten Fotos. Damit prüfst du auch, was schon lange im Katalog ist. Die Dateien
+werden nur gelesen, ihr Laufwerk muss angeschlossen sein. Bei
+einem großen Bestand dauert das: 69.525 RAWs und TIFFs auf einer externen SSD brauchten auf
+einem Mac mit M4 Pro, der nebenher viel zu tun hatte, 36 Minuten. Unter „Aktivität“ kannst
+du die Prüfung abbrechen; was schon geprüft ist, bleibt vermerkt.
+
+| Format | Ist die Datei vollständig? | Sind die RAW-Daten heil? |
+| --- | --- | --- |
+| CR2, verlustfrei komprimiertes DNG | wird geprüft | wird geprüft |
+| ARW, NEF, RAF, TIFF, andere DNGs | wird geprüft | nicht prüfbar |
+| CR3, ORF, RW2, JPEG, HEIC, PNG | nicht prüfbar | nicht prüfbar |
 
 ## 8. Entwickeln
 
@@ -1113,6 +1147,7 @@ folio-cli import --copy-to ~/Pictures/Archiv --rename "{date}_Island_{seq}" --st
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen
+folio-cli check --all                           # Originale auf Schäden prüfen
 folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
 folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name "{date}_{name}"
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # lineare DNGs
@@ -1136,7 +1171,7 @@ folio-cli external collect                      # Ergebnisse abholen, gesicherte
 folio-cli external collect --all                # auch ältere Ergebnisse suchen
 ```
 
-`export`, `smart` und `thumbnails` wählen Fotos mit `--search <Text>` (wie das
+`export`, `smart`, `thumbnails` und `check` wählen Fotos mit `--search <Text>` (wie das
 Suchfeld), `--min-rating <n>`, `--picked` oder `--all`. `folio-cli <Befehl> --help`
 nennt alle Optionen.
 
@@ -1147,6 +1182,13 @@ sind, wie viele Fotos er übersprungen hat, weil ihr Laufwerk nicht angeschlosse
 ist, und was nicht lesbar war. Einzelheiten stehen in
 [Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk).
 
+`check` prüft Originale wie „Foto › Originale auf Schäden prüfen“ und nennt die
+beschädigten ([Abschnitt 7](#7-aufräumen)). Mit `--quick` sieht es nur nach, ob die Dateien
+vollständig sind, und braucht dafür auch bei Zehntausenden nur Sekunden. Es liefert den
+Status 1, wenn eine Datei beschädigt ist, fehlt oder auf einem nicht angeschlossenen
+Laufwerk liegt. `import` nennt unvollständige Dateien auch, liefert ihretwegen aber nicht
+den Status 1.
+
 ## 18. Wenn etwas nicht stimmt
 
 | Was du siehst | Was hilft |
@@ -1156,6 +1198,7 @@ ist, und was nicht lesbar war. Einzelheiten stehen in
 | Ein Hochformat, das du früher selbst gedreht hast, liegt jetzt auf der anderen Seite oder auf dem Kopf | Folio stellt es inzwischen selbst aufrecht, deine Drehung kommt dazu. D, dann R, zurückdrehen, „Fertig“. Einen Ausschnitt und Masken danach prüfen |
 | Miniaturen von Sony-RAWs sind gestaucht | Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: `folio-cli thumbnails --all`. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren |
 | Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild | Foto auswählen, „Foto › Vorschauen › Miniaturen neu erstellen“ ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
+| Ein RAW sieht im Raster gut aus und ist in Entwickeln schwarz, einfarbig oder voller Streifen | Die Datei ist wahrscheinlich beschädigt. „Foto › Originale auf Schäden prüfen“ sagt es. Dann die Datei aus einem Backup holen ([Abschnitt 7](#7-aufräumen)) |
 | Die Lupe bleibt unscharf | Das Laufwerk mit dem Original fehlt und es gibt nur die Miniatur. Laufwerk anschließen; beim nächsten Mal vorher Standard-Vorschauen erstellen |
 | Entwickeln meldet „Original nicht verfügbar“ | Laufwerk anschließen, oder vorher eine Smart-Vorschau erstellen ([Abschnitt 12](#12-vorschauen-und-arbeiten-ohne-laufwerk)) |
 | Die Zifferntasten vergeben keine Sterne | Der Cursor steht im Suchfeld. Esc oder ein Klick ins Raster |
@@ -1181,6 +1224,8 @@ Bleibt ein Fehler, hilft eine Meldung mit den Angaben aus dem
 - Ein DNG-Export enthält das entwickelte Bild. Hebe für die Sensordaten das
   Original-RAW auf. Unterschiede zwischen Programmen und das optionale
   RawTherapee-Profil erklärt [Abschnitt 11](#11-exportieren).
+- Schäden an RAW-Daten erkennt Folio nur in CR2 und verlustfrei komprimierten DNGs, eine
+  unvollständige Datei auch in ARW, NEF, RAF und TIFF ([Abschnitt 7](#7-aufräumen)).
 - Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.
 - Personen benennst du selbst. Folio schlägt nach allgemeinen Bildmerkmalen vor,
   nicht nach einem Gesichtsmodell, und liegt dabei oft daneben.

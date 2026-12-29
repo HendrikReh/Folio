@@ -81,7 +81,8 @@ struct RuleDraft: Identifiable {
 
 /// What a condition in the rule editor looks at.
 enum RuleCriterion: CaseIterable {
-    case rating, flag, color, keyword, person, faces, captureDate, camera, lens, folder, collection, text, duplicates
+    case rating, flag, color, keyword, person, faces, captureDate, camera, lens, folder, collection, text, duplicates,
+        damaged
 
     var title: String {
         switch self {
@@ -98,6 +99,7 @@ enum RuleCriterion: CaseIterable {
         case .collection: L10n.text("Sammlung", en: "Collection")
         case .text: L10n.text("Suchtext", en: "Search Text")
         case .duplicates: L10n.text("Duplikate", en: "Duplicates")
+        case .damaged: Texts.damagedFiles
         }
     }
 
@@ -110,6 +112,7 @@ enum RuleCriterion: CaseIterable {
         case .faces: PhotoFilter(hasFaces: true)
         case .captureDate: PhotoFilter(captureRange: CaptureDays.thisYear)
         case .duplicates: PhotoFilter(duplicatesOnly: true)
+        case .damaged: PhotoFilter(damagedOnly: true)
         case .color, .keyword, .person, .camera, .lens, .folder, .collection, .text: PhotoFilter()
         }
     }
@@ -143,6 +146,8 @@ enum RuleCriterion: CaseIterable {
             self = .text
         } else if filter.duplicatesOnly {
             self = .duplicates
+        } else if filter.damagedOnly {
+            self = .damaged
         } else {
             return nil
         }

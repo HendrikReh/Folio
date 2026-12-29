@@ -28,6 +28,7 @@ struct StatsCommand: AsyncParsableCommand {
                 en: "Duplicates: \(cleanup.duplicateCount) files in \(cleanup.duplicateGroupCount) groups"
             )
         )
+        print("\(L10n.text("Beschädigte Dateien:", en: "Damaged files:")) \(cleanup.damagedCount)")
         print("\(L10n.text("Entwickelt:", en: "Developed:")) \(edited)")
         print(L10n.text("Vorschauen:", en: "Previews:"))
         for level in PreviewLevel.allCases {

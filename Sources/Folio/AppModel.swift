@@ -19,6 +19,8 @@ enum SidebarSelection: Hashable {
     case rejected
     /// Every photo whose file is in the catalog more than once.
     case duplicates
+    /// Every photo whose original is damaged.
+    case damaged
 }
 
 /// What the alert that asks for a name is for.
@@ -79,7 +81,7 @@ final class AppModel {
     @ObservationIgnored var importCompletion: Task<Void, Never>?
     var items: [GridPhoto] { library.grid.rows }
     private var indexByID: [Int64: Int] { library.grid.order.positions }
-    /// How many photos are rejected and how many are duplicates.
+    /// How many photos are rejected, how many are duplicates and how many are damaged.
     private(set) var cleanup = CleanupSummary()
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
@@ -424,6 +426,7 @@ final class AppModel {
         case .person(let id): people.first { $0.id == id }?.name ?? AppInfo.name
         case .rejected: Texts.title(for: .rejected)
         case .duplicates: L10n.text("Duplikate", en: "Duplicates")
+        case .damaged: Texts.damagedFiles
         case .all, .none: L10n.text("Alle Fotos", en: "All Photos")
         }
     }
@@ -460,6 +463,7 @@ final class AppModel {
         case .person(let id): people.first { $0.id == id }?.photoCount ?? 0
         case .rejected: cleanup.rejectedCount
         case .duplicates: cleanup.duplicateCount
+        case .damaged: cleanup.damagedCount
         case .all, .none: totalCount
         }
     }
@@ -639,6 +643,7 @@ final class AppModel {
             // As rules too, so the flag menu of the filter bar stays free.
             case .rejected: PhotoFilter(within: [PhotoFilter(flag: .rejected)])
             case .duplicates: PhotoFilter(within: [PhotoFilter(duplicatesOnly: true)])
+            case .damaged: PhotoFilter(within: [PhotoFilter(damagedOnly: true)])
             case .all, .none: PhotoFilter()
             }
         var next = filter
@@ -1217,7 +1222,7 @@ final class AppModel {
     /// In the clean-up views every photo shows by itself: excluding takes what is
     /// shown, and a stack must not hide a rejected photo or a copy.
     var collapsesStacks: Bool {
-        !stacksExpanded && selection != .rejected && selection != .duplicates
+        !stacksExpanded && selection != .rejected && selection != .duplicates && selection != .damaged
     }
 
     /// The loupe rates the photo it shows, the grid rates its selection.

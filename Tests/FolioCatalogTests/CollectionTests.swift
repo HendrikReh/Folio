@@ -221,10 +221,10 @@ import Testing
             folderId: 1, collectionId: 2, within: [PhotoFilter(folderId: 3, text: "x")], text: "a", cameraModel: "b",
             lens: "c", keywordId: 4, captureRange: .distantPast..<Date.now, minimumRating: 1, maximumRating: 2,
             flag: .picked, colorLabel: .red, colors: [.red, .blue], duplicatesOnly: true,
-            area: GeoArea(minLatitude: 1, maxLatitude: 2, minLongitude: 3, maxLongitude: 4), assetIds: [5],
+            damagedOnly: true, area: GeoArea(minLatitude: 1, maxLatitude: 2, minLongitude: 3, maxLongitude: 4), assetIds: [5],
             hasFaces: true, personId: 6)
         // Every part of a filter, the stars counting once, and the two of the inner one.
-        #expect(all.takenApart.conditions.count == 16 + 2)
+        #expect(all.takenApart.conditions.count == 17 + 2)
         #expect(all.takenApart.conditions.allSatisfy { $0.takenApart.conditions == [$0] })
 
         let rules = [
@@ -253,7 +253,16 @@ import Testing
             PhotoFilter(within: old.within, match: .any), PhotoFilter(maximumRating: 3),
             PhotoFilter(within: [PhotoFilter(colors: [.red, .blue])]),
         ] {
-            #expect(try stored(newer)["within"] is String)
+            let envelope = try stored(newer)
+            #expect(envelope["within"] is String)
+            #expect((envelope["rule"] as? [String: Any])?["within"] is [Any])
+        }
+        // Folio 0.12 opens that envelope. What it does not know stands in a second one, or
+        // it would show every photo as damaged.
+        for newest in [PhotoFilter(damagedOnly: true), PhotoFilter(within: [PhotoFilter(damagedOnly: true)], match: .noneOf)] {
+            let envelope = try stored(newest)
+            #expect(envelope["within"] is String)
+            #expect((envelope["rule"] as? [String: Any])?["within"] is String)
         }
         #expect(PhotoCollection.decodeRule(#"{"match":"most"}"#) == nil)
     }

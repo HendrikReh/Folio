@@ -1,5 +1,6 @@
 import FolioCatalog
 import FolioCore
+import FolioRender
 import Foundation
 
 /// The photos a selection of files and folders holds, and what the catalog already knows of
@@ -100,8 +101,9 @@ public struct ImportCandidates: Sendable {
     }
 
     /// The same photos as an import that copies them sees them: a photo is in the catalog, or
-    /// excluded from it, if one of the same content is, under whatever name. `checked` hears
-    /// how many photos have been looked at.
+    /// excluded from it, if one of the same content is, under whatever name. An intact photo is
+    /// new if the catalog only has it with damaged RAW data. `checked` hears how many photos
+    /// have been looked at.
     public func forCopying(
         in catalog: Catalog, checked: @escaping @Sendable (Int) -> Void = { _ in }
     ) async throws -> ImportCandidates {
@@ -124,6 +126,11 @@ public struct ImportCandidates: Sendable {
             switch known.kind(ofHash: hash) {
             case .inCatalog: return .inCatalog
             case .excluded: return .excluded
+            case .damaged:
+                // Hardly any photo gets here, so there is time to read this one in full.
+                let isDamaged = (try? OriginalCheck.run(file.url, depth: .everything))?.finding != nil
+                if isDamaged { return .inCatalog }
+                return file.state == .excluded ? .excluded : .new
             case nil: return file.state == .excluded ? .excluded : .new
             }
         } finished: { index, state in

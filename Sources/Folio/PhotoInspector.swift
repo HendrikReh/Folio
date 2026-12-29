@@ -215,6 +215,7 @@ struct PhotoInspector: View {
             if let width = detail.width, let height = detail.height {
                 row(L10n.text("Größe", en: "Size"), "\(width) × \(height) px")
             }
+            if let damage = detail.damage { row(L10n.text("Zustand", en: "Condition"), damage.title) }
             row(L10n.text("Laufwerk", en: "Volume"), detail.volumeName)
             row(L10n.text("Ordner", en: "Folder"), "/" + detail.folderPath)
         }

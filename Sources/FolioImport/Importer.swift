@@ -1,5 +1,6 @@
 import FolioCatalog
 import FolioCore
+import FolioRender
 import Foundation
 import GRDB
 
@@ -28,6 +29,8 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
     public var offline = 0
     /// Results of a RAW developer that were stacked on their RAW.
     public var stacked = 0
+    /// Files that came in although they are damaged, see `OriginalCheck`.
+    public var damaged = BatchErrors()
     /// Results that fit several RAWs equally well.
     public var ambiguous: [String] = []
     public var errors = BatchErrors()
@@ -86,20 +89,27 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
                     ambiguous.count == 1 ? "1 passt zu mehreren RAWs" : "\(ambiguous.count) passen zu mehreren RAWs",
                     en: ambiguous.count == 1 ? "1 fits several RAWs" : "\(ambiguous.count) fit several RAWs"))
         }
+        if let damaged = damagedText { parts.append(damaged) }
         if let errors = errors.text { parts.append(errors) }
         if let stop { parts.append(stop.text) }
         return parts.joined(separator: " · ")
+    }
+
+    private var damagedText: String? {
+        damaged.count == 0 ? nil : L10n.text("\(damaged.count) beschädigt", en: "\(damaged.count) damaged")
     }
 }
 
 /// Adds photos and folders to a catalog. The originals are only read: they stay where they
 /// are, or `addCopies` puts copies of them into another folder and adds those.
 ///
-/// Runs in one pass: metadata, partial hash and a thumbnail from the embedded
-/// preview. Unchanged files are skipped, so an interrupted import can simply be
-/// started again. Photos the user excluded from the catalog stay out, unless their files
-/// are chosen one by one. Larger previews are a second pass that `PreviewGenerator` runs
-/// afterwards: the importer only puts the photos it read on the list for it.
+/// Runs in one pass: metadata, partial hash, a check whether the file is complete and a
+/// thumbnail from the embedded preview. A damaged file comes in all the same, marked as
+/// such: what is left of it may be all there is. Unchanged files are skipped, so an
+/// interrupted import can simply be started again. Photos the user excluded from the
+/// catalog stay out, unless their files are chosen one by one. Larger previews are a second
+/// pass that `PreviewGenerator` runs afterwards: the importer only puts the photos it read
+/// on the list for it.
 ///
 /// Results of a RAW developer among the photos end up stacked on their RAW, see
 /// `ResultStacker`.
@@ -366,6 +376,9 @@ public struct Importer: Sendable {
                 for case .failure(let error) in results {
                     run.progress.errors.add(error.localizedDescription)
                 }
+                for item in processed {
+                    if let finding = item.finding { run.progress.damaged.add(finding.message(for: item.file.name)) }
+                }
                 for (assetId, software) in try await save(processed, folderId: folderId) {
                     run.incoming.assetIds.insert(assetId)
                     if run.makers.include(software) { run.incoming.software[assetId] = software }
@@ -407,6 +420,9 @@ public struct Importer: Sendable {
             sidecar.regions?.shown(orientation: metadata.orientation, width: metadata.width, height: metadata.height) ?? []
         if !people.isEmpty { metadata.people = people }
         let hash = try PartialHash.compute(url, size: item.file.size)
+        // What only reading the whole file could find does not go away because the file
+        // got a new date.
+        let check = try OriginalCheck.run(url, depth: item.existing?.damage == nil ? .structure : .everything)
         let uuid = item.existing?.assetUUID ?? UUID().uuidString.lowercased()
         try ImageReader.writeThumbnail(
             from: reader.source,
@@ -423,6 +439,7 @@ public struct Importer: Sendable {
             existing: item.existing,
             uuid: uuid,
             partialHash: hash,
+            finding: check.finding,
             metadata: metadata
         )
     }
@@ -484,6 +501,10 @@ public struct Importer: Sendable {
 
                 guard let assetId = asset.id else { throw CatalogError.missingRowID("asset") }
                 assetIds.append(assetId)
+                // A file that comes back from a backup loses its mark.
+                if item.finding?.damage != item.existing?.damage {
+                    try Asset.setDamage(db, assetId: assetId, damage: item.finding?.damage)
+                }
                 if isCopy { continue }
                 try ExifRecord(
                     assetId: assetId,
@@ -544,6 +565,7 @@ struct ProcessedFile: Sendable {
     var existing: KnownFile?
     var uuid: String
     var partialHash: String
+    var finding: OriginalCheck.Finding?
     var metadata: ImageMetadata
 }
 

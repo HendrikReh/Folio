@@ -196,13 +196,38 @@ import Testing
         #expect(try catalog.dbPool.read(KeywordSummary.fetchSummaries).map(\.photoCount) == [1])
     }
 
+    @Test func damagedFilesAreFound() throws {
+        let cut = try add("a.CR2", folder: archive, content: "A")
+        let foreign = try add("b.CR2", folder: copies, content: "B")
+        try add("c.CR2", folder: archive, content: "C")
+        let damaged = PhotoFilter(within: [PhotoFilter(damagedOnly: true)])
+        #expect(try sortedNames(damaged) == [])
+
+        try catalog.dbPool.write { db in
+            try Asset.setDamage(db, assetId: cut, damage: .truncated)
+            try Asset.setDamage(db, assetId: foreign, damage: .corrupt)
+        }
+        #expect(try sortedNames(damaged) == ["a.CR2", "b.CR2"])
+        #expect(try sortedNames(PhotoFilter(folderId: copies, damagedOnly: true)) == ["b.CR2"])
+        #expect(try sortedNames(PhotoFilter(within: [PhotoFilter(damagedOnly: true)], match: .noneOf)) == ["c.CR2"])
+        #expect(PhotoFilter(damagedOnly: true).narrowsWithinScope)
+        #expect(try summary().damagedCount == 2)
+        let details = try catalog.dbPool.read { db in
+            try [cut, foreign].map { try PhotoDetail.fetch(db, assetId: $0)?.damage }
+        }
+        #expect(details == [.truncated, .corrupt])
+
+        try catalog.dbPool.write { db in try Asset.setDamage(db, assetId: cut, damage: nil) }
+        #expect(try sortedNames(damaged) == ["b.CR2"])
+    }
+
     @Test func storedRulesKeepWorking() throws {
         let rule = PhotoFilter(within: [PhotoFilter(duplicatesOnly: true)], minimumRating: 2)
         let decoded = try JSONDecoder().decode(PhotoFilter.self, from: JSONEncoder().encode(rule))
         #expect(decoded == rule)
         // A rule stored before the filter knew duplicates.
         let old = try JSONDecoder().decode(PhotoFilter.self, from: Data(#"{"text":"island","within":[]}"#.utf8))
-        #expect(!old.duplicatesOnly)
+        #expect(!old.duplicatesOnly && !old.damagedOnly)
         #expect(old.text == "island")
     }
 }

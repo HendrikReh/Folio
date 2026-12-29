@@ -179,6 +179,8 @@ private struct RuleRow: View {
                 .textFieldStyle(.roundedBorder)
         case .duplicates:
             Text(L10n.text("mehrfach im Katalog", en: "in the catalog more than once")).foregroundStyle(.secondary)
+        case .damaged:
+            Text(L10n.text("Schaden bekannt", en: "known to be damaged")).foregroundStyle(.secondary)
         }
     }
 }

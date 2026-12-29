@@ -355,6 +355,10 @@ public final class Catalog: Sendable {
                 """)
         }
 
+        migrator.registerMigration("v22-damaged-files") { db in
+            try DamagedFiles.addColumn(db)
+        }
+
         return migrator
     }
 }

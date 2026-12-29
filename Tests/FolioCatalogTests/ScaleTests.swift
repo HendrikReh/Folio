@@ -130,6 +130,7 @@ struct ScaleTests {
             ("picked", PhotoFilter(flag: .picked)),
             ("rejected (clean-up)", PhotoFilter(within: [PhotoFilter(flag: .rejected)])),
             ("duplicates (clean-up)", PhotoFilter(within: [PhotoFilter(duplicatesOnly: true)])),
+            ("damaged (clean-up)", PhotoFilter(within: [PhotoFilter(damagedOnly: true)])),
             ("with faces", PhotoFilter(hasFaces: true)),
             ("search, long term", PhotoFilter(text: "island")),
             ("search, two terms", PhotoFilter(text: "canon 70-200")),

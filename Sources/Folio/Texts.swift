@@ -19,6 +19,8 @@ enum Texts {
         L10n.text("Ausgeschlossene wieder hinzufügen …", en: "Add Excluded Photos Again …")
     }
 
+    static var damagedFiles: String { L10n.text("Beschädigte Dateien", en: "Damaged Files") }
+
     /// Where a new collection or group of collections goes.
     static func goesInto(group: String) -> String {
         L10n.text("Sie kommt in die Gruppe „\(group)“.", en: "It goes into the group “\(group)”.")

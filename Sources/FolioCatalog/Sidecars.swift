@@ -257,6 +257,8 @@ public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRe
     public var width: Int?
     public var height: Int?
     public var orientation = 1
+    /// What is wrong with the original as far as the catalog knows.
+    public var damage: FileDamage?
 
     public var id: Int64 { assetId }
 
@@ -276,7 +278,7 @@ public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRe
         SELECT asset.id AS assetId, asset.uuid, \(FileLocation.columns),
                asset.captureTime, asset.rating, asset.flag,
                (SELECT settingsJSON FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS settingsJSON,
-               asset.title, asset.caption, asset.width, asset.height, asset.orientation
+               asset.title, asset.caption, asset.width, asset.height, asset.orientation, file.damage
         FROM asset
         \(FileLocation.joins)
 

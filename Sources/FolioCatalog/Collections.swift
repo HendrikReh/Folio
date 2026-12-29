@@ -93,19 +93,24 @@ extension PhotoCollection {
         }
     }
 
-    /// A rule with parts that a Folio before 0.12 does not know. That version would skip
-    /// them and show the wrong photos. `within` is a list there, so a text makes it say
-    /// that it cannot read the rule.
-    private struct NewerRule: Codable {
+    /// Around a rule with parts that an older Folio does not know. That version would skip
+    /// them and show the wrong photos. `within` is a list in a rule, so a text makes it say
+    /// that it cannot read this one. Folio 0.12 looks into one envelope, so what came after
+    /// it needs two.
+    private struct Envelope<Content: Codable>: Codable {
         var within = ""
-        var rule: PhotoFilter
+        var rule: Content
     }
 
     static func encode(_ rule: PhotoFilter) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         encoder.dateEncodingStrategy = .secondsSince1970
-        let data = try rule.needsNewerFolio ? encoder.encode(NewerRule(rule: rule)) : encoder.encode(rule)
+        let data = switch rule.envelopeCount {
+        case 0: try encoder.encode(rule)
+        case 1: try encoder.encode(Envelope(rule: rule))
+        default: try encoder.encode(Envelope(rule: Envelope(rule: rule)))
+        }
         return String(decoding: data, as: UTF8.self)
     }
 
@@ -113,7 +118,9 @@ extension PhotoCollection {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         let data = Data(json.utf8)
-        return (try? decoder.decode(NewerRule.self, from: data))?.rule ?? (try? decoder.decode(PhotoFilter.self, from: data))
+        return (try? decoder.decode(PhotoFilter.self, from: data))
+            ?? (try? decoder.decode(Envelope<PhotoFilter>.self, from: data))?.rule
+            ?? (try? decoder.decode(Envelope<Envelope<PhotoFilter>>.self, from: data))?.rule.rule
     }
 }
 

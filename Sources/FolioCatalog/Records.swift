@@ -41,7 +41,8 @@ public struct Folder: Codable, Sendable, FetchableRecord, MutablePersistableReco
     }
 }
 
-/// A physical file on disk.
+/// A physical file on disk. The column `damage` is not part of the record:
+/// `Asset.setDamage` writes it.
 public struct FileRecord: Codable, Sendable, FetchableRecord, MutablePersistableRecord {
     public static let databaseTableName = "file"
 
