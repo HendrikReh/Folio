@@ -1302,9 +1302,21 @@ and checksum are present at publication.
 
 So that nobody takes them for done:
 
-- RAW files have gone through the tests and the app, but only four: CR2 from a Canon
-  EOS-1D X and a 5D Mark III, ARW from a Sony ILCE-7M2, plus the four DNGs that DxO
-  PureRAW 4 made of them. Not one file from the EOS-1D X Mark II, no CR3.
+- Of real RAW files, about 65,000 have been imported and decoded in full with
+  `CIRAWFilter` once: CR2 from the Canon EOS-1D X, 5D Mark III, PowerShot G10 and S95,
+  ARW from the Sony ILCE-7 and ILCE-7M2, RAF from the Fujifilm X100S. That shows that
+  they open, not that their colours are right; only a few have been looked at closely,
+  together with four DNGs from DxO PureRAW 4. Not one file from the EOS-1D X Mark II,
+  no CR3.
+- Damaged RAW files go unnoticed. The picture embedded in the file is often intact, so
+  grid and loupe look fine and only Develop shows the damage. Import, previews and
+  analysis reported none of the four such files in a real library. Two were cut short,
+  which comparing the TIFF directories with the file size would reveal; in the other two
+  a few kilobytes were overwritten, which only decoding the whole file brings to light.
+- The Duplicates view goes by size, first and last megabyte (`PartialHash`), yet its
+  header speaks of “the same content”. In one of about 4,300 groups of a real library
+  one copy was damaged in between. `rejectVerified` compares the whole files and leaves
+  such a group alone; whoever deletes files by hand does not have that check.
 - Smart previews are HEIC and not the linear DNG that the specification names.
   `LinearDNG` could write them by now; nobody has switched them over.
 - DNG exports contain the developed 16-bit picture. Values above white are
@@ -1338,5 +1350,26 @@ So that nobody takes them for done:
   EOS-1D X Mark II, and `CameraOrientation` does not read CR3.
 - “Make Thumbnails Again” does not remember which photos it skipped because their
   volume was missing. Run the command again later.
-- The catalog is measured with 100,000 made-up photos (`ScaleTests`). Import,
-  previews and analysis of the whole real library of 100,000 RAWs are not.
+- A JPEG whose embedded thumbnail is exactly 160 px wide, as is common for 4:3 pictures,
+  keeps it and looks soft in the grid. `ImageReader.thumbnail` decodes the picture itself
+  only below 160 px, and “Make Thumbnails Again” takes the same path.
+- Thumbnail and standard preview of a RAW can differ in brightness. The thumbnail comes
+  from the embedded picture; where that is too small for the preview, ImageIO decodes the
+  RAW. Canon CR2 look the same in both, Sony and Fujifilm files are at times darker in
+  the loupe, a DNG with Lightroom's noise reduction clearly so.
+- One of about 70,000 thumbnails came out black, without an error. Eleven more imports
+  of that photo went well; the cause is unknown.
+- Photos taken without GPS reception can lie at 0°/0° on the map, off West Africa. The
+  EOS-1D X and 5D Mark III then mark the position as invalid (`GPSStatus` “V”) and
+  mostly write zeros, but `ImageReader.metadata` does not read the status. Unchanged
+  files are skipped on import, so a fix has to correct existing catalogs too.
+- Import works on only four files at a time (`PictureWork.backgroundLimit`, since
+  0.10.0) to keep the loupe responsive. On a 14-core M4 Pro it managed 72 of the RAW
+  samples per second, with 14 at a time 143. How many the loupe can take has not been
+  tried. The import speed in the
+  [Test Manual](TestManual.md#scale-test-with-100000-photos) is from before that change.
+- The catalog is measured with 100,000 made-up photos (`ScaleTests`) and with a real
+  library of about 70,000 photos on an external SSD. There an M4 Pro imported 58 photos
+  per second, made 16 standard previews and analysed about 96; the grid took 0.1 s.
+  Not tried at that size: smart previews, export, network volumes and slower Macs. In
+  the app, the filter menus and the timeline have not been looked at with it.

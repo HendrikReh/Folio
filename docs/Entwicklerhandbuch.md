@@ -1407,9 +1407,22 @@ ab der Veröffentlichung bereitstehen.
 
 Damit niemand sie für erledigt hält:
 
-- RAW-Dateien sind durch Tests und App gegangen, aber nur vier: CR2 aus Canon
-  EOS-1D X und 5D Mark III, ARW aus Sony ILCE-7M2, dazu die vier DNGs, die DxO
-  PureRAW 4 daraus gemacht hat. Keine Datei der EOS-1D X Mark II, kein CR3.
+- An echten RAW-Dateien sind rund 65.000 einmal importiert und mit `CIRAWFilter`
+  vollständig dekodiert: CR2 aus Canon EOS-1D X, 5D Mark III, PowerShot G10 und S95, ARW
+  aus Sony ILCE-7 und ILCE-7M2, RAF aus Fujifilm X100S. Das zeigt, dass sie sich öffnen
+  lassen, nicht, dass ihre Farben stimmen; genau angesehen sind nur wenige, dazu vier
+  DNGs aus DxO PureRAW 4. Keine Datei der EOS-1D X Mark II, kein CR3.
+- Beschädigte RAW-Dateien fallen nicht auf. Das eingebettete Bild ist oft heil, Raster
+  und Lupe sehen also gut aus, und erst Entwickeln zeigt den Schaden. Import, Vorschauen
+  und Analyse meldeten keine der vier solchen Dateien eines echten Bestands. Zwei waren
+  abgeschnitten, was ein Vergleich der TIFF-Verzeichnisse mit der Dateigröße verriete;
+  in den beiden anderen waren einige Kilobyte überschrieben, was erst das Dekodieren der
+  ganzen Datei ans Licht bringt.
+- Die Ansicht „Duplikate“ geht nach Größe, erstem und letztem Megabyte (`PartialHash`),
+  ihre Kopfzeile spricht aber von „gleichem Inhalt“. In einer von rund 4.300 Gruppen
+  eines echten Bestands war eine Kopie dazwischen beschädigt. `rejectVerified` vergleicht
+  die ganzen Dateien und lässt eine solche Gruppe in Ruhe; wer Dateien von Hand löscht,
+  hat diese Prüfung nicht.
 - Smart-Vorschauen sind HEIC und nicht das lineare DNG, das die Spezifikation
   nennt. `LinearDNG` könnte sie inzwischen schreiben; umgestellt ist es nicht.
 - DNG-Exporte enthalten das entwickelte 16-Bit-Bild. Werte über Weiß sind
@@ -1443,6 +1456,28 @@ Damit niemand sie für erledigt hält:
   CR3 liest `CameraOrientation` nicht.
 - „Miniaturen neu erstellen“ merkt sich nicht, welche Fotos es übersprungen hat,
   weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.
-- Der Katalog ist mit 100.000 erfundenen Fotos gemessen (`ScaleTests`). Import,
-  Vorschauen und Analyse des ganzen echten Bestands von 100.000 RAWs sind es
-  nicht.
+- Ein JPEG, dessen eingebettete Miniatur genau 160 px breit ist, wie bei Fotos in 4:3
+  üblich, behält sie und wirkt im Raster unscharf. `ImageReader.thumbnail` dekodiert das
+  Bild erst unter 160 px selbst, und „Miniaturen neu erstellen“ geht denselben Weg.
+- Miniatur und Standard-Vorschau eines RAW können verschieden hell sein. Die Miniatur
+  kommt aus dem eingebetteten Bild; ist das für die Vorschau zu klein, dekodiert ImageIO
+  das RAW. CR2 von Canon sehen in beiden gleich aus, Dateien von Sony und Fujifilm sind
+  in der Lupe manchmal dunkler, ein DNG mit der Rauschminderung von Lightroom deutlich.
+- Eine von rund 70.000 Miniaturen geriet schwarz, ohne eine Fehlermeldung. Elf weitere
+  Importe dieses Fotos gelangen; die Ursache ist unbekannt.
+- Fotos, die ohne GPS-Empfang entstanden sind, können auf der Karte bei 0°/0° vor
+  Westafrika liegen. EOS-1D X und 5D Mark III kennzeichnen den Ort dann als ungültig
+  (`GPSStatus` „V“) und schreiben meist Nullen, aber `ImageReader.metadata` liest den
+  Status nicht. Unveränderte Dateien lässt der Import aus, eine Korrektur muss also auch
+  bestehende Kataloge berichtigen.
+- Der Import verarbeitet nur vier Dateien gleichzeitig (`PictureWork.backgroundLimit`,
+  seit 0.10.0), damit die Lupe flüssig bleibt. Auf einem M4 Pro mit 14 Kernen schaffte
+  er 72 der RAW-Beispiele je Sekunde, mit 14 gleichzeitig 143. Wie viele die Lupe
+  verträgt, ist nicht ausprobiert. Das Importtempo im
+  [Testhandbuch](Testhandbuch.md#lasttest-mit-100000-fotos) stammt aus der Zeit davor.
+- Der Katalog ist mit 100.000 erfundenen Fotos gemessen (`ScaleTests`) und mit einem
+  echten Bestand von rund 70.000 Fotos auf einer externen SSD. Dort importierte ein
+  M4 Pro 58 Fotos je Sekunde, machte 16 Standard-Vorschauen und analysierte rund 96; das
+  Raster brauchte 0,1 s. In dieser Größe nicht ausprobiert: Smart-Vorschauen, Export,
+  Netzlaufwerke und langsamere Macs. In der App sind die Filtermenüs und die Zeitleiste
+  damit nicht angesehen worden.
