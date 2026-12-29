@@ -4,7 +4,7 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.12.0.
+changed. This manual describes version 0.13.0.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
@@ -46,8 +46,9 @@ work requires separate permission.
   database, the previews and the backups. You can keep
   [several catalogs](#3-the-window).
 - **Upgrading.** The first time this version opens an older catalog, Folio saves a
-  backup and then updates the database. Folio 0.11.0 can still open the updated
-  catalog, but does not know groups and new kinds of rule, see
+  backup and then updates the database. Folio 0.12.0 can still open the updated
+  catalog, but does not know excluded photos and adds them again when you import their
+  folder. It shows smart collections that look for damaged files as empty, see
   [section 6](#6-organising-collections-keywords-stacks).
 - **Volumes may be missing.** Folio remembers every volume by its identifier, not
   by its name or path. If one is not connected, its photos stay visible in the
@@ -57,7 +58,7 @@ work requires separate permission.
 
 ## 2. First steps
 
-**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS)
+**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS)
 
 You need Apple Silicon and macOS 15 or later. Unzip the download and drag
 `Folio.app` to Applications. The Mac app is signed with Developer ID and notarized by Apple.
@@ -87,6 +88,8 @@ swift run -c release Folio
 
 **Choosing from a folder.** New photos are ticked. Looking at them adds nothing to the
 catalog, and Cancel leaves everything as it was.
+
+![The import window with the folders on the left, the ticked photos in the middle, and below them the choice between Add and Copy, the new names and the keywords](assets/screens/import-en.webp)
 
 - The checkbox of a folder on the left stands for all photos in it and below it. Use it
   to leave out the folder of another program, for instance. Click a folder's name to see

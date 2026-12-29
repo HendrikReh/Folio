@@ -4,7 +4,7 @@
 
 Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
-liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.12.0.
+liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.13.0.
 
 Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
 und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
@@ -46,8 +46,10 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
   die Datenbank, die Vorschauen und die Backups. Du kannst
   [mehrere Kataloge](#3-das-fenster) führen.
 - **Umstieg.** Öffnet diese Version einen älteren Katalog zum ersten Mal, sichert
-  Folio die Datenbank und stellt sie dann um. Folio 0.11.0 kann den umgestellten
-  Katalog noch öffnen, kennt aber Gruppen und neue Arten von Regeln nicht, siehe
+  Folio die Datenbank und stellt sie dann um. Folio 0.12.0 kann den umgestellten
+  Katalog noch öffnen, kennt aber ausgeschlossene Fotos nicht und nimmt sie wieder auf,
+  wenn du ihren Ordner importierst. Smart-Sammlungen, die nach beschädigten Dateien
+  suchen, zeigt es leer, siehe
   [Abschnitt 6](#6-ordnen-sammlungen-stichwörter-stapel).
 - **Laufwerke dürfen fehlen.** Folio merkt sich jedes Laufwerk an seiner Kennung,
   nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine
@@ -57,7 +59,7 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 
 ## 2. Erste Schritte
 
-**[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS)
+**[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS)
 
 Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die
 ZIP-Datei und ziehe `Folio.app` in den Ordner „Programme“. Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.
@@ -89,6 +91,8 @@ swift run -c release Folio
 
 **Aus einem Ordner auswählen.** Neue Fotos sind angehakt. Das Ansehen ändert am Katalog
 nichts, und mit „Abbrechen“ bleibt alles, wie es war.
+
+![Das Importfenster mit den Ordnern links, den angehakten Fotos in der Mitte und darunter der Wahl zwischen Hinzufügen und Kopieren, den neuen Namen und den Stichwörtern](assets/screens/import-de.webp)
 
 - Das Häkchen eines Ordners links steht für alle Fotos darin und darunter. So lässt du
   zum Beispiel den Ordner eines anderen Programms aus. Ein Klick auf den Namen zeigt nur
