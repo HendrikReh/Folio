@@ -83,6 +83,9 @@ final class AppModel {
     private(set) var cleanup = CleanupSummary()
     private(set) var importProgress: ImportProgress?
     private(set) var isImporting = false
+    @ObservationIgnored private var importTask: Task<Void, Never>?
+    /// There for the tests.
+    @ObservationIgnored var isOnMemoryCard: (URL) -> Bool = MemoryCard.holds
     /// Photos opened with Folio that wait for a catalog or for the import under way.
     @ObservationIgnored var openedPhotos: [URL] = []
     /// Photos to select once the grid shows them, see `show(_:in:)`.
@@ -1348,8 +1351,8 @@ final class AppModel {
         panel.allowedContentTypes = [.folder] + SupportedFormats.all.compactMap { UTType(filenameExtension: $0) }
         panel.prompt = L10n.text("Hinzufügen", en: "Add")
         panel.message = L10n.text(
-            "Fotos oder Ordner auswählen. Von einem Ordner zeigt Folio erst die Fotos. Die Dateien bleiben, wo sie sind.",
-            en: "Choose photos or folders. Folio shows you the photos of a folder first. The files stay where they are."
+            "Fotos oder Ordner auswählen. Von einem Ordner oder einer Speicherkarte zeigt Folio erst die Fotos.",
+            en: "Choose photos or folders. Folio shows you the photos of a folder or a memory card first."
         )
         return panel
     }
@@ -1361,30 +1364,49 @@ final class AppModel {
     }
 
     /// Shows the photos of the selected folders to choose from. Photos selected one by one
-    /// need no second look and are added at once.
+    /// need no second look and are added at once, unless they are on a memory card: those are
+    /// to be copied, and somebody has to say where to.
     func chooseAmong(_ selection: [URL]) {
         guard let catalog, !isImporting else { return }
         let hasFolder = selection.contains {
             (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
         }
-        if hasFolder {
-            importPreview = ImportPreview(selection, catalog: catalog)
+        let isOnCard = selection.contains(where: isOnMemoryCard)
+        if hasFolder || isOnCard {
+            importPreview = ImportPreview(selection, catalog: catalog, copies: isOnCard)
         } else {
             startImport(selection)
         }
     }
 
-    /// Adds the photos ticked in the preview and closes it.
+    /// Asks for the folder the photos of the preview are copied to.
+    func chooseCopyFolder(for preview: ImportPreview) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = L10n.text("Wählen", en: "Choose")
+        panel.message = L10n.text(
+            "Ordner wählen, in den Folio die Fotos kopiert", en: "Choose the folder Folio copies the photos to")
+        panel.directoryURL = preview.folder
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        preview.folder = folder
+        preview.rememberDestination()
+    }
+
+    /// Adds or copies the photos ticked in the preview and closes it.
     @discardableResult
     func importTicked() -> Task<Void, Never>? {
-        guard let preview = importPreview, !isImporting else { return nil }
+        guard let preview = importPreview, preview.isReady, !isImporting else { return nil }
         let urls = preview.tickedURLs
-        guard !urls.isEmpty else { return nil }
+        let destination = preview.destination
         let keywords = Keyword.splitPaths(preview.keywordDraft)
         importPreview = nil
         return runImport { importer, report in
             var importer = importer
             importer.keywords = keywords
+            if let destination { return try await importer.addCopies(of: urls, to: destination, progress: report) }
             return try await importer.addFiles(urls, stacksResults: true, progress: report)
         }
     }
@@ -1392,6 +1414,10 @@ final class AppModel {
     func dismissImport() {
         if !isImporting { importProgress = nil }
     }
+
+    /// Ends the import after the photos it is working on. What is in the catalog stays there,
+    /// and the same import again brings in the rest.
+    func cancelImport() { importTask?.cancel() }
 
     /// The returned task finishes after the last batch and the handoff to
     /// `importCompletion`. Preview generation runs separately in `previewTask`.
@@ -1413,7 +1439,7 @@ final class AppModel {
         importProgress = ImportProgress()
 
         let previewLevel = importPreviewLevel
-        return Task { [self] in
+        let task = Task { [self] in
             await analysisTask?.value
             var importer = Importer(catalog: catalog)
             importer.previewLevel = previewLevel
@@ -1425,6 +1451,12 @@ final class AppModel {
                     }
                 }
                 importProgress = result
+                if case .failed(let reason) = result.stop {
+                    errorMessage = L10n.text("Import angehalten: \(reason)", en: "Import stopped: \(reason)")
+                }
+            } catch is CancellationError {
+                importProgress?.isScanning = false
+                importProgress?.stop = .cancelled
             } catch {
                 errorMessage = L10n.text(
                     "Import fehlgeschlagen: \(error.localizedDescription)",
@@ -1434,9 +1466,11 @@ final class AppModel {
             isImporting = false
             // A later failure can still leave earlier batches committed.
             finishImport()
-            if !shown.isEmpty { await showImported(shown) }
+            if !shown.isEmpty, !Task.isCancelled { await showImported(shown) }
             importOpenedPhotos()
         }
+        importTask = task
+        return task
     }
 
     /// Reimport replaces previews at the same URLs. Finish pending edits before

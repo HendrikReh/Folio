@@ -37,8 +37,9 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 
 ## 1. Das Wichtigste vorab
 
-- **Originale bleiben unberührt.** Folio kopiert und verschiebt beim Import nichts
-  und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen
+- **Originale bleiben unberührt.** Folio verschiebt kein Foto und schreibt nie in eine
+  Bilddatei. Beim Import lässt es die Fotos an ihrem Ort oder legt, wenn du willst,
+  Kopien davon in einen Ordner deiner Wahl. Bewertungen, Stichwörter und Entwicklungen
   stehen im Katalog. Folio löscht auch kein Foto: Abgelehnte Fotos verschwinden auf
   Wunsch aus dem Katalog, ihre Dateien bleiben, wo sie sind.
 - **Der Katalog** ist ein Paket, anfangs `~/Pictures/Folio/Folio.folio`. Darin liegen
@@ -77,8 +78,9 @@ swift run -c release Folio
    mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch
    Ordner auswählen. Auf **Hinzufügen** klicken. Einzeln ausgewählte Fotos kommen
    sofort dazu.
-3. Bei einem Ordner zeigt Folio erst seine Fotos, samt denen der Unterordner. Nimm das
-   Häkchen weg, wo du ein Foto nicht willst, und klicke auf **… Fotos hinzufügen**.
+3. Bei einem Ordner und bei allem auf einer Speicherkarte zeigt Folio erst die Fotos, samt
+   denen der Unterordner. Nimm das Häkchen weg, wo du ein Foto nicht willst, und klicke auf
+   **… Fotos hinzufügen** oder **… Fotos kopieren**.
 4. Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster
    läuft der Fortschritt mit.
 5. Ein Doppelklick zeigt ein Foto groß. P wählt es aus, 1 bis 5 geben ihm Sterne, D
@@ -106,6 +108,32 @@ nichts, und mit „Abbrechen“ bleibt alles, wie es war.
   sind, bleiben, wie sie sind. Einzeln ausgewählte Fotos kommen ohne dieses Feld dazu;
   ihnen gibst du danach mit K Stichwörter ([Abschnitt 6](#6-ordnen-sammlungen-stichwörter-stapel)).
 
+**Hinzufügen oder kopieren.** Unter den Fotos wählst du, was mit den Dateien geschieht.
+**Hinzufügen** lässt sie, wo sie sind. **Kopieren** legt Kopien in einen Ordner von dir und
+nimmt diese in den Katalog auf. Das ist das Richtige für eine Speicherkarte und dort schon
+eingestellt.
+
+- Den Ordner wählst du einmal, Folio merkt ihn sich. Er darf nicht auf der Karte liegen.
+- Unterordner heißen nach dem Tag der Aufnahme, wie ihn die Uhr der Kamera zeigte:
+  `2019/2019-09-29`, nur `2019-09-29`, oder keine.
+- Fotos, die schon im Katalog sind, erkennt Folio am Inhalt, auch wenn sie dort anders
+  heißen. Sie tragen „Im Katalog“ und sind nicht angehakt. Verglichen werden Größe, Anfang
+  und Ende der Datei; einen Schaden dazwischen bemerkt das nicht. Willst du ein solches Foto
+  trotzdem kopieren, hake es selbst an.
+- Ein Foto, das der Katalog nur von der Karte selbst kennt, gilt nicht als im Katalog. Du
+  kannst es noch kopieren.
+- Ein RAW, das JPEG gleichen Namens und ihre XMP-Dateien bleiben zusammen. Liegt im Ordner
+  schon ein anderes Foto dieses Namens, bekommen alle eine Nummer: `IMG_0001-2.CR2`.
+- Jede Kopie liest Folio wieder ein und vergleicht sie vollständig mit dem, was es von der
+  Karte gelesen hat. Weicht sie ab, wird sie verworfen und gemeldet. Eine Datei in deinem
+  Ordner ersetzt Folio nie.
+- **Abbrechen** unten im Fenster beendet den Import nach dem laufenden Foto. Was bis dahin
+  kopiert ist, steht im Katalog. Importiere die Karte noch einmal, um den Rest zu kopieren.
+
+Die Karte liest Folio nur. Es leert sie nicht und wirft sie nicht aus. Sieh dir das Ergebnis
+an, bevor du sie formatierst: Fehler stehen unter „Aktivität“ unten im Fenster. Videos werden
+nicht kopiert.
+
 Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter
 aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto
 (`IMG_0001.xmp` zu `IMG_0001.CR2`), übernimmt Folio daraus Stichwörter, Bewertung
@@ -120,8 +148,8 @@ Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos
 nachzuziehen: Nur sie sind angehakt. Ein abgebrochener Import geht genauso weiter.
 
 Fotos und Ordner kannst du auch aus dem Finder mit Folio öffnen („Öffnen mit“). Folio
-importiert sie sofort in den geöffneten Katalog, auch einen Ordner, und geht in ihren
-Ordner. Hast du Fotos statt eines Ordners geöffnet, sind sie ausgewählt.
+fügt sie sofort dem geöffneten Katalog hinzu, auch einen Ordner, ohne sie zu kopieren, und
+geht in ihren Ordner. Hast du Fotos statt eines Ordners geöffnet, sind sie ausgewählt.
 
 Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC,
 TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (`.jpg`, `.JPG`,
@@ -1042,6 +1070,8 @@ ohne Metadaten des Originals schreibt `--format dng --no-metadata --name '{seq}'
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
 folio-cli import --include-excluded /Volumes/Fotos/2016   # auch ausgeschlossene Fotos
 folio-cli import --keywords "Orte > Island, Reise" /Volumes/Fotos/2016   # mit Stichwörtern für alle
+folio-cli import --copy-to ~/Pictures/Archiv /Volumes/KARTE/DCIM   # erst kopieren, nach 2019/2019-09-29
+folio-cli import --copy-to ~/Pictures/Archiv --subfolders day /Volumes/KARTE/DCIM   # oder nach Tagen, oder none
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen

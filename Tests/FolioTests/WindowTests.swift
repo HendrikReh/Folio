@@ -1510,6 +1510,100 @@ import FolioRender
         await model.previewTask?.value
     }
 
+    @Test func photosOnACardAreCopied() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let card = root.appending(path: "Card/DCIM")
+        let library = root.appending(path: "Library")
+        for folder in [card, library] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        // Of different brightness, so that no two have the same content.
+        for (index, name) in ["1.jpg", "2.jpg", "3.jpg", "4.jpg"].enumerated() {
+            try writeImage(card.appending(path: name), gray: 0.2 * Double(index + 1))
+        }
+        try FileManager.default.copyItem(at: card.appending(path: "1.jpg"), to: library.appending(path: "old.jpg"))
+        await model.startImport([library])?.value
+        try await until { !self.model.isImporting && self.model.importCompletion == nil }
+
+        // Not even a single photo is added from a card without asking.
+        model.isOnMemoryCard = { $0.path.contains("/Card/") }
+        model.chooseAmong([card.appending(path: "2.jpg")])
+        #expect(model.importPreview?.copies == true && !model.isImporting)
+        model.chooseAmong([library])
+        #expect(model.importPreview?.copies == false)
+
+        model.chooseAmong([card])
+        let preview = try #require(model.importPreview)
+        preview.folder = nil
+        await preview.scan()
+        await preview.checkTask?.value
+        // The first photo is in the catalog under another name.
+        #expect(preview.candidates.files.map(\.state) == [.inCatalog, .new, .new, .new])
+        #expect(preview.ticks == [false, true, true, true])
+        #expect(preview.tickedBytes > 0 && !preview.lacksRoom)
+
+        // What the user ticked stays so, whichever way is chosen.
+        preview.setTicks([2], to: false)
+        preview.copies = false
+        #expect(preview.candidates.files.map(\.state) == [.new, .new, .new, .new])
+        #expect(preview.ticks == [true, true, false, true])
+        preview.setTicks([0], to: false)
+        preview.copies = true
+        #expect(preview.ticks == [false, true, false, true])
+
+        // Nothing starts without a folder that can take the copies.
+        #expect(!preview.isReady && model.importTicked() == nil)
+        preview.folder = root.appending(path: "Nowhere")
+        #expect(preview.folderProblem != nil && !preview.isReady)
+        preview.folder = library
+        preview.subfolders = .none
+        #expect(preview.folderProblem == nil && preview.freeBytes != nil && preview.isReady)
+
+        await model.importTicked()?.value
+        #expect(model.importProgress?.copied == 2 && model.importProgress?.imported == 2)
+        #expect(try Set(FileManager.default.contentsOfDirectory(atPath: library.path)) == ["old.jpg", "2.jpg", "4.jpg"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: card.path).count == 4)
+        try await until { model.items.count == self.ids.count + 3 }
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
+    @Test func anImportCanBeCancelled() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = root.appending(path: "Photos")
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        for index in 0..<3 { try writeImage(photos.appending(path: "\(index).jpg"), gray: 0.5) }
+        let task = try #require(model.startImport([photos]))
+        model.cancelImport()
+        await task.value
+        #expect(model.importProgress?.stop == .cancelled && model.errorMessage == nil && !model.isImporting)
+        // The same import again brings in what is missing.
+        await model.startImport([photos])?.value
+        #expect(model.importProgress?.stop == nil && model.importProgress?.imported == 3)
+        try await until { model.items.count == self.ids.count + 3 }
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
+    @Test func thePreviewRemembersWhereToCopy() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suite = "folio-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = ImportPreview([root], catalog: catalog, copies: true, defaults: defaults)
+        #expect(first.folder == nil && first.subfolders == .yearAndDay && first.destination == nil)
+        first.folder = root
+        first.subfolders = .day
+        first.rememberDestination()
+        let second = ImportPreview([root], catalog: catalog, copies: true, defaults: defaults)
+        #expect(second.folder?.path == root.path && second.subfolders == .day && second.folderProblem == nil)
+        second.copies = false
+        #expect(second.destination == nil)
+        // A catalog is no place for photos.
+        second.folder = catalog.url
+        #expect(second.folderProblem != nil)
+    }
+
     @Test func thePreviewGivesKeywordsToThePhotosAdded() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Photos")

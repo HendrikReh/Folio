@@ -28,7 +28,7 @@ def check(binary, root):
     database = catalog / "catalog.sqlite"
     photos = root / "Photos"
 
-    def run(*args, expected=0, language="en"):
+    def run(*args, expected=0, language="en", catalog=catalog):
         result = subprocess.run(
             [binary, *args, "--catalog", catalog],
             env={**os.environ, "FOLIO_LANGUAGE": language, "CFFIXED_USER_HOME": str(root)},
@@ -53,6 +53,20 @@ def check(binary, root):
             GROUP BY keyword.id ORDER BY keyword.name
         """).fetchall()
     assert given == [("Iceland", "Places", 3), ("Places", None, 0), ("Trip", None, 3)], given
+    # Copies go into the folder first, and the same photos are not copied twice.
+    archive, copied = root / "Archive", root / "Copied.folio"
+    source = root / "Card"
+    (source / "DCIM").mkdir(parents=True)
+    (source / "DCIM" / "IMG_1.png").write_bytes(png())
+    copy = ("import", source, "--copy-to", archive, "--subfolders", "none")
+    assert "not found" in run(*copy, expected=1, catalog=copied)
+    archive.mkdir()
+    assert "1 copied" in run(*copy, catalog=copied)
+    assert (archive / "IMG_1.png").read_bytes() == png()
+    (source / "DCIM" / "IMG_1.png").rename(source / "DCIM" / "other.png")
+    assert "1 already in the catalog" in run(*copy, catalog=copied)
+    assert [file.name for file in archive.iterdir()] == ["IMG_1.png"]
+    assert "--copy-to" in run("import", source, "--subfolders", "day", expected=64)
     run("caption", "unique.png", "--title", "Unique")
 
     # The pictures name no camera, and the word for that follows the language.

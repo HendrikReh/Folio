@@ -39,4 +39,12 @@ import Testing
         #expect(SupportedFormats.isSupported(URL(filePath: "/x/a.jpg")))
         #expect(!SupportedFormats.isSupported(URL(filePath: "/x/notes.txt")))
     }
+
+    @Test func theDayIsTheOneOfTheCamera() {
+        #expect(ExifDate.day("2016:08:14 23:59:59") == "2016-08-14")
+        #expect(ExifDate.day("2016-08-14T00:00:01+09:00") == "2016-08-14")
+        #expect(ExifDate.day("0000:00:00 00:00:00") == nil)
+        #expect(ExifDate.day("2016:13:01 10:00:00") == nil)
+        #expect(ExifDate.day("    :  :     :  :  ") == nil)
+    }
 }

@@ -20,6 +20,9 @@ public struct ImportCandidates: Sendable {
         /// Whether an import would bring it in without being asked: anything new or changed,
         /// and an excluded photo only if it was selected by itself.
         public var isSuggested: Bool
+        public var size: Int64 = 0
+        /// Selected by itself and not with its folder.
+        var isChosen = false
     }
 
     /// A folder with photos in it or below it.
@@ -72,19 +75,64 @@ public struct ImportCandidates: Sendable {
                 files
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 .map { file in
-                    if let known = record.known[file.name] {
-                        let isSame = file.isSame(size: known.size, mtime: known.mtime)
-                        return File(url: file.url, state: isSame ? .inCatalog : .changed, isSuggested: !isSame)
-                    }
-                    guard excluded.contains(file.name) else {
-                        return File(url: file.url, state: .new, isSuggested: true)
-                    }
                     let isChosen = chosen.contains(file.url.standardizedFileURL.path)
-                    return File(url: file.url, state: .excluded, isSuggested: isChosen)
+                    let state: State
+                    if let known = record.known[file.name] {
+                        state = file.isSame(size: known.size, mtime: known.mtime) ? .inCatalog : .changed
+                    } else {
+                        state = excluded.contains(file.name) ? .excluded : .new
+                    }
+                    return File(
+                        url: file.url, state: state, isSuggested: isSuggested(state, isChosen: isChosen),
+                        size: file.size, isChosen: isChosen)
                 }
         }
         let selected = urls.map(\.standardizedFileURL.path).filter { !chosen.contains($0) }
         return ImportCandidates(filesByDirectory, selectedFolders: Set(selected))
+    }
+
+    private static func isSuggested(_ state: State, isChosen: Bool) -> Bool {
+        switch state {
+        case .new, .changed: true
+        case .inCatalog: false
+        case .excluded: isChosen
+        }
+    }
+
+    /// The same photos as an import that copies them sees them: a photo is in the catalog, or
+    /// excluded from it, if one of the same content is, under whatever name. `checked` hears
+    /// how many photos have been looked at.
+    public func forCopying(
+        in catalog: Catalog, checked: @escaping @Sendable (Int) -> Void = { _ in }
+    ) async throws -> ImportCandidates {
+        let cards = Set(try MemoryCard.roots(of: folders.map(\.url)).map { try VolumeInfo(for: $0).uuid })
+        return try await forCopying(in: catalog, cards: cards, checked: checked)
+    }
+
+    /// `cards` are the volumes that are memory cards.
+    func forCopying(
+        in catalog: Catalog, cards: Set<String>, checked: @escaping @Sendable (Int) -> Void = { _ in }
+    ) async throws -> ImportCandidates {
+        let known = try await catalog.dbPool.read { db in try KnownContent.fetch(db, besides: cards) }
+        var result = self
+        var done = 0
+        try await PictureWork.forEach(files, qos: .userInitiated) { file -> State in
+            if file.state == .inCatalog, cards.isEmpty { return .inCatalog }
+            // Most photos of a card have a size no other photo has and need not be opened.
+            guard known.mayHold(size: file.size), let hash = try? PartialHash.compute(file.url, size: file.size)
+            else { return file.state == .excluded ? .excluded : .new }
+            switch known.kind(ofHash: hash) {
+            case .inCatalog: return .inCatalog
+            case .excluded: return .excluded
+            case nil: return file.state == .excluded ? .excluded : .new
+            }
+        } finished: { index, state in
+            result.files[index].state = state
+            result.files[index].isSuggested = Self.isSuggested(state, isChosen: files[index].isChosen)
+            done += 1
+            if done.isMultiple(of: 50) { checked(done) }
+        }
+        return result
     }
 
     /// Puts the photos in the order of a folder tree whose roots are the selected folders.
