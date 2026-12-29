@@ -10,6 +10,7 @@ struct ImportPreviewGrid: NSViewRepresentable {
     // Passed on their own, so a change of either updates the grid.
     let visible: [Int]
     let ticks: [Bool]
+    let generation: Int
     let size: CGFloat
 
     func makeCoordinator() -> Coordinator { Coordinator(preview) }
@@ -39,7 +40,7 @@ struct ImportPreviewGrid: NSViewRepresentable {
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        context.coordinator.update(visible: visible, ticks: ticks, size: size)
+        context.coordinator.update(visible: visible, ticks: ticks, generation: generation, size: size)
     }
 
     @MainActor
@@ -48,10 +49,11 @@ struct ImportPreviewGrid: NSViewRepresentable {
         private let preview: ImportPreview
         private var visible: [Int] = []
         private var ticks: [Bool] = []
+        private var generation = 0
 
         init(_ preview: ImportPreview) { self.preview = preview }
 
-        func update(visible: [Int], ticks: [Bool], size: CGFloat) {
+        func update(visible: [Int], ticks: [Bool], generation: Int, size: CGFloat) {
             guard let view else { return }
             let itemSize = NSSize(width: size, height: size + 20)
             if let layout = view.collectionViewLayout as? NSCollectionViewFlowLayout, layout.itemSize != itemSize {
@@ -63,11 +65,17 @@ struct ImportPreviewGrid: NSViewRepresentable {
                 self.visible = visible
                 view.reloadData()
                 if !visible.isEmpty { view.scroll(.zero) }
-            } else if hasNewTicks {
+            } else if hasNewTicks || generation != self.generation {
                 for path in view.indexPathsForVisibleItems() where path.item < visible.count {
-                    (view.item(at: path) as? ImportPreviewItem)?.isTicked = ticks[visible[path.item]]
+                    let cell = view.item(at: path) as? ImportPreviewItem
+                    let position = visible[path.item]
+                    cell?.isTicked = ticks[position]
+                    if generation != self.generation {
+                        cell?.show(state: preview.candidates.files[position].state, canTick: preview.canTick(position))
+                    }
                 }
             }
+            self.generation = generation
         }
 
         /// Space, P and X work on the selection. Nil turns it to the other side: ticked, unless
@@ -95,7 +103,9 @@ struct ImportPreviewGrid: NSViewRepresentable {
             let item = collectionView.makeItem(withIdentifier: ImportPreviewItem.identifier, for: indexPath)
             if let cell = item as? ImportPreviewItem {
                 let position = visible[indexPath.item]
-                cell.show(preview.candidates.files[position], thumbnails: preview.thumbnails)
+                cell.show(
+                    preview.candidates.files[position], canTick: preview.canTick(position),
+                    thumbnails: preview.thumbnails)
                 cell.isTicked = ticks[position]
                 cell.onTick = { [weak self, weak cell] isTicked in
                     if let cell { self?.tick(cell, isTicked) }
@@ -133,6 +143,7 @@ final class ImportPreviewItem: NSCollectionViewItem {
     private let nameLabel = NSTextField(labelWithString: "")
     private let stateLabel = NSTextField(labelWithString: "")
     private var state = ImportCandidates.State.new
+    private var isUnreadable = false
     private var loadTask: Task<Void, Never>?
 
     override func loadView() {
@@ -199,15 +210,21 @@ final class ImportPreviewItem: NSCollectionViewItem {
         onTick = nil
     }
 
-    func show(_ file: ImportCandidates.File, thumbnails: ImportThumbnails) {
+    func show(state: ImportCandidates.State, canTick: Bool) {
+        self.state = state
+        let title = isUnreadable ? L10n.text("Nicht lesbar", en: "Cannot be read") : state.title
+        stateLabel.stringValue = title.map { " \($0) " } ?? ""
+        stateLabel.isHidden = title == nil
+        checkbox.isEnabled = canTick
+        checkbox.setAccessibilityLabel([nameLabel.stringValue, state.title].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    func show(_ file: ImportCandidates.File, canTick: Bool, thumbnails: ImportThumbnails) {
         let name = file.url.lastPathComponent
-        state = file.state
+        isUnreadable = false
         nameLabel.stringValue = name
         view.toolTip = file.url.path(percentEncoded: false)
-        stateLabel.stringValue = file.state.title.map { " \($0) " } ?? ""
-        stateLabel.isHidden = file.state.title == nil
-        checkbox.isEnabled = file.state != .inCatalog
-        checkbox.setAccessibilityLabel([name, file.state.title].compactMap { $0 }.joined(separator: ", "))
+        show(state: file.state, canTick: canTick)
         picture.setAccessibilityLabel(name)
         loadTask?.cancel()
         loadTask = Task { [weak self] in
@@ -217,8 +234,8 @@ final class ImportPreviewItem: NSCollectionViewItem {
             case .image(let image): picture.image = image
             case .unreadable:
                 picture.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
-                stateLabel.stringValue = " \(L10n.text("Nicht lesbar", en: "Cannot be read")) "
-                stateLabel.isHidden = false
+                isUnreadable = true
+                show(state: state, canTick: checkbox.isEnabled)
             case .cancelled: break
             }
         }

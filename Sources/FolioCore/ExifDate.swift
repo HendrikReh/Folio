@@ -26,6 +26,15 @@ public enum ExifDate {
         return calendar.date(from: components)
     }
 
+    /// The day by the clock of the camera, "2016-08-14", whatever zone it was in: a name for
+    /// a folder that stays the same on every Mac. Nil if there is no such day.
+    public static func day(_ text: String) -> String? {
+        let parts = text.split(whereSeparator: { ":- T".contains($0) }).prefix(3).compactMap { Int($0) }
+        guard parts.count == 3, (1...9999).contains(parts[0]), (1...12).contains(parts[1]), (1...31).contains(parts[2])
+        else { return nil }
+        return String(format: "%04d-%02d-%02d", parts[0], parts[1], parts[2])
+    }
+
     package static func zone(fromOffset offset: String) -> TimeZone? {
         let sign: Int
         switch offset.first {

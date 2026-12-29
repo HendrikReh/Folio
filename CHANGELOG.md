@@ -17,6 +17,13 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   eingeben, auch mit Ebenen wie „Orte > Island“. Sie kommen zu denen aus den Dateien dazu;
   Fotos, die schon im Katalog sind, bleiben unverändert. Im Terminal geht es mit
   `folio-cli import --keywords`.
+- Beim Import kann Folio die Fotos in einen Ordner kopieren, auf Wunsch in Unterordner nach
+  Aufnahmetag, und die Kopien in den Katalog aufnehmen. Für Speicherkarten ist das
+  voreingestellt; deren Fotos zeigt Folio immer erst zur Auswahl. Was dem Inhalt nach schon
+  im Katalog ist, wird erkannt, auch unter anderem Namen. RAW, JPEG und XMP-Dateien gleichen
+  Namens bleiben zusammen, jede Kopie wird mit der Quelle verglichen, und keine vorhandene
+  Datei wird ersetzt. Im Terminal geht es mit `folio-cli import --copy-to`.
+- Ein laufender Import lässt sich unten im Fenster abbrechen.
 - Sammlungen und Gruppen lassen sich in der Seitenleiste mit der Maus umordnen: auf
   eine Gruppe gezogen, landen sie darin, auf eine Sammlung gezogen, daneben, und auf
   der Überschrift „Sammlungen“ wieder auf der obersten Ebene. Ein Rahmen zeigt, wohin

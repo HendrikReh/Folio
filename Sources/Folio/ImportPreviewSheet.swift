@@ -28,6 +28,8 @@ struct ImportPreviewSheet: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
             if !preview.candidates.files.isEmpty {
+                ImportWayRow(preview: preview)
+                Divider()
                 ImportKeywordField(preview: preview)
                 Divider()
             }
@@ -38,12 +40,15 @@ struct ImportPreviewSheet: View {
             minHeight: 480, idealHeight: idealSize.height, maxHeight: .infinity)
         .presentationSizing(.fitted)
         .task { await preview.scan() }
+        .onDisappear { preview.close() }
         .onChange(of: hidesKnown, initial: true) { preview.hidesKnown = hidesKnown }
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text(L10n.text("Fotos zum Hinzufügen auswählen", en: "Choose the Photos to Add")).font(.headline)
+            Text(preview.copies
+                 ? L10n.text("Fotos zum Kopieren auswählen", en: "Choose the Photos to Copy")
+                 : L10n.text("Fotos zum Hinzufügen auswählen", en: "Choose the Photos to Add")).font(.headline)
             Text(place).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).help(place)
             Spacer(minLength: 0)
             if !preview.candidates.files.isEmpty {
@@ -85,7 +90,8 @@ struct ImportPreviewSheet: View {
                     ImportFolderList(preview: preview).frame(width: 250)
                     Divider()
                 }
-                ImportPreviewGrid(preview: preview, visible: preview.visible, ticks: preview.ticks, size: size)
+                ImportPreviewGrid(preview: preview, visible: preview.visible, ticks: preview.ticks,
+                                  generation: preview.generation, size: size)
                     .overlay {
                         if preview.visible.isEmpty {
                             Text(L10n.text("Alle Fotos hier sind schon im Katalog.",
@@ -112,17 +118,22 @@ struct ImportPreviewSheet: View {
             }
             Button(L10n.text("Abbrechen", en: "Cancel")) { dismiss() }
                 .keyboardShortcut(.cancelAction)
-            Button(preview.tickedCount == 0
-                   ? L10n.text("Hinzufügen", en: "Add")
-                   : L10n.text("\(Texts.photoCount(preview.tickedCount)) hinzufügen",
-                               en: "Add \(Texts.photoCount(preview.tickedCount))")) {
-                model.importTicked()
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(preview.tickedCount == 0 || model.isImporting)
+            Button(action) { model.importTicked() }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!preview.isReady || model.isImporting)
         }
         .padding(.horizontal, 16)
         .frame(height: 50)
+    }
+
+    private var action: String {
+        let count = Texts.photoCount(preview.tickedCount)
+        return switch (preview.copies, preview.tickedCount) {
+        case (false, 0): L10n.text("Hinzufügen", en: "Add")
+        case (false, _): L10n.text("\(count) hinzufügen", en: "Add \(count)")
+        case (true, 0): L10n.text("Kopieren", en: "Copy")
+        case (true, _): L10n.text("\(count) kopieren", en: "Copy \(count)")
+        }
     }
 
     private var status: String {
@@ -130,12 +141,18 @@ struct ImportPreviewSheet: View {
         if model.isImporting {
             return L10n.text("Warte auf den laufenden Import …", en: "Waiting for the import under way …")
         }
+        if preview.copies, preview.isChecking {
+            let (done, all) = (Texts.number(preview.checkedCount), Texts.number(preview.candidates.files.count))
+            return L10n.text("Vergleiche mit dem Katalog … \(done) von \(all)",
+                             en: "Comparing with the catalog … \(done) of \(all)")
+        }
         let known = preview.count(.inCatalog)
         let excluded = preview.count(.excluded)
         var parts = [
             L10n.text("\(Texts.photoCount(preview.tickedCount, of: preview.candidates.files.count)) angehakt",
                       en: "\(Texts.photoCount(preview.tickedCount, of: preview.candidates.files.count)) ticked")
         ]
+        if preview.copies, preview.tickedCount > 0 { parts.append(Texts.bytes(preview.tickedBytes)) }
         if known > 0 {
             parts.append(L10n.text("\(Texts.number(known)) schon im Katalog", en: "\(Texts.number(known)) already in the catalog"))
         }
@@ -143,6 +160,67 @@ struct ImportPreviewSheet: View {
             parts.append(L10n.text("\(Texts.number(excluded)) ausgeschlossen", en: "\(Texts.number(excluded)) excluded"))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Whether the photos are added where they are or copied first, and where to.
+private struct ImportWayRow: View {
+    @Environment(AppModel.self) private var model
+    @Bindable var preview: ImportPreview
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Picker(L10n.text("Art des Imports", en: "Kind of import"), selection: $preview.copies) {
+                Text(L10n.text("Hinzufügen", en: "Add")).tag(false)
+                Text(L10n.text("Kopieren", en: "Copy")).tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            if preview.copies {
+                Text(L10n.text("nach", en: "to"))
+                Button { model.chooseCopyFolder(for: preview) } label: {
+                    Label(preview.folder?.lastPathComponent ?? L10n.text("Ordner wählen …", en: "Choose a Folder…"),
+                          systemImage: "folder")
+                        .lineLimit(1).truncationMode(.middle)
+                }
+                .frame(maxWidth: 260)
+                .fixedSize(horizontal: true, vertical: false)
+                .help(preview.folder?.path(percentEncoded: false)
+                      ?? L10n.text("Ordner, in den die Fotos kopiert werden", en: "The folder the photos are copied to"))
+                Picker(L10n.text("Unterordner", en: "Subfolders"), selection: $preview.subfolders) {
+                    Text(L10n.text("Jahr/Tag", en: "Year/Day") + " (2019/2019-09-29)").tag(CopyDestination.Subfolders.yearAndDay)
+                    Text(L10n.text("Tag", en: "Day") + " (2019-09-29)").tag(CopyDestination.Subfolders.day)
+                    Text(L10n.text("Keine", en: "None")).tag(CopyDestination.Subfolders.none)
+                }
+                .fixedSize()
+                .help(L10n.text("Unterordner nach dem Tag der Aufnahme", en: "Subfolders by the day the photos were taken"))
+                .onChange(of: preview.subfolders) { preview.rememberDestination() }
+                note
+            } else {
+                Text(L10n.text("Die Fotos bleiben, wo sie sind.", en: "The photos stay where they are."))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 42)
+    }
+
+    @ViewBuilder private var note: some View {
+        if let problem = preview.folderProblem {
+            Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red).lineLimit(2).help(problem)
+        } else if preview.folder == nil {
+            Text(L10n.text("Wohin sollen die Fotos kopiert werden?", en: "Where should the photos be copied to?"))
+                .foregroundStyle(.secondary).lineLimit(1)
+        } else if let free = preview.freeBytes {
+            if preview.lacksRoom {
+                Label(L10n.text("Nur \(Texts.bytes(free)) frei", en: "Only \(Texts.bytes(free)) free"),
+                      systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            } else {
+                Text(L10n.text("\(Texts.bytes(free)) frei", en: "\(Texts.bytes(free)) free")).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

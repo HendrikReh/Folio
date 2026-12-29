@@ -28,8 +28,9 @@ struct ActivityBar: View {
                 isRunning: model.checkingDuplicates || model.isExcluding, details: model.duplicateReview), dismiss: model.dismissCleanupStatus))
         }
         if let p = model.importProgress {
-            list.append(Entry(id: "import", note: OutputNote(text: p.summary, isProblem: p.failed > 0,
-                isRunning: model.isImporting, details: p.failures), fraction: p.fraction, dismiss: model.dismissImport))
+            list.append(Entry(id: "import", note: OutputNote(text: p.summary, isProblem: p.failed > 0 || p.stop != nil,
+                isRunning: model.isImporting, details: p.failures), fraction: p.fraction, dismiss: model.dismissImport,
+                cancel: model.cancelImport))
         }
         if let p = model.previewProgress {
             list.append(Entry(id: "previews", note: OutputNote(text: p.summary,

@@ -4,12 +4,15 @@ import FolioCore
 import FolioImport
 import Foundation
 
+/// The folders `import --subfolders` takes.
+extension CopyDestination.Subfolders: ExpressibleByArgument {}
+
 struct ImportCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "import",
         abstract: L10n.text(
-            "Ordner rekursiv zum Katalog hinzufügen (Originale bleiben am Ort).",
-            en: "Add a folder and its subfolders to the catalog (originals stay where they are)."
+            "Ordner rekursiv zum Katalog hinzufügen (Originale bleiben am Ort, mit --copy-to kommen Kopien in den Katalog).",
+            en: "Add a folder and its subfolders to the catalog (originals stay where they are; with --copy-to copies are added)."
         )
     )
 
@@ -33,6 +36,28 @@ struct ImportCommand: AsyncParsableCommand {
             valueName: "keywords"))
     var keywords: String?
 
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Kopiert die Fotos erst in diesen Ordner und fügt die Kopien hinzu. Was dem Inhalt nach schon im Katalog ist, wird nicht kopiert.",
+                en: "Copy the photos to this folder first and add the copies. Photos whose content is in the catalog already are not copied."),
+            valueName: "folder"))
+    var copyTo: String?
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Unterordner nach Aufnahmetag für --copy-to: year-day (2019/2019-09-29, Vorgabe), day (2019-09-29) oder none.",
+                en: "Subfolders by capture day for --copy-to: year-day (2019/2019-09-29, the default), day (2019-09-29) or none.")))
+    var subfolders: CopyDestination.Subfolders?
+
+    func validate() throws {
+        if subfolders != nil, copyTo == nil {
+            throw ValidationError(
+                L10n.text("--subfolders gilt nur zusammen mit --copy-to.", en: "--subfolders needs --copy-to."))
+        }
+    }
+
     func run() async throws {
         let catalog = try options.open()
         let root = URL(typedPath: folder)
@@ -43,13 +68,17 @@ struct ImportCommand: AsyncParsableCommand {
         var importer = Importer(catalog: catalog)
         importer.includesExcluded = includeExcluded
         importer.keywords = Keyword.splitPaths(keywords ?? "")
-        let result = try await importer.addFolder(root) { progress in
-            printer.print(progress)
+        let result: ImportProgress
+        if let copyTo {
+            let destination = CopyDestination(folder: URL(typedPath: copyTo), subfolders: subfolders ?? .yearAndDay)
+            result = try await importer.addCopies(ofFolder: root, to: destination) { printer.print($0) }
+        } else {
+            result = try await importer.addFolder(root) { printer.print($0) }
         }
 
         printer.finish(result.summary)
         printRate(count: result.imported + result.updated, elapsed: clock.now - start)
-        try finishCommand(incomplete: result.failed > 0, failures: result.failures)
+        try finishCommand(incomplete: result.failed > 0 || result.stop != nil, failures: result.failures)
     }
 }
 

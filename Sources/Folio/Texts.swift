@@ -87,7 +87,11 @@ enum Texts {
             usage.fileCount == 1 ? "1 Datei" : "\(count) Dateien",
             en: usage.fileCount == 1 ? "1 file" : "\(count) files"
         )
-        let size = usage.bytes.formatted(.byteCount(style: .file).locale(L10n.locale))
-        return "\(files) · \(size)"
+        return "\(files) · \(bytes(usage.bytes))"
+    }
+
+    /// E.g. „812 MB“.
+    static func bytes(_ count: Int64) -> String {
+        count.formatted(.byteCount(style: .file).locale(L10n.locale))
     }
 }

@@ -12,7 +12,12 @@ final class ImportPreview: Identifiable {
     @ObservationIgnored private let catalog: Catalog
     @ObservationIgnored let thumbnails = ImportThumbnails()
 
+    /// The photos as the chosen way of importing sees them, see `copies`.
     private(set) var candidates = ImportCandidates()
+    @ObservationIgnored private var inPlace = ImportCandidates()
+    @ObservationIgnored private var forCopying: ImportCandidates?
+    /// Goes up when the states of the photos change.
+    private(set) var generation = 0
     private(set) var isScanning = true
     private(set) var foundCount = 0
     private(set) var problem: String?
@@ -28,6 +33,98 @@ final class ImportPreview: Identifiable {
     /// gets them.
     var keywordDraft = ""
 
+    // MARK: Copying
+
+    /// Whether the photos are copied into `folder` and the copies added. Else they are added
+    /// where they are.
+    var copies: Bool { didSet { if copies != oldValue { showCandidates() } } }
+    var folder: URL? { didSet { if folder != oldValue { checkFolder() } } }
+    var subfolders: CopyDestination.Subfolders
+    /// Why nothing can be copied to `folder`.
+    private(set) var folderProblem: String?
+    private(set) var freeBytes: Int64?
+    /// Looks for the photos in the catalog by their content, the first time they are to be
+    /// copied.
+    private(set) var isChecking = false
+    private(set) var checkedCount = 0
+    @ObservationIgnored private(set) var checkTask: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    static let folderKey = "importCopyFolder"
+    static let subfoldersKey = "importCopySubfolders"
+
+    var destination: CopyDestination? {
+        guard copies, let folder else { return nil }
+        return CopyDestination(folder: folder, subfolders: subfolders)
+    }
+
+    /// True once the photos ticked can be added or copied.
+    var isReady: Bool {
+        !isScanning && tickedCount > 0 && (!copies || !isChecking && folder != nil && folderProblem == nil)
+    }
+
+    /// True if the photos ticked are larger than the room there is. Some may be there already.
+    var lacksRoom: Bool { copies && (freeBytes.map { $0 < tickedBytes } ?? false) }
+
+    /// Keeps the folder and its subfolders for the next import.
+    func rememberDestination() {
+        if let folder { defaults.set(folder.path, forKey: Self.folderKey) }
+        defaults.set(subfolders.rawValue, forKey: Self.subfoldersKey)
+    }
+
+    private func checkFolder() {
+        guard let folder else { return (folderProblem, freeBytes) = (nil, nil) }
+        folderProblem = CopyDestination(folder: folder).problem(copying: urls, catalog: catalog.url)?.localizedDescription
+        let values = try? folder.resourceValues(forKeys: [
+            .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
+        ])
+        // The first counts what macOS would clear away, but is 0 on exFAT.
+        let room = max(values?.volumeAvailableCapacityForImportantUsage ?? 0, Int64(values?.volumeAvailableCapacity ?? 0))
+        freeBytes = values == nil ? nil : room
+    }
+
+    /// Shows the photos as adding or copying sees them. What the user ticked or unticked against
+    /// the suggestion stays so.
+    private func showCandidates() {
+        guard !isScanning, problem == nil else { return }
+        if copies, forCopying == nil {
+            startChecking()
+            return
+        }
+        let shown = copies ? forCopying ?? inPlace : inPlace
+        let (old, oldTicks) = (candidates.files, ticks)
+        candidates = shown
+        generation += 1
+        ticks = shown.files.indices.map { position in
+            guard old.indices.contains(position), oldTicks[position] != old[position].isSuggested else {
+                return shown.files[position].isSuggested
+            }
+            return oldTicks[position] && canTick(position)
+        }
+        updateTotals()
+        updateVisible()
+    }
+
+    private func startChecking() {
+        guard !isChecking, !inPlace.files.isEmpty else { return }
+        isChecking = true
+        checkedCount = 0
+        checkTask = Task { [weak self, inPlace, catalog] in
+            let found = try? await inPlace.forCopying(in: catalog) { [weak self] count in
+                Task { @MainActor in self?.checkedCount = count }
+            }
+            guard let self else { return }
+            isChecking = false
+            guard !Task.isCancelled else { return }
+            // If the catalog cannot be read, copying will say so.
+            forCopying = found ?? inPlace
+            if copies { showCandidates() }
+        }
+    }
+
+    /// Ends what still runs when the preview closes.
+    func close() { checkTask?.cancel() }
+
     /// How many of the photos before a position are ticked, suggested, or both: the numbers of
     /// a folder are the difference between its two ends.
     private var totals = [Totals()]
@@ -36,11 +133,18 @@ final class ImportPreview: Identifiable {
         var ticked = 0
         var suggested = 0
         var both = 0
+        var bytes: Int64 = 0
     }
 
-    init(_ urls: [URL], catalog: Catalog) {
+    /// `copies` is the way suggested: for a memory card, copying.
+    init(_ urls: [URL], catalog: Catalog, copies: Bool = false, defaults: UserDefaults = .standard) {
         self.urls = urls
         self.catalog = catalog
+        self.copies = copies
+        self.defaults = defaults
+        subfolders = defaults.string(forKey: Self.subfoldersKey).flatMap(CopyDestination.Subfolders.init) ?? .yearAndDay
+        folder = defaults.string(forKey: Self.folderKey).map { URL(filePath: $0, directoryHint: .isDirectory) }
+        checkFolder()
     }
 
     func scan() async {
@@ -48,11 +152,13 @@ final class ImportPreview: Identifiable {
             let found = try await ImportCandidates.find(urls, in: catalog) { [weak self] count in
                 Task { @MainActor in self?.foundCount = count }
             }
+            inPlace = found
             candidates = found
             ticks = found.files.map(\.isSuggested)
             updateTotals()
             shownFolder = found.folders.filter { $0.depth == 0 }.count == 1 ? 0 : nil
             updateVisible()
+            if copies { startChecking() }
         } catch is CancellationError {
             return
         } catch {
@@ -64,14 +170,16 @@ final class ImportPreview: Identifiable {
     // MARK: Ticks
 
     var tickedCount: Int { totals.last?.ticked ?? 0 }
+    var tickedBytes: Int64 { totals.last?.bytes ?? 0 }
     var tickedURLs: [URL] { zip(candidates.files, ticks).filter(\.1).map(\.0.url) }
 
     func count(_ state: ImportCandidates.State) -> Int {
         candidates.files.count { $0.state == state }
     }
 
-    /// Photos that are in the catalog unchanged cannot be ticked.
-    func canTick(_ position: Int) -> Bool { candidates.files[position].state != .inCatalog }
+    /// Photos that are in the catalog unchanged cannot be added again. Copying them is
+    /// possible one by one, e.g. if the file in the library is damaged.
+    func canTick(_ position: Int) -> Bool { copies || candidates.files[position].state != .inCatalog }
 
     func setTicks(_ positions: some Sequence<Int>, to isTicked: Bool) {
         var changed = ticks
@@ -121,7 +229,7 @@ final class ImportPreview: Identifiable {
         var all = [sum]
         all.reserveCapacity(ticks.count + 1)
         for (file, isTicked) in zip(candidates.files, ticks) {
-            if isTicked { sum.ticked += 1 }
+            if isTicked { (sum.ticked, sum.bytes) = (sum.ticked + 1, sum.bytes + file.size) }
             if file.isSuggested { sum.suggested += 1 }
             if isTicked, file.isSuggested { sum.both += 1 }
             all.append(sum)
@@ -131,7 +239,7 @@ final class ImportPreview: Identifiable {
 
     private func updateVisible() {
         let files = shownFolder.map { candidates.folders[$0].files } ?? candidates.files.indices
-        visible = hidesKnown ? files.filter { canTick($0) } : Array(files)
+        visible = hidesKnown ? files.filter { candidates.files[$0].state != .inCatalog } : Array(files)
     }
 }
 

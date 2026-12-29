@@ -37,8 +37,9 @@ work requires separate permission.
 
 ## 1. The essentials first
 
-- **Originals stay untouched.** Folio copies and moves nothing on import and never
-  writes to an image file. Ratings, keywords and develop settings are kept in the
+- **Originals stay untouched.** Folio never moves a photo and never writes to an image
+  file. On import it leaves the photos where they are or, if you want, puts copies of
+  them into a folder you choose. Ratings, keywords and develop settings are kept in the
   catalog. Folio never deletes a photo either: rejected photos leave the catalog on
   request, and their files stay where they are.
 - **The catalog** is a package, at first `~/Pictures/Folio/Folio.folio`. It holds the
@@ -75,8 +76,9 @@ swift run -c release Folio
    **Add Photos or Folders**, select one photo or hold ⌘
    to select several. You can also select folders in the same dialog.
    Click **Add**. Photos you selected one by one are added at once.
-3. If you selected a folder, Folio shows its photos first, with those of its subfolders.
-   Untick what you do not want and click **Add … photos**.
+3. If you selected a folder or something on a memory card, Folio shows the photos first,
+   with those of the subfolders. Untick what you do not want and click **Add … photos** or
+   **Copy … photos**.
 4. Photos appear in the grid during import. Progress appears at the bottom
    of the window.
 5. Double-click a photo to see it large, press P to pick it or 1 to 5 to give it stars,
@@ -103,6 +105,30 @@ catalog, and Cancel leaves everything as it was.
   as they are. Photos chosen one by one come in without this field; give them keywords
   with K afterwards ([section 6](#6-organising-collections-keywords-stacks)).
 
+**Adding or copying.** Below the photos you choose what happens to the files. **Add**
+leaves them where they are. **Copy** puts copies into a folder of yours and adds those,
+which is what you want for a memory card; there it is chosen already.
+
+- Choose the folder once; Folio remembers it. It cannot be on the card.
+- Subfolders are named after the day a photo was taken, by the clock of the camera:
+  `2019/2019-09-29`, only `2019-09-29`, or none.
+- Folio recognises photos that are in the catalog already by their content, even if they
+  have another name there. They are marked “In the catalog” and not ticked. The comparison
+  takes in the size, the beginning and the end of the file, so it does not notice damage in
+  between. To copy such a photo all the same, tick it yourself.
+- A photo that is in the catalog only from the card itself does not count as in the
+  catalog. You can still copy it.
+- A RAW, the JPEG of the same name and their XMP files stay together. If the folder already
+  has another photo of that name, all of them get a number: `IMG_0001-2.CR2`.
+- Folio reads each copy back and compares all of it with what it read from the card. A copy
+  that differs is discarded and reported. Folio never replaces a file in your folder.
+- **Cancel** at the bottom of the window ends the import after the photo at hand. What is
+  copied by then is in the catalog. Import the card again to copy the rest.
+
+Folio only reads the card. It does not empty or eject it. Before you format it, look at the
+result: errors are listed under “Activity” at the bottom of the window. Videos are not
+copied.
+
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
 the photo (`IMG_0001.xmp` for `IMG_0001.CR2`), Folio takes keywords, rating and, if
@@ -117,7 +143,8 @@ Adding the same folder again later is the way to bring in new photos: only those
 ticked. An interrupted import carries on the same way.
 
 You can also open photos and folders with Folio from the Finder (“Open With”). Folio
-imports them into the open catalog at once, a folder too, and goes to their folder. If you
+adds them to the open catalog at once, a folder too, without copying them, and goes to
+their folder. If you
 opened photos rather than a folder, they are selected.
 
 Folio supports RAW files (among them CR2, CR3, ARW, DNG) as well as JPEG, HEIC,
@@ -988,6 +1015,8 @@ success. For a numbered DNG export without source metadata, use
 folio-cli import /Volumes/Photos/2016           # import a folder, timed
 folio-cli import --include-excluded /Volumes/Photos/2016   # excluded photos as well
 folio-cli import --keywords "Places > Iceland, Trip" /Volumes/Photos/2016   # with keywords for all
+folio-cli import --copy-to ~/Pictures/Archive /Volumes/CARD/DCIM   # copy first, into 2019/2019-09-29
+folio-cli import --copy-to ~/Pictures/Archive --subfolders day /Volumes/CARD/DCIM   # or day by day, or none
 folio-cli stats                                 # figures about the catalog
 folio-cli previews --level standard             # make the missing previews
 folio-cli thumbnails --search sony              # make thumbnails again

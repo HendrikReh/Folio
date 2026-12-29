@@ -5,6 +5,19 @@ import GRDB
 
 /// Counters reported while an import runs.
 public struct ImportProgress: BatchResult, Sendable, Equatable {
+    /// Why an import that copies ended before it was through.
+    public enum Stop: Sendable, Equatable {
+        case cancelled
+        case failed(String)
+
+        public var text: String {
+            switch self {
+            case .cancelled: L10n.text("abgebrochen", en: "cancelled")
+            case .failed(let reason): reason
+            }
+        }
+    }
+
     public var discovered = 0
     public var imported = 0
     public var updated = 0
@@ -19,10 +32,17 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
     public var ambiguous: [String] = []
     public var errors = BatchErrors()
     public var isScanning = true
+    /// Photos copied to the destination and compared with their source.
+    public var copied = 0
+    /// Not copied because the catalog has a photo of the same content.
+    public var known = 0
+    /// How many photos are through the copying, whatever came of it, while that goes on.
+    public var copying: Int?
+    public var stop: Stop?
 
     public init() {}
 
-    public var done: Int { imported + updated + skipped + excluded + failed }
+    public var done: Int { copying ?? (imported + updated + skipped + known + excluded + failed) }
 
     public var fraction: Double {
         discovered == 0 ? 0 : Double(done) / Double(discovered)
@@ -34,9 +54,15 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
                 "Suche Dateien … \(discovered) gefunden", en: "Looking for files … \(discovered) found")
         }
         var parts = [
-            L10n.text("\(done) von \(discovered)", en: "\(done) of \(discovered)"),
+            copying == nil
+                ? L10n.text("\(done) von \(discovered)", en: "\(done) of \(discovered)")
+                : L10n.text("Kopiere \(done) von \(discovered)", en: "Copying \(done) of \(discovered)"),
             L10n.text("\(imported) neu", en: "\(imported) new"),
         ]
+        if copied > 0, copying == nil { parts.append(L10n.text("\(copied) kopiert", en: "\(copied) copied")) }
+        if known > 0 {
+            parts.append(L10n.text("\(known) schon im Katalog", en: "\(known) already in the catalog"))
+        }
         if updated > 0 { parts.append(L10n.text("\(updated) aktualisiert", en: "\(updated) updated")) }
         if skipped > 0 { parts.append(L10n.text("\(skipped) unverändert", en: "\(skipped) unchanged")) }
         if excluded > 0 {
@@ -61,11 +87,13 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
                     en: ambiguous.count == 1 ? "1 fits several RAWs" : "\(ambiguous.count) fit several RAWs"))
         }
         if let errors = errors.text { parts.append(errors) }
+        if let stop { parts.append(stop.text) }
         return parts.joined(separator: " · ")
     }
 }
 
-/// Adds photos and folders to a catalog without moving or copying the originals.
+/// Adds photos and folders to a catalog. The originals are only read: they stay where they
+/// are, or `addCopies` puts copies of them into another folder and adds those.
 ///
 /// Runs in one pass: metadata, partial hash and a thumbnail from the embedded
 /// preview. Unchanged files are skipped, so an interrupted import can simply be
@@ -87,6 +115,8 @@ public struct Importer: Sendable {
     /// from the files. Files that are skipped because they are unchanged do not get them.
     public var keywords: [[String]] = []
     var volumeRoot: @Sendable (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) }
+    /// See `PhotoCopier.written`.
+    var copyWritten: @Sendable (URL) throws -> Void = { _ in }
 
     public init(catalog: Catalog) {
         self.catalog = catalog
@@ -167,19 +197,135 @@ public struct Importer: Sendable {
             scanned, chosen: Set(scanned.map(\.url.path)), stacksResults: stacksResults, progress: report)
     }
 
+    /// Copies the photos in and below a folder and adds the copies, except photos the catalog
+    /// knows by their content already.
+    @discardableResult
+    public func addCopies(
+        ofFolder root: URL,
+        to destination: CopyDestination,
+        progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
+    ) async throws -> ImportProgress {
+        if let problem = destination.problem(copying: [root], catalog: catalog.url) { throw problem }
+        report(ImportProgress())
+        let found = try await ImportCandidates.find([root], in: catalog).forCopying(in: catalog)
+        let wanted = found.files.filter { $0.isSuggested || includesExcluded && $0.state == .excluded }
+        var progress = ImportProgress()
+        progress.known = found.files.count { $0.state == .inCatalog }
+        progress.excluded = found.files.count - wanted.count - progress.known
+        return try await addCopies(of: wanted.map(\.url), to: destination, after: progress, progress: report)
+    }
+
+    /// Copies single photos and adds the copies, also of photos the catalog has or excluded.
+    /// The sidecar of a photo comes along. If the run is cancelled or cannot go on, the
+    /// photos copied so far are in the catalog and the result says why it stopped; the same
+    /// call again copies the rest.
+    @discardableResult
+    public func addCopies(
+        of photos: [URL],
+        to destination: CopyDestination,
+        progress report: @escaping @Sendable (ImportProgress) -> Void = { _ in }
+    ) async throws -> ImportProgress {
+        if let problem = destination.problem(copying: photos, catalog: catalog.url) { throw problem }
+        return try await addCopies(of: photos, to: destination, after: ImportProgress(), progress: report)
+    }
+
+    private func addCopies(
+        of photos: [URL], to destination: CopyDestination, after progress: ImportProgress,
+        progress report: @escaping @Sendable (ImportProgress) -> Void
+    ) async throws -> ImportProgress {
+        var run = Run(makers: try await catalog.dbPool.read { db in try ResultMakers(db) }, progress: progress)
+        run.progress.discovered = photos.count + progress.known + progress.excluded
+        run.progress.isScanning = false
+        run.progress.copying = progress.done
+        report(run.progress)
+
+        let shots = await PictureWork.run(qos: .userInitiated) { PhotoCopier.shots(of: photos) }
+        var copier = PhotoCopier(destination: destination)
+        copier.written = copyWritten
+        var copies: [URL] = []
+        var seen = Set<String>()
+        for shot in shots {
+            if Task.isCancelled { run.progress.stop = .cancelled }
+            if run.progress.stop != nil { break }
+            let (outcome, next) = await PictureWork.run(qos: .userInitiated) { [copier] in
+                var copier = copier
+                return (copier.copy(shot), copier)
+            }
+            copier = next
+            run.progress.copied += outcome.copied
+            for error in outcome.errors { run.progress.errors.add(error.localizedDescription) }
+            for copy in outcome.photos {
+                // Two photos of the same content and name have one copy.
+                if seen.insert(copy.path).inserted { copies.append(copy) } else { run.progress.skipped += 1 }
+            }
+            run.progress.stop = outcome.stop.map { .failed($0.localizedDescription) }
+            run.progress.copying = (run.progress.copying ?? 0) + (outcome.stop == nil ? shot.photos.count : outcome.photos.count)
+            report(run.progress)
+            if copies.count >= batchSize {
+                run = try await addCopied(copies, to: run, progress: report)
+                copies = []
+            }
+        }
+        run = try await addCopied(copies, to: run, progress: report)
+        run.progress.copying = nil
+        let result = try await Task { [run] in try await stack(run, progress: report) }.value
+        report(result)
+        return result
+    }
+
+    /// Adds what is copied even if the import has been cancelled since: a photo in the
+    /// destination that the catalog does not have would be easy to miss.
+    private func addCopied(
+        _ copies: [URL], to run: Run, progress report: @escaping @Sendable (ImportProgress) -> Void
+    ) async throws -> Run {
+        guard !copies.isEmpty else { return run }
+        return try await Task {
+            var run = run
+            let scanned = copies.compactMap { Scanner.file(at: $0.standardizedFileURL) }
+            try await add(scanned, chosen: Set(scanned.map(\.url.path)), to: &run, progress: report)
+            return run
+        }.value
+    }
+
+    /// What an import has come to so far.
+    private struct Run: Sendable {
+        let makers: ResultMakers
+        var progress = ImportProgress()
+        var incoming = ResultStacker.Incoming()
+    }
+
     private func add(
         _ scanned: [ScannedFile],
         chosen: Set<String>,
         stacksResults: Bool,
         progress report: @escaping @Sendable (ImportProgress) -> Void
     ) async throws -> ImportProgress {
-        let makers = try await catalog.dbPool.read { db in try ResultMakers(db) }
-        var incoming = ResultStacker.Incoming()
-        var progress = ImportProgress()
-        progress.discovered = scanned.count
-        progress.isScanning = false
-        report(progress)
+        var run = Run(makers: try await catalog.dbPool.read { db in try ResultMakers(db) })
+        run.progress.discovered = scanned.count
+        run.progress.isScanning = false
+        report(run.progress)
+        try await add(scanned, chosen: chosen, to: &run, progress: report)
+        return stacksResults ? try await stack(run, progress: report) : run.progress
+    }
 
+    private func stack(
+        _ run: Run, progress report: @escaping @Sendable (ImportProgress) -> Void
+    ) async throws -> ImportProgress {
+        var progress = run.progress
+        guard !run.incoming.assetIds.isEmpty else { return progress }
+        let outcome = try await ResultStacker(catalog: catalog).stack(run.incoming)
+        progress.stacked = outcome.stacked
+        progress.ambiguous = outcome.ambiguous
+        report(progress)
+        return progress
+    }
+
+    private func add(
+        _ scanned: [ScannedFile],
+        chosen: Set<String>,
+        to run: inout Run,
+        progress report: @escaping @Sendable (ImportProgress) -> Void
+    ) async throws {
         let byDirectory = Dictionary(grouping: scanned, by: \.directory)
         for directory in byDirectory.keys.sorted(by: { $0.path < $1.path }) {
             try Task.checkCancellation()
@@ -199,18 +345,18 @@ public struct Importer: Sendable {
                 !includesExcluded && known[file.name] == nil && !chosen.contains(file.url.standardizedFileURL.path)
             }
             let leftOut = try await ExcludedFile.names(of: suspects, among: excluded)
-            progress.excluded += leftOut.count
+            run.progress.excluded += leftOut.count
 
             var work: [WorkItem] = []
             for file in files where !leftOut.contains(file.name) {
                 let existing = known[file.name]
                 if let existing, file.isSame(size: existing.size, mtime: existing.mtime) {
-                    progress.skipped += 1
+                    run.progress.skipped += 1
                     continue
                 }
                 work.append(WorkItem(file: file, existing: existing))
             }
-            report(progress)
+            report(run.progress)
 
             for start in stride(from: 0, to: work.count, by: batchSize) {
                 try Task.checkCancellation()
@@ -218,24 +364,17 @@ public struct Importer: Sendable {
                 let results = try await process(batch)
                 let processed = results.compactMap { try? $0.get() }
                 for case .failure(let error) in results {
-                    progress.errors.add(error.localizedDescription)
+                    run.progress.errors.add(error.localizedDescription)
                 }
                 for (assetId, software) in try await save(processed, folderId: folderId) {
-                    incoming.assetIds.insert(assetId)
-                    if makers.include(software) { incoming.software[assetId] = software }
+                    run.incoming.assetIds.insert(assetId)
+                    if run.makers.include(software) { run.incoming.software[assetId] = software }
                 }
-                progress.imported += processed.filter { $0.existing == nil }.count
-                progress.updated += processed.filter { $0.existing != nil }.count
-                report(progress)
+                run.progress.imported += processed.filter { $0.existing == nil }.count
+                run.progress.updated += processed.filter { $0.existing != nil }.count
+                report(run.progress)
             }
         }
-        if stacksResults, !incoming.assetIds.isEmpty {
-            let outcome = try await ResultStacker(catalog: catalog).stack(incoming)
-            progress.stacked = outcome.stacked
-            progress.ambiguous = outcome.ambiguous
-            report(progress)
-        }
-        return progress
     }
 
     /// The results come in the order of the batch.

@@ -36,9 +36,9 @@ Folio ist eine native Fotoverwaltung für macOS, geschrieben in Swift 6 als
 SwiftPM-Paket, für macOS 15 und neuer auf Apple Silicon. Es ist für einen
 Bestand von etwa 100.000 RAW-Dateien gedacht. Vier Entscheidungen prägen den Code:
 
-- **Originale bleiben, wo sie sind.** Der Import kopiert und verschiebt nichts,
-  keine Stelle schreibt in eine Bilddatei. Alles, was der Anwender tut, steht im
-  Katalog. Folio löscht und verschiebt nie ein Original. Abgelehnte Fotos verlassen nur
+- **Originale bleiben, wo sie sind.** Der Import verschiebt nichts, keine Stelle schreibt
+  in eine Bilddatei. Auf Wunsch kopiert der Import Fotos erst in einen Ordner und nimmt die
+  Kopien auf (`PhotoCopier`). Alles, was der Anwender tut, steht im Katalog. Folio löscht und verschiebt nie ein Original. Abgelehnte Fotos verlassen nur
   den Katalog.
 - **Tempo bei 100.000 Fotos.** Deshalb ist das Raster ein `NSCollectionView` aus
   AppKit, die Abfragen sind handgeschriebenes SQL, die Volltextsuche ist ein
@@ -139,7 +139,7 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -364,6 +364,36 @@ Summen, `ImportPreviewGrid` ist ein `NSCollectionView`, weil ein Ordner so groß
 eine Bibliothek. Die Miniaturen leben nur so lange wie das Fenster, und höchstens sechs
 entstehen gleichzeitig: Ein RAW von Sony muss ganz dekodiert werden. 12.100 Dateien auf der
 internen Platte durchzusehen dauerte 0,7 s.
+
+**Kopieren** (`PhotoCopier`, `Importer.addCopies`). Die Vorschau oder `import --copy-to`
+übergibt Fotos und ein `CopyDestination`. `PhotoCopier.shots` fasst sie nach Ordner und Namen
+zusammen, damit RAW, JPEG und Sidecars denselben Ordner und dieselbe Nummer bekommen. Eine
+Aufnahme nach der anderen wird kopiert; nach je 64 Fotos laufen die Kopien durch dasselbe
+`add` wie jeder Import.
+
+- `ImportCandidates.forCopying` vergleicht nach Inhalt (`KnownContent`): Nur eine Datei, deren
+  Größe der Katalog kennt, wird für ihren Teil-Hash geöffnet. Dateien auf einer Speicherkarte
+  (`MemoryCard`: ein Wechselmedium oder ein Ordner `DCIM` auf oberster Ebene) gelten nicht als
+  im Katalog, weil die Karte geleert wird.
+- Der Ordner heißt nach `ExifDate.day`, dem Text in der Datei und nicht `captureTime`:
+  Dasselbe Foto muss auch auf einem Mac in einer anderen Zeitzone im selben Ordner landen,
+  sonst würde ein abgebrochener Import es zweimal kopieren.
+- Eine Kopie entsteht als `Folio-<UUID>.partial` am Zwischenspeicher vorbei, wird auf die
+  Platte geschrieben, zurückgelesen und per SHA-256 mit dem verglichen, was aus der Quelle
+  kam, und bekommt deren Daten. Erst dann wird sie umbenannt. Der Name ist nicht versteckt,
+  weil FAT dieses Attribut behielte. Reste, die älter als ein Tag sind, verschwinden, wenn ein
+  Lauf den Ordner wieder benutzt.
+- `RENAME_EXCL` schützt vorhandene Dateien. exFAT und FAT können das nicht (an Disk-Images
+  gemessen: `ENOTSUP`); dort belegt eine leere, mit `O_EXCL` angelegte Datei den Namen, und die
+  Kopie ersetzt diese. Ein einfaches Umbenennen würde überschreiben.
+- `freeStem` nimmt einen Namen an, wenn jede Datei, die ihn schon trägt, Byte für Byte einer
+  der Aufnahme gleicht. So geht ein abgebrochener Lauf weiter. Ein Sidecar darf neben einem
+  gleichen Foto abweichen, weil Folio es geschrieben haben kann, und wird nie ersetzt.
+- Abbrechen und Fehler, die jedes Foto träfen (Platte voll, Laufwerk weg), beenden den Lauf
+  mit `ImportProgress.stop`. Was kopiert ist, kommt vorher noch in den Katalog, in einem
+  eigenen Task, den der Abbruch nicht erreicht.
+- Dateiflags und erweiterte Attribute der Quelle bleiben zurück: Ein in der Kamera gesperrtes
+  Foto kommt von einer FAT-Karte als `uchg`, und die Kopie ließe sich nicht einmal umbenennen.
 
 Beim Durchsuchen der Ordner bleiben versteckte Dateien, Pakete und
 `.folio`-Kataloge außen vor. Dateien, deren Größe und
@@ -1049,8 +1079,9 @@ Sidecars.
    wird mit `decodeIfPresent` gelesen, ein neues Feld in `DevelopSettings` mit
    `value(_:default:)`. Sonst laden gespeicherte Smart-Sammlungen, Entwicklungen
    und Sidecars nicht mehr.
-6. **Originale werden nicht angefasst.** Kein neuer Code verschiebt, kopiert oder
-   beschreibt eine Bilddatei, und keiner löscht eine oder legt sie in den Papierkorb.
+6. **Originale werden nicht angefasst.** Kein neuer Code verschiebt oder beschreibt eine
+   Bilddatei, und keiner löscht eine oder legt sie in den Papierkorb. Nur `PhotoCopier`
+   kopiert Fotos, und er ersetzt nie eine Datei.
 7. **Dateien entstehen unter vorläufigem Namen** und werden umbenannt: Vorschauen,
    Exporte, Sidecars.
 8. **Bildarbeit geht durch `PictureWork.run`** (Abschnitt 7).
@@ -1406,6 +1437,10 @@ Damit niemand sie für erledigt hält:
   abgeschnitten. Für die Sensordaten braucht man das Kamera-RAW. Farbe und
   Helligkeit hängen von Programm und Bearbeitungsprofil ab. Lightroom und
   Adobe Camera Raw sind ungeprüft.
+- Das Kopieren beim Import ist mit Disk-Images in FAT32 und exFAT erprobt, nicht mit einer
+  echten Karte im Lesegerät, einer mittendrin herausgezogenen Karte oder einem Netzlaufwerk.
+  `KnownContent` vergleicht den Teil-Hash; eine beschädigte Datei in der Bibliothek gilt also
+  noch als dasselbe Foto.
 - Keine KI-Rauschminderung.
 - Die Vorschläge für Gesichter vergleichen Visions allgemeinen Bild-Merkmalsvektor
   (`VNGenerateImageFeaturePrintRequest`) des Gesichtsausschnitts, kein
