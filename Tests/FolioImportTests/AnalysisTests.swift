@@ -17,7 +17,9 @@ extension ImporterTests {
 
     /// A picture with something on it, so that two of a kind look alike and two of
     /// different kinds do not.
-    private func makePicture(named name: String, _ motif: Motif, tint: Double = 0, place: (Double, Double)? = nil) throws {
+    private func makePicture(
+        named name: String, _ motif: Motif, tint: Double = 0, place: (Double, Double)? = nil, gpsStatus: String = "A"
+    ) throws {
         let (width, height) = (480, 320)
         let context = try #require(
             CGContext(
@@ -46,6 +48,7 @@ extension ImporterTests {
             properties[kCGImagePropertyGPSDictionary] = [
                 kCGImagePropertyGPSLatitude: abs(place.0), kCGImagePropertyGPSLatitudeRef: place.0 < 0 ? "S" : "N",
                 kCGImagePropertyGPSLongitude: abs(place.1), kCGImagePropertyGPSLongitudeRef: place.1 < 0 ? "W" : "E",
+                kCGImagePropertyGPSStatus: gpsStatus,
             ]
         }
         let destination = try #require(
@@ -167,5 +170,23 @@ extension ImporterTests {
         #expect(abs(south.longitude - 18.42) < 0.001)
         let north = try #require(points.first { $0.latitude > 0 })
         #expect(abs(north.longitude + 21.94) < 0.001)
+    }
+
+    /// Without reception a Canon writes 0°/0° and the status "V" for an invalid position.
+    /// Shortly after losing it, the camera writes the last position it knew, also with "V".
+    @Test func aPhotoTakenWithoutGPSReceptionHasNoPlace() async throws {
+        try makePicture(named: "ohne-empfang.jpg", .stripes, place: (0, 0), gpsStatus: "V")
+        try makePicture(named: "letzter-ort.jpg", .stripes, place: (64.15, -21.94), gpsStatus: "V")
+        try makePicture(named: "aequator.jpg", .discs, place: (0, 32.45))
+        try makePicture(named: "nullmeridian.jpg", .discs, place: (51.48, 0))
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+
+        let (points, withPlace) = try await catalog.dbPool.read { db in
+            (try GeoPoint.fetch(db, filter: PhotoFilter()), try ExifRecord.withPlaceCount(db))
+        }
+
+        #expect(withPlace == 3)
+        #expect(points.map { $0.latitude.rounded() }.sorted() == [0, 51, 64])
+        #expect(!points.contains { $0.latitude == 0 && $0.longitude == 0 })
     }
 }

@@ -47,6 +47,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   eines Fotos mit mehr als 8 Bit je Farbe reicht, etwa eines bearbeiteten TIFF mit
   16 Bit. Der Absturz war Zufall und konnte sich bei jedem Öffnen des Katalogs
   wiederholen. Auch die Ansicht „Personen“ schneidet Gesichter jetzt sicher aus.
+- Fotos, die ohne GPS-Empfang entstanden sind, liegen auf der Karte nicht mehr bei 0°/0°
+  im Meer vor Westafrika. Canon-Kameras schreiben dann Nullen statt eines Ortes; Folio
+  zählt solche Fotos jetzt als Fotos ohne Ort. Bestehende Kataloge berichtigt es beim
+  ersten Öffnen und legt davor wie immer ein Backup an.
 
 ## [0.12.0] – 2026-12-25
 

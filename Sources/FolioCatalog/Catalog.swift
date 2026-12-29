@@ -346,6 +346,15 @@ public final class Catalog: Sendable {
             try ExcludedFile.createTable(db)
         }
 
+        migrator.registerMigration("v21-places-without-reception") { db in
+            // 0°/0° is what a camera writes without GPS reception. The import leaves it
+            // out by now, but it does not read unchanged files again.
+            try db.execute(sql: """
+                UPDATE exif SET gpsLatitude = NULL, gpsLongitude = NULL
+                WHERE gpsLatitude = 0 AND gpsLongitude = 0
+                """)
+        }
+
         return migrator
     }
 }

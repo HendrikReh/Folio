@@ -192,6 +192,7 @@ löscht das Foto mit allem, was daran hängt.
 | `v18-collection-groups` | `collectionGroup` mit `parentId`: die Gruppe, in der eine Gruppe liegt; `collection.groupId` |
 | `v19-search-keywords-above` | `assetSearchSource` mit den Stichwörtern über denen eines Fotos, Sicht `keywordBelow`, Trigger `assetSearch_keywordChange` |
 | `v20-excluded-files` | `excludedFile`: Dateien abgelehnter Fotos, die den Katalog verlassen haben, nach Ordner und Name |
+| `v21-places-without-reception` | Leert `exif.gpsLatitude` und `gpsLongitude`, wo beide 0 sind: ein Foto ohne GPS-Empfang |
 
 Migrationen laufen beim Öffnen. Vor einer Migration eines Katalogs mit Daten
 schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
@@ -383,6 +384,11 @@ der Reihenfolge der Dateinamen.
   „aufrecht“ meldet, die Lage aus ihren Kameradaten (siehe „Lage von Canon-RAWs“).
 - `captureTime` fällt auf das Änderungsdatum der Datei zurück, wenn EXIF kein
   Datum hat.
+- Eine Position von genau 0°/0° ist kein Ort: Canon-Kameras schreiben sie ohne
+  GPS-Empfang, mit `GPSStatus` „V“. Der Status allein entscheidet nicht, denn kurz nach
+  dem Verlust des Empfangs schreiben sie auch den letzten bekannten Ort mit „V“. In einem
+  echten Bestand lagen diese Orte höchstens 0,8 km vom nächsten gültigen entfernt. Ein
+  Export mit Ort übernimmt den GPS-Block des Originals, wie er ist.
 - Stichwörter kommen aus IPTC, eingebettetem XMP und einem Sidecar. Der Import
   fügt Stichwörter nur hinzu und entfernt nie eines.
 - Titel, Beschreibung und Personen kommen aus dem eingebetteten XMP (Titel und
@@ -1087,7 +1093,7 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 
 ### Ein Feld im Katalog
 
-1. In `Catalog.swift` einen neuen Schritt `registerMigration("v20-…")` anhängen.
+1. In `Catalog.swift` einen neuen Schritt `registerMigration("v22-…")` anhängen.
 2. Den Datensatz in `Records.swift` oder der Datei des Themas erweitern.
 3. Lesemodelle in `Queries.swift` anpassen, wenn die Oberfläche das Feld zeigt.
 4. Soll das Feld durchsucht werden: in die Sicht `assetSearchSource` aufnehmen,
@@ -1465,11 +1471,6 @@ Damit niemand sie für erledigt hält:
   in der Lupe manchmal dunkler, ein DNG mit der Rauschminderung von Lightroom deutlich.
 - Eine von rund 70.000 Miniaturen geriet schwarz, ohne eine Fehlermeldung. Elf weitere
   Importe dieses Fotos gelangen; die Ursache ist unbekannt.
-- Fotos, die ohne GPS-Empfang entstanden sind, können auf der Karte bei 0°/0° vor
-  Westafrika liegen. EOS-1D X und 5D Mark III kennzeichnen den Ort dann als ungültig
-  (`GPSStatus` „V“) und schreiben meist Nullen, aber `ImageReader.metadata` liest den
-  Status nicht. Unveränderte Dateien lässt der Import aus, eine Korrektur muss also auch
-  bestehende Kataloge berichtigen.
 - Der Import verarbeitet nur vier Dateien gleichzeitig (`PictureWork.backgroundLimit`,
   seit 0.10.0), damit die Lupe flüssig bleibt. Auf einem M4 Pro mit 14 Kernen schaffte
   er 72 der RAW-Beispiele je Sekunde, mit 14 gleichzeitig 143. Wie viele die Lupe
