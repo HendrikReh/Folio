@@ -145,7 +145,8 @@ including values written as `4.0`.
    collection, keyword or person. Folding a section keeps your selection.
    Expand Navigator to see the focused photo.
 2. **Grid** in the middle. Drag the slider at bottom right to change thumbnail
-   size. The number of selected photos is at bottom left.
+   size. At its right end four photos fill the grid, whatever size the window has.
+   The number of selected photos is at bottom left.
 3. **Photo details** on the right in Grid and Loupe. The heading names the photo or
    says how many are selected. The histogram uses the
    cached thumbnail, so it works offline. Check fine tonal changes in Develop.
@@ -787,12 +788,12 @@ Folio keeps four kinds of preview in the catalog:
 | Preview | Size | What for |
 | --- | --- | --- |
 | Thumbnail | 320 px | Grid. Made by every import and always kept |
-| Standard | 2560 px | Loupe |
+| Standard | 2560 px | Loupe and large thumbnails in the grid |
 | 1:1 | full resolution | 100 % view in the loupe |
 | Smart preview | 2560 px | Developing and exporting without the original |
 
 Standard and 1:1 previews are made in the background after the import (depending on
-the setting), when a photo is viewed in the loupe, or with “Photo › Previews › Make
+the setting), when a photo is viewed in the loupe or large in the grid, or with “Photo › Previews › Make
 Standard Previews” and “Make 1:1 Previews”. Standard previews take up no more than
 the room set for them; when it is full, the ones not viewed for longest go. 1:1
 previews are deleted a few days after they were last viewed.

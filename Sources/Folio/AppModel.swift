@@ -474,6 +474,8 @@ final class AppModel {
     @ObservationIgnored private var presetsTask: Task<Void, Never>?
     @ObservationIgnored private var tidyTask: Task<Void, Never>?
     @ObservationIgnored private var neighbourTask: Task<Void, Never>?
+    /// Lets the tiles of the grid make few previews at once, so the loupe stays quick.
+    @ObservationIgnored private let gridPreviewGate = PictureWork.Gate(limit: PictureWork.backgroundLimit)
     /// True if previews were asked for while a run was under way, so another follows.
     @ObservationIgnored private var previewWorkWasAdded = false
     private var lastFocusedIndex: Int {
@@ -912,6 +914,17 @@ final class AppModel {
             guard !Task.isCancelled else { return }
             await PreviewGenerator(catalog: catalog).ensure(.standard, assetIds: ids)
         }
+    }
+
+    /// Makes the standard preview of a photo that the grid shows large, if it is missing.
+    /// The tile gives up when it scrolls away, so photos passed quickly cost nothing.
+    func makeGridPreview(of id: Int64) async {
+        guard let catalog else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        await gridPreviewGate.enter()
+        defer { gridPreviewGate.leave() }
+        guard !Task.isCancelled else { return }
+        await PreviewGenerator(catalog: catalog).ensure(.standard, assetIds: [id])
     }
 
     // MARK: Keywords

@@ -24,7 +24,10 @@ struct ThumbnailGrid: NSViewRepresentable {
 
     var clipping = ClippingPreferences()
     var filmstrip = false
+    /// The width wanted for a tile, see `GridTiles`.
     var gridSize: CGFloat = 140
+    /// Makes the standard preview of a photo whose tile is too large for the thumbnail.
+    var makePreview: (Int64) async -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -69,6 +72,7 @@ struct ThumbnailGrid: NSViewRepresentable {
         coordinator.resize(to: scrollView.contentSize, preferred: gridSize)
         coordinator.collectionView?.inLoupe = filmstrip && !isActive
         coordinator.onSelect = onSelect
+        coordinator.makePreview = makePreview
         coordinator.collectionView?.onCommand = onCommand
         coordinator.collectionView?.menuProvider = contextMenu
         coordinator.update(snapshot: snapshot, previews: previews, thumbnailGeneration: thumbnailGeneration)
@@ -81,6 +85,7 @@ struct ThumbnailGrid: NSViewRepresentable {
     final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate {
         weak var collectionView: GridCollectionView?
         var onSelect: ((Set<Int64>, Int64?) -> Void)?
+        var makePreview: (Int64) async -> Void = { _ in }
 
         private var snapshot = GridSnapshot()
         private var items: [GridPhoto] { snapshot.rows }
@@ -154,11 +159,9 @@ struct ThumbnailGrid: NSViewRepresentable {
             preferredSize = preferred
             guard let collectionView, let layout = collectionView.collectionViewLayout as? NSCollectionViewFlowLayout,
                 size.width > 0, size.height > 0 else { return }
-            let columns = max(1, (size.width / max(96, preferred)).rounded())
-            let edge = floor((size.width + 1) / columns) - 1
             let itemSize = collectionView.filmstrip
                 ? CGSize(width: max(76, floor(size.height) - 2), height: max(60, floor(size.height)))
-                : CGSize(width: max(1, edge), height: max(96, edge))
+                : GridTiles.size(in: size, preferred: preferred)
             if layout.itemSize != itemSize {
                 layout.itemSize = itemSize
                 layout.invalidateLayout()
@@ -204,9 +207,7 @@ struct ThumbnailGrid: NSViewRepresentable {
                 let item = items[indexPath.item]
                 // A developed photo got a new thumbnail, or thumbnails were made again.
                 if let previews, readingThumbnailsAgain || old[indexPath.item].renderStamp != item.renderStamp {
-                    cell.configure(
-                        thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp,
-                        toolTip: item.fileName, keepsImage: true)
+                    cell.configure(item, previews: previews, keepsImage: true)
                 }
                 cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited, color: item.colorLabel)
                 cell.showStack(count: item.stackCount, isCover: item.isStackCover)
@@ -238,8 +239,8 @@ struct ThumbnailGrid: NSViewRepresentable {
                 let item = items[indexPath.item]
                 cell.filmstrip = self.collectionView?.filmstrip == true
                 cell.warnings = item.id == shownFocus ? warnings : ClippingWarnings()
-                cell.configure(
-                    thumbnailURL: previews.thumbnailURL(for: item.uuid), stamp: item.renderStamp, toolTip: item.fileName)
+                cell.makePreview = makePreview
+                cell.configure(item, previews: previews)
                 cell.showBadges(rating: item.rating, flag: item.flag, isEdited: item.isEdited, color: item.colorLabel)
                 cell.showStack(count: item.stackCount, isCover: item.isStackCover)
             }
@@ -357,6 +358,10 @@ final class ThumbnailItem: NSCollectionViewItem {
     fileprivate let stackPill = NSView()
     fileprivate let stackLabel = NSTextField(labelWithString: "")
     private var loadTask: Task<Void, Never>?
+    private var photo: (uuid: String, id: Int64, stamp: String?, previews: PreviewStore)?
+    /// The long edge asked for when the picture was loaded last, nil for the thumbnail.
+    private var loadedPixels: Int?
+    var makePreview: (Int64) async -> Void = { _ in }
 
     override func loadView() {
         let container = NSView()
@@ -439,20 +444,55 @@ final class ThumbnailItem: NSCollectionViewItem {
     override func prepareForReuse() {
         super.prepareForReuse()
         loadTask?.cancel()
+        photo = nil
         original = nil
     }
 
-    /// `stamp` changes when the thumbnail was made again, so the old picture is not
-    /// taken from the cache. `keepsImage` leaves the old one in place until then.
-    func configure(thumbnailURL: URL, stamp: String? = nil, toolTip: String, keepsImage: Bool = false) {
-        view.toolTip = toolTip
-        nameLabel.stringValue = toolTip
-        thumbnailView.setAccessibilityLabel(toolTip)
-        loadTask?.cancel()
+    /// Shows a photo. `keepsImage` leaves the picture shown in place until the new one is
+    /// there, for a photo whose thumbnail was made again.
+    func configure(_ item: GridPhoto, previews: PreviewStore, keepsImage: Bool = false) {
+        view.toolTip = item.fileName
+        nameLabel.stringValue = item.fileName
+        thumbnailView.setAccessibilityLabel(item.fileName)
         if !keepsImage { original = nil }
-        loadTask = Task { [weak self] in
-            let image = await ThumbnailLoader.shared.image(for: thumbnailURL, stamp: stamp)
-            guard !Task.isCancelled else { return }
+        photo = (item.uuid, item.id, item.renderStamp, previews)
+        load(pixels: wantedPixels)
+    }
+
+    private var wantedPixels: Int? { filmstrip ? nil : GridTiles.pixels(for: view.bounds.size) }
+
+    /// A tile that has grown may need a sharper picture. One that has shrunk keeps its own.
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        if let pixels = wantedPixels, pixels > loadedPixels ?? 0 { load(pixels: pixels) }
+    }
+
+    /// Loads the thumbnail and, for a large tile, the standard preview after it. That one
+    /// comes first if the tile shows a picture already, so it does not turn blurred again.
+    private func load(pixels: Int?) {
+        loadTask?.cancel()
+        guard let photo else { return }
+        loadedPixels = pixels
+        let hasImage = original != nil
+        loadTask = Task { [weak self, makePreview] in
+            let loader = ThumbnailLoader.shared
+            func sharp() async -> NSImage? {
+                guard let pixels else { return nil }
+                return await loader.standardImage(
+                    for: photo.uuid, in: photo.previews, pixels: pixels, stamp: photo.stamp)
+            }
+            var image = hasImage ? await sharp() : nil
+            if image == nil {
+                let thumbnail = await loader.image(for: photo.previews.thumbnailURL(for: photo.uuid), stamp: photo.stamp)
+                guard !Task.isCancelled else { return }
+                self?.original = thumbnail
+                image = await sharp()
+            }
+            if image == nil, pixels != nil, !Task.isCancelled {
+                await makePreview(photo.id)
+                image = await sharp()
+            }
+            guard !Task.isCancelled, let image else { return }
             self?.original = image
         }
     }
@@ -528,6 +568,13 @@ final class ThumbnailLoader {
         return cache
     }()
 
+    /// Standard previews for large tiles, in the size the tiles need. One can take 17 MB.
+    private let largeCache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.totalCostLimit = 300_000_000
+        return cache
+    }()
+
     /// Counts the times the cache was emptied.
     private var generation = 0
 
@@ -535,12 +582,26 @@ final class ThumbnailLoader {
     /// same file name as before. Nil if the task is cancelled before the thumbnail's
     /// turn comes, so cells that were scrolled past cost no decoding.
     func image(for url: URL, stamp: String? = nil) async -> NSImage? {
-        let key = "\(url.path)#\(stamp ?? "")" as NSString
+        await image(under: "\(url.path)#\(stamp ?? "")", in: cache) { Self.decode(url) }
+    }
+
+    /// The standard preview of a photo, `pixels` along its long edge. Nil if there is none.
+    func standardImage(for uuid: String, in previews: PreviewStore, pixels: Int, stamp: String?) async -> NSImage? {
+        let path = previews.url(for: uuid, level: .standard).path
+        return await image(under: "\(path)#\(stamp ?? "")#\(pixels)", in: largeCache) {
+            PreviewRenderer.cached(.standard, for: uuid, in: previews, maxPixelSize: pixels)
+        }
+    }
+
+    private func image(
+        under name: String, in cache: NSCache<NSString, NSImage>, decode: @escaping @Sendable () -> DecodedImage?
+    ) async -> NSImage? {
+        let key = name as NSString
         if let cached = cache.object(forKey: key) {
             return cached
         }
         let generation = generation
-        let decoded = await PictureWork.runUnlessCancelled(qos: .userInitiated) { Self.decode(url) }
+        let decoded = await PictureWork.runUnlessCancelled(qos: .userInitiated, decode)
         guard let decoded = decoded ?? nil else { return nil }
 
         let image = NSImage(
@@ -548,7 +609,9 @@ final class ThumbnailLoader {
             size: NSSize(width: decoded.image.width, height: decoded.image.height)
         )
         // Not if the files were written anew meanwhile: this may be the old picture.
-        if generation == self.generation { cache.setObject(image, forKey: key) }
+        if generation == self.generation {
+            cache.setObject(image, forKey: key, cost: decoded.image.bytesPerRow * decoded.image.height)
+        }
         return image
     }
 
@@ -556,6 +619,7 @@ final class ThumbnailLoader {
     func forgetAll() {
         generation += 1
         cache.removeAllObjects()
+        largeCache.removeAllObjects()
     }
 
     private nonisolated static func decode(_ url: URL) -> DecodedImage? {

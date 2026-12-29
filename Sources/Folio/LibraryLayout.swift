@@ -240,6 +240,14 @@ struct LibrarySidebar: View {
 struct LibraryFooter: View {
     @Environment(AppModel.self) private var model
     @Binding var gridSize: Double
+    /// How wide the grid is, which decides how large its tiles can get.
+    let gridWidth: CGFloat
+
+    private var position: Binding<Double> {
+        Binding { GridTiles.position(of: gridSize, in: gridWidth) } set: {
+            gridSize = GridTiles.preferred(at: $0, in: gridWidth)
+        }
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -258,7 +266,7 @@ struct LibraryFooter: View {
             }
             Spacer(minLength: 0)
             Image(systemName: "square.grid.3x3").foregroundStyle(.secondary).accessibilityHidden(true)
-            Slider(value: $gridSize, in: 96...240) {
+            Slider(value: position, in: 0...1) {
                 Text(L10n.text("Miniaturgröße", en: "Thumbnail size"))
             }
             .labelsHidden()
