@@ -45,7 +45,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   `folio-cli check` prüfen auch, was schon im Katalog ist, und lesen dabei die RAW-Daten von
   CR2 und verlustfrei komprimierten DNGs ganz. Betroffene Fotos stehen in der Seitenleiste
   unter „Beschädigte Dateien“ und lassen sich in Smart-Sammlungen verwenden. Folio 0.12.0
-  zeigt eine solche Smart-Sammlung leer.
+  zeigt eine solche Smart-Sammlung leer. Beim Kopieren gilt ein heiles Foto als neu, wenn die
+  Datei im Katalog als beschädigt vermerkt ist.
 
 ### Geändert
 

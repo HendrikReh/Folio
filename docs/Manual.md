@@ -116,6 +116,10 @@ which is what you want for a memory card; there it is chosen already.
   have another name there. They are marked “In the catalog” and not ticked. The comparison
   takes in the size, the beginning and the end of the file, so it does not notice damage in
   between. To copy such a photo all the same, tick it yourself.
+- If “Photo › Check Originals for Damage” has found the file in the catalog to be damaged
+  ([section 7](#7-cleaning-up)), an intact photo counts as new and is copied. The damaged
+  file stays beside it. So check your library before you empty a card whose photos are in
+  the catalog already.
 - A photo that is in the catalog only from the card itself does not count as in the
   catalog. You can still copy it.
 - A RAW, the JPEG of the same name and their XMP files stay together. If the folder already

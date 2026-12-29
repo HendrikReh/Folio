@@ -10,8 +10,9 @@ import Testing
 /// Originals that are cut off or overwritten: they open and show a preview all the same.
 extension ImporterTests {
     /// A TIFF with a small picture at its beginning and, like a RAW, a large one after it as
-    /// lossless JPEG. ImageIO only looks at the first.
-    private func rawLike() -> Data {
+    /// lossless JPEG. ImageIO only looks at the first. `padding` surrounds the large one: with
+    /// 1 MB, `PartialHash` does not see it.
+    private func rawLike(padding: Int = 0) -> Data {
         let (width, height, second, pixels) = (48, 32, 512, 1_024)
         let small = Data((0..<(width * height * 3)).map { UInt8($0 * 5 % 251) })
         // Noise like a sensor's: differences of many sizes.
@@ -29,10 +30,10 @@ extension ImporterTests {
         data.count = second
         data += TIFFDirectory([
             .long(256, [256]), .long(257, [128]), .short(258, [16]), .short(259, [7]), .short(262, [32_803]),
-            .long(273, [pixels + small.count]), .long(279, [large.count]),
+            .long(273, [pixels + small.count + padding]), .long(279, [large.count]),
         ]).data(at: second)
         data.count = pixels
-        return data + small + large
+        return data + small + Data(count: padding) + large + Data(count: padding)
     }
 
     private func write(_ data: Data, _ name: String, age: TimeInterval = 0) throws {
@@ -42,9 +43,12 @@ extension ImporterTests {
             [.modificationDate: Date(timeIntervalSince1970: 1_600_000_000 - age)], ofItemAtPath: url.path)
     }
 
-    private var overwritten: Data {
-        var data = rawLike()
-        data.replaceSubrange((data.count - 9_000)..<(data.count - 9_000 + 4_096), with: Data(count: 4_096))
+    private var overwritten: Data { overwritten() }
+
+    private func overwritten(padding: Int = 0) -> Data {
+        var data = rawLike(padding: padding)
+        let start = data.count - padding - 9_000
+        data.replaceSubrange(start..<(start + 4_096), with: Data(count: 4_096))
         return data
     }
 
@@ -109,6 +113,39 @@ extension ImporterTests {
         #expect(result.copied == 2 && result.imported == 2 && result.failed == 0)
         #expect(result.damaged.messages.map { String($0.prefix(5)) } == ["b.tif"])
         #expect(try await damagedNames() == ["b.tif"])
+    }
+
+    /// The card has a photo intact whose file in the library is overwritten in the middle,
+    /// where the partial hash does not look. It must not be passed over: the card is emptied.
+    @Test func anIntactPhotoIsCopiedBesideItsDamagedOne() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let megabyte = PartialHash.chunkSize
+        let (whole, damaged) = (rawLike(padding: megabyte), overwritten(padding: megabyte))
+        try write(whole, "a.tif")
+        // This one is as damaged on the card, so copying it again would gain nothing.
+        try write(damaged + Data([0]), "b.tif")
+        let library = root.appending(path: "Library", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        try damaged.write(to: library.appending(path: "a.tif"))
+        try (damaged + Data([0])).write(to: library.appending(path: "b.tif"))
+        _ = try await Importer(catalog: catalog).addFolder(library)
+        func states() async throws -> [ImportCandidates.State] {
+            try await ImportCandidates.find([photos], in: catalog).forCopying(in: catalog, cards: []).files.map(\.state)
+        }
+
+        // Nobody has looked at the RAW data yet.
+        #expect(try await states() == [.inCatalog, .inCatalog])
+        #expect(try await check().damaged.count == 2)
+        #expect(try await states() == [.new, .inCatalog])
+
+        let destination = CopyDestination(folder: library, subfolders: .none)
+        let result = try await Importer(catalog: catalog).addCopies(ofFolder: photos, to: destination)
+        #expect(result.copied == 1 && result.imported == 1 && result.known == 1 && result.damaged.count == 0)
+        #expect(try Data(contentsOf: library.appending(path: "a-2.tif")) == whole)
+        // The damaged file stays as it is, and the next look at the card finds the good one.
+        #expect(try Data(contentsOf: library.appending(path: "a.tif")) == damaged)
+        #expect(try await damagedNames() == ["a.tif", "b.tif"])
+        #expect(try await states() == [.inCatalog, .inCatalog])
     }
 
     @Test func checkingFindsWhatTheImportCannotSee() async throws {

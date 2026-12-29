@@ -359,7 +359,9 @@ import.
 - `ImportCandidates.forCopying` compares by content (`KnownContent`): only a file whose size
   the catalog knows is opened for its partial hash. Files on a memory card
   (`MemoryCard`: a removable medium, or a `DCIM` folder at the root) do not count as in the
-  catalog, because the card will be emptied.
+  catalog, because the card will be emptied. If the catalog only has the photo with
+  `file.damage = corrupt`, `OriginalCheck` reads the candidate in full, and an intact one is
+  new. `truncated` needs no such care: the complete file has another size.
 - The folder is named by `ExifDate.day`, the text in the file and not `captureTime`: the
   same photo has to land in the same folder on a Mac in another time zone, or an
   interrupted import would copy it twice.
@@ -1443,7 +1445,8 @@ So that nobody takes them for done:
   are untested.
 - Copying on import has been tried with FAT32 and exFAT disk images, not with a real card
   in a reader, a card pulled out halfway or a network drive. `KnownContent` compares the
-  partial hash, so a damaged file in the library still counts as the same photo.
+  partial hash, so a damaged file in the library counts as the same photo until
+  `OriginalChecker` has marked it. In formats that cannot be checked it always does.
 - The import from Apple Photos has been tried with two JPEGs from a real library. A RAW and
   JPEG pair, a Live Photo and a download from iCloud have not been confirmed with one.
 - No AI noise reduction.

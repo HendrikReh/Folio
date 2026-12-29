@@ -120,6 +120,10 @@ eingestellt.
   heißen. Sie tragen „Im Katalog“ und sind nicht angehakt. Verglichen werden Größe, Anfang
   und Ende der Datei; einen Schaden dazwischen bemerkt das nicht. Willst du ein solches Foto
   trotzdem kopieren, hake es selbst an.
+- Hat „Foto › Originale auf Schäden prüfen“ die Datei im Katalog als beschädigt erkannt
+  ([Abschnitt 7](#7-aufräumen)), gilt ein heiles Foto als neu und wird kopiert. Die
+  beschädigte Datei bleibt daneben liegen. Prüfe den Bestand also, bevor du eine Karte
+  leerst, deren Fotos schon im Katalog sind.
 - Ein Foto, das der Katalog nur von der Karte selbst kennt, gilt nicht als im Katalog. Du
   kannst es noch kopieren.
 - Ein RAW, das JPEG gleichen Namens und ihre XMP-Dateien bleiben zusammen. Liegt im Ordner

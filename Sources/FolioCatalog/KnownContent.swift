@@ -1,3 +1,4 @@
+import FolioCore
 import Foundation
 import GRDB
 
@@ -5,10 +6,13 @@ import GRDB
 /// they are called. An import that copies asks this, so a card can be read twice.
 ///
 /// The hash covers the size, the first and the last MB of a file, as everywhere in the
-/// catalog. It does not notice damage in between.
+/// catalog. It does not notice damage in between, so a file that `OriginalCheck` found to be
+/// overwritten there is told apart.
 public struct KnownContent: Sendable {
     public enum Kind: Sendable {
         case inCatalog
+        /// In the catalog, but its RAW data is damaged. A file of the same hash may be intact.
+        case damaged
         /// Only among the photos the user excluded.
         case excluded
     }
@@ -27,7 +31,7 @@ public struct KnownContent: Sendable {
         }
         let files = try Row.fetchCursor(
             db, sql: """
-                SELECT file.size, file.partialHash, volume.uuid FROM file
+                SELECT file.size, file.partialHash, volume.uuid, file.damage FROM file
                 JOIN asset ON asset.fileId = file.id
                 JOIN folder ON folder.id = file.folderId
                 JOIN volume ON volume.id = folder.volumeId
@@ -35,7 +39,14 @@ public struct KnownContent: Sendable {
         while let row = try files.next() {
             if volumes.contains(row[2]) { continue }
             known.sizes.insert(row[0])
-            known.kinds[row[1]] = .inCatalog
+            let (hash, damage): (String, FileDamage?) = (row[1], row[3])
+            // A file that is cut off needs no care: the complete one has another size.
+            if damage == .corrupt {
+                // Another file of the same photo may be intact.
+                if known.kinds[hash] != .inCatalog { known.kinds[hash] = .damaged }
+            } else {
+                known.kinds[hash] = .inCatalog
+            }
         }
         return known
     }
