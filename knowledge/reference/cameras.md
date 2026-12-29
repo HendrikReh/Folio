@@ -3,32 +3,32 @@ type: Reference
 title: "Camera formats and orientation"
 description: "Tell extension recognition apart from tested RAW decoding, orientation recovery and embedded preview quality."
 tags: [raw, cr2, cr3, arw, orientation, imageio, dng, tiff]
-generated: { by: "codex/gpt-6", at: "2026-12-16T18:28:28Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-29T17:30:00Z" }
 sources:
   - id: formats
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/SupportedFormats.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCore/SupportedFormats.swift"
     title: "Sources/FolioCore/SupportedFormats.swift"
   - id: orientation
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/CameraOrientation.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/CameraOrientation.swift"
     title: "Sources/FolioRender/CameraOrientation.swift"
   - id: renderer
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/PreviewRenderer.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/PreviewRenderer.swift"
     title: "Sources/FolioImport/PreviewRenderer.swift"
   - id: raw
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/RenderSource.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/RenderSource.swift"
     title: "Sources/FolioRender/RenderSource.swift"
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L541-L575"
-    title: "docs/TestManual.md lines 541–575"
-  - id: status
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md"
-    title: "README.md"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/TestManual.md?plain=1#L556-L590"
+    title: "docs/TestManual.md lines 556–590"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioImportTests/RawSampleTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioImportTests/RawSampleTests.swift"
     title: "Tests/FolioImportTests/RawSampleTests.swift"
   - id: input
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DNGInput.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift"
     title: "Sources/FolioRender/DNGInput.swift"
+  - id: gaps
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L1432-L1510"
+    title: "docs/DeveloperGuide.md lines 1432–1510"
 ---
 
 [Import](../workflows/import.md) recognizes RAW extensions `arw`, `cr2`, `cr3`, `dng`, `nef`, `orf`, `raf` and `rw2`, plus `heic`, `jpeg`, `jpg`, `png`, `tif` and `tiff`. It lowercases the extension. Recognition alone says little about a specific camera’s decoding or orientation.[^formats][^manual]
@@ -43,15 +43,24 @@ For `.tif` and `.tiff`, check the first TIFF directory for `DNGVersion`. A [DNG 
 
 # Evidence for a new camera
 
-The README reports development checks with four RAWs from the EOS-1D X, 5D Mark III and ILCE-7M2 and four PureRAW 4 DNGs. It records gaps for the EOS-1D X Mark II and CR3. These are documented sample results, with no guarantee for another body or firmware.[^status]
+About 65,000 real RAWs have been imported and decoded in full once. That shows that they open. Colors were looked at closely on only a few of them and on four PureRAW 4 DNGs.[^gaps]
+
+| Format | Cameras |
+| --- | --- |
+| CR2 | Canon EOS-1D X, EOS 5D Mark III, PowerShot G10 and S95 [^gaps] |
+| ARW | Sony ILCE-7 and ILCE-7M2 [^gaps] |
+| RAF | Fujifilm X100S [^gaps] |
+| Untested | EOS-1D X Mark II, any CR3, any real NEF [^gaps] |
+
+These are documented results, with no guarantee for another body or firmware. Which formats Folio can [check for damage](../workflows/cleanup.md) is a separate question.
 
 In a [test catalog](../playbooks/setup.md), try bright and dark scenes in both orientations. For Canon, include left and right portraits with auto-rotation off. Inspect thumbnails, a full [preview](../workflows/previews.md) at 100%, as-shot white balance and exported dimensions. Compare any [DNG](dng.md) derived from the same original.[^manual][^tests]
 
-[^formats]: [Sources/FolioCore/SupportedFormats.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCore/SupportedFormats.swift)
-[^orientation]: [Sources/FolioRender/CameraOrientation.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/CameraOrientation.swift)
-[^renderer]: [Sources/FolioImport/PreviewRenderer.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/PreviewRenderer.swift)
-[^raw]: [Sources/FolioRender/RenderSource.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/RenderSource.swift)
-[^manual]: [docs/TestManual.md lines 541–575](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L541-L575)
-[^status]: [README.md](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/README.md)
-[^tests]: [Tests/FolioImportTests/RawSampleTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioImportTests/RawSampleTests.swift)
-[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DNGInput.swift)
+[^formats]: [Sources/FolioCore/SupportedFormats.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCore/SupportedFormats.swift)
+[^orientation]: [Sources/FolioRender/CameraOrientation.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/CameraOrientation.swift)
+[^renderer]: [Sources/FolioImport/PreviewRenderer.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/PreviewRenderer.swift)
+[^raw]: [Sources/FolioRender/RenderSource.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/RenderSource.swift)
+[^manual]: [docs/TestManual.md lines 556–590](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/TestManual.md?plain=1#L556-L590)
+[^tests]: [Tests/FolioImportTests/RawSampleTests.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioImportTests/RawSampleTests.swift)
+[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift)
+[^gaps]: [docs/DeveloperGuide.md lines 1432–1510](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L1432-L1510)
