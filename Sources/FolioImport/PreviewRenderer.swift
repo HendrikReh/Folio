@@ -197,23 +197,50 @@ public enum PreviewRenderer {
         return destination
     }
 
-    static func writeHEIC(_ image: CGImage, to destination: URL, quality: Double, failure: ImportError) throws {
+    /// Writes `image` as HEIC. The file appears under its name only when it is complete and
+    /// can be decoded: once in 70,000 thumbnails macOS's encoder (27.3) reported success and
+    /// left a file its own decoder cannot read. Such a thumbnail shows nothing, and since an
+    /// import skips unchanged files, it would stay. Encoding the picture again helps.
+    /// `encode` is there for the tests.
+    static func writeHEIC(
+        _ image: CGImage, to destination: URL, quality: Double, failure: ImportError,
+        encode: (CGImage, Double, URL) -> Bool = encodeHEIC
+    ) throws {
         let directory = destination.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let temporary = directory.appending(path: ".\(UUID().uuidString).tmp", directoryHint: .notDirectory)
         defer { try? FileManager.default.removeItem(at: temporary) }
+        for _ in 0..<heicAttempts {
+            guard encode(image, quality, temporary) else { throw failure }
+            guard canBeDecoded(temporary) else { continue }
+            guard rename(temporary.path, destination.path) == 0 else { throw failure }
+            return
+        }
+        throw failure
+    }
+
+    private static let heicAttempts = 3
+
+    /// ImageIO hands out an image of the right size also for a file it cannot decode, and
+    /// drawing that image does nothing. Only the missing pixels tell. What they show does
+    /// not matter: a photo may be black, a PNG transparent.
+    private static func canBeDecoded(_ url: URL) -> Bool {
+        autoreleasepool {
+            let options = [kCGImageSourceShouldCache: false] as CFDictionary
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, options),
+                let image = CGImageSourceCreateImageAtIndex(source, 0, options)
+            else { return false }
+            return image.dataProvider?.data != nil
+        }
+    }
+
+    /// Writes `image` to `url`. False if that did not work.
+    static func encodeHEIC(_ image: CGImage, quality: Double, to url: URL) -> Bool {
         guard
-            let output = CGImageDestinationCreateWithURL(
-                temporary as CFURL, UTType.heic.identifier as CFString, 1, nil)
-        else {
-            throw failure
-        }
-        let properties =
-            [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
-        CGImageDestinationAddImage(output, image, properties)
-        guard CGImageDestinationFinalize(output), rename(temporary.path, destination.path) == 0 else {
-            throw failure
-        }
+            let output = CGImageDestinationCreateWithURL(url as CFURL, UTType.heic.identifier as CFString, 1, nil)
+        else { return false }
+        CGImageDestinationAddImage(output, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        return CGImageDestinationFinalize(output)
     }
 
     private static func openSource(_ url: URL) -> CGImageSource? {
