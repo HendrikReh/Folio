@@ -37,6 +37,13 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Fenster beim ersten Start, das Bibliotheksfenster mit Nummern zu jedem Bereich, die
   Lupe, die Regel einer Smart-Sammlung, die Ansicht Entwickeln und den Exportdialog.
 
+### Behoben
+
+- Die Bildanalyse stürzt nicht mehr ab, wenn ein Gesicht bis in die rechte untere Ecke
+  eines Fotos mit mehr als 8 Bit je Farbe reicht, etwa eines bearbeiteten TIFF mit
+  16 Bit. Der Absturz war Zufall und konnte sich bei jedem Öffnen des Katalogs
+  wiederholen. Auch die Ansicht „Personen“ schneidet Gesichter jetzt sicher aus.
+
 ## [0.12.0] – 2026-12-25
 
 ### Hinzugefügt

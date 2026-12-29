@@ -100,6 +100,46 @@ extension ImporterTests {
         #expect(again.analysed == 1)
     }
 
+    /// Cutting faces out of a picture ImageIO still decodes on demand crashed: for a
+    /// preview with 10 bits per colour it reads a few bytes past the end when the crop
+    /// reaches the bottom right corner. Whether that crashes is chance, so this looks at
+    /// what rules it out: the picture has its pixels itself and hands out the same ones.
+    @Test func aDeepFacePictureHoldsItsPixelsItself() async throws {
+        let (width, height) = (640, 640)
+        let deep = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 16, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.displayP3)!,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue))
+        for column in 0..<width {
+            let share = Double(column) / Double(width)
+            deep.setFillColor(CGColor(red: share, green: 0.4, blue: 1 - share, alpha: 1))
+            deep.fill(CGRect(x: column, y: 0, width: 1, height: height))
+        }
+        let source = DecodedImage(try #require(deep.makeImage()))
+        let url = photos.appending(path: "tief.heic")
+
+        try await PictureWork.run {
+            try PreviewRenderer.writeHEIC(source.image, to: url, quality: 0.9, failure: .previewFailed(url))
+            let plain = try #require(
+                CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+            #expect(plain.bitsPerComponent == 10, "ImageIO no longer reads the preview the way that crashed")
+
+            let picture = try #require(PreviewRenderer.facePicture(at: url))
+            #expect((picture.width, picture.height) == (width, height))
+            #expect(picture.bitsPerComponent == plain.bitsPerComponent)
+            #expect(picture.colorSpace == plain.colorSpace)
+            let first = try #require(picture.dataProvider?.data)
+            let second = try #require(picture.dataProvider?.data)
+            #expect(CFDataGetBytePtr(first) == CFDataGetBytePtr(second), "the pixels are decoded anew each time")
+            #expect(first as Data == plain.dataProvider?.data as Data?)
+
+            // The crop that crashed: into the corner, its width no multiple of four.
+            let crop = try #require(picture.cropping(to: CGRect(x: 142, y: 114, width: 498, height: 526)))
+            #expect((crop.width, crop.height) == (498, 526))
+        }
+    }
+
     @Test func aPhotoWithoutThumbnailCountsAsLookedAt() async throws {
         try makePicture(named: "a.jpg", .discs)
         _ = try await Importer(catalog: catalog).addFolder(photos)

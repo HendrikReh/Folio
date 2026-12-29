@@ -140,7 +140,8 @@ public enum PreviewRenderer {
     }
 
     /// The preview at `url` as faces are looked for on it and cut out of it. Both must
-    /// see the same picture: a face is kept as a share of its width and height.
+    /// see the same picture: a face is kept as a share of its width and height. Any part
+    /// of it can be cut out safely (`safeToCrop`).
     public static func facePicture(at url: URL) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         return CGImageSourceCreateThumbnailAtIndex(
@@ -149,7 +150,28 @@ public enum PreviewRenderer {
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceThumbnailMaxPixelSize: 4096,
-            ] as CFDictionary)
+            ] as CFDictionary
+        ).flatMap(safeToCrop)
+    }
+
+    /// A picture with more than 8 bits per colour gets memory of its own instead of
+    /// ImageIO's, with the same pixels. Others stay as they are, which is faster.
+    ///
+    /// ImageIO (macOS 27.3) rounds the rows of a crop up to 16 bytes when it copies them
+    /// out of a decoded HEIC with 10 bits per colour. If the crop reaches the bottom right
+    /// corner and its width is no multiple of four, it reads up to 12 bytes past the end
+    /// of the picture and now and then crashes. The whole picture is copied safely, and
+    /// with 8 bits ImageIO goes by the width.
+    private static func safeToCrop(_ image: CGImage) -> CGImage? {
+        guard image.bitsPerComponent > 8 else { return image }
+        guard let space = image.colorSpace, let pixels = image.dataProvider?.data,
+            let provider = CGDataProvider(data: pixels), CFDataGetLength(pixels) >= image.bytesPerRow * image.height
+        else { return nil }
+        return CGImage(
+            width: image.width, height: image.height, bitsPerComponent: image.bitsPerComponent,
+            bitsPerPixel: image.bitsPerPixel, bytesPerRow: image.bytesPerRow,
+            space: space, bitmapInfo: image.bitmapInfo, provider: provider,
+            decode: image.decode, shouldInterpolate: image.shouldInterpolate, intent: image.renderingIntent)
     }
 
     /// Writes `image` into the cache as the preview of `level`. The file appears under

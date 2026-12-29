@@ -681,7 +681,10 @@ without a row in `analysis`: feature vector with Vision, four photos at once. Fa
 are looked for on the standard preview where it exists, else on the thumbnail;
 each face's crop, a quarter wider on each side, gets a feature print of its own
 when it is at least 24 px. A second pass takes the photos analysed before 0.9.0
-(`analysis.facesKept` false, `People.pendingFaces`). It needs no original.
+(`analysis.facesKept` false, `People.pendingFaces`). It needs no original. Cut faces
+only out of `PreviewRenderer.facePicture`, which holds the pixels of a 10-bit preview
+itself: ImageIO reads past the end of a decoded 10-bit HEIC when a crop reaches its
+bottom right corner, and now and then crashes.
 
 ## 6. The develop pipeline
 

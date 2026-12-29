@@ -731,7 +731,11 @@ Gesichter sucht sie in der Standard-Vorschau, wo es eine gibt, sonst in der
 Miniatur; der Ausschnitt jedes Gesichts, an jeder Seite um ein Viertel größer,
 bekommt einen eigenen Merkmalsvektor, wenn er mindestens 24 px misst. Ein zweiter
 Durchgang nimmt die Fotos, die vor 0.9.0 analysiert wurden (`analysis.facesKept`
-falsch, `People.pendingFaces`). Sie braucht kein Original.
+falsch, `People.pendingFaces`). Sie braucht kein Original. Gesichter nur aus
+`PreviewRenderer.facePicture` ausschneiden, das die Pixel einer 10-Bit-Vorschau
+selbst hält: ImageIO liest hinter das Ende eines dekodierten HEIC mit 10 Bit, wenn
+ein Ausschnitt bis in dessen rechte untere Ecke reicht, und stürzt dabei ab und zu
+ab.
 
 ## 6. Die Entwicklungs-Pipeline
 
