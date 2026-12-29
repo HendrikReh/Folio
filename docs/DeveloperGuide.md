@@ -432,10 +432,11 @@ single write saves the batch, in file-name order.
   (see “Checking originals for damage”). An incomplete file comes in all the same, with
   `file.damage`: what is left of it may be all there is. A changed file is judged anew, one
   known to be damaged thoroughly.
-- The thumbnail comes from the embedded preview. The image is decoded only when
-  that preview is too small or does not have the image's proportions
-  (`ImageReader.hasProportions`). `ImageReader.writeThumbnail` writes under a
-  temporary name and renames.
+- The thumbnail comes from the embedded preview. The image is decoded only when that
+  preview is too small (160 px or less, the usual EXIF thumbnail) or does not have the
+  image's proportions (`ImageReader.hasProportions`). If the image cannot be decoded, as
+  in a RAW that was cut off, the small preview serves after all.
+  `ImageReader.writeThumbnail` writes under a temporary name and renames.
 - `asset.orientation` is the file's EXIF orientation or, when a Canon reports only
   “upright” there, the orientation from its camera data (see “Orientation of Canon
   RAWs”).
@@ -1476,9 +1477,9 @@ So that nobody takes them for done:
   EOS-1D X Mark II, and `CameraOrientation` does not read CR3.
 - “Make Thumbnails Again” does not remember which photos it skipped because their
   volume was missing. Run the command again later.
-- A JPEG whose embedded thumbnail is exactly 160 px wide, as is common for 4:3 pictures,
-  keeps it and looks soft in the grid. `ImageReader.thumbnail` decodes the picture itself
-  only below 160 px, and “Make Thumbnails Again” takes the same path.
+- Nor does Folio replace the 160 px thumbnails that 0.12.0 or older kept of JPEGs, mostly
+  4:3 pictures, which look soft in the grid. `ImageReader.thumbnail` now decodes such a
+  picture itself, and “Make Thumbnails Again” takes the same path.
 - Thumbnail and standard preview of a RAW can differ in brightness. The thumbnail comes
   from the embedded picture; where that is too small for the preview, ImageIO decodes the
   RAW. Canon CR2 look the same in both, Sony and Fujifilm files are at times darker in

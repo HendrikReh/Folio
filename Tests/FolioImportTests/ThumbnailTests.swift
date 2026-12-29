@@ -99,6 +99,76 @@ extension ImporterTests {
         #expect(faces.0 == nil && faces.1 == 1)
     }
 
+    /// A 4:3 JPEG with the EXIF thumbnail cameras write, 160 × 120. It has the picture's
+    /// proportions, so only its size says that it is too small for the grid. Returns the
+    /// thumbnail in the file.
+    private func makeJPEGWithExifThumbnail(named name: String) throws -> CGImage {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 1600, height: 1200, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.setFillColor(CGColor(red: 0.2, green: 0.45, blue: 0.7, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 1600, height: 1200))
+        let url = photos.appending(path: name)
+        let destination = try #require(
+            CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+        let properties = [kCGImageDestinationEmbedThumbnail: true] as CFDictionary
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), properties)
+        #expect(CGImageDestinationFinalize(destination))
+
+        // Without a size ImageIO would answer with the whole picture.
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let options = [kCGImageSourceThumbnailMaxPixelSize: PreviewStore.thumbnailPixelSize] as CFDictionary
+        let embedded = try #require(CGImageSourceCreateThumbnailAtIndex(source, 0, options))
+        #expect(embedded.width == 160 && embedded.height == 120)
+        return embedded
+    }
+
+    @Test func anExifThumbnailOf160PixelsIsTooSmallForTheGrid() async throws {
+        let small = try makeJPEGWithExifThumbnail(named: "a.jpg")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let photo = try await photo("a.jpg")
+        let thumbnail = catalog.previews.thumbnailURL(for: photo.uuid)
+        let imported = try look(of: thumbnail)
+        #expect(imported.width == 320 && imported.height == 240)
+
+        // An earlier version kept the small one. Making thumbnails again replaces it.
+        try PreviewRenderer.store(DecodedImage(small), as: .thumbnail, for: photo.uuid, in: catalog.previews)
+        #expect(try look(of: thumbnail).width == 160)
+
+        #expect(try await ThumbnailRebuilder(catalog: catalog).run(assetIds: [photo.id]).rebuilt == 1)
+        let rebuilt = try look(of: thumbnail)
+        #expect(rebuilt.width == 320 && rebuilt.height == 240)
+    }
+
+    /// The same with a picture nothing can decode, like a RAW that was cut off while it was
+    /// copied: only the thumbnail in it is whole.
+    private func makeJPEGWithNothingButItsExifThumbnail(named name: String) throws {
+        _ = try makeJPEGWithExifThumbnail(named: name)
+        let url = photos.appending(path: name)
+        var bytes = [UInt8](try Data(contentsOf: url))
+        // The first frame header (FF C0) is the thumbnail's, the second the picture's. Its
+        // Huffman tables (FF C4) follow up to the scan (FF DA); full of ones they are invalid.
+        let frames = bytes.indices.dropLast(3).filter { Array(bytes[$0...($0 + 3)]) == [0xFF, 0xC0, 0, 17] }
+        var segment = try #require(frames.count == 2 ? frames[1] : nil)
+        while bytes[segment + 1] != 0xDA {
+            let end = segment + 2 + Int(bytes[segment + 2]) << 8 + Int(bytes[segment + 3])
+            if bytes[segment + 1] == 0xC4 {
+                for index in (segment + 5)..<end { bytes[index] = 0xFF }
+            }
+            segment = end
+        }
+        try Data(bytes).write(to: url)
+    }
+
+    @Test func aPictureThatCannotBeDecodedComesInWithItsExifThumbnail() async throws {
+        try makeJPEGWithNothingButItsExifThumbnail(named: "a.jpg")
+        let result = try await Importer(catalog: catalog).addFolder(photos)
+        #expect(result.failed == 0)
+        let imported = try look(of: catalog.previews.thumbnailURL(for: try await photo("a.jpg").uuid))
+        #expect(imported.width == 160 && imported.height == 120)
+    }
+
     @Test func cancellingLeavesTheThumbnailsAsTheyAre() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         try makeJPEG(named: "b.jpg", date: "2016:08:14 11:00:00")

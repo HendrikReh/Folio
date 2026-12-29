@@ -79,6 +79,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   im Meer vor Westafrika. Canon-Kameras schreiben dann Nullen statt eines Ortes; Folio
   zählt solche Fotos jetzt als Fotos ohne Ort. Bestehende Kataloge berichtigt es beim
   ersten Öffnen und legt davor wie immer ein Backup an.
+- JPEGs im Format 4:3 sind im Raster nicht mehr unscharf. Viele Kameras legen ihnen eine
+  Miniatur von 160 × 120 Pixeln bei, und Folio nahm sie, statt das Bild selbst zu
+  verkleinern. Für Fotos, die schon im Katalog sind, stellt „Foto › Vorschauen ›
+  Miniaturen neu erstellen“ oder `folio-cli thumbnails` das richtig.
 
 ## [0.12.0] – 2026-12-25
 

@@ -454,10 +454,11 @@ der Reihenfolge der Dateinamen.
   soll (siehe „Originale auf Schäden prüfen“). Eine unvollständige Datei kommt trotzdem
   herein, mit `file.damage`: Was von ihr da ist, kann alles sein, was es noch gibt. Eine
   geänderte Datei wird neu beurteilt, eine als beschädigt bekannte gründlich.
-- Die Miniatur kommt aus der eingebetteten Vorschau. Dekodiert wird nur, wenn die
-  zu klein ist oder nicht das Seitenverhältnis des Bildes hat
-  (`ImageReader.hasProportions`). `ImageReader.writeThumbnail` schreibt unter einem
-  vorläufigen Namen und benennt um.
+- Die Miniatur kommt aus der eingebetteten Vorschau. Dekodiert wird nur, wenn die zu
+  klein ist (160 px oder weniger, die übliche EXIF-Miniatur) oder nicht das
+  Seitenverhältnis des Bildes hat (`ImageReader.hasProportions`). Lässt sich das Bild
+  nicht dekodieren, etwa bei einem abgeschnittenen RAW, genügt die kleine Vorschau doch.
+  `ImageReader.writeThumbnail` schreibt unter einem vorläufigen Namen und benennt um.
 - `asset.orientation` ist die EXIF-Lage der Datei oder, wenn eine Canon dort nur
   „aufrecht“ meldet, die Lage aus ihren Kameradaten (siehe „Lage von Canon-RAWs“).
 - `captureTime` fällt auf das Änderungsdatum der Datei zurück, wenn EXIF kein
@@ -1589,9 +1590,10 @@ Damit niemand sie für erledigt hält:
   CR3 liest `CameraOrientation` nicht.
 - „Miniaturen neu erstellen“ merkt sich nicht, welche Fotos es übersprungen hat,
   weil ihr Laufwerk fehlte. Der Befehl wird später noch einmal aufgerufen.
-- Ein JPEG, dessen eingebettete Miniatur genau 160 px breit ist, wie bei Fotos in 4:3
-  üblich, behält sie und wirkt im Raster unscharf. `ImageReader.thumbnail` dekodiert das
-  Bild erst unter 160 px selbst, und „Miniaturen neu erstellen“ geht denselben Weg.
+- Auch die Miniaturen von 160 px, die 0.12.0 oder älter von JPEGs behalten hat, meist von
+  Fotos in 4:3, ersetzt Folio nicht von selbst; sie wirken im Raster unscharf.
+  `ImageReader.thumbnail` dekodiert ein solches Bild jetzt selbst, und „Miniaturen neu
+  erstellen“ geht denselben Weg.
 - Miniatur und Standard-Vorschau eines RAW können verschieden hell sein. Die Miniatur
   kommt aus dem eingebetteten Bild; ist das für die Vorschau zu klein, dekodiert ImageIO
   das RAW. CR2 von Canon sehen in beiden gleich aus, Dateien von Sony und Fujifilm sind
