@@ -1,5 +1,14 @@
 # Folio knowledge base history
 
+## 2026-12-29
+
+* Updated the bundle to [release 0.13.0 at `2b26be9`](https://github.com/HendrikReh/Folio/commit/2b26be9e31a99a8d2574c7abcaba64fda65225c4). Rechecked all source links and line ranges and rewrote the [version guide](reference/status.md). The changes of 0.12.0 moved into its table of earlier releases, and it now says how older versions treat an upgraded catalog.
+* Rewrote [rejected photos, duplicates and damaged files](workflows/cleanup.md). Rejected photos leave the catalog and no longer go to the Trash, from [PR #94](https://github.com/HendrikReh/Folio/pull/94), and Folio finds damaged originals, from [PR #103](https://github.com/HendrikReh/Folio/pull/103). The [CLI reference](reference/cli.md) has the new command `check`.
+* Extended [import](workflows/import.md) with the preview from [PR #95](https://github.com/HendrikReh/Folio/pull/95), keywords from [PR #97](https://github.com/HendrikReh/Folio/pull/97), verified copies from [PR #99](https://github.com/HendrikReh/Folio/pull/99), new names from [PR #101](https://github.com/HendrikReh/Folio/pull/101) and Apple Photos from [PR #102](https://github.com/HendrikReh/Folio/pull/102). [External developers](workflows/stacks.md) explains how a renamed result still finds its RAW.
+* Added the keywords above a photo’s own to [search](catalog/search.md) and dragging to [collections](catalog/filters.md), both from [PR #93](https://github.com/HendrikReh/Folio/pull/93), positions without GPS reception to the [map](catalog/analysis.md) from [PR #100](https://github.com/HendrikReh/Folio/pull/100), and the migrations `v19` through `v22` to [storage](catalog/storage.md).
+* Described tiles up to four photos in the [library window](architecture/library-window.md) and the fixed crash on a [face in the corner](workflows/people.md) from [PR #96](https://github.com/HendrikReh/Folio/pull/96), thumbnails for 4:3 JPEGs from [PR #104](https://github.com/HendrikReh/Folio/pull/104), and the check of every HEIC file in [previews](workflows/previews.md) and [picture work](architecture/picture-work.md) from [PR #105](https://github.com/HendrikReh/Folio/pull/105) and [PR #106](https://github.com/HendrikReh/Folio/pull/106).
+* Took the results of a trial run with a real library from [PR #98](https://github.com/HendrikReh/Folio/pull/98) into [camera formats](reference/cameras.md) and [measuring](playbooks/scale.md). Corrected the test counts and check IDs in the [local checks](playbooks/testing.md) and added seven symptoms to [troubleshooting](playbooks/troubleshooting.md).
+
 ## 2026-12-25
 
 * Updated the bundle to [release 0.12.0 at `18e5152`](https://github.com/HendrikReh/Folio/commit/18e515242ada559c455763669350b4d9a03258c7). Rechecked all source links and line ranges and rewrote the [version guide](reference/status.md). The changes of 0.11.0 moved into its table of earlier releases.

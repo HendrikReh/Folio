@@ -6,41 +6,41 @@ tags: [xmp, sidecars, revisions, metadata, retry, dng]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T23:20:09Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L790-L817"
-    title: "docs/Manual.md lines 790–817"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L946-L973"
+    title: "docs/Manual.md lines 946–973"
   - id: reader
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ImageReader.swift#L256-L364"
-    title: "Sources/FolioImport/ImageReader.swift lines 256–364"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ImageReader.swift#L278-L386"
+    title: "Sources/FolioImport/ImageReader.swift lines 278–386"
   - id: queue
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Sidecars.swift#L84-L217"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/Sidecars.swift#L84-L217"
     title: "Sources/FolioCatalog/Sidecars.swift lines 84–217"
   - id: writer
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/SidecarWriter.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/SidecarWriter.swift"
     title: "Sources/FolioImport/SidecarWriter.swift"
   - id: jobs
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/OutputJobs.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/OutputJobs.swift"
     title: "Sources/Folio/OutputJobs.swift"
   - id: command
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/SidecarCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/SidecarCommands.swift"
     title: "Sources/folio-cli/SidecarCommands.swift"
   - id: people
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/XMPPeople.swift#L144-L195"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/XMPPeople.swift#L144-L195"
     title: "Sources/FolioImport/XMPPeople.swift lines 144–195"
   - id: log
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L221-L238"
-    title: "CHANGELOG.md lines 221–238"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/CHANGELOG.md?plain=1#L309-L326"
+    title: "CHANGELOG.md lines 309–326"
   - id: input
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DNGInput.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift"
     title: "Sources/FolioRender/DNGInput.swift"
   - id: cases
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioImportTests/DNGRegressionTests.swift#L295-L329"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioImportTests/DNGRegressionTests.swift#L295-L329"
     title: "Tests/FolioImportTests/DNGRegressionTests.swift lines 295–329"
   - id: rating
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ImageReader.swift#L158-L166"
-    title: "Sources/FolioImport/ImageReader.swift lines 158–166"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ImageReader.swift#L173-L181"
+    title: "Sources/FolioImport/ImageReader.swift lines 173–181"
   - id: catalogs
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L157-L177"
-    title: "docs/Manual.md lines 157–177"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L267-L287"
+    title: "docs/Manual.md lines 267–287"
 ---
 
 Writing is off by default and is switched on for each [catalog](../catalog/switching.md) separately. Enabling it in Settings → Safekeeping queues photos with content to write. Turning it off leaves existing files in place. [Import](import.md) can still read metadata. A sidecar complements a [catalog backup](backups.md) because names alone cannot restore face positions.[^manual][^queue][^reader]
@@ -64,15 +64,15 @@ Triggers enqueue via `sidecarRequest`. The clock advances even for an already pe
 1. Inspect Activity or `folio-cli sidecars status`. Reconnect offline volumes. Check access to the original and the XMP file. The app allows one automatic error retry and checks again on mount.[^manual][^jobs][^writer]
 2. After addressing the cause, use **Retry** or `folio-cli sidecars write` with the intended [catalog](../reference/cli.md). Use `--all` to queue every eligible photo. The command requires writing to be enabled and exits nonzero for failures, offline items or remaining requests.[^manual][^command]
 
-[^manual]: [docs/Manual.md lines 790–817](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L790-L817)
-[^reader]: [Sources/FolioImport/ImageReader.swift lines 256–364](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ImageReader.swift#L256-L364)
-[^queue]: [Sources/FolioCatalog/Sidecars.swift lines 84–217](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Sidecars.swift#L84-L217)
-[^writer]: [Sources/FolioImport/SidecarWriter.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/SidecarWriter.swift)
-[^jobs]: [Sources/Folio/OutputJobs.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/OutputJobs.swift)
-[^command]: [Sources/folio-cli/SidecarCommands.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/SidecarCommands.swift)
-[^people]: [Sources/FolioImport/XMPPeople.swift lines 144–195](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/XMPPeople.swift#L144-L195)
-[^log]: [CHANGELOG.md lines 221–238](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/CHANGELOG.md?plain=1#L221-L238)
-[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DNGInput.swift)
-[^cases]: [Tests/FolioImportTests/DNGRegressionTests.swift lines 295–329](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioImportTests/DNGRegressionTests.swift#L295-L329)
-[^rating]: [Sources/FolioImport/ImageReader.swift lines 158–166](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ImageReader.swift#L158-L166)
-[^catalogs]: [docs/Manual.md lines 157–177](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L157-L177)
+[^manual]: [docs/Manual.md lines 946–973](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L946-L973)
+[^reader]: [Sources/FolioImport/ImageReader.swift lines 278–386](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ImageReader.swift#L278-L386)
+[^queue]: [Sources/FolioCatalog/Sidecars.swift lines 84–217](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/Sidecars.swift#L84-L217)
+[^writer]: [Sources/FolioImport/SidecarWriter.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/SidecarWriter.swift)
+[^jobs]: [Sources/Folio/OutputJobs.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/OutputJobs.swift)
+[^command]: [Sources/folio-cli/SidecarCommands.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/SidecarCommands.swift)
+[^people]: [Sources/FolioImport/XMPPeople.swift lines 144–195](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/XMPPeople.swift#L144-L195)
+[^log]: [CHANGELOG.md lines 309–326](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/CHANGELOG.md?plain=1#L309-L326)
+[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift)
+[^cases]: [Tests/FolioImportTests/DNGRegressionTests.swift lines 295–329](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioImportTests/DNGRegressionTests.swift#L295-L329)
+[^rating]: [Sources/FolioImport/ImageReader.swift lines 173–181](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ImageReader.swift#L173-L181)
+[^catalogs]: [docs/Manual.md lines 267–287](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L267-L287)

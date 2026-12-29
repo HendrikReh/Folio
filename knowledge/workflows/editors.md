@@ -6,61 +6,61 @@ tags: [affinity, editor, tiff, stacks, external, fsevents]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T13:29:33Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L507-L569"
-    title: "docs/Manual.md lines 507–569"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L661-L723"
+    title: "docs/Manual.md lines 661–723"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L639-L653"
-    title: "docs/DeveloperGuide.md lines 639–653"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L782-L796"
+    title: "docs/DeveloperGuide.md lines 782–796"
   - id: external
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/External.swift#L5-L139"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/External.swift#L5-L139"
     title: "Sources/FolioCatalog/External.swift lines 5–139"
   - id: send
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ExternalSender.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ExternalSender.swift"
     title: "Sources/FolioImport/ExternalSender.swift"
   - id: copies
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/EditedCopies.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/EditedCopies.swift"
     title: "Sources/FolioImport/EditedCopies.swift"
   - id: record
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/EditedCopies.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/EditedCopies.swift"
     title: "Sources/FolioCatalog/EditedCopies.swift"
   - id: stack
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Stacks.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/Stacks.swift"
     title: "Sources/FolioCatalog/Stacks.swift"
   - id: importer
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/Importer.swift#L240-L337"
-    title: "Sources/FolioImport/Importer.swift lines 240–337"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/Importer.swift#L447-L555"
+    title: "Sources/FolioImport/Importer.swift lines 447–555"
   - id: editing
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel+Editing.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/AppModel+Editing.swift"
     title: "Sources/Folio/AppModel+Editing.swift"
   - id: threshold
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel+External.swift#L12-L16"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/AppModel+External.swift#L12-L16"
     title: "Sources/Folio/AppModel+External.swift lines 12–16"
   - id: follower
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/EditedCopyFollower.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/EditedCopyFollower.swift"
     title: "Sources/Folio/EditedCopyFollower.swift"
   - id: mount
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/ContentView.swift#L55-L57"
-    title: "Sources/Folio/ContentView.swift lines 55–57"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/ContentView.swift#L56-L58"
+    title: "Sources/Folio/ContentView.swift lines 56–58"
   - id: reload
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/DevelopModel.swift#L233-L238"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/DevelopModel.swift#L233-L238"
     title: "Sources/Folio/DevelopModel.swift lines 233–238"
   - id: command
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/ExternalCommands.swift#L149-L187"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/ExternalCommands.swift#L149-L187"
     title: "Sources/folio-cli/ExternalCommands.swift lines 149–187"
   - id: trouble
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L969-L993"
-    title: "docs/Manual.md lines 969–993"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L1137-L1163"
+    title: "docs/Manual.md lines 1137–1163"
   - id: gaps
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L1235-L1276"
-    title: "docs/DeveloperGuide.md lines 1235–1276"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L1432-L1510"
+    title: "docs/DeveloperGuide.md lines 1432–1510"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L366-L385"
-    title: "docs/TestManual.md lines 366–385"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/TestManual.md?plain=1#L380-L399"
+    title: "docs/TestManual.md lines 380–399"
   - id: tests
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioImportTests/EditedCopyTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioImportTests/EditedCopyTests.swift"
     title: "Tests/FolioImportTests/EditedCopyTests.swift"
   - id: apptests
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioTests/EditorTests.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioTests/EditorTests.swift"
     title: "Tests/FolioTests/EditorTests.swift"
 ---
 
@@ -109,22 +109,22 @@ EXT-1 and EXT-6 through EXT-10 cover the round trip by hand. Only Affinity 3.2.3
 swift test --disable-automatic-resolution --filter 'EditedCopyTests|EditorTests'
 ```
 
-[^manual]: [docs/Manual.md lines 507–569](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L507-L569)
-[^guide]: [docs/DeveloperGuide.md lines 639–653](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L639-L653)
-[^external]: [Sources/FolioCatalog/External.swift lines 5–139](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/External.swift#L5-L139)
-[^send]: [Sources/FolioImport/ExternalSender.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/ExternalSender.swift)
-[^copies]: [Sources/FolioImport/EditedCopies.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/EditedCopies.swift)
-[^record]: [Sources/FolioCatalog/EditedCopies.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/EditedCopies.swift)
-[^stack]: [Sources/FolioCatalog/Stacks.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioCatalog/Stacks.swift)
-[^importer]: [Sources/FolioImport/Importer.swift lines 240–337](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/Importer.swift#L240-L337)
-[^editing]: [Sources/Folio/AppModel+Editing.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel+Editing.swift)
-[^threshold]: [Sources/Folio/AppModel+External.swift lines 12–16](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/AppModel+External.swift#L12-L16)
-[^follower]: [Sources/Folio/EditedCopyFollower.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/EditedCopyFollower.swift)
-[^mount]: [Sources/Folio/ContentView.swift lines 55–57](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/ContentView.swift#L55-L57)
-[^reload]: [Sources/Folio/DevelopModel.swift lines 233–238](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/Folio/DevelopModel.swift#L233-L238)
-[^command]: [Sources/folio-cli/ExternalCommands.swift lines 149–187](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/ExternalCommands.swift#L149-L187)
-[^trouble]: [docs/Manual.md lines 969–993](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L969-L993)
-[^gaps]: [docs/DeveloperGuide.md lines 1235–1276](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L1235-L1276)
-[^checks]: [docs/TestManual.md lines 366–385](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L366-L385)
-[^tests]: [Tests/FolioImportTests/EditedCopyTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioImportTests/EditedCopyTests.swift)
-[^apptests]: [Tests/FolioTests/EditorTests.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Tests/FolioTests/EditorTests.swift)
+[^manual]: [docs/Manual.md lines 661–723](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L661-L723)
+[^guide]: [docs/DeveloperGuide.md lines 782–796](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L782-L796)
+[^external]: [Sources/FolioCatalog/External.swift lines 5–139](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/External.swift#L5-L139)
+[^send]: [Sources/FolioImport/ExternalSender.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ExternalSender.swift)
+[^copies]: [Sources/FolioImport/EditedCopies.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/EditedCopies.swift)
+[^record]: [Sources/FolioCatalog/EditedCopies.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/EditedCopies.swift)
+[^stack]: [Sources/FolioCatalog/Stacks.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/Stacks.swift)
+[^importer]: [Sources/FolioImport/Importer.swift lines 447–555](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/Importer.swift#L447-L555)
+[^editing]: [Sources/Folio/AppModel+Editing.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/AppModel+Editing.swift)
+[^threshold]: [Sources/Folio/AppModel+External.swift lines 12–16](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/AppModel+External.swift#L12-L16)
+[^follower]: [Sources/Folio/EditedCopyFollower.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/EditedCopyFollower.swift)
+[^mount]: [Sources/Folio/ContentView.swift lines 56–58](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/ContentView.swift#L56-L58)
+[^reload]: [Sources/Folio/DevelopModel.swift lines 233–238](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/Folio/DevelopModel.swift#L233-L238)
+[^command]: [Sources/folio-cli/ExternalCommands.swift lines 149–187](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/ExternalCommands.swift#L149-L187)
+[^trouble]: [docs/Manual.md lines 1137–1163](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L1137-L1163)
+[^gaps]: [docs/DeveloperGuide.md lines 1432–1510](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L1432-L1510)
+[^checks]: [docs/TestManual.md lines 380–399](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/TestManual.md?plain=1#L380-L399)
+[^tests]: [Tests/FolioImportTests/EditedCopyTests.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioImportTests/EditedCopyTests.swift)
+[^apptests]: [Tests/FolioTests/EditorTests.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Tests/FolioTests/EditorTests.swift)

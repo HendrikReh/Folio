@@ -3,35 +3,35 @@ type: Workflow
 title: "Export size, metadata and filenames"
 description: "Choose output formats, protect source names in DNG files and understand offline export limits."
 tags: [export, privacy, metadata, jpeg, heic, tiff, png, dng, rawtherapee]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T13:29:56Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-29T17:30:00Z" }
 sources:
   - id: manual
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L621-L730"
-    title: "docs/Manual.md lines 621–730"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L775-L886"
+    title: "docs/Manual.md lines 775–886"
   - id: exporter
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/Exporter.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/Exporter.swift"
     title: "Sources/FolioImport/Exporter.swift"
   - id: guide
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L422-L432"
-    title: "docs/DeveloperGuide.md lines 422–432"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L564-L575"
+    title: "docs/DeveloperGuide.md lines 564–575"
   - id: offline
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L778-L788"
-    title: "docs/Manual.md lines 778–788"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L934-L944"
+    title: "docs/Manual.md lines 934–944"
   - id: checks
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L403-L425"
-    title: "docs/TestManual.md lines 403–425"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/TestManual.md?plain=1#L417-L439"
+    title: "docs/TestManual.md lines 417–439"
   - id: cli
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/ExportCommands.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/ExportCommands.swift"
     title: "Sources/folio-cli/ExportCommands.swift"
   - id: selection
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/FolioCLI.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/FolioCLI.swift"
     title: "Sources/folio-cli/FolioCLI.swift"
   - id: input
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DNGInput.swift"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift"
     title: "Sources/FolioRender/DNGInput.swift"
   - id: batch
-    resource: "https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L924-L929"
-    title: "docs/Manual.md lines 924–929"
+    resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L1080-L1085"
+    title: "docs/Manual.md lines 1080–1085"
 ---
 
 Use ⇧⌘E for the selection. With nothing selected the app exports **every photo shown**. The [CLI](../reference/cli.md) requires a narrowing filter or `--all`. The exporter applies the photo’s [develop settings](development.md) to the original, falling back to a [smart preview](previews.md) when necessary. That fallback limits the long edge to 2560 pixels.[^manual][^cli][^selection][^exporter][^offline]
@@ -40,7 +40,7 @@ Use ⇧⌘E for the selection. With nothing selected the app exports **every pho
 
 | Choice | Effect |
 | --- | --- |
-| JPEG or HEIC | Adjustable quality. HEIC stores keywords in XMP because it lacks an IPTC block. [^manual][^guide] |
+| JPEG or HEIC | Adjustable quality. HEIC stores keywords in XMP because it lacks an IPTC block. Since [0.13.0](../reference/status.md) Folio [opens each HEIC](previews.md) before it counts as exported. [^manual][^guide] |
 | PNG | Profile choice of sRGB or Display P3. 8 bits per channel for the web or, since [0.12.0](../reference/status.md), 16 bits for further editing. [^manual][^guide] |
 | TIFF | The same profile choice, always with 16 bits. [^manual][^guide] |
 | [Linear DNG](../reference/dng.md) | A rendered, 16-bit linear Rec. 2020 picture. The profile selector does not apply. [^manual][^guide] |
@@ -64,7 +64,7 @@ Use `--format dng --no-metadata --name '{seq}'` to omit source metadata and numb
 
 # Examples
 
-To keep working on a developed photo in Affinity, use the [round trip to an image editor](editors.md) instead of an export. The template `{date}_{name}` can produce `2025-03-02_IMG_0042.jpg`. Other tokens include `{time}`, `{seq}` and `{rating}`. Folio cleans the name, writes a temporary file and renames it. If the export fails, the temporary file is removed. A collision adds a suffix such as `-2`. Use EXP-3, EXP-4 and EXP-9 to check collisions, GPS omission and people on reimport. For DNG, use EXP-12 to check the [XMP packet and IPTC field type](../reference/dng.md) with ExifTool.[^manual][^exporter][^guide][^checks]
+To keep working on a developed photo in Affinity, use the [round trip to an image editor](editors.md) instead of an export. The template `{date}_{name}` can produce `2025-03-02_IMG_0042.jpg`. Other tokens include `{time}`, `{seq}` and `{rating}`. Folio cleans the name, writes a temporary file and renames it. If the export fails, the temporary file is removed. A HEIC that still cannot be opened after three attempts counts as failed too. A collision adds a suffix such as `-2`. Use EXP-3, EXP-4 and EXP-9 to check collisions, GPS omission and people on reimport. For DNG, use EXP-12 to check the [XMP packet and IPTC field type](../reference/dng.md) with ExifTool.[^manual][^exporter][^guide][^checks]
 
 # Reduced, narrow and tiny DNGs
 
@@ -72,12 +72,12 @@ LibRaw 0.22.2 and RawTherapee 5.13 reject a [DNG](../reference/dng.md) with eith
 
 For very small RAW output, check the [full frame after scaling](development.md) as well as the pixel dimensions. EXP-11 also exercises a mixed export. An unreachable original without a smart preview leaves successful files in place and makes the CLI return 1 after the summary.[^manual][^checks][^cli][^batch]
 
-[^manual]: [docs/Manual.md lines 621–730](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L621-L730)
-[^exporter]: [Sources/FolioImport/Exporter.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioImport/Exporter.swift)
-[^guide]: [docs/DeveloperGuide.md lines 422–432](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/DeveloperGuide.md?plain=1#L422-L432)
-[^offline]: [docs/Manual.md lines 778–788](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L778-L788)
-[^checks]: [docs/TestManual.md lines 403–425](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/TestManual.md?plain=1#L403-L425)
-[^cli]: [Sources/folio-cli/ExportCommands.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/ExportCommands.swift)
-[^selection]: [Sources/folio-cli/FolioCLI.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/folio-cli/FolioCLI.swift)
-[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/Sources/FolioRender/DNGInput.swift)
-[^batch]: [docs/Manual.md lines 924–929](https://github.com/HendrikReh/Folio/blob/18e515242ada559c455763669350b4d9a03258c7/docs/Manual.md?plain=1#L924-L929)
+[^manual]: [docs/Manual.md lines 775–886](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L775-L886)
+[^exporter]: [Sources/FolioImport/Exporter.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/Exporter.swift)
+[^guide]: [docs/DeveloperGuide.md lines 564–575](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L564-L575)
+[^offline]: [docs/Manual.md lines 934–944](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L934-L944)
+[^checks]: [docs/TestManual.md lines 417–439](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/TestManual.md?plain=1#L417-L439)
+[^cli]: [Sources/folio-cli/ExportCommands.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/ExportCommands.swift)
+[^selection]: [Sources/folio-cli/FolioCLI.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/FolioCLI.swift)
+[^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift)
+[^batch]: [docs/Manual.md lines 1080–1085](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L1080-L1085)
