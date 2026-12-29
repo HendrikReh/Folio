@@ -272,6 +272,135 @@ extension ImporterTests {
         #expect(try contents(photos).count == 1)
     }
 
+    // MARK: New names
+
+    private func rename(_ text: String, start: Int = 1, digits: Int = 3) throws -> CopyDestination {
+        var destination = try makeArchive(.none)
+        destination.names = NamePattern(text, start: start, digits: digits)
+        return destination
+    }
+
+    @Test func aPatternNamesAllFilesOfAShotAlike() throws {
+        let raw = try write("100/IMG_1.CR2", "raw")
+        let jpeg = try write("100/IMG_1.JPG", "jpeg")
+        try write("100/IMG_1.xmp", "sidecar")
+        try write("100/IMG_1.JPG.xmp", "sidecar of the JPEG")
+        let next = try write("100/IMG_2.CR2", "next", day: "2016-08-15")
+        var destination = try rename("Island_{seq}", start: 9)
+        destination.subfolders = .day
+
+        #expect(destination.example(for: [raw, jpeg]) == "2016-08-14/Island_009.CR2")
+        // Looking makes no folder.
+        #expect(try contents(archive).isEmpty && !FileManager.default.fileExists(atPath: archive.path + "/2016-08-14"))
+        copy([raw, jpeg, next], to: destination)
+        #expect(try contents(archive) == [
+            "2016-08-14/Island_009.CR2": "raw", "2016-08-14/Island_009.JPG": "jpeg",
+            "2016-08-14/Island_009.xmp": "sidecar", "2016-08-14/Island_009.JPG.xmp": "sidecar of the JPEG",
+            // The number goes on in the next folder.
+            "2016-08-15/Island_010.CR2": "next",
+        ].mapValues { Data($0.utf8) })
+    }
+
+    @Test func dateAndTimeComeFromTheCamera() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 23:59:07")
+        try makeJPEG(named: "none.jpg", date: "0000:00:00 00:00:00")
+        let modified = try #require(ExifDate.parse("2015:03:04 12:05:06"))
+        try FileManager.default.setAttributes(
+            [.modificationDate: modified], ofItemAtPath: photos.appending(path: "none.jpg").path)
+        let result = try await Importer(catalog: catalog)
+            .addCopies(ofFolder: photos, to: try rename("{date}_{time}_{name}"))
+        #expect(result.copied == 2 && result.imported == 2)
+        #expect(try Set(contents(archive).keys) == ["2016-08-14_235907_a.jpg", "2015-03-04_120506_none.jpg"])
+        #expect(try await photo("2016-08-14_235907_a.jpg").rating == 0)
+    }
+
+    @Test func aRunningNumberGoesOnBehindTheHighest() throws {
+        let destination = try rename("Island_{seq}")
+        let first = try (1...3).map { try write("A/IMG_\($0).CR2", "first \($0)") }
+        copy(first, to: destination)
+        // A photo taken out leaves a gap, which no other fills.
+        try FileManager.default.removeItem(at: archive.appending(path: "Island_002.CR2"))
+        try Data("a stranger's".utf8).write(to: archive.appending(path: "Island_7.CR2"))
+        let second = try (1...2).map { try write("B/IMG_\($0).CR2", "second \($0)") }
+        copy(second, to: destination)
+        #expect(try contents(archive) == [
+            "Island_001.CR2": "first 1", "Island_003.CR2": "first 3", "Island_004.CR2": "second 1",
+            "Island_005.CR2": "second 2", "Island_7.CR2": "a stranger's",
+        ].mapValues { Data($0.utf8) })
+        // A higher start counts, a lower one does not.
+        #expect(try rename("Island_{seq}", start: 50).example(for: [try write("C/IMG_1.CR2", "third")]) == "Island_050.CR2")
+        #expect(try rename("Island_{seq}", start: 0).example(for: first) == "Island_001.CR2")
+        #expect(try rename("Iceland_{seq}", start: 0).example(for: first) == "Iceland_000.CR2")
+    }
+
+    @Test func aRunningNumberGoesOnFromDayToDay() throws {
+        let destination = try rename("{date}_Island_{seq}")
+        copy([try write("A/IMG_1.CR2", "a"), try write("A/IMG_2.CR2", "b", day: "2016-08-16")], to: destination)
+        // A later import with a day between those of the first.
+        copy([try write("B/IMG_1.CR2", "c", day: "2016-08-15"), try write("B/IMG_2.CR2", "d")], to: destination)
+        #expect(try Set(contents(archive).keys) == [
+            "2016-08-14_Island_001.CR2", "2016-08-16_Island_002.CR2",
+            "2016-08-15_Island_003.CR2", "2016-08-14_Island_004.CR2",
+        ])
+        // The number of the camera is none of the pattern.
+        try Data("x".utf8).write(to: archive.appending(path: "IMG_4711.CR2"))
+        #expect(try rename("{name}_{seq}").example(for: [try write("C/IMG_1.CR2", "e")]) == "IMG_1_001.CR2")
+    }
+
+    /// As after a power cut: the copies are there, and the catalog does not know them.
+    @Test func aRenamedPhotoIsFoundAgain() throws {
+        let photos = try (1...5).map { try write("IMG_\($0).CR2", "photo \($0)") }
+        let destination = try rename("Island_{seq}")
+        copy(Array(photos.prefix(3)), to: destination)
+        let outcomes = copy(photos, to: destination)
+        #expect(outcomes.map(\.copied) == [0, 0, 0, 1, 1])
+        #expect(try Set(contents(archive).keys) == Set((1...5).map { "Island_00\($0).CR2" }))
+
+        // The RAW joins the JPEG that was copied without it.
+        let jpeg = try write("IMG_9.JPG", "jpeg")
+        copy([jpeg], to: destination)
+        let raw = try write("IMG_9.CR2", "raw")
+        copy([raw], to: destination)
+        #expect(try contents(archive)["Island_006.CR2"] == Data("raw".utf8))
+    }
+
+    @Test func photosOfTheSameNewNameGetANumber() throws {
+        let photos = try (1...3).map { try write("IMG_\($0).CR2", "photo \($0)") }
+        let destination = try rename("Island")
+        copy(photos, to: destination)
+        #expect(try contents(archive) == [
+            "Island.CR2": "photo 1", "Island-2.CR2": "photo 2", "Island-3.CR2": "photo 3",
+        ].mapValues { Data($0.utf8) })
+        #expect(copy(photos, to: destination).map(\.copied) == [0, 0, 0])
+    }
+
+    /// `ResultStacker` finds the RAW of such a file by its name.
+    @Test func whatWasDevelopedFromARawKeepsItsName() throws {
+        let files = try ["IMG_1-DxO_DeepPRIME.dng", "IMG_1.CR2", "IMG_1-DxO_DeepPRIME-Edit.tif", "IMG_1-2.jpg", "IMG_12.CR2"]
+            .map { try write($0, $0) }
+        copy(files, to: try rename("Island_{seq}"))
+        #expect(try contents(archive).mapValues { String(decoding: $0, as: UTF8.self) } == [
+            "Island_001.CR2": "IMG_1.CR2", "Island_001-DxO_DeepPRIME.dng": "IMG_1-DxO_DeepPRIME.dng",
+            "Island_001-DxO_DeepPRIME-Edit.tif": "IMG_1-DxO_DeepPRIME-Edit.tif",
+            "Island_002.jpg": "IMG_1-2.jpg", "Island_003.CR2": "IMG_12.CR2",
+        ])
+        #expect(PhotoCopier.shots(of: files).flatMap(\.photos).count == files.count)
+    }
+
+    /// The RAW goes to the folder of another day, so its result is the first file there.
+    @Test func photosBesideAResultAreFoundAgain() throws {
+        var destination = try rename("Island_{seq}")
+        destination.subfolders = .day
+        let old = try write("A/IMG_5.CR2", "old", day: "2016-08-15")
+        copy([old], to: destination)
+        let raw = try write("A/IMG_1.CR2", "raw")
+        let result = try write("A/IMG_1-DxO.dng", "result", day: "2016-08-15")
+        #expect(copy([raw, result, old], to: destination).map(\.copied) == [1, 1, 0])
+        #expect(try Set(contents(archive).keys) == [
+            "2016-08-15/Island_001.CR2", "2016-08-14/Island_001.CR2", "2016-08-15/Island_001-DxO.dng",
+        ])
+    }
+
     // MARK: What the catalog knows
 
     @Test func photosAreKnownByTheirContent() async throws {

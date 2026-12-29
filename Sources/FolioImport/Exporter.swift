@@ -234,17 +234,11 @@ public struct Exporter: Sendable {
         let date = file.captureTime.map(formatter.string(from:)) ?? ""
         formatter.dateFormat = "HHmmss"
         let time = file.captureTime.map(formatter.string(from:)) ?? ""
-        var name = template.trimmingCharacters(in: .whitespaces)
-        if name.isEmpty { name = "{name}" }
-        for (token, value) in [
-            ("{name}", base), ("{date}", date), ("{time}", time),
-            ("{seq}", String(format: "%04d", sequence)), ("{rating}", String(file.rating)),
-        ] {
-            name = name.replacingOccurrences(of: token, with: value)
-        }
-        // Nothing in a name may lead out of the folder.
-        name = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        while name.hasPrefix(".") { name.removeFirst() }
+        let values = [
+            "name": base, "date": date, "time": time, "seq": String(format: "%04d", sequence),
+            "rating": String(file.rating),
+        ]
+        let name = NameTemplate.clean(NameTemplate.fill(template.trimmingCharacters(in: .whitespaces)) { values[$0] })
         return name.isEmpty ? base : name
     }
 

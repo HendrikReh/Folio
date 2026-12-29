@@ -125,6 +125,26 @@ which is what you want for a memory card; there it is chosen already.
 - **Cancel** at the bottom of the window ends the import after the photo at hand. What is
   copied by then is in the catalog. Import the card again to copy the rest.
 
+**New names for the copies.** Tick **Rename** to name the copies by a pattern of text and
+placeholders. The line below shows where the first ticked photo goes and what it will be
+called. The files on the card keep their names.
+
+- **Insert** adds a placeholder: `{name}` original name, `{date}` date, `{time}` time and
+  `{seq}` running number. `{date}_Iceland_{seq}` gives `2019-09-29_Iceland_0001.CR2`. Date
+  and time are those of the camera's clock, and the extension stays.
+- For the running number you choose the first number and how many digits it has. The photos
+  are numbered in the order of the preview. If the folder already has photos of this
+  pattern, the number goes on after the highest.
+- A RAW, its JPEG and their XMP files get the same new name. A file that a program made from
+  the RAW keeps its addition if the RAW is copied with it: `IMG_1-DxO.dng` becomes
+  `Iceland_0001-DxO.dng`.
+- Without `{name}` or `{seq}`, photos can end up with the same name. They then get a number:
+  `Iceland.CR2`, `Iceland-2.CR2`.
+- The menu at the end of the row saves the pattern under a name and brings back saved ones.
+  To change one, choose it, edit it and save it under the same name. “Delete Pattern” removes
+  one.
+- Folio does not note the old name. Keep `{name}` in the pattern if you will need it.
+
 Folio only reads the card. It does not empty or eject it. Before you format it, look at the
 result: errors are listed under “Activity” at the bottom of the window. Videos are not
 copied.
@@ -1018,6 +1038,7 @@ folio-cli import --include-excluded /Volumes/Photos/2016   # excluded photos as 
 folio-cli import --keywords "Places > Iceland, Trip" /Volumes/Photos/2016   # with keywords for all
 folio-cli import --copy-to ~/Pictures/Archive /Volumes/CARD/DCIM   # copy first, into 2019/2019-09-29
 folio-cli import --copy-to ~/Pictures/Archive --subfolders day /Volumes/CARD/DCIM   # or day by day, or none
+folio-cli import --copy-to ~/Pictures/Archive --rename "{date}_Iceland_{seq}" --start 1 --digits 3 /Volumes/CARD/DCIM   # with new names
 folio-cli stats                                 # figures about the catalog
 folio-cli previews --level standard             # make the missing previews
 folio-cli thumbnails --search sony              # make thumbnails again

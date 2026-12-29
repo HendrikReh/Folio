@@ -51,10 +51,51 @@ struct ImportCommand: AsyncParsableCommand {
                 en: "Subfolders by capture day for --copy-to: year-day (2019/2019-09-29, the default), day (2019-09-29) or none.")))
     var subfolders: CopyDestination.Subfolders?
 
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Dateiname der Kopien für --copy-to, mit Platzhaltern {name}, {date}, {time}, {seq}. Die Endung bleibt.",
+                en: "File name of the copies for --copy-to, with the placeholders {name}, {date}, {time}, {seq}. The extension stays."),
+            valueName: "pattern"))
+    var rename: String?
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text(
+                "Erste laufende Nummer für {seq} (Vorgabe: 1). Gibt es im Ordner schon höhere, geht es dahinter weiter.",
+                en: "First running number for {seq} (default: 1). If the folder has higher ones, it goes on after them.")))
+    var start: Int?
+
+    @Option(
+        help: ArgumentHelp(
+            L10n.text("Stellenzahl für {seq}, 1 bis 6 (Vorgabe: 4).", en: "Number of digits for {seq}, 1 to 6 (default: 4).")))
+    var digits: Int?
+
+    private var names: NamePattern? {
+        rename.map { NamePattern($0, start: start ?? 1, digits: digits ?? 4) }
+    }
+
     func validate() throws {
-        if subfolders != nil, copyTo == nil {
+        for (option, isGiven) in [("--subfolders", subfolders != nil), ("--rename", rename != nil)]
+        where isGiven && copyTo == nil {
             throw ValidationError(
-                L10n.text("--subfolders gilt nur zusammen mit --copy-to.", en: "--subfolders needs --copy-to."))
+                L10n.text("\(option) gilt nur zusammen mit --copy-to.", en: "\(option) needs --copy-to."))
+        }
+        if let problem = names?.problem { throw ValidationError(problem) }
+        for (option, value, range) in [
+            ("--start", start, NamePattern.starts), ("--digits", digits, NamePattern.digitCounts),
+        ] {
+            guard let value else { continue }
+            guard names?.isNumbered == true else {
+                throw ValidationError(
+                    L10n.text("\(option) braucht {seq} in --rename.", en: "\(option) needs {seq} in --rename."))
+            }
+            guard range.contains(value) else {
+                throw ValidationError(
+                    L10n.text(
+                        "\(option) geht von \(range.lowerBound) bis \(range.upperBound).",
+                        en: "\(option) goes from \(range.lowerBound) to \(range.upperBound)."))
+            }
         }
     }
 
@@ -70,7 +111,8 @@ struct ImportCommand: AsyncParsableCommand {
         importer.keywords = Keyword.splitPaths(keywords ?? "")
         let result: ImportProgress
         if let copyTo {
-            let destination = CopyDestination(folder: URL(typedPath: copyTo), subfolders: subfolders ?? .yearAndDay)
+            let destination = CopyDestination(
+                folder: URL(typedPath: copyTo), subfolders: subfolders ?? .yearAndDay, names: names)
             result = try await importer.addCopies(ofFolder: root, to: destination) { printer.print($0) }
         } else {
             result = try await importer.addFolder(root) { printer.print($0) }

@@ -23,6 +23,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   im Katalog ist, wird erkannt, auch unter anderem Namen. RAW, JPEG und XMP-Dateien gleichen
   Namens bleiben zusammen, jede Kopie wird mit der Quelle verglichen, und keine vorhandene
   Datei wird ersetzt. Im Terminal geht es mit `folio-cli import --copy-to`.
+- Beim Kopieren kann Folio die Kopien nach einem Muster benennen: freier Text mit
+  Originalname, Datum, Uhrzeit und laufender Nummer samt Startwert und Stellenzahl. Das
+  Fenster zeigt den fertigen Namen des ersten Fotos, und Muster lassen sich sichern, ändern
+  und löschen. Im Terminal geht es mit `folio-cli import --copy-to … --rename`.
 - Ein laufender Import lässt sich unten im Fenster abbrechen.
 - Sammlungen und Gruppen lassen sich in der Seitenleiste mit der Maus umordnen: auf
   eine Gruppe gezogen, landen sie darin, auf eine Sammlung gezogen, daneben, und auf

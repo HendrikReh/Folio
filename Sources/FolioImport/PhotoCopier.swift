@@ -26,10 +26,26 @@ public struct CopyDestination: Sendable, Equatable {
 
     public var folder: URL
     public var subfolders: Subfolders
+    /// Nil if the copies are called like their sources.
+    public var names: NamePattern?
 
-    public init(folder: URL, subfolders: Subfolders = .yearAndDay) {
+    public init(folder: URL, subfolders: Subfolders = .yearAndDay, names: NamePattern? = nil) {
         self.folder = folder
         self.subfolders = subfolders
+        self.names = names
+    }
+
+    /// Where the first of `photos` would go, from the folder on: "2019/2019-09-29/Trip_0001.CR2".
+    /// This reads the photo and the folder: call it through `PictureWork`.
+    public func example(for photos: [URL]) -> String? {
+        guard let shot = PhotoCopier.shots(of: photos).first else { return nil }
+        var copier = PhotoCopier(destination: self)
+        let moment = copier.moment(of: shot)
+        guard let stem = try? copier.stem(for: shot, taken: moment, in: copier.directory(for: moment)),
+            let rest = PhotoCopier.split(shot.photos[0].lastPathComponent)?.rest
+        else { return nil }
+        let path = subfolders.path(for: moment.day)
+        return (path.isEmpty ? "" : path + "/") + stem + rest
     }
 
     /// Why nothing can be copied from `sources` to here, before anything is tried.
@@ -138,7 +154,8 @@ public enum MemoryCard {
 /// Sources are only read. A copy is written under a temporary name, read back from the disk
 /// and compared, and only then gets its name. A file that is there already is never
 /// replaced: if it is the same photo it counts as copied, which lets an interrupted run
-/// continue, and otherwise the shot gets a number behind its name.
+/// continue, and otherwise the shot gets a number behind its name, or with a running number
+/// in the pattern the next one.
 struct PhotoCopier: Sendable {
     /// The files of one folder that share a name.
     struct Shot: Sendable, Equatable {
@@ -148,6 +165,20 @@ struct PhotoCopier: Sendable {
         var photos: [URL]
         /// Every photo and sidecar of that name, wanted or not.
         var files: [URL]
+        /// The name of the RAW this was developed from, if that one is copied too.
+        var raw: String?
+    }
+
+    /// When a shot was taken, by the clock of the camera, as it stands in names.
+    struct Moment {
+        var day = ""
+        var time = ""
+    }
+
+    /// Two files of the same stamp may be the same photo: a copy keeps the date.
+    private struct Stamp: Hashable {
+        var size: Int64
+        var second: Int
     }
 
     struct Outcome: Sendable {
@@ -163,16 +194,29 @@ struct PhotoCopier: Sendable {
     /// Runs between writing a copy and comparing it. There for the tests.
     var written: @Sendable (URL) throws -> Void = { _ in }
 
+    /// Nil if the copies keep the names of their sources.
+    private let pattern: NamePattern?
     /// The names in the folders of the destination used so far, by what `key` makes of them.
     private var taken: [String: [String: [String]]] = [:]
+    /// The keys of the photos in those folders by their stamps. Only used with a pattern.
+    private var stamps: [String: [Stamp: Set<String>]] = [:]
+    /// The next running number. It goes on from one folder to the next.
+    private var next: Int
+    /// The highest running number by folder and `NumberedName.series`.
+    private var highest: [String: Int] = [:]
+    /// The new names of the shots so far, by folder and key.
+    private var given: [String: String] = [:]
 
     init(destination: CopyDestination) {
         self.destination = destination
+        pattern = destination.names.flatMap { $0.keepsNames ? nil : $0 }
+        next = pattern?.start ?? 1
     }
 
     // MARK: Shots
 
-    /// Groups photos by folder and name, in the order they come in.
+    /// Groups photos by folder and name, in the order they come in. What was developed from a
+    /// RAW follows it.
     static func shots(of photos: [URL]) -> [Shot] {
         var listings: [String: [String: [String]]] = [:]
         var positions: [String: Int] = [:]
@@ -193,7 +237,34 @@ struct PhotoCopier: Sendable {
             positions[key] = shots.count
             shots.append(Shot(directory: directory, stem: stem, photos: [photo], files: files))
         }
-        return shots
+        return joiningResults(shots)
+    }
+
+    /// Finds the RAWs of files such as "IMG_1-DxO.dng". `ResultStacker` tells by the name what
+    /// such a file was made from, so a new name has to be the new one of its RAW, with "-DxO"
+    /// behind it. A mere number, "IMG_1-2.jpg", is a photo of its own.
+    private static func joiningResults(_ shots: [Shot]) -> [Shot] {
+        var raws: [String: String] = [:]
+        for shot in shots where shot.photos.contains(where: SupportedFormats.isRaw) { raws[shot.key] = shot.stem }
+        let types = ExternalDeveloper.ResultType.allCases.reduce(into: Set<String>()) { $0.formUnion($1.extensions) }
+        var others: [Shot] = []
+        var results: [String: [Shot]] = [:]
+        for var shot in shots {
+            let canBeResult = shot.photos.allSatisfy { types.contains($0.pathExtension.lowercased()) }
+            // The shortest name: the RAW itself and not another result.
+            let raw = !canBeResult ? nil : ResultMatcher.candidateNames(for: key(shot.stem)).dropFirst()
+                .last { name in
+                    raws[shot.directory.path + "/" + name] != nil && key(shot.stem).dropFirst(name.count).contains(where: \.isLetter)
+                }
+            if let raw {
+                let key = shot.directory.path + "/" + raw
+                shot.raw = raws[key]
+                results[key, default: []].append(shot)
+            } else {
+                others.append(shot)
+            }
+        }
+        return results.isEmpty ? shots : others.flatMap { [$0] + (results[$0.key] ?? []) }
     }
 
     /// "IMG_1.CR2" is "IMG_1" and ".CR2", and "IMG_1.CR2.xmp" is "IMG_1" and ".CR2.xmp". Nil
@@ -217,7 +288,7 @@ struct PhotoCopier: Sendable {
     }
 
     /// Most volumes take "img_1" and "IMG_1" for the same name.
-    private static func key(_ stem: String) -> String {
+    static func key(_ stem: String) -> String {
         stem.precomposedStringWithCanonicalMapping.lowercased()
     }
 
@@ -242,8 +313,11 @@ struct PhotoCopier: Sendable {
             }
         }
         do {
-            let directory = try folder(for: shot)
-            let stem = try freeStem(for: shot, in: directory)
+            let moment = moment(of: shot)
+            let directory = directory(for: moment)
+            try make(directory)
+            if taken[directory.path] == nil { Self.removeLeftovers(in: directory) }
+            let stem = try stem(for: shot, taken: moment, in: directory)
             func target(_ file: URL) -> URL {
                 let rest = Self.split(file.lastPathComponent)?.rest ?? ""
                 return directory.appending(path: stem + rest, directoryHint: .notDirectory)
@@ -280,46 +354,125 @@ struct PhotoCopier: Sendable {
         return FileManager.default.fileExists(atPath: shot.directory.path) ? nil : .sourceGone(shot.directory)
     }
 
-    /// The folder for a shot, made if need be. The destination itself is never made: if it is
-    /// missing, its drive is not connected.
-    private func folder(for shot: Shot) throws -> URL {
+    /// Reads the photo only if its folder or name depends on it. Without a capture time the
+    /// date of the file counts.
+    func moment(of shot: Shot) -> Moment {
+        let isNamed = [NamePattern.Placeholder.date, .time].contains { pattern?.text.contains($0.token) == true }
+        guard destination.subfolders != .none || isNamed else { return Moment() }
+        let first = shot.photos.first(where: SupportedFormats.isRaw) ?? shot.photos[0]
+        if let text = ImageReader.captureText(of: first), let day = ExifDate.day(text) {
+            return Moment(day: day, time: ExifDate.time(text) ?? "000000")
+        }
+        let parts = Calendar(identifier: .gregorian).dateComponents(
+            [.year, .month, .day, .hour, .minute, .second], from: Scanner.file(at: first)?.mtime ?? .now)
+        return Moment(
+            day: String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0),
+            time: String(format: "%02d%02d%02d", parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0))
+    }
+
+    func directory(for moment: Moment) -> URL {
+        guard destination.subfolders != .none else { return destination.folder }
+        return destination.folder.appending(
+            path: destination.subfolders.path(for: moment.day), directoryHint: .isDirectory)
+    }
+
+    /// Makes a folder in the destination if need be. The destination itself is never made: if
+    /// it is missing, its drive is not connected.
+    private func make(_ directory: URL) throws {
         guard FileManager.default.fileExists(atPath: destination.folder.path) else {
             throw CopyError.destinationMissing(destination.folder)
         }
-        guard destination.subfolders != .none else { return destination.folder }
-        let first = shot.photos.first(where: SupportedFormats.isRaw) ?? shot.photos[0]
-        let day = ImageReader.captureDay(of: first) ?? Self.day(of: Scanner.file(at: first)?.mtime ?? .now)
-        let folder = destination.folder.appending(
-            path: destination.subfolders.path(for: day), directoryHint: .isDirectory)
+        guard destination.subfolders != .none else { return }
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
             let code = ((error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError)?.code ?? Int(EIO)
-            throw Self.failure(folder.lastPathComponent, Int32(code))
+            throw Self.failure(directory.lastPathComponent, Int32(code))
         }
-        return folder
     }
 
-    private static func day(of date: Date) -> String {
-        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    // MARK: Names
+
+    /// The name for the shot in `directory`, free for all its files. It counts as taken from
+    /// now on.
+    mutating func stem(for shot: Shot, taken moment: Moment, in directory: URL) throws -> String {
+        let listing = taken[directory.path] ?? Self.names(in: directory)
+        taken[directory.path] = listing
+        let stem: String
+        if let pattern {
+            if stamps[directory.path] == nil { stamps[directory.path] = Self.stamps(of: listing, in: directory) }
+            if let raw = shot.raw, let new = given[shot.directory.path + "/" + Self.key(raw)] {
+                stem = try freeStem(new + shot.stem.dropFirst(raw.count), for: shot, among: listing, in: directory)
+            } else {
+                let names = pattern.names(for: shot.stem, day: moment.day, time: moment.time)
+                stem = try self.stem(names, for: shot, among: listing, in: directory)
+            }
+            given[shot.key] = stem
+            for stamp in Self.stamps(of: shot.photos) {
+                stamps[directory.path]?[stamp, default: []].insert(Self.key(stem))
+            }
+        } else {
+            stem = try freeStem(shot.stem, for: shot, among: listing, in: directory)
+        }
+        let names = shot.files.compactMap { Self.split($0.lastPathComponent) }.map { stem + $0.rest }
+        taken[directory.path]?[Self.key(stem)] = Array(Set((listing[Self.key(stem)] ?? []) + names)).sorted()
+        return stem
     }
 
-    /// The name of the shot in `directory`: its own, or with the first number that is free for
-    /// all its files.
-    private mutating func freeStem(for shot: Shot, in directory: URL) throws -> String {
-        if taken[directory.path] == nil { Self.removeLeftovers(in: directory) }
-        var listing = taken[directory.path] ?? Self.names(in: directory)
-        defer { taken[directory.path] = listing }
+    /// `name`, or that with the first number that is free.
+    private func freeStem(
+        _ name: String, for shot: Shot, among listing: [String: [String]], in directory: URL
+    ) throws -> String {
         var number = 1
         while true {
-            let stem = number == 1 ? shot.stem : "\(shot.stem)-\(number)"
-            if try isFree(stem, for: shot, among: listing[Self.key(stem)] ?? [], in: directory) {
-                let names = shot.files.compactMap { Self.split($0.lastPathComponent) }.map { stem + $0.rest }
-                listing[Self.key(stem)] = Array(Set((listing[Self.key(stem)] ?? []) + names)).sorted()
-                return stem
-            }
+            let stem = number == 1 ? name : "\(name)-\(number)"
+            if try isFree(stem, for: shot, among: listing[Self.key(stem)] ?? [], in: directory) { return stem }
             number += 1
+        }
+    }
+
+    /// The name by the pattern. A photo that is there already keeps the one it has, which lets
+    /// an interrupted run continue. Any other gets a number behind the highest in the folder:
+    /// a gap is where a photo was taken out, and the new one does not belong there.
+    private mutating func stem(
+        _ names: NumberedName, for shot: Shot, among listing: [String: [String]], in directory: URL
+    ) throws -> String {
+        // FAT keeps only every other second.
+        let alike = Self.stamps(of: shot.files).flatMap { stamp in
+            (-2...2).flatMap { stamps[directory.path]?[Stamp(size: stamp.size, second: stamp.second + $0)] ?? [] }
+        }
+        func isFree(_ number: Int) throws -> Bool {
+            let stem = names.stem(number)
+            return try self.isFree(stem, for: shot, among: listing[Self.key(stem)] ?? [], in: directory)
+        }
+        var number = 0
+        if let own = try Set(alike.compactMap(names.number)).sorted().first(where: isFree) {
+            number = own
+        } else {
+            // Looking through the folder for every photo again would take long in a large one.
+            let known = names.isNumbered ? highest[directory.path + names.series] : nil
+            number = max(names.isNumbered ? next : 1, (known ?? names.highest(in: listing.keys)).map { $0 + 1 } ?? 0)
+            while try !isFree(number) { number += 1 }
+            if names.isNumbered { highest[directory.path + names.series] = number }
+        }
+        if names.isNumbered { next = max(next, number + 1) }
+        return names.stem(number)
+    }
+
+    /// The keys of the photos in a folder by their stamps.
+    private static func stamps(of listing: [String: [String]], in directory: URL) -> [Stamp: Set<String>] {
+        var keys: [Stamp: Set<String>] = [:]
+        for (key, names) in listing where !key.isEmpty {
+            for stamp in stamps(of: names.map { directory.appending(path: $0, directoryHint: .notDirectory) }) {
+                keys[stamp, default: []].insert(key)
+            }
+        }
+        return keys
+    }
+
+    private static func stamps(of files: [URL]) -> [Stamp] {
+        files.filter { !isSidecar($0.lastPathComponent) }.compactMap { file in
+            Scanner.file(at: file).map { Stamp(size: $0.size, second: Int($0.mtime.timeIntervalSince1970)) }
         }
     }
 
@@ -505,6 +658,11 @@ private final class Descriptor {
             try body(chunk)
         }
     }
+}
+
+extension PhotoCopier.Shot {
+    /// Tells it from the shots of other folders and names.
+    fileprivate var key: String { directory.path + "/" + PhotoCopier.key(stem) }
 }
 
 extension timespec {

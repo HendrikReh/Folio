@@ -139,7 +139,7 @@ graph TD
 | `FolioCore` | Dateiformate, EXIF-Datum, Ablage der Vorschauen, Entwicklungseinstellungen, Sprache, Laufwerke finden, Bildarbeit auf eigene Threads legen, Version und Copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, Migrationen, Datensätze, Abfragen, Filter, Suche, Sammlungen, Stichwörter, Stapel, externe Entwickler, Entwicklungen, Sidecar-Liste, Backups, Karte und Ähnlichkeit | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core-Image-Graph für eine Entwicklung, Rendern, Histogramm, Motiv-, Himmels-, Pinsel- und Luminanzmasken, lineares DNG schreiben, Lage von Canon-RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `FolioImport` | Import, Vorschauen, Entwicklungen rendern, Export, Smart-Vorschauen, Sidecars, externe Entwickler, Bildanalyse | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI-App mit AppKit-Raster und AppKit-Lupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` und seine Erweiterungen, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | Dieselben Arbeiten ohne Fenster, zum Messen und für Skripte | `FolioCLI` |
 
@@ -390,6 +390,20 @@ Aufnahme nach der anderen wird kopiert; nach je 64 Fotos laufen die Kopien durch
 - `freeStem` nimmt einen Namen an, wenn jede Datei, die ihn schon trägt, Byte für Byte einer
   der Aufnahme gleicht. So geht ein abgebrochener Lauf weiter. Ein Sidecar darf neben einem
   gleichen Foto abweichen, weil Folio es geschrieben haben kann, und wird nie ersetzt.
+- Mit einem `NamePattern` kommt der Name aus `NumberedName`: das ausgefüllte Muster mit einer
+  Nummer dort, wo `{seq}` steht, sonst dahinter. `NameTemplate.fill` ersetzt die Platzhalter
+  auch für den Export. Die nächste Nummer ist die höchste im Ordner plus eins, nie eine Lücke.
+  Für die höchste zählen Namen mit jedem Datum und jeder Uhrzeit (`series`), aber nur der
+  eigene `{name}` des Fotos: Sonst hielte `{name}_{seq}` `IMG_4711` für die Nummer 4711.
+- Ein umbenanntes Foto findet ein fortgesetzter Lauf nicht mehr am Namen. Der Kopierer sucht
+  eine Datei gleicher Größe und gleichen Datums (`Stamp`), deren Name zum Muster passt, und
+  vergleicht erst dann Byte für Byte. Ein Vergleich mit jeder nummerierten Datei läse viel zu
+  viel: Unkomprimierte RAWs einer Kamera sind alle gleich groß.
+- `PhotoCopier.joiningResults` stellt „IMG_1-DxO.dng“ hinter den neuen Namen von `IMG_1`, weil
+  `ResultStacker` das RAW am Namen findet.
+- Das Importfenster fragt den Kopierer selbst nach seinem Beispiel (`CopyDestination.example`)
+  und zeigt so, was geschehen wird. Das Muster und die gesicherten stehen wie das Ziel in
+  `UserDefaults`.
 - Abbrechen und Fehler, die jedes Foto träfen (Platte voll, Laufwerk weg), beenden den Lauf
   mit `ImportProgress.stop`. Was kopiert ist, kommt vorher noch in den Katalog, in einem
   eigenen Task, den der Abbruch nicht erreicht.

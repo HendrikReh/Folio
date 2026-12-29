@@ -52,24 +52,108 @@ final class ImportPreview: Identifiable {
 
     static let folderKey = "importCopyFolder"
     static let subfoldersKey = "importCopySubfolders"
+    static let renamesKey = "importRenames"
+    static let patternKey = "importNamePattern"
+    static let savedPatternsKey = "importNamePatterns"
 
     var destination: CopyDestination? {
         guard copies, let folder else { return nil }
-        return CopyDestination(folder: folder, subfolders: subfolders)
+        return CopyDestination(folder: folder, subfolders: subfolders, names: renames ? pattern : nil)
     }
+
+    // MARK: New names
+
+    /// Whether the copies are named by `pattern`.
+    var renames: Bool
+    var pattern: NamePattern
+    private(set) var savedPatterns: [SavedNamePattern]
+    /// The saved pattern `pattern` came from. It may have been changed since.
+    private(set) var patternName: String?
+    /// Where the first photo ticked goes, with its new name. Nil without new names.
+    private(set) var example: Example?
+
+    struct Example: Equatable {
+        var source: String
+        var copy: String
+    }
+
+    /// Enough of the photos ticked to have all files of the first shot.
+    var firstTicked: [URL] {
+        var urls: [URL] = []
+        for (file, isTicked) in zip(candidates.files, ticks) where isTicked {
+            urls.append(file.url)
+            if urls.count == 8 { break }
+        }
+        return urls
+    }
+
+    func updateExample() async {
+        let photos = firstTicked
+        guard let destination, let names = destination.names, names.problem == nil, let first = photos.first else {
+            example = nil
+            return
+        }
+        let copy = await PictureWork.runUnlessCancelled(qos: .userInitiated) { destination.example(for: photos) }
+        guard !Task.isCancelled else { return }
+        example = copy.flatMap { $0 }.map { Example(source: first.lastPathComponent, copy: $0) }
+    }
+
+    /// Puts a placeholder at the insertion point or in place of the selection, else at the end.
+    /// Returns the place behind it.
+    func insert(_ placeholder: NamePattern.Placeholder, at selection: Range<String.Index>?) -> String.Index {
+        var text = pattern.text
+        let end = text.endIndex
+        let range = selection.flatMap { $0.upperBound <= end ? $0 : nil } ?? end..<end
+        let offset = text.utf16.distance(from: text.startIndex, to: range.lowerBound) + placeholder.token.utf16.count
+        text.replaceSubrange(range, with: placeholder.token)
+        pattern.text = text
+        return text.utf16.index(text.startIndex, offsetBy: offset)
+    }
+
+    func apply(_ saved: SavedNamePattern) { (pattern, patternName) = (saved.pattern, saved.name) }
+
+    /// Saves the pattern under a name. One of that name is replaced; case does not count.
+    func savePattern(named name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        var saved = savedPatterns.filter { $0.name.localizedCaseInsensitiveCompare(name) != .orderedSame }
+        saved.append(SavedNamePattern(name: name, pattern: pattern))
+        store(saved.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+        patternName = name
+    }
+
+    func deletePattern(_ saved: SavedNamePattern) {
+        store(savedPatterns.filter { $0.name != saved.name })
+        if patternName == saved.name { patternName = nil }
+    }
+
+    private func store(_ patterns: [SavedNamePattern]) {
+        savedPatterns = patterns
+        if let data = try? JSONEncoder().encode(patterns) { defaults.set(data, forKey: Self.savedPatternsKey) }
+    }
+
+    private static func read<Value: Decodable>(_ type: Value.Type, _ key: String, from defaults: UserDefaults) -> Value? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
+
+    // MARK: Ready
 
     /// True once the photos ticked can be added or copied.
     var isReady: Bool {
-        !isScanning && tickedCount > 0 && (!copies || !isChecking && folder != nil && folderProblem == nil)
+        guard !isScanning, tickedCount > 0 else { return false }
+        guard copies else { return true }
+        return !isChecking && folder != nil && folderProblem == nil && (!renames || pattern.problem == nil)
     }
 
     /// True if the photos ticked are larger than the room there is. Some may be there already.
     var lacksRoom: Bool { copies && (freeBytes.map { $0 < tickedBytes } ?? false) }
 
-    /// Keeps the folder and its subfolders for the next import.
+    /// Keeps the folder, its subfolders and the pattern for the next import.
     func rememberDestination() {
         if let folder { defaults.set(folder.path, forKey: Self.folderKey) }
         defaults.set(subfolders.rawValue, forKey: Self.subfoldersKey)
+        defaults.set(renames, forKey: Self.renamesKey)
+        if let data = try? JSONEncoder().encode(pattern) { defaults.set(data, forKey: Self.patternKey) }
     }
 
     private func checkFolder() {
@@ -144,6 +228,12 @@ final class ImportPreview: Identifiable {
         self.defaults = defaults
         subfolders = defaults.string(forKey: Self.subfoldersKey).flatMap(CopyDestination.Subfolders.init) ?? .yearAndDay
         folder = defaults.string(forKey: Self.folderKey).map { URL(filePath: $0, directoryHint: .isDirectory) }
+        renames = defaults.bool(forKey: Self.renamesKey)
+        let pattern = Self.read(NamePattern.self, Self.patternKey, from: defaults) ?? NamePattern()
+        let saved = Self.read([SavedNamePattern].self, Self.savedPatternsKey, from: defaults) ?? []
+        self.pattern = pattern
+        savedPatterns = saved
+        patternName = saved.first { $0.pattern == pattern }?.name
         checkFolder()
     }
 
@@ -241,6 +331,13 @@ final class ImportPreview: Identifiable {
         let files = shownFolder.map { candidates.folders[$0].files } ?? candidates.files.indices
         visible = hidesKnown ? files.filter { candidates.files[$0].state != .inCatalog } : Array(files)
     }
+}
+
+/// A name pattern kept for further imports.
+struct SavedNamePattern: Codable, Equatable, Identifiable {
+    var name: String
+    var pattern: NamePattern
+    var id: String { name }
 }
 
 /// Thumbnails of files that are not in the catalog. They live as long as the preview.

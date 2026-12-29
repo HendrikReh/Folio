@@ -30,6 +30,10 @@ struct ImportPreviewSheet: View {
             if !preview.candidates.files.isEmpty {
                 ImportWayRow(preview: preview)
                 Divider()
+                if preview.copies {
+                    ImportNameRow(preview: preview)
+                    Divider()
+                }
                 ImportKeywordField(preview: preview)
                 Divider()
             }
@@ -220,6 +224,169 @@ private struct ImportWayRow: View {
             } else {
                 Text(L10n.text("\(Texts.bytes(free)) frei", en: "\(Texts.bytes(free)) free")).foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+/// The names of the copies: those of the photos, or by a pattern.
+private struct ImportNameRow: View {
+    @Bindable var preview: ImportPreview
+    @FocusState private var isFocused: Bool
+    @State private var caret: TextSelection?
+    @State private var asksForName = false
+    @State private var nameDraft = ""
+
+    /// What the example depends on.
+    private struct ExampleKey: Equatable {
+        var destination: CopyDestination?
+        var photos: [URL]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 10) {
+                Toggle(L10n.text("Umbenennen", en: "Rename"), isOn: $preview.renames).fixedSize()
+                if preview.renames {
+                    patternField
+                    placeholderMenu
+                    if preview.pattern.isNumbered { numberFields }
+                    savedMenu
+                } else {
+                    Text(L10n.text("Die Kopien heißen wie die Originale.", en: "The copies are called like the originals."))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            if preview.renames { example.font(.callout).lineLimit(1).truncationMode(.middle) }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: preview.renames ? 64 : 42)
+        .onChange(of: preview.renames) { preview.rememberDestination() }
+        .onChange(of: preview.pattern) { preview.rememberDestination() }
+        .task(id: ExampleKey(destination: preview.renames ? preview.destination : nil, photos: preview.firstTicked)) {
+            // Typing goes on; the folder may lie on a slow drive.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            await preview.updateExample()
+        }
+        .alert(L10n.text("Muster sichern", en: "Save Pattern"), isPresented: $asksForName) {
+            TextField(L10n.text("Name", en: "Name"), text: $nameDraft)
+            Button(L10n.text("Sichern", en: "Save")) { preview.savePattern(named: nameDraft) }
+                .keyboardShortcut(.defaultAction)
+            Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.text("Ein Muster gleichen Namens wird ersetzt.", en: "A pattern of the same name is replaced."))
+        }
+    }
+
+    private var patternField: some View {
+        TextField(
+            L10n.text("Muster für die Dateinamen", en: "Pattern for the file names"),
+            text: $preview.pattern.text, selection: $caret, prompt: Text(verbatim: "{name}"))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .focused($isFocused)
+            .frame(minWidth: 150, maxWidth: 340)
+            .help(L10n.text(
+                "Text und Platzhalter: {name} Originalname, {date} Datum, {time} Uhrzeit, {seq} laufende Nummer. Die Endung bleibt.",
+                en: "Text and placeholders: {name} original name, {date} date, {time} time, {seq} running number. The extension stays."))
+    }
+
+    private var placeholderMenu: some View {
+        Menu(L10n.text("Einfügen", en: "Insert")) {
+            ForEach(NamePattern.Placeholder.allCases, id: \.self) { placeholder in
+                Button(Self.title(of: placeholder)) {
+                    var selected: Range<String.Index>?
+                    if case .selection(let range) = caret?.indices { selected = range }
+                    let end = preview.insert(placeholder, at: selected)
+                    isFocused = true
+                    caret = TextSelection(insertionPoint: end)
+                }
+            }
+        }
+        .fixedSize()
+        .help(L10n.text("Platzhalter einfügen", en: "Insert a placeholder"))
+    }
+
+    private static func title(of placeholder: NamePattern.Placeholder) -> String {
+        switch placeholder {
+        case .name: L10n.text("Originalname", en: "Original Name")
+        case .date: L10n.text("Datum", en: "Date") + " (2019-09-29)"
+        case .time: L10n.text("Uhrzeit", en: "Time") + " (173205)"
+        case .number: L10n.text("Laufende Nummer", en: "Running Number")
+        }
+    }
+
+    @ViewBuilder private var numberFields: some View {
+        // As text: a field for numbers takes what is typed only when it loses the focus, and a
+        // click on Copy does not take it away.
+        TextField(
+            L10n.text("Startwert", en: "Start value"),
+            text: Binding(
+                get: { String(preview.pattern.start) },
+                set: { preview.pattern.start = Int($0.filter(\.isNumber).prefix(9)) ?? 0 }))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .monospacedDigit()
+            .frame(width: 64)
+            .help(L10n.text(
+                "Startwert der laufenden Nummer. Liegen im Ordner schon Fotos dieses Musters, geht es hinter der höchsten Nummer weiter.",
+                en: "First running number. If the folder already has photos of this pattern, it goes on after the highest number."))
+        Picker(L10n.text("Stellen", en: "Digits"), selection: $preview.pattern.digits) {
+            ForEach(NamePattern.digitCounts, id: \.self) { count in
+                Text(verbatim: String(repeating: "0", count: count - 1) + "1").tag(count)
+            }
+        }
+        .labelsHidden()
+        .fixedSize()
+        .help(L10n.text("Stellenzahl der laufenden Nummer", en: "Number of digits of the running number"))
+    }
+
+    private var savedMenu: some View {
+        Menu(title) {
+            ForEach(preview.savedPatterns) { saved in
+                Button(saved.name) {
+                    // Its place belongs to the old text.
+                    caret = nil
+                    preview.apply(saved)
+                }
+            }
+            if !preview.savedPatterns.isEmpty { Divider() }
+            Button(L10n.text("Muster sichern …", en: "Save Pattern …")) {
+                nameDraft = preview.patternName ?? ""
+                asksForName = true
+            }
+            .disabled(preview.pattern.problem != nil)
+            if !preview.savedPatterns.isEmpty {
+                Menu(L10n.text("Muster löschen", en: "Delete Pattern")) {
+                    ForEach(preview.savedPatterns) { saved in
+                        Button(saved.name) { preview.deletePattern(saved) }
+                    }
+                }
+            }
+        }
+        .fixedSize()
+        .help(L10n.text("Gesicherte Muster", en: "Saved patterns"))
+    }
+
+    /// The name of the saved pattern as long as it is unchanged.
+    private var title: String {
+        preview.savedPatterns.first { $0.name == preview.patternName && $0.pattern == preview.pattern }?.name
+            ?? L10n.text("Muster", en: "Patterns")
+    }
+
+    @ViewBuilder private var example: some View {
+        if let problem = preview.pattern.problem {
+            Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red).help(problem)
+        } else if let example = preview.example {
+            let text = "\(example.source) → \(example.copy)"
+            Text(verbatim: text).foregroundStyle(.secondary).help(text)
+        } else {
+            Text(preview.folder == nil
+                 ? L10n.text("Der neue Name steht hier, sobald ein Zielordner gewählt ist.",
+                             en: "The new name appears here once a destination folder is chosen.")
+                 : " ")
+                .foregroundStyle(.secondary)
         }
     }
 }
