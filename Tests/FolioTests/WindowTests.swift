@@ -1519,6 +1519,85 @@ import FolioRender
         await model.previewTask?.value
     }
 
+    /// A library with photos of these brightnesses, all of the same file name.
+    private func library(_ photos: [String: Double], choosing chosen: [String]) throws -> PhotoLibraryAccess {
+        let folder = root.appending(path: "Apple")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, gray) in photos { try writeImage(folder.appending(path: name + ".jpg"), gray: gray) }
+        return PhotoLibraryAccess(isAvailable: true, request: { true }, choose: { _ in chosen }) { identifiers in
+            identifiers.map { name in
+                let source = folder.appending(path: name + ".jpg")
+                return LibraryPhoto(taken: Date(timeIntervalSince1970: 1_500_000_000)) {
+                    guard FileManager.default.fileExists(atPath: source.path) else { return [] }
+                    return [LibraryPhoto.File(name: "IMG_1.jpg") { try FileManager.default.copyItem(at: source, to: $0) }]
+                }
+            }
+        }
+    }
+
+    @Test func originalsFromALibraryAreCopied() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let archive = root.appending(path: "Archive")
+        try FileManager.default.createDirectory(at: archive, withIntermediateDirectories: true)
+
+        model.photoLibrary = try library([:], choosing: [])
+        await model.chooseFromApplePhotos()?.value
+        #expect(model.importPreview == nil && model.errorMessage == nil && !model.isChoosingFromLibrary)
+
+        // Two photos of the same name, and one that is gone.
+        model.photoLibrary = try library(["a": 0.3, "b": 0.7], choosing: ["a", "b", "gone"])
+        await model.chooseFromApplePhotos()?.value
+        let preview = try #require(model.importPreview)
+        #expect(preview.isFromLibrary && preview.copies && preview.libraryCount == 3 && !preview.isReady)
+        #expect(model.chooseFromApplePhotos() == nil)
+        preview.folder = archive
+        preview.subfolders = .none
+        preview.renames = false
+        await preview.scan()
+        await preview.checkTask?.value
+        let fetched = try #require(preview.urls.first)
+        #expect(preview.tickedCount == 2 && preview.fetchErrors.count == 1 && preview.problem == nil && preview.isReady)
+
+        // What was fetched is only there to be copied.
+        preview.copies = false
+        #expect(!preview.isReady)
+        preview.copies = true
+
+        await model.importTicked()?.value
+        // The sheet closes while the import runs, and must not take the files away.
+        preview.close()
+        #expect(model.importProgress?.copied == 2 && model.importProgress?.errors.count == 0)
+        #expect(try Set(FileManager.default.contentsOfDirectory(atPath: archive.path)) == ["IMG_1.jpg", "IMG_1-2.jpg"])
+        #expect(!FileManager.default.fileExists(atPath: fetched.path))
+        try await until { model.items.count == self.ids.count + 2 }
+
+        // The same photos again are known by their content.
+        await model.chooseFromApplePhotos()?.value
+        let second = try #require(model.importPreview)
+        await second.scan()
+        await second.checkTask?.value
+        #expect(second.candidates.files.map(\.state) == [.inCatalog, .inCatalog] && second.tickedCount == 0)
+        let folder = try #require(second.urls.first)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        second.close()
+        try await until { !FileManager.default.fileExists(atPath: folder.path) }
+        await model.importCompletion?.value
+        await model.previewTask?.value
+    }
+
+    @Test func withoutAccessNoPhotosAreChosen() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        var library = try library([:], choosing: ["a"])
+        library.request = { false }
+        model.photoLibrary = library
+        await model.chooseFromApplePhotos()?.value
+        #expect(model.importPreview == nil && model.errorMessage != nil && !model.isChoosingFromLibrary)
+        model.errorMessage = nil
+        library.isAvailable = false
+        model.photoLibrary = library
+        #expect(model.chooseFromApplePhotos() == nil && model.errorMessage != nil)
+    }
+
     @Test func anImportCanBeCancelled() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Photos")

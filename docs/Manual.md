@@ -149,6 +149,22 @@ Folio only reads the card. It does not empty or eject it. Before you format it, 
 result: errors are listed under “Activity” at the bottom of the window. Videos are not
 copied.
 
+**From Apple Photos.** Choose **File › Copy from Apple Photos …** and pick photos in Apple's
+own window. Folio then loads their originals, shows them as above and copies them into your
+folder. New names and keywords work the same way.
+
+- The first time, macOS asks whether Folio may access your photos. macOS has no access just
+  for reading, but Folio changes nothing in the library. If you declined, allow it in System
+  Settings under “Privacy & Security” > “Photos”.
+- You get the photo as it came into Apple Photos, without what you edited there. Of a RAW and
+  JPEG pair you get both files, of a Live Photo the picture without its video.
+- Originals that are only in iCloud are downloaded, which can take a while. **Cancel** ends it.
+- Until they are copied, the originals lie in a temporary folder on the startup disk, which
+  needs room for them. Folio deletes the folder after the import or when you cancel.
+- Albums, titles, keywords, favourites and corrected dates or places stay in Apple Photos.
+- File types Folio does not read, such as GIF, are left out. The bottom line says how many
+  photos were not loaded; hold the pointer over it to see why.
+
 On import Folio reads capture data, camera, lens, the place where the photo was
 taken and keywords from the file and makes a thumbnail. If an XMP file lies next to
 the photo (`IMG_0001.xmp` for `IMG_0001.CR2`), Folio takes keywords, rating and, if

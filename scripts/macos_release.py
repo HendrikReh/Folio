@@ -39,9 +39,10 @@ def identity(team):
     return matches[0]
 
 
-def sign(path, signer):
+def sign(path, signer, entitlements=None):
+    extra = ("--entitlements", entitlements) if entitlements else ()
     run("codesign", "--force", "--sign", signer, "--options", "runtime",
-        "--timestamp", path)
+        *extra, "--timestamp", path)
 
 
 def verify(path, team):
@@ -67,7 +68,7 @@ def notarize(archive):
         raise SystemExit("Apple did not accept the upload. Check the submission ID with notarytool log.")
 
 
-def app_zip(app, archive, team, helpers=()):
+def app_zip(app, archive, team, helpers=(), entitlements=None):
     """Sign from the inside out. Only promote an archive verified after extraction."""
     def pack(output):
         run("ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app, output)
@@ -78,7 +79,7 @@ def app_zip(app, archive, team, helpers=()):
             signer = identity(team)
             for relative in helpers:
                 sign(app / relative, signer)
-            sign(app, signer)
+            sign(app, signer, entitlements)
             run("codesign", "--verify", "--deep", "--strict", app)
             submission = stage / "submission.zip"
             pack(submission)

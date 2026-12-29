@@ -70,12 +70,25 @@ struct ImportPreviewSheet: View {
     }
 
     private var place: String {
-        preview.urls.map { ($0.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath }
+        if preview.isFromLibrary { return L10n.text("Apple Fotos", en: "Apple Photos") }
+        return preview.urls.map { ($0.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath }
             .joined(separator: ", ")
     }
 
     @ViewBuilder private var content: some View {
-        if preview.isScanning {
+        if preview.isFetching {
+            let (done, all) = (Texts.number(preview.fetchedCount), Texts.number(preview.libraryCount))
+            VStack(spacing: 6) {
+                ProgressView(value: Double(preview.fetchedCount), total: Double(max(preview.libraryCount, preview.fetchedCount))) {
+                    Text(L10n.text("Lade Originale … \(done) von \(all)", en: "Loading originals … \(done) of \(all)"))
+                        .monospacedDigit()
+                }
+                .frame(width: 320)
+                Text(L10n.text("Originale, die nur in iCloud liegen, werden heruntergeladen.",
+                               en: "Originals that are only in iCloud are downloaded."))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        } else if preview.isScanning {
             ProgressView(L10n.text("Suche Fotos … \(Texts.number(preview.foundCount)) gefunden",
                                    en: "Looking for photos … \(Texts.number(preview.foundCount)) found"))
                 .monospacedDigit()
@@ -83,6 +96,10 @@ struct ImportPreviewSheet: View {
             ContentUnavailableView(
                 L10n.text("Das ließ sich nicht lesen", en: "This Could Not Be Read"),
                 systemImage: "exclamationmark.triangle", description: Text(problem))
+        } else if preview.candidates.files.isEmpty, preview.isFromLibrary {
+            ContentUnavailableView(
+                L10n.text("Keine Originale geladen", en: "No Originals Loaded"), systemImage: "photo",
+                description: Text(preview.fetchErrors.messages.prefix(5).joined(separator: "\n")))
         } else if preview.candidates.files.isEmpty {
             ContentUnavailableView(
                 L10n.text("Keine Fotos gefunden", en: "No Photos Found"), systemImage: "photo",
@@ -90,7 +107,8 @@ struct ImportPreviewSheet: View {
                                             en: "There is no file here that Folio can read.")))
         } else {
             HStack(spacing: 0) {
-                if preview.candidates.folders.count > 1 {
+                // Those of a library have a folder for every photo.
+                if preview.candidates.folders.count > 1, !preview.isFromLibrary {
                     ImportFolderList(preview: preview).frame(width: 250)
                     Divider()
                 }
@@ -110,6 +128,13 @@ struct ImportPreviewSheet: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Text(status).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+            if preview.fetchErrors.count > 0, !preview.candidates.files.isEmpty {
+                Label(L10n.text("\(Texts.number(preview.fetchErrors.count)) nicht geladen",
+                                en: "\(Texts.number(preview.fetchErrors.count)) not loaded"),
+                      systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red).monospacedDigit().lineLimit(1)
+                    .help(preview.fetchErrors.messages.prefix(10).joined(separator: "\n"))
+            }
             Spacer(minLength: 0)
             if !preview.candidates.files.isEmpty {
                 Slider(value: $size, in: 100...300) {
@@ -174,15 +199,17 @@ private struct ImportWayRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Picker(L10n.text("Art des Imports", en: "Kind of import"), selection: $preview.copies) {
-                Text(L10n.text("Hinzufügen", en: "Add")).tag(false)
-                Text(L10n.text("Kopieren", en: "Copy")).tag(true)
+            if !preview.isFromLibrary {
+                Picker(L10n.text("Art des Imports", en: "Kind of import"), selection: $preview.copies) {
+                    Text(L10n.text("Hinzufügen", en: "Add")).tag(false)
+                    Text(L10n.text("Kopieren", en: "Copy")).tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
             if preview.copies {
-                Text(L10n.text("nach", en: "to"))
+                Text(preview.isFromLibrary ? L10n.text("Kopieren nach", en: "Copy to") : L10n.text("nach", en: "to"))
                 Button { model.chooseCopyFolder(for: preview) } label: {
                     Label(preview.folder?.lastPathComponent ?? L10n.text("Ordner wählen …", en: "Choose a Folder…"),
                           systemImage: "folder")

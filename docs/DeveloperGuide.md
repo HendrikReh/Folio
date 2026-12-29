@@ -134,7 +134,7 @@ graph TD
 | `FolioCore` | File formats, EXIF date, where previews are kept, develop settings, language, finding volumes, putting picture work on threads of its own, version and copyright | `SupportedFormats`, `ExifDate`, `PreviewStore`, `DevelopSettings`, `Localization`, `VolumeLocator`, `PictureWork`, `AppInfo` |
 | `FolioCatalog` | Schema, migrations, records, queries, filters, search, collections, keywords, stacks, external developers, develop settings, sidecar list, backups, map and similarity | `Catalog`, `Records`, `Queries`, `PhotoFilter`, `Search`, `Collections`, `Keywords`, `Stacks`, `External`, `EditedCopies`, `Develop`, `Sidecars`, `Backup`, `SharedSettings`, `Analysis`, `People`, `Cleanup`, `PreviewRequests`, `LocatedFile`, `IDChunks` |
 | `FolioRender` | Core Image graph for developing a photo, rendering, histogram, subject, sky, brush and luminosity masks, writing linear DNG, orientation of Canon RAWs | `DevelopPipeline`, `ColorGrade`, `RenderEngine`, `RenderSource`, `SubjectMask`, `BrushMask`, `LinearDNG`, `CameraOrientation` |
-| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, image analysis | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
+| `FolioImport` | Import, previews, rendering developed photos, export, smart previews, sidecars, external developers, image analysis | `Importer`, `Scanner`, `ImportCandidates`, `PhotoCopier`, `NamePattern`, `ApplePhotos`, `LibraryOriginals`, `ImageReader`, `PreviewGenerator`, `PreviewRenderer`, `EditRenderer`, `ThumbnailRebuilder`, `Exporter`, `SmartPreviews`, `SidecarWriter`, `ExternalSender`, `ExternalCollector`, `ResultStacker`, `EditedCopies`, `PhotoAnalyzer` |
 | `Folio` | SwiftUI app with an AppKit grid and an AppKit loupe | `FolioApp`, `MenuCommands`, `LibraryLayout`, `AppModel` and its extensions, `ThumbnailGrid`, `ImportPreview`, `LoupeView`, `DevelopModel`, `DevelopScreen`, `DevelopPanel`, `FilterBar`, `SettingsView`, `Texts` |
 | `folio-cli` | The same work without a window, for measuring and for scripts | `FolioCLI` |
 
@@ -388,6 +388,30 @@ import.
   cancellation does not reach.
 - Flags and extended attributes of the source are left behind: a photo locked in the camera
   comes as `uchg` from a FAT card, and the copy could not even be renamed.
+
+**Apple Photos** (`ApplePhotos`, `LibraryOriginals`, `AppModel.chooseFromApplePhotos`).
+`PHPickerViewController` lets the user choose and returns identifiers. `ImportPreview` then
+fetches the originals into a temporary folder, and from there on they are photos of a folder
+that can only be copied. The library's package is never opened.
+
+- The picker alone would need no permission, but it hands over the photo as edited. The
+  original comes from `PHAssetResource`: `.photo`, and `.alternatePhoto` for the other file of
+  a RAW and JPEG pair. That needs access to the library, which exists only as `.readWrite`.
+- macOS ends a process that asks without `NSPhotoLibraryUsageDescription` in its `Info.plist`,
+  and denies one with the hardened runtime but without the entitlement in
+  `scripts/Folio.entitlements`. `scripts/release.py` adds both and checks them. `swift run
+  Folio` has neither, so `ApplePhotos.isAvailable` stops it before; `folio-cli` has no such
+  command for the same reason.
+- `LibraryOriginals` gives every photo a folder of its own, numbered by capture time. Two
+  photos called `IMG_1` would otherwise pass for one shot, and a pair whose files have
+  different names is brought under one. 5,000 folders take 1.3 s to scan in a debug build.
+- A photo comes whole or not at all. A full disk ends the run, any other error only that photo.
+- `ApplePhotos.Transfer` writes the data as it comes, because only `requestData` can be
+  cancelled. PhotoKit may answer before it returns the number of the request, or after the
+  end; the first end counts.
+- The folder belongs to the preview until `takeOriginals` hands it to the import. Whoever has
+  it deletes it. At launch `removeLeftovers` deletes those of processes that no longer run.
+- The tests put a `PhotoLibraryAccess` of their own in place of Apple Photos.
 
 Folder scans skip hidden files, packages and `.folio` catalogs.
 Files whose size and modification date
@@ -1011,7 +1035,7 @@ previews and smart previews. `XMPList` encodes lists for export and sidecars.
    Otherwise stored smart collections, develop settings and sidecars stop loading.
 6. **Originals are not touched.** No new code moves or writes to an image file, and none
    deletes one or moves it to the Trash. Only `PhotoCopier` copies photos, and it never
-   replaces a file.
+   replaces a file. What `LibraryOriginals` deletes are its own temporary files.
 7. **Files are made under a temporary name** and renamed: previews, exports,
    sidecars.
 8. **Picture work goes through `PictureWork.run`** (section 7).
@@ -1290,7 +1314,8 @@ GitHub CLI. Keep the release notes outside the checkout.
 2. Run `python3 scripts/release.py build` for a local rehearsal. Unzip the
    archive in `.build/distribution/` and test the app with a disposable catalog.
    The script builds the pinned dependencies, embeds the icon, notices and
-   Swift resources, signs ad hoc and verifies the extracted app.
+   Swift resources, signs ad hoc and verifies the extracted app. After every ad hoc build
+   macOS may ask again for access to Apple Photos: it knows such an app only by its contents.
 3. Merge to `main`, then tag the release commit and publish from that commit.
    Include changes, upgrade advice, test results and limitations in the notes.
 
@@ -1351,6 +1376,8 @@ So that nobody takes them for done:
 - Copying on import has been tried with FAT32 and exFAT disk images, not with a real card
   in a reader, a card pulled out halfway or a network drive. `KnownContent` compares the
   partial hash, so a damaged file in the library still counts as the same photo.
+- The import from Apple Photos has been tried with two JPEGs from a real library. A RAW and
+  JPEG pair, a Live Photo and a download from iCloud have not been confirmed with one.
 - No AI noise reduction.
 - The face suggestions compare Vision's generic image feature print
   (`VNGenerateImageFeaturePrintRequest`) of each face crop, not a face model. On

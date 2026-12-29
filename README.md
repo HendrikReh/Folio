@@ -87,7 +87,8 @@ depends on the camera and macOS support.
   subfolders you want and can type keywords for all of them. Photos stay where they are,
   or Folio copies them into a folder of yours, by day if you like: the default for memory
   cards. It compares every copy with its source and never replaces a file, and it can name
-  the copies by a pattern with date, time and a running number. Import skips files whose
+  the copies by a pattern with date, time and a running number. It can also copy the
+  unedited originals of photos you pick in Apple Photos. Import skips files whose
   size and modification time are unchanged, so you can resume an interrupted import by
   adding the folder again. Folio
   recognises a volume by its identifier even if its mount point changes. For

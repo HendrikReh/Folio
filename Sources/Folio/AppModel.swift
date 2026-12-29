@@ -86,6 +86,10 @@ final class AppModel {
     @ObservationIgnored private var importTask: Task<Void, Never>?
     /// There for the tests.
     @ObservationIgnored var isOnMemoryCard: (URL) -> Bool = MemoryCard.holds
+    /// There for the tests.
+    @ObservationIgnored var photoLibrary = PhotoLibraryAccess.applePhotos
+    /// While Apple Photos is asked for access or its picker is open.
+    var isChoosingFromLibrary = false
     /// Photos opened with Folio that wait for a catalog or for the import under way.
     @ObservationIgnored var openedPhotos: [URL] = []
     /// Photos to select once the grid shows them, see `show(_:in:)`.
@@ -1389,8 +1393,11 @@ final class AppModel {
         let urls = preview.tickedURLs
         let destination = preview.destination
         let keywords = Keyword.splitPaths(preview.keywordDraft)
+        // Else they would go with the preview.
+        let originals = preview.takeOriginals()
         importPreview = nil
         return runImport { importer, report in
+            defer { originals?.remove() }
             var importer = importer
             importer.keywords = keywords
             if let destination { return try await importer.addCopies(of: urls, to: destination, progress: report) }

@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioImport
 import SwiftUI
 
 @main
@@ -33,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        Task.detached(priority: .background) { LibraryOriginals.removeLeftovers() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

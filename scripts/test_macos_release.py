@@ -64,6 +64,12 @@ class MacReleaseTests(unittest.TestCase):
         self.assertEqual(order, ["-c", "submit", "staple", "-c", "-x", "validate", "--assess"])
         self.assertNotEqual(self.calls[-1][-1], self.app)
 
+    def test_only_the_app_gets_the_entitlements(self):
+        mac.app_zip(self.app, self.zip, self.team, ["Contents/Helpers/tool"], self.root / "App.entitlements")
+        helper, app = [c for c in self.calls if "--sign" in c]
+        self.assertNotIn("--entitlements", helper)
+        self.assertEqual(app[app.index("--entitlements") + 1], self.root / "App.entitlements")
+
     def test_no_fallback_on_missing_or_ambiguous_identity(self):
         for self.cert in (self.cert + "\n" + self.cert, ""):
             with self.assertRaises(SystemExit):
