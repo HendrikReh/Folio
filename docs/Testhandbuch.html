@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Testhandbuch</title>
-  <meta name="description" content="Folio – Testhandbuch · 0.12.0">
+  <meta name="description" content="Folio – Testhandbuch · 0.13.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Testhandbuch">
-  <meta property="og:description" content="Folio – Testhandbuch · 0.12.0">
+  <meta property="og:description" content="Folio – Testhandbuch · 0.13.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,12 +61,12 @@
       </details>
       <article><h1 id="folio--testhandbuch">Folio – Testhandbuch</h1>
 
-<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.12.0.</p>
+<p>Für alle, die Folio prüfen: vor einem Release, nach einer Änderung oder mit einer neuen Kamera. Das Handbuch beschreibt, wie man eine sichere Testumgebung aufbaut, was die automatischen Tests abdecken und was von Hand zu prüfen ist. Es gilt für Version 0.13.0.</p>
 <p>Wie Folio bedient wird, steht im <a href="Handbuch.html">Handbuch</a>. Wie der Code aufgebaut ist, steht im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>.</p>
 <h2 data-alternate="TestManual.html#1-three-rules" id="1-drei-regeln">1. Drei Regeln</h2>
 <ol type="1">
 <li><strong>Nie mit dem echten Katalog testen.</strong> Der echte Katalog liegt in <code>~/Pictures/Folio/Folio.folio</code>. Jeder Test läuft mit einem eigenen Katalog, den man danach wegwerfen kann (Abschnitt 2).</li>
-<li><strong>Nie mit den einzigen Originalen testen.</strong> Folio verändert Originale nicht, mit einer Ausnahme: „… in den Papierkorb legen“ verschiebt die Originale der abgelehnten Fotos in den Papierkorb von macOS. Wer das prüft, arbeitet mit Kopien. Auch Sidecars schreibt Folio neben die Originale, sobald der Schalter an ist.</li>
+<li><strong>Nie mit den einzigen Originalen testen.</strong> Folio verändert, verschiebt und löscht keine Originale, aber ein Test soll ja gerade zeigen, ob das stimmt. Arbeite darum mit Kopien. Auch Sidecars schreibt Folio neben die Originale, sobald der Schalter an ist.</li>
 <li><strong>Aufschreiben, was nicht geprüft wurde.</strong> Ein Prüfbericht nennt auch die Punkte, die ausgelassen wurden. Eine nicht geprüfte Funktion gilt nicht als in Ordnung.</li>
 </ol>
 <h2 data-alternate="TestManual.html#2-setting-up-a-test-environment" id="2-testumgebung-einrichten">2. Testumgebung einrichten</h2>
@@ -161,6 +161,21 @@ swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
 <td>Ja</td>
 </tr>
 <tr>
+<td>Canon PowerShot G10 und S95</td>
+<td>CR2</td>
+<td>Einmal importiert und dekodiert, Farben nicht angesehen</td>
+</tr>
+<tr>
+<td>Sony ILCE-7</td>
+<td>ARW</td>
+<td>Einmal importiert und dekodiert, Farben nicht angesehen</td>
+</tr>
+<tr>
+<td>Fujifilm X100S</td>
+<td>RAF</td>
+<td>Einmal importiert und dekodiert, Farben nicht angesehen</td>
+</tr>
+<tr>
 <td>Canon EOS-1D X Mark II</td>
 <td>CR2</td>
 <td>Nein</td>
@@ -189,7 +204,7 @@ python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # ein Test
 swift test --filter RawSample                                            # nur die RAW-Tests
 swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # DNG schreiben und lesen</code></pre>
-<p>Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW4</code> laufen im Normalfall 576 der 581 Tests. Die fünf Lasttests brauchen <code>FOLIO_SCALE</code> (<a href="#8-tempo-messen">Abschnitt 8</a>). Ohne Beispiele entfallen weitere 24 Tests mit echten Dateien.</p>
+<p>Am Ende meldet jedes Testziel eine Zeile „Test run with … tests … passed“. Mit RAW-Beispielen in <code>assets/RAW</code> und PureRAW-DNGs in <code>assets/PureRAW4</code> laufen im Normalfall 673 der 678 Tests. Die fünf Lasttests brauchen <code>FOLIO_SCALE</code> (<a href="#8-tempo-messen">Abschnitt 8</a>). Ohne Beispiele entfallen weitere 26 Tests mit echten Dateien.</p>
 <table>
 <thead>
 <tr>
@@ -201,28 +216,28 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tbody>
 <tr>
 <td><code>FolioCoreTests</code></td>
-<td>56</td>
+<td>58</td>
 <td>EXIF-Datum, EXIF-Lage von Rahmen (alle acht Lagen, gegen ImageIO geprüft), Dateiformate, Ablage und Aufräumen der Vorschauen, Entwicklungseinstellungen (Speichern, der gespeicherte Text jedes Felds, Standardwerte bleiben weg, Lesen alter Stände, Ausschnitt, eine Maske ändern, Pinselstriche und der Weg vom gezeigten Bild zurück aufs Foto), Sprache, jedes Laufwerk nur einmal suchen, Grenze für gleichzeitige Bildarbeit, Versionsnummer in Changelog, README, Badge und Dokumenten, Copyright und Lizenz wie in <code>LICENSE</code>, deutsche und englische Fassung der Handbücher gleich gegliedert, jeder Verweis in den Dokumenten führt zu einer Datei und Überschrift, die es gibt</td>
 </tr>
 <tr>
 <td><code>FolioCatalogTests</code></td>
-<td>196</td>
-<td>Schema und Migrationen, Kataloge anlegen und öffnen, beschädigte und fremde ablehnen, wo ein Original liegt, Auswahlen, die nicht in eine Anweisung passen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Regeln mit allen, einer oder keiner ihrer Bedingungen, Regeln, die eine ältere Version nicht lesen kann, Sammlungsgruppen (was sie zeigen, Verschieben ohne Kreis, Löschen, Kataloge von vorher), Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, Duplikate, Stapel, externe Entwickler, der Weg von einer bearbeiteten Kopie zurück zum RAW, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben und externe Entwickler für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit <code>FOLIO_SCALE</code>: Lasttest mit einem erfundenen Katalog</td>
+<td>201</td>
+<td>Schema und Migrationen, Kataloge anlegen und öffnen, beschädigte und fremde ablehnen, wo ein Original liegt, Auswahlen, die nicht in eine Anweisung passen, Filter, Zeitleiste, Sammlungen und Smart-Sammlungen, Regeln mit allen, einer oder keiner ihrer Bedingungen, Regeln, die eine ältere Version nicht lesen kann, Sammlungsgruppen (was sie zeigen, Verschieben ohne Kreis, Verschieben zurücknehmen, Löschen, Kataloge von vorher), Stichwörter und ihre Hierarchie (Pfade, Verschieben ohne Kreis, Löschen, Zusammenlegen, Sidecar-Liste), Personen (Benennen, Filter, Suche, erneute Analyse behält Namen, Vorschläge, „nicht diese Person“, niemand zweimal auf einem Foto, Personen aus einer Datei übernehmen), Titel und Beschreibung (Bereinigen, Suche, gemischte Auswahl, Import füllt nur Leeres), Sidecar-Liste bei Text und benannten Gesichtern, auch nach der Migration eines alten Katalogs, Volltextsuche, auch über die Stichwörter über denen eines Fotos, Duplikate, beschädigte Dateien, Stapel, externe Entwickler, der Weg von einer bearbeiteten Kopie zurück zum RAW, Liste der Vorschauen, Backups und Wiederherstellung, auch während ein Programm startet, Vorgaben und externe Entwickler für alle Kataloge, Karte und Ähnlichkeit, viele Merkmale auf einmal vergleichen; mit <code>FOLIO_SCALE</code>: Lasttest mit einem erfundenen Katalog</td>
 </tr>
 <tr>
 <td><code>FolioRenderTests</code></td>
-<td>90</td>
-<td>Himmelserkennung, Umkehren, Zuschnitt und Masken-TIFF, wann ein Bild erneut nach Motiv oder Himmel durchsucht wird, jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, welche Farbtabellen erhalten bleiben, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück</td>
+<td>100</td>
+<td>Himmelserkennung, Umkehren, Zuschnitt und Masken-TIFF, wann ein Bild erneut nach Motiv oder Himmel durchsucht wird, jeder Regler der Entwicklung an erzeugten Bildern, Kurve und Farbtabelle, welche Farbtabellen erhalten bleiben, Ausschnitt und Drehen, genau die bestellte Kantenlänge auch mit Ausschnitt, Masken, auch der Pinsel auf einem gedrehten und beschnittenen Bild; DNG schreiben: verlustfreie JPEG-Kompression Bit für Bit, TIFF-Verzeichnisse, Farbmatrizen, ein Würfel kräftiger Farben, der unverändert zurückkommt, Metadaten, Rauschminderung bei linearen DNGs; Lage von Canon-RAWs aus nachgebauten Kameradaten, auch beschädigten; abgeschnittene und überschriebene Originale erkennen, mit fremden Blöcken jeder Art, ebenen Flächen, die kein Schaden sind, und Verzeichnissen, die irgendwohin zeigen; mit RAW-Beispielen: Dekodieren, Weißabgleich der Kamera, volle Auflösung, viele Renderings gleichzeitig; mit PureRAW-DNGs: lineares DNG, aufrecht, Rauschminderung, der Weg über ein eigenes DNG und zurück</td>
 </tr>
 <tr>
 <td><code>FolioImportTests</code></td>
-<td>149</td>
-<td>Fehler zählen und die ersten Meldungen behalten, Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG), erneuter Import, Sidecars lesen und schreiben, auch während ein Programm startet, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, PNG mit 16 Bit, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Ergebnisse in jeder Reihenfolge und auch nachträglich auf ihr RAW stapeln, importierte Dateien wiederfinden, TIFFs für eine Bildbearbeitung und was sie hineinsichert, Papierkorb, Bildanalyse; mit RAW-Beispielen: Import, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original, Stapeln darauf beim Import</td>
+<td>211</td>
+<td>Fehler zählen und die ersten Meldungen behalten, Import mit Metadaten und Miniaturen (JPEG mit jeder Endung, PNG, eine zu kleine EXIF-Miniatur von 160 px, auch wenn sich das Bild nicht dekodieren lässt), erneuter Import, Sidecars lesen und schreiben, auch während ein Programm startet, auch Lightrooms Stichwort-Hierarchie, Titel, Beschreibung und Personen mit Gesichtsrahmen auf dem gespeicherten Bild (gedrehtes Hochformat, Personen und Rahmen anderer Programme bleiben, auch unberührt, wenn Folio nichts daran ändert, Rahmen für ein anders geformtes Bild bleiben unberührt, beschnittenes Foto ohne Rahmen), Titel, Beschreibung und Personen aus der Datei selbst (XMP und IPTC), Export mit Titel, Beschreibung, Stichwörtern und Personen in jedem Format und ohne Personen, alte Export-Einstellungen, Vorschauen und ihre Grenzen, eine Miniatur noch einmal schreiben, die sich nicht dekodieren lässt, Miniaturen neu erstellen (falsche Miniatur, fehlendes Laufwerk, entwickeltes Foto), Entwickeln bis zur Vorschau, Export in jedes Format und wieder zurück in den Katalog, ein HEIC noch einmal exportieren, das sich nicht dekodieren lässt, PNG mit 16 Bit, DNG-Export mit Stichwörtern und Bewertung, Smart-Vorschauen, externe Entwickler, Ergebnisse in jeder Reihenfolge und auch nachträglich auf ihr RAW stapeln, importierte Dateien wiederfinden, TIFFs für eine Bildbearbeitung und was sie hineinsichert, abgelehnte Fotos ausschließen, ohne ihre Dateien anzufassen, sie beim nächsten Import auslassen und zurückholen, einen Ordner vor dem Import durchsehen, ohne den Katalog zu ändern, abgeschnittene Dateien nennen, Originale auf Schäden prüfen und den Vermerk zurücknehmen, sobald sie heil sind, Bildanalyse; mit RAW-Beispielen: Import, Schäden in Kopien davon, Seitenverhältnis, gestauchte Miniatur ersetzen, liegende Hochformate einer Canon aufrecht in jeder Ansicht und in einem alten Katalog, Export auch als DNG; mit PureRAW-DNGs: Import, Vorschauen, Zuordnung zum Original, Stapeln darauf beim Import</td>
 </tr>
 <tr>
 <td><code>FolioTests</code></td>
-<td>90</td>
-<td>Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, was Export, Smart-Vorschauen und Miniaturen melden, während sie laufen, am Ende und nach einem Abbruch, Befehle ohne Auswahl, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, Filterwechsel und Papierkorb, Raster, Filmstreifen, Histogramm und Lupe, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, die Regler jeder Art von Maske, Verläufe ziehen und Malen, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste, ein Foto in einer Bildbearbeitung öffnen und ihrem Sichern in Lupe und Entwickeln-Ansicht folgen, der Regeleditor der Smart-Sammlungen, nach einer Taste zum nächsten Foto gehen, mit Folio geöffnete Fotos vor und nach dem Öffnen des Katalogs, mit welchem Katalog Folio startet, Kataloge wechseln, die Angaben im Über-Dialog in beiden Sprachen, ihr Kopieren, ein Build ohne bekannten Commit</td>
+<td>108</td>
+<td>Fehlerzahlen in den Zusammenfassungen aller Durchläufe in beiden Sprachen, was Export, Smart-Vorschauen und Miniaturen melden, während sie laufen, am Ende und nach einem Abbruch, Befehle ohne Auswahl, leere Himmelsauswahl, Einstellungen des Importdialogs, ausgewählte Fotos und Ordner, die Importvorschau mit ihren Häkchen für Fotos und Ordner, Filterwechsel und Ausschließen abgelehnter Fotos, Raster, Filmstreifen, Histogramm und Lupe, die Größe der Kacheln bis zu vier Fotos in jedem Fenster und die schärferen Bilder in großen, Rückgängig, XMP-Aufträge, schmale Fenster, Titel des Fensters, jede Zeile der Bibliothek führt zu ihren eigenen Fotos, das verdeckte Raster bleibt für VoiceOver unerreichbar, Anzahlen in beiden Sprachen, Zurücksetzen eines Entwicklungsabschnitts, die Regler jeder Art von Maske, Verläufe ziehen und Malen, Miniaturen nach erneutem Import und schnelle Bewertungen während des Imports, Miniaturen übersprungener Zellen, Beobachten des Katalogs, Bilder von Gesichtern, Gesichter und Vermutungen nur in der Lupe, Vorgaben und externe Entwickler in der gemeinsamen Liste, ein Foto in einer Bildbearbeitung öffnen und ihrem Sichern in Lupe und Entwickeln-Ansicht folgen, der Regeleditor der Smart-Sammlungen, Sammlungen und Gruppen in der Seitenleiste ziehen und der Eintrag in <code>Info.plist</code> dafür, nach einer Taste zum nächsten Foto gehen, mit Folio geöffnete Fotos vor und nach dem Öffnen des Katalogs, mit welchem Katalog Folio startet, Kataloge wechseln, die Angaben im Über-Dialog in beiden Sprachen, ihr Kopieren, ein Build ohne bekannten Commit</td>
 </tr>
 </tbody>
 </table>
@@ -235,7 +250,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <p>Die Tests arbeiten nur in temporären Ordnern:</p>
 <ul>
 <li>Jeder Test legt seinen eigenen Katalog an und erzeugt seine JPEGs selbst.</li>
-<li>Der Papierkorb-Test bekommt einen eigenen Ordner als Papierkorb. Der Papierkorb von macOS wird nie berührt.</li>
+<li>Kein Code ruft den Papierkorb von macOS auf; ein Test stellt das sicher.</li>
 <li>Die Tests für externe Entwickler starten kein Programm.</li>
 <li>Der Test der Motivmaske setzt die Maske von Hand, statt die Erkennung laufen zu lassen.</li>
 </ul>
@@ -245,7 +260,6 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <li><strong>Die Oberfläche als Ganzes.</strong> <code>swift test</code> startet die App nicht. Raster, Lupe, Entwickeln-Ansicht, Menüs, Tastenkürzel und Einstellungen sind von Hand zu prüfen.</li>
 <li><strong>Die Karte.</strong> Sie braucht MapKit und eine Internetverbindung.</li>
 <li><strong>Die Dateidialoge</strong> von macOS: Fotos und Ordner auswählen, Exportordner, Backup-Ordner, App für externe Entwickler.</li>
-<li><strong>Den Papierkorb von macOS.</strong> Geprüft ist nur das Verschieben in einen Testordner.</li>
 <li><strong>Einen echten externen Entwickler</strong> wie DxO PureRAW.</li>
 <li><strong>Die Erkennung des Motivs</strong> auf echten Fotos, das Finden der Gesichter und wie gut die Vorschläge für Personen sind. Die Tests geben Gesichter und Merkmale von Hand vor. An 40 RAW-Beispielen fand die Analyse auf 38 Fotos Gesichter; zwei Menschen auf einem Foto sahen sich dabei bis zu 87 % ähnlich.</li>
 <li><strong>Das Malen mit dem Pinsel.</strong> Geprüft ist, dass Striche dort wirken, wo sie liegen, auch auf einem gedrehten und beschnittenen Bild, nicht die Maus.</li>
@@ -268,7 +282,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tbody>
 <tr>
 <td>IMP-1</td>
-<td>Ordner mit <strong>+ Import</strong> oder ⇧⌘I hinzufügen</td>
+<td>Ordner mit <strong>+ Import</strong> oder ⇧⌘I hinzufügen und die Vorschau mit der Eingabetaste bestätigen</td>
 <td>Fotos erscheinen schon während des Imports im Raster; die Statuszeile zählt mit und nennt am Ende die Zahl der neuen Fotos</td>
 </tr>
 <tr>
@@ -305,6 +319,46 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>IMP-8</td>
 <td>Mit ⇧⌘I <strong>Fotos oder Ordner hinzufügen</strong> öffnen. Erst ein JPEG importieren, dann mit ⌘ ein PNG und ein CR2 gemeinsam auswählen. Ein weiteres Foto unmarkiert lassen.</td>
 <td>Alle drei Dateien sind auswählbar und erscheinen mit Miniaturen. Das unmarkierte Foto bleibt außen vor.</td>
+</tr>
+<tr>
+<td>IMP-9</td>
+<td>Einen Ordner mit Unterordnern, einem Foto aus dem Katalog und einer beschädigten Datei hinzufügen. Bei einem Unterordner das Häkchen entfernen, drei Fotos auswählen und mit X abhaken, dann den Rest hinzufügen</td>
+<td>Die Vorschau zählt mit und kennzeichnet „Im Katalog“ und „Nicht lesbar“. Ist ein Unterordner nur zum Teil angehakt, hat der Ordner darüber einen Strich im Kästchen. Nur die angehakten Fotos kommen herein</td>
+</tr>
+<tr>
+<td>IMP-10</td>
+<td>Einen Ordner auf einem externen Laufwerk mit mehr als 10.000 Fotos hinzufügen, darunter RAWs mehrerer Kameras, schnell durch die Vorschau blättern, dann abbrechen</td>
+<td>Die Zahl der gefundenen Fotos zählt hoch, das Blättern bleibt flüssig, und die Miniaturen kommen nach. Nach „Abbrechen“ hat der Katalog kein neues Foto und keinen neuen Ordner</td>
+</tr>
+<tr>
+<td>IMP-11</td>
+<td>Einen Ordner hinzufügen. In der Vorschau ein vorgeschlagenes Stichwort anklicken, gleich dahinter <code>, Orte &gt; Schottland</code> tippen, ein Foto auswählen und X drücken, dann ins Stichwortfeld klicken und die Eingabetaste drücken</td>
+<td>Das Getippte steht hinter dem übernommenen Stichwort und ändert kein Häkchen; X entfernt das Häkchen des Fotos und landet nicht im Feld. Die Eingabetaste fügt die angehakten Fotos hinzu, und jedes hat beide Stichwörter zu seinen eigenen dazu, Schottland unter Orte</td>
+</tr>
+<tr>
+<td>IMP-12</td>
+<td>Eine Speicherkarte mit Paaren aus RAW und JPEG einlegen, ein Foto davon in der Kamera gesperrt, und auf <strong>+ Import</strong> klicken. Den Ordner <code>DCIM</code> der Karte auswählen, als Ziel einen Ordner der Testbibliothek wählen und kopieren. Karte und Kopien vergleichen (Größe, Datum, Prüfsumme), dann die Karte noch einmal importieren</td>
+<td><strong>Kopieren</strong> ist schon eingestellt. Die Kopien liegen in Ordnern nach Tagen, Paare nebeneinander, das gesperrte Foto lässt sich in der Kopie ändern, und auf der Karte ist nichts verändert. Beim zweiten Mal tragen alle „Im Katalog“, und keines ist angehakt</td>
+</tr>
+<tr>
+<td>IMP-13</td>
+<td>Eine Karte mit mehreren hundert Fotos kopieren und auf halbem Weg auf <strong>Abbrechen</strong> klicken; bei einem weiteren Lauf die Karte herausziehen; dann auf ein fast volles Laufwerk kopieren</td>
+<td>Jedes Mal stehen die bis dahin kopierten Fotos im Katalog, die Meldung nennt den Grund, und keine <code>.partial</code>-Datei bleibt übrig. Ein neuer Import der Karte kopiert nur den Rest</td>
+</tr>
+<tr>
+<td>IMP-14</td>
+<td>Einen Ordner mit einem Paar aus RAW und JPEG kopieren und <strong>Umbenennen</strong> anhaken. Mit <strong>Einfügen</strong> <code>{date}_Test_{seq}</code> zusammensetzen, mit 5 und drei Stellen beginnen, das Muster sichern und kopieren. Einen zweiten Ordner mit dem gesicherten Muster an dasselbe Ziel importieren, dann das Muster ändern, unter demselben Namen sichern und löschen</td>
+<td>Die Zeile unter dem Muster zeigt den Namen, den das erste Foto dann hat. Das Paar hat eine Nummer, und der zweite Ordner geht hinter der höchsten weiter. Ein unbekannter Platzhalter wie <code>{rating}</code> wird gemeldet und sperrt <strong>Kopieren</strong>. Im Menü steht das geänderte Muster einmal und nach dem Löschen nicht mehr</td>
+</tr>
+<tr>
+<td>IMP-15</td>
+<td>In einem gepackten Folio <strong>Ablage › Aus Apple Fotos kopieren …</strong> wählen und den Zugriff erlauben. Ein dort bearbeitetes Foto, ein Paar aus RAW und JPEG, ein Live Photo, ein GIF und eines, das nur in iCloud liegt, aussuchen und kopieren. Dieselben noch einmal aussuchen. Dann den Zugriff in den Systemeinstellungen entziehen und den Befehl erneut wählen</td>
+<td>macOS fragt einmal. Das bearbeitete Foto kommt ohne die Bearbeitung, das Paar mit beiden Dateien, das Live Photo ohne Video; das GIF zählt als nicht geladen. Beim zweiten Mal tragen alle „Im Katalog“. Apple Fotos ist unverändert, und in <code>$TMPDIR</code> bleibt kein Ordner <code>Folio-Originals-…</code>. Ohne Zugriff nennt eine Meldung die Einstellung</td>
+</tr>
+<tr>
+<td>IMP-16</td>
+<td>Von der <strong>Kopie</strong> eines RAW nur den Anfang behalten (<code>head -c 5000000 Foto.CR2 &gt; Kurz.CR2</code>), ihren Ordner hinzufügen</td>
+<td>Das Foto erscheint mit Miniatur. Unter „Aktivität“ steht „1 beschädigt“ und beim Aufklappen der Dateiname mit der fehlenden Größe</td>
 </tr>
 </tbody>
 </table>
@@ -353,6 +407,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>Ein Wort aus dem Titel, dann eines aus der Beschreibung eines Fotos suchen</td>
 <td>Das Foto wird beide Male gefunden</td>
 </tr>
+<tr>
+<td>FIN-8</td>
+<td>Ein Foto mit „Orte &gt; Island“ verschlagworten, <code>orte</code> suchen; „Orte“ umbenennen und den neuen Namen suchen, dann <code>orte</code></td>
+<td>Die ersten beiden Suchen finden es, die letzte nicht</td>
+</tr>
 </tbody>
 </table>
 <h3 id="sichten">Sichten</h3>
@@ -399,6 +458,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>SIC-7</td>
 <td>Zwei Fotos mit verschiedenen Titeln auswählen, T, nur die Beschreibung ändern, sichern</td>
 <td>Das Titelfeld zeigt „Unterschiedlich“; danach hat jedes Foto seinen Titel und beide die neue Beschreibung</td>
+</tr>
+<tr>
+<td>SIC-8</td>
+<td>Im Raster den Regler unten rechts langsam ganz nach rechts ziehen, dann das Fenster kleiner, größer und schmal ziehen und den Filmstreifen einblenden</td>
+<td>Die Fotos werden mit jeder Stufe größer, nie kleiner. Am Ende füllen genau vier das Raster und bleiben es bei jeder Fenstergröße; sie sind nach kurzer Zeit scharf</td>
 </tr>
 </tbody>
 </table>
@@ -497,6 +561,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>Eine Gruppe zuklappen, Folio neu starten, dann einen anderen Katalog öffnen</td>
 <td>Die Gruppe ist noch zugeklappt; die Gruppen des anderen Katalogs sind offen</td>
 </tr>
+<tr>
+<td>ORD-18</td>
+<td>In der fertigen App, nicht unter <code>swift run</code>: eine Sammlung auf eine Gruppe ziehen, auf eine Sammlung in einer anderen Gruppe und auf die Überschrift „Sammlungen“; eine Gruppe auf eine in ihr ziehen; mehrmals ⌘Z drücken</td>
+<td>Beim Ziehen zeigt ein Rahmen den Platz. Die Sammlung kommt in die Gruppe, neben die Sammlung, nach oben; die Gruppe bleibt, wo sie ist. ⌘Z nimmt je ein Verschieben zurück</td>
+</tr>
 </tbody>
 </table>
 <h3 id="aufräumen">Aufräumen</h3>
@@ -517,13 +586,13 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>AUF-2</td>
-<td>„… in den Papierkorb legen“, Rückfrage bestätigen</td>
-<td>Originale und ihre XMP-Dateien liegen im Papierkorb von macOS; die Fotos sind aus dem Katalog; endgültig gelöscht ist nichts</td>
+<td>„… aus dem Katalog ausschließen …“, Rückfrage bestätigen</td>
+<td>Die Fotos sind aus dem Katalog; ihre Dateien und XMP-Dateien liegen, wo sie waren, mit gleicher Größe und gleichem Datum; der Papierkorb von macOS ist unverändert</td>
 </tr>
 <tr>
 <td>AUF-3</td>
 <td>Wie AUF-2, aber vorher mit der Filterleiste einen Teil ausblenden</td>
-<td>Nur die gezeigten Fotos gehen in den Papierkorb</td>
+<td>Nur die gezeigten Fotos verlassen den Katalog</td>
 </tr>
 <tr>
 <td>AUF-4</td>
@@ -533,12 +602,27 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tr>
 <td>AUF-5</td>
 <td>In „Abgelehnt“ schnell suchen, löschen und Ordner wechseln</td>
-<td>Bis zur aktuellen Trefferliste ist der Papierkorb gesperrt. Später zurückgenommene Ablehnungen bleiben verschont</td>
+<td>Bis zur aktuellen Trefferliste ist das Ausschließen gesperrt. Später zurückgenommene Ablehnungen bleiben verschont</td>
 </tr>
 <tr>
 <td>AUF-6</td>
 <td>Gleich große Dateien mit anderer Mitte, abweichenden Texten, Personen oder Bearbeitungen prüfen</td>
 <td>Die Gruppen bleiben erhalten und stehen unter „Aktivität“</td>
+</tr>
+<tr>
+<td>AUF-7</td>
+<td>Nach AUF-2 den Ordner erneut hinzufügen und abbrechen, dann „Ablage › Ausgeschlossene wieder hinzufügen …“</td>
+<td>Die Vorschau kennzeichnet die Fotos als „Ausgeschlossen“, ohne Häkchen, auch nach „Alle“; danach sind sie wieder da, ohne die Bewertungen und Stichwörter, die nur in Folio standen</td>
+</tr>
+<tr>
+<td>AUF-8</td>
+<td>Nach IMP-16 „Beschädigte Dateien“ in der Seitenleiste wählen. Danach das ganze Foto unter den Namen der gekürzten Datei kopieren und „Erneut prüfen“</td>
+<td>Genau dieses Foto; die Fotodetails nennen unter „Zustand“ den Schaden. Danach ist die Liste leer, und nach einem Wechsel zu „Alle Fotos“ fehlt der Eintrag in der Seitenleiste</td>
+</tr>
+<tr>
+<td>AUF-9</td>
+<td>„Foto › Originale auf Schäden prüfen“ ohne Auswahl, unterwegs abbrechen, dann noch einmal ganz</td>
+<td>„Aktivität“ zählt mit. Lupe und Raster bleiben bedienbar. Am Ende steht, wie viele geprüft, beschädigt und nicht prüfbar sind</td>
 </tr>
 </tbody>
 </table>
@@ -1313,6 +1397,11 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 <td>CLI-9</td>
 <td>Gleichnamige Fotos in zwei Ordnern mit <code>caption</code> und <code>people name</code> ansprechen</td>
 <td>Beide Pfade und UUIDs erscheinen, Rückgabewert ungleich null. Nur die angegebene UUID ändert sich</td>
+</tr>
+<tr>
+<td>CLI-10</td>
+<td>Nach IMP-16 <code>check --all --quick</code>, dann <code>check --all</code>, dann <code>stats</code></td>
+<td>Beide nennen die gekürzte Datei und liefern den Status 1. <code>stats</code> zählt sie unter „Beschädigte Dateien“</td>
 </tr>
 </tbody>
 </table>

@@ -31,8 +31,8 @@
   "source": ["Aus dem Quellcode bauen", "Build from source"],
   "organize": ["Fotos finden", "Find a photo"],
   "organize_text": [
-    "Finde Fotos mit Sternen, Stichwörtern und Smart-Sammlungen, auch bei 100.000 Bildern. Ordne Sammlungen in Gruppen, etwa eine für jede Reise.",
-    "Find a shot among 100,000 photos with ratings, keywords, and smart collections. Sort collections into groups, such as one for each trip."
+    "Wähle beim Import aus, was du behalten willst, oder lass Folio die Fotos von der Speicherkarte kopieren und jede Kopie prüfen. Finde sie mit Sternen, Stichwörtern und Smart-Sammlungen wieder, auch bei 100.000 Bildern.",
+    "Choose what to keep as you import, or let Folio copy the photos from a memory card and check every copy. Find a shot among 100,000 photos with ratings, keywords, and smart collections."
   ],
   "develop": ["Fotos entwickeln", "Develop the RAW file"],
   "develop_text": [
@@ -55,8 +55,8 @@
     "With Xcode 16 or later, run these commands in Terminal to build Folio and open a temporary catalog."
   ],
   "try": [
-    "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Der Katalog verweist auf die ausgewählten Dateien.",
-    "Press ⇧⌘I to import copies of a few photos, individually or as a folder. The catalog points to the files you select."
+    "Importiere mit ⇧⌘I Kopien einiger Fotos, einzeln oder als Ordner. Bei einem Ordner zeigt Folio erst die Fotos, und du wählst aus. Der Katalog verweist auf die ausgewählten Dateien.",
+    "Press ⇧⌘I to import copies of a few photos, individually or as a folder. For a folder, Folio shows the photos first so you can choose. The catalog points to the files you select."
   ],
   "steps": ["Zur Anleitung", "Follow the first steps"],
   "copy": ["Kopieren", "Copy"],

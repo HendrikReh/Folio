@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Handbuch</title>
-  <meta name="description" content="Folio – Handbuch · 0.12.0">
+  <meta name="description" content="Folio – Handbuch · 0.13.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/Manual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Handbuch">
-  <meta property="og:description" content="Folio – Handbuch · 0.12.0">
+  <meta property="og:description" content="Folio – Handbuch · 0.13.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/Handbuch.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -69,42 +69,84 @@
       </details>
       <article><h1 id="folio--handbuch">Folio – Handbuch</h1>
 
-<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.12.0.</p>
+<p>Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten, verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.13.0.</p>
 <p>Wer Folio prüft oder am Code arbeitet, findet im <a href="Testhandbuch.html">Testhandbuch</a> und im <a href="Entwicklerhandbuch.html">Entwicklerhandbuch</a>, was hier fehlt.</p>
 <p>Die <a href="https://github.com/HendrikReh/Folio/blob/main/LICENSE">Lizenz des aktuellen Quellstands</a> erlaubt nur die nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir. Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.</p>
 <h2 data-alternate="Manual.html#1-the-essentials-first" id="1-das-wichtigste-vorab">1. Das Wichtigste vorab</h2>
 <ul>
-<li><strong>Originale bleiben unberührt.</strong> Folio kopiert und verschiebt beim Import nichts und schreibt nie in eine Bilddatei. Bewertungen, Stichwörter und Entwicklungen stehen im Katalog. Die einzige Stelle, an der Folio Originale anfasst, ist der Befehl, abgelehnte Fotos in den Papierkorb von macOS zu legen, und der fragt vorher.</li>
+<li><strong>Originale bleiben unberührt.</strong> Folio verschiebt kein Foto und schreibt nie in eine Bilddatei. Beim Import lässt es die Fotos an ihrem Ort oder legt, wenn du willst, Kopien davon in einen Ordner deiner Wahl. Bewertungen, Stichwörter und Entwicklungen stehen im Katalog. Folio löscht auch kein Foto: Abgelehnte Fotos verschwinden auf Wunsch aus dem Katalog, ihre Dateien bleiben, wo sie sind.</li>
 <li><strong>Der Katalog</strong> ist ein Paket, anfangs <code>~/Pictures/Folio/Folio.folio</code>. Darin liegen die Datenbank, die Vorschauen und die Backups. Du kannst <a href="#3-das-fenster">mehrere Kataloge</a> führen.</li>
-<li><strong>Umstieg.</strong> Öffnet diese Version einen älteren Katalog zum ersten Mal, sichert Folio die Datenbank und stellt sie dann um. Folio 0.11.0 kann den umgestellten Katalog noch öffnen, kennt aber Gruppen und neue Arten von Regeln nicht, siehe <a href="#6-ordnen-sammlungen-stichwörter-stapel">Abschnitt 6</a>.</li>
+<li><strong>Umstieg.</strong> Öffnet diese Version einen älteren Katalog zum ersten Mal, sichert Folio die Datenbank und stellt sie dann um. Folio 0.12.0 kann den umgestellten Katalog noch öffnen, kennt aber ausgeschlossene Fotos nicht und nimmt sie wieder auf, wenn du ihren Ordner importierst. Smart-Sammlungen, die nach beschädigten Dateien suchen, zeigt es leer, siehe <a href="#6-ordnen-sammlungen-stichwörter-stapel">Abschnitt 6</a>.</li>
 <li><strong>Laufwerke dürfen fehlen.</strong> Folio merkt sich jedes Laufwerk an seiner Kennung, nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine Fotos im Katalog sichtbar und lassen sich sichten. Wofür das Original nötig ist, steht in <a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>.</li>
 <li><strong>Sprache:</strong> Deutsch oder Englisch, umstellbar in den Einstellungen (⌘,).</li>
 </ul>
 <h2 data-alternate="Manual.html#2-first-steps" id="2-erste-schritte">2. Erste Schritte</h2>
-<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.12.0/Folio-0.12.0-macOS-arm64.zip">Folio für Mac laden</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.12.0/SHA256SUMS">SHA-256-Prüfsumme</a></p>
+<p><strong><a href="https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip">Folio für Mac laden</a></strong> · <a href="https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS">SHA-256-Prüfsumme</a></p>
 <p>Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die ZIP-Datei und ziehe <code>Folio.app</code> in den Ordner „Programme“. Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.</p>
 <p>Wenn du Folio selbst aus dem Quellcode bauen möchtest, installiere Xcode 16 oder neuer und führe im Projektordner diesen Befehl aus.</p>
 <pre class="bash"><code>swift run -c release Folio</code></pre>
 <p><a href="assets/screens/start-de.webp"><img width="1440" height="910" loading="lazy" src="assets/screens/start-de.webp" alt="Das leere Fenster von Folio mit dem Knopf „Fotos oder Ordner hinzufügen“ in der Mitte und Import oben rechts"></a></p>
 <ol type="1">
 <li>Folio öffnen. Ein neuer Katalog ist leer und sieht aus wie im Bild oben.</li>
-<li>In der Mitte auf <strong>Fotos oder Ordner hinzufügen …</strong> oder oben rechts auf <strong>+ Import</strong> klicken oder ⇧⌘I drücken. Unter <strong>Fotos oder Ordner hinzufügen</strong> ein Foto auswählen oder mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch Ordner auswählen. Auf <strong>Hinzufügen</strong> klicken. Nur bei ausgewählten Ordnern liest Folio die Unterordner mit ein.</li>
+<li>In der Mitte auf <strong>Fotos oder Ordner hinzufügen …</strong> oder oben rechts auf <strong>+ Import</strong> klicken oder ⇧⌘I drücken. Unter <strong>Fotos oder Ordner hinzufügen</strong> ein Foto auswählen oder mit gedrückter ⌘-Taste mehrere markieren. Im selben Dialog lassen sich auch Ordner auswählen. Auf <strong>Hinzufügen</strong> klicken. Einzeln ausgewählte Fotos kommen sofort dazu.</li>
+<li>Bei einem Ordner und bei allem auf einer Speicherkarte zeigt Folio erst die Fotos, samt denen der Unterordner. Nimm das Häkchen weg, wo du ein Foto nicht willst, und klicke auf <strong>… Fotos hinzufügen</strong> oder <strong>… Fotos kopieren</strong>.</li>
 <li>Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster läuft der Fortschritt mit.</li>
 <li>Ein Doppelklick zeigt ein Foto groß. P wählt es aus, 1 bis 5 geben ihm Sterne, D öffnet es zum Entwickeln, und G führt zurück ins Raster. Der nächste Abschnitt zeigt, wo du was findest.</li>
 </ol>
+<p><strong>Aus einem Ordner auswählen.</strong> Neue Fotos sind angehakt. Das Ansehen ändert am Katalog nichts, und mit „Abbrechen“ bleibt alles, wie es war.</p>
+<p><a href="assets/screens/import-de.webp"><img width="1164" height="794" loading="lazy" src="assets/screens/import-de.webp" alt="Das Importfenster mit den Ordnern links, den angehakten Fotos in der Mitte und darunter der Wahl zwischen Hinzufügen und Kopieren, den neuen Namen und den Stichwörtern"></a></p>
+<ul>
+<li>Das Häkchen eines Ordners links steht für alle Fotos darin und darunter. So lässt du zum Beispiel den Ordner eines anderen Programms aus. Ein Klick auf den Namen zeigt nur die Fotos dieses Ordners.</li>
+<li>„Alle“ und „Keine“ setzen oder entfernen die Häkchen der gezeigten Fotos.</li>
+<li>Mehrere auf einmal änderst du, indem du sie wie im Raster auswählst und eines ihrer Häkchen anklickst. Leertaste, P (Häkchen setzen) und X (entfernen) tun dasselbe.</li>
+<li>„Im Katalog“ steht an Fotos, die Folio schon hat. Sie lassen sich nicht anhaken, und „Fotos im Katalog ausblenden“ nimmt sie aus der Ansicht. „Geändert“ heißt, dass die Datei eine andere ist als die eingelesene; mit Häkchen liest Folio sie neu ein.</li>
+<li>„Ausgeschlossen“ steht an Fotos, die du aus dem Katalog genommen hast (<a href="#7-aufräumen">Abschnitt 7</a>). Sie sind nicht angehakt, und „Alle“ lässt sie aus. Hake sie selbst an, wenn du sie zurückholen willst.</li>
+<li>Die Stichwörter im Feld unten bekommt jedes Foto, das du hinzufügst, zu denen aus der Datei dazu. Mehrere trennst du mit Komma, „Orte &gt; Island“ legt Island unter Orte. Die Knöpfe daneben schlagen Stichwörter aus dem Katalog vor. Fotos, die schon im Katalog sind, bleiben, wie sie sind. Einzeln ausgewählte Fotos kommen ohne dieses Feld dazu; ihnen gibst du danach mit K Stichwörter (<a href="#6-ordnen-sammlungen-stichwörter-stapel">Abschnitt 6</a>).</li>
+</ul>
+<p><strong>Hinzufügen oder kopieren.</strong> Unter den Fotos wählst du, was mit den Dateien geschieht. <strong>Hinzufügen</strong> lässt sie, wo sie sind. <strong>Kopieren</strong> legt Kopien in einen Ordner von dir und nimmt diese in den Katalog auf. Das ist das Richtige für eine Speicherkarte und dort schon eingestellt.</p>
+<ul>
+<li>Den Ordner wählst du einmal, Folio merkt ihn sich. Er darf nicht auf der Karte liegen.</li>
+<li>Unterordner heißen nach dem Tag der Aufnahme, wie ihn die Uhr der Kamera zeigte: <code>2019/2019-09-29</code>, nur <code>2019-09-29</code>, oder keine.</li>
+<li>Fotos, die schon im Katalog sind, erkennt Folio am Inhalt, auch wenn sie dort anders heißen. Sie tragen „Im Katalog“ und sind nicht angehakt. Verglichen werden Größe, Anfang und Ende der Datei; einen Schaden dazwischen bemerkt das nicht. Willst du ein solches Foto trotzdem kopieren, hake es selbst an.</li>
+<li>Hat „Foto › Originale auf Schäden prüfen“ die Datei im Katalog als beschädigt erkannt (<a href="#7-aufräumen">Abschnitt 7</a>), gilt ein heiles Foto als neu und wird kopiert. Die beschädigte Datei bleibt daneben liegen. Prüfe den Bestand also, bevor du eine Karte leerst, deren Fotos schon im Katalog sind.</li>
+<li>Ein Foto, das der Katalog nur von der Karte selbst kennt, gilt nicht als im Katalog. Du kannst es noch kopieren.</li>
+<li>Ein RAW, das JPEG gleichen Namens und ihre XMP-Dateien bleiben zusammen. Liegt im Ordner schon ein anderes Foto dieses Namens, bekommen alle eine Nummer: <code>IMG_0001-2.CR2</code>.</li>
+<li>Jede Kopie liest Folio wieder ein und vergleicht sie vollständig mit dem, was es von der Karte gelesen hat. Weicht sie ab, wird sie verworfen und gemeldet. Eine Datei in deinem Ordner ersetzt Folio nie.</li>
+<li><strong>Abbrechen</strong> unten im Fenster beendet den Import nach dem laufenden Foto. Was bis dahin kopiert ist, steht im Katalog. Importiere die Karte noch einmal, um den Rest zu kopieren.</li>
+</ul>
+<p><strong>Neue Namen für die Kopien.</strong> Mit <strong>Umbenennen</strong> heißen die Kopien nach einem Muster aus Text und Platzhaltern. Die Zeile darunter zeigt, wohin das erste angehakte Foto kommt und wie es heißen wird. Die Dateien auf der Karte behalten ihre Namen.</p>
+<ul>
+<li><strong>Einfügen</strong> setzt einen Platzhalter ein: <code>{name}</code> Originalname, <code>{date}</code> Datum, <code>{time}</code> Uhrzeit und <code>{seq}</code> laufende Nummer. <code>{date}_Island_{seq}</code> ergibt <code>2019-09-29_Island_0001.CR2</code>. Datum und Uhrzeit sind die der Kamerauhr, die Endung bleibt.</li>
+<li>Für die laufende Nummer wählst du den Startwert und die Stellenzahl. Gezählt wird in der Reihenfolge der Vorschau. Liegen im Ordner schon Fotos dieses Musters, geht es hinter der höchsten Nummer weiter.</li>
+<li>Ein RAW, sein JPEG und ihre XMP-Dateien bekommen denselben neuen Namen. Was ein Programm aus dem RAW gemacht hat, behält seinen Zusatz, wenn das RAW mitkopiert wird: Aus <code>IMG_1-DxO.dng</code> wird <code>Island_0001-DxO.dng</code>.</li>
+<li>Ohne <code>{name}</code> oder <code>{seq}</code> können Fotos gleich heißen. Sie bekommen dann eine Nummer: <code>Island.CR2</code>, <code>Island-2.CR2</code>.</li>
+<li>Das Menü am Ende der Zeile sichert das Muster unter einem Namen und holt gesicherte zurück. Zum Ändern wählst du eines, bearbeitest es und sicherst es unter demselben Namen. „Muster löschen“ entfernt eines.</li>
+<li>Den alten Namen merkt sich Folio nicht. Lass <code>{name}</code> im Muster, wenn du ihn noch brauchst.</li>
+</ul>
+<p>Die Karte liest Folio nur. Es leert sie nicht und wirft sie nicht aus. Sieh dir das Ergebnis an, bevor du sie formatierst: Fehler stehen unter „Aktivität“ unten im Fenster. Videos werden nicht kopiert.</p>
+<p><strong>Aus Apple Fotos.</strong> Wähle <strong>Ablage › Aus Apple Fotos kopieren …</strong> und suche die Fotos in Apples eigenem Fenster aus. Folio lädt dann ihre Originale, zeigt sie wie oben und kopiert sie in deinen Ordner. Neue Namen und Stichwörter gehen genauso.</p>
+<ul>
+<li>Beim ersten Mal fragt macOS, ob Folio auf deine Fotos zugreifen darf. Einen Zugriff nur zum Lesen kennt macOS nicht, Folio ändert an der Mediathek aber nichts. Hast du abgelehnt, erlaube es in den Systemeinstellungen unter „Datenschutz &amp; Sicherheit“ &gt; „Fotos“.</li>
+<li>Du bekommst das Foto, wie es in Apple Fotos kam, ohne deine Bearbeitung dort. Von einem Paar aus RAW und JPEG bekommst du beide Dateien, von einem Live Photo das Bild ohne das Video.</li>
+<li>Originale, die nur in iCloud liegen, werden heruntergeladen. Das kann dauern; <strong>Abbrechen</strong> beendet es.</li>
+<li>Bis sie kopiert sind, liegen die Originale in einem temporären Ordner auf dem Startlaufwerk, das dafür Platz braucht. Nach dem Import oder beim Abbrechen löscht Folio den Ordner.</li>
+<li>Alben, Titel, Stichwörter, Favoriten und berichtigte Daten oder Orte bleiben in Apple Fotos.</li>
+<li>Dateitypen, die Folio nicht liest, etwa GIF, fehlen. Wie viele Fotos nicht geladen wurden, steht in der untersten Zeile; der Mauszeiger darauf zeigt, warum.</li>
+</ul>
 <p>Beim Import liest Folio Aufnahmedaten, Kamera, Objektiv, Aufnahmeort und Stichwörter aus der Datei und legt eine Miniatur an. Liegt eine XMP-Datei neben dem Foto (<code>IMG_0001.xmp</code> zu <code>IMG_0001.CR2</code>), übernimmt Folio daraus Stichwörter, Bewertung und, wenn sie von Folio stammt, Markierung und Entwicklung.</p>
 <p>Hochformate stellt Folio aufrecht. Ist an einer Canon die automatische Bilddrehung abgeschaltet, steht in der Datei „aufrecht“, auch wenn die Kamera hochkant war. Bei RAW-Dateien (CR2) und den DNGs, die DxO PureRAW daraus macht, sieht Folio dann in den Kameradaten nach, wie sie wirklich gehalten wurde.</p>
-<p>Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos nachzuziehen: Unveränderte Dateien überspringt Folio. Ein abgebrochener Import geht genauso weiter.</p>
-<p>Fotos und Ordner kannst du auch aus dem Finder mit Folio öffnen („Öffnen mit“). Folio importiert sie in den geöffneten Katalog und geht in ihren Ordner. Hast du Fotos statt eines Ordners geöffnet, sind sie ausgewählt.</p>
+<p>Denselben Ordner später noch einmal hinzuzufügen ist der Weg, neue Fotos nachzuziehen: Nur sie sind angehakt. Ein abgebrochener Import geht genauso weiter.</p>
+<p>Fotos und Ordner kannst du auch aus dem Finder mit Folio öffnen („Öffnen mit“). Folio fügt sie sofort dem geöffneten Katalog hinzu, auch einen Ordner, ohne sie zu kopieren, und geht in ihren Ordner. Hast du Fotos statt eines Ordners geöffnet, sind sie ausgewählt.</p>
 <p>Unterstützt werden RAW-Dateien (unter anderem CR2, CR3, ARW, DNG) sowie JPEG, HEIC, TIFF und PNG, gleich ob die Endung groß oder klein geschrieben ist (<code>.jpg</code>, <code>.JPG</code>, <code>.jpeg</code>). Versteckte Dateien und Pakete überspringt der Import. DNG-Dateien aus DxO PureRAW und die DNG-Dateien, die Folio selbst exportiert, liest Folio wie jedes RAW (<a href="#8-entwickeln">Abschnitt 8</a> und <a href="#11-exportieren">Abschnitt 11</a>).</p>
+<p><strong>Unvollständige Dateien.</strong> Bricht das Kopieren einer Karte ab, fehlt einem RAW das Ende. Seine eingebettete Vorschau steht am Anfang und sieht trotzdem gut aus. Folio vergleicht deshalb beim Import die Länge der Datei mit dem, was sie enthalten soll. Ein unvollständiges RAW kommt dennoch in den Katalog; „Aktivität“ nennt seinen Namen und wie viel mindestens fehlt. Ein DNG, dessen Hauptbild unvollständig ist, lehnt Folio ab. <a href="#7-aufräumen">Abschnitt 7</a> zeigt, wo du beschädigte Dateien findest und wie du auch die RAW-Daten prüfst.</p>
 <p><strong>DNG-Import.</strong> Folio erkennt DNGs auch an ihrem Inhalt, wenn sie auf <code>.tif</code> oder <code>.tiff</code> enden. Es prüft, ob die Streifen oder Kacheln des Hauptbilds vollständig vorliegen, auch wenn die Vorschau intakt aussieht. Der RAW-Decoder von macOS kann unkomprimierte lineare 8-Bit-DNGs weiß anzeigen. Folio meldet diese Dateien als nicht unterstützt.</p>
 <p>Bei <strong>linearen DNGs mit Gleitkommawerten</strong> liest Folio Float16 unkomprimiert oder mit Deflate und Prädiktor 3. Ohne Vorhersage (Prädiktor fehlt oder hat den Wert 1) kann Deflate schwarze oder verzerrte Bilder liefern. Folio lehnt diese Kombination und Gleitkommadateien mit 24 oder 32 Bit ab, die macOS nicht entwickeln kann. Das gilt auch beim Export aus älteren Katalogen. Das Original aufbewahren und im ursprünglichen Programm eine Kopie als lineares DNG mit 16-Bit-Ganzzahlen oder als 16-Bit-TIFF speichern. Folios eigene DNG-Exporte verwenden 16-Bit-Ganzzahlen und sind davon unberührt.</p>
 <p>Ungültige XMP-Bewertungen ignoriert Folio. Es übernimmt ganze Sterne von 1 bis 5, auch in der Schreibweise <code>4.0</code>.</p>
 <h2 data-alternate="Manual.html#3-the-window" id="3-das-fenster">3. Das Fenster</h2>
 <p><a href="assets/screens/window-de.webp"><img width="1440" height="910" loading="lazy" src="assets/screens/window-de.webp" alt="Das Bibliotheksfenster im Raster. Nummern zeigen Bibliothek, Raster, Fotodetails, Filterleiste, Ansichten, Import und Export und den Knopf für den Filmstreifen"></a></p>
 <ol type="1">
-<li><strong>Bibliothek</strong> links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner, eine Sammlung, ein Stichwort oder eine Person. Beim Zuklappen bleibt die Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.</li>
-<li><strong>Raster</strong> in der Mitte. Mit dem Regler unten rechts änderst du die Größe der Miniaturen. Unten links steht, wie viele Fotos ausgewählt sind.</li>
+<li><strong>Bibliothek</strong> links. Wähle Alle Fotos, Abgelehnt, Duplikate, einen Ordner, eine Sammlung, ein Stichwort oder eine Person. „Beschädigte Dateien“ steht nur da, wenn Folio welche kennt. Beim Zuklappen bleibt die Auswahl erhalten. Der Navigator zeigt das aktuelle Foto.</li>
+<li><strong>Raster</strong> in der Mitte. Mit dem Regler unten rechts änderst du die Größe der Miniaturen. Ganz rechts füllen vier Fotos das Raster, gleich wie groß das Fenster ist. Unten links steht, wie viele Fotos ausgewählt sind.</li>
 <li><strong>Fotodetails</strong> rechts im Raster und in der Lupe. Die Überschrift nennt das Foto oder die Zahl der ausgewählten Fotos. Das Histogramm nutzt die gespeicherte Miniatur und funktioniert daher auch offline. Für feine Tonwerte nutze die Ansicht Entwickeln. Bewertung und Schnellentwicklung gelten im Raster für die Auswahl, in der Lupe für das aktuelle Foto. Hier kannst du auch Metadaten lesen und Stichwörter, Titel und Beschreibung bearbeiten.</li>
 <li><strong>Filterleiste</strong> über dem Raster und der Karte. Suche oder filtere nach Kamera, Objektiv, Stichwort, Bewertung und Markierung. Ein gesetzter Filter ist farbig hervorgehoben. Das Diagrammsymbol rechts öffnet die Zeitleiste unter der Leiste.</li>
 <li><strong>Ansichten.</strong> Wechsle zwischen Raster (G), Lupe (E), Entwickeln (D) und Karte (M).</li>
@@ -127,7 +169,7 @@
 <li>Zum Verschieben oder Umbenennen eines Katalogs beende Folio und öffne ihn danach am neuen Ort.</li>
 </ul>
 <h2 data-alternate="Manual.html#4-finding-photos" id="4-fotos-finden">4. Fotos finden</h2>
-<p><strong>Suchfeld (⌘F).</strong> Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern, den Namen der Personen, Titel und Beschreibung.</p>
+<p><strong>Suchfeld (⌘F).</strong> Sucht in Dateiname, Ordner, Kamera, Objektiv, Stichwörtern und den Stichwörtern darüber, den Namen der Personen, Titel und Beschreibung.</p>
 <table>
 <thead>
 <tr>
@@ -175,16 +217,23 @@
 <li><em>Sammlung:</em> mit dem <strong>+</strong> neben „Sammlungen“ anlegen, Fotos über „Foto › Zur Sammlung hinzufügen“ hineinlegen. Die Entf-Taste nimmt ein Foto wieder heraus; es bleibt im Katalog.</li>
 <li><em>Smart-Sammlung:</em> hat stattdessen eine Regel und zeigt immer die Fotos, die dazu passen. Lege sie mit „Ablage › Neue Smart-Sammlung …“ oder dem <strong>+</strong> an. Gesetzte Filter stehen dann schon als Bedingungen da.</li>
 </ul>
-<p><strong>Die Regel einer Smart-Sammlung.</strong> Wähle, ob Fotos alle Bedingungen erfüllen, mindestens eine oder keine davon. Eine Bedingung betrifft die Bewertung (mindestens, genau oder höchstens), die Markierung, eine oder mehrere Farben, ein Stichwort, eine Person, Gesichter, das Aufnahmedatum, die Kamera, das Objektiv, einen Ordner, eine Sammlung, den Suchtext oder Duplikate. + fügt eine Bedingung hinzu, − entfernt eine. Unten steht, wie viele Fotos passen. Ein Ordner zählt ohne seine Unterordner, ein Stichwort mit denen darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbeiten …“ oder „Bearbeiten …“ im Kontextmenü. Ein Ort von der Karte oder eine Regel in der Regel bleibt eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt eine Sammlung mit neuen Teilen in der Regel leer; der Tooltip in der Seitenleiste nennt den Grund.</p>
+<p><strong>Die Regel einer Smart-Sammlung.</strong> Wähle, ob Fotos alle Bedingungen erfüllen, mindestens eine oder keine davon. Eine Bedingung betrifft die Bewertung (mindestens, genau oder höchstens), die Markierung, eine oder mehrere Farben, ein Stichwort, eine Person, Gesichter, das Aufnahmedatum, die Kamera, das Objektiv, einen Ordner, eine Sammlung, den Suchtext, Duplikate oder beschädigte Dateien. + fügt eine Bedingung hinzu, − entfernt eine. Unten steht, wie viele Fotos passen. Ein Ordner zählt ohne seine Unterordner, ein Stichwort mit denen darunter. Später änderst du die Regel mit „Ablage › Smart-Sammlung bearbeiten …“ oder „Bearbeiten …“ im Kontextmenü. Ein Ort von der Karte oder eine Regel in der Regel bleibt eine einzelne Bedingung, die du nur entfernen kannst. Folio 0.11 und älter zeigt eine Sammlung mit neuen Teilen in der Regel leer, Folio 0.12 eine mit beschädigten Dateien; der Tooltip in der Seitenleiste nennt den Grund.</p>
 <p><a href="assets/screens/collection-de.webp"><img width="684" height="343" loading="lazy" src="assets/screens/collection-de.webp" alt="Die Regel einer Smart-Sammlung mit drei Bedingungen, unten links die Zahl der passenden Fotos"></a></p>
-<p><strong>Sammlungsgruppen.</strong> Eine Gruppe enthält Sammlungen und weitere Gruppen, etwa „Reisen“ mit einer Gruppe für jede Reise. Lege sie mit „Neue Sammlungsgruppe …“ im <strong>+</strong>-Menü an, in einer anderen Gruppe über deren Kontextmenü. „Verschieben nach“ im Kontextmenü legt eine Sammlung oder Gruppe in eine andere oder zurück auf die oberste Ebene. Eine Gruppe zeigt die Fotos aller Sammlungen darin, auch die aus den Gruppen in ihr. Ein Foto, das in mehreren davon liegt, zählt einmal. Der Pfeil klappt eine Gruppe zu. Löschst du eine Gruppe, geht sonst nichts verloren: Ihr Inhalt rückt eine Ebene höher. Die Befehle im Menü „Ablage“ legen eine Sammlung in der ausgewählten Gruppe an. Folio 0.11 und älter zeigt alle Sammlungen in einer Liste.</p>
+<p><strong>Sammlungsgruppen.</strong> Eine Gruppe enthält Sammlungen und weitere Gruppen, etwa „Reisen“ mit einer Gruppe für jede Reise. Lege sie mit „Neue Sammlungsgruppe …“ im <strong>+</strong>-Menü an, in einer anderen Gruppe über deren Kontextmenü. Eine Gruppe zeigt die Fotos aller Sammlungen darin, auch die aus den Gruppen in ihr. Ein Foto, das in mehreren davon liegt, zählt einmal. Der Pfeil klappt eine Gruppe zu. Löschst du eine Gruppe, geht sonst nichts verloren: Ihr Inhalt rückt eine Ebene höher. Die Befehle im Menü „Ablage“ legen eine Sammlung in der ausgewählten Gruppe an. Folio 0.11 und älter zeigt alle Sammlungen in einer Liste.</p>
+<p><strong>Sammlungen und Gruppen verschieben.</strong> Ziehe sie in der Seitenleiste. Ein Rahmen zeigt, wohin sie kommen:</p>
+<ul>
+<li>auf eine Gruppe: hinein,</li>
+<li>auf eine Sammlung: daneben, also in dieselbe Gruppe,</li>
+<li>auf die Überschrift „Sammlungen“: zurück auf die oberste Ebene.</li>
+</ul>
+<p>Eine Gruppe nimmt alles mit, was in ihr liegt. In sich selbst oder in eine Gruppe darin lässt sie sich nicht legen. „Verschieben nach“ im Kontextmenü macht dasselbe ohne Ziehen, und ⌘Z nimmt beides zurück.</p>
 <p>Die Menüs „Ablage“, „Bearbeiten“ und „Darstellung“ liefert macOS. Sie heißen „File“, „Edit“ und „View“, wenn das System auf Englisch läuft.</p>
 <p><strong>Stichwörter.</strong> K öffnet für die ausgewählten Fotos den Stichwort-Dialog: Namen eintippen (mehrere mit Komma getrennt), Vorschläge übernehmen, vorhandene entfernen. „Island“ und „island“ sind dasselbe Stichwort. Die Seitenleiste listet alle Stichwörter. Umbenennen gilt für alle Fotos; gibt es den neuen Namen schon, legt Folio beide zusammen.</p>
 <p><strong>Stichwörter in einer Hierarchie.</strong> Ein Stichwort kann unter einem anderen stehen, etwa „Island“ unter „Orte“:</p>
 <ul>
 <li>Im Stichwort-Dialog legt „Orte &gt; Island“ beide an und ordnet sie so. Ein Stichwort, das schon einen Platz hat, behält ihn.</li>
 <li>In der Seitenleiste legt das Kontextmenü eines Stichworts ein Unterstichwort an („Neues Unterstichwort …“) oder ordnet es anders ein („Verschieben nach“). „Ablage › Neues Stichwort …“ legt eines unter dem gewählten an.</li>
-<li>Ein Stichwort zeigt auch die Fotos seiner Unterstichwörter, und seine Zahl in der Seitenleiste zählt sie mit. Das Suchfeld findet ein Foto dagegen nur unter seinen eigenen Stichwörtern.</li>
+<li>Ein Stichwort zeigt auch die Fotos seiner Unterstichwörter, und seine Zahl in der Seitenleiste zählt sie mit. Das Suchfeld findet sie auch: „orte“ findet ein Foto mit „Island“.</li>
 <li>Ein gelöschtes Stichwort gibt seine Unterstichwörter an das darüber ab.</li>
 <li>Sidecars und Exporte nennen ein Foto mit „Island“ auch unter „Orte“. In den Sidecars steht die Hierarchie so, wie Lightroom sie schreibt und liest, und ein Import übernimmt sie von dort.</li>
 </ul>
@@ -195,9 +244,44 @@
 <li>Ein Filter findet auch Fotos im Inneren eines Stapels: Passt das oberste Foto nicht, zeigt Folio das erste passende.</li>
 </ul>
 <h2 data-alternate="Manual.html#7-cleaning-up" id="7-aufräumen">7. Aufräumen</h2>
-<p><strong>Abgelehnt.</strong> Der Eintrag in der Seitenleiste sammelt alle mit X abgelehnten Fotos. U nimmt eine Ablehnung zurück. Erst „… in den Papierkorb legen“ und eine Rückfrage legen die Originale der gezeigten Fotos samt XMP-Dateien in den Papierkorb von macOS und nehmen die Fotos aus dem Katalog. Endgültig gelöscht wird nichts. Fotos auf nicht angeschlossenen Laufwerken bleiben unberührt.</p>
-<p>Warte vor der Rückfrage zum Papierkorb, bis Suche und Seitenleiste aktualisiert sind. Folio merkt sich die angezeigten Fotos und prüft ihre Ablehnung nochmals. Bei Zugriffsfehlern bleibt das Original im Katalog. Fehler beim Verschieben der Sidecars stehen unter „Aktivität“.</p>
+<p><strong>Abgelehnt.</strong> Der Eintrag in der Seitenleiste sammelt alle mit X abgelehnten Fotos. U nimmt eine Ablehnung zurück. „… aus dem Katalog ausschließen …“ und eine Rückfrage nehmen die gezeigten Fotos aus dem Katalog, samt Bewertungen, Stichwörtern, Sammlungen und Entwicklungen. Die Dateien und ihre XMP-Dateien bleiben unverändert auf dem Laufwerk. Es muss dafür nicht angeschlossen sein.</p>
+<p>Ausgeschlossene Fotos bleiben draußen, auch wenn du ihren Ordner erneut hinzufügst; dort sind sie gekennzeichnet und nicht angehakt. So holst du sie zurück:</p>
+<ul>
+<li>Hake sie beim Hinzufügen ihres Ordners an oder öffne das Foto selbst mit Folio.</li>
+<li>„Ablage › Ausgeschlossene wieder hinzufügen …“ liest alle ein, deren Laufwerk angeschlossen ist.</li>
+<li><code>folio-cli import --include-excluded</code> tut das für einen Ordner.</li>
+</ul>
+<p>Sie kommen mit dem zurück, was in den Dateien und ihren XMP-Dateien steht. Was du ihnen nur in Folio gegeben hattest, ist weg. Liegt unter demselben Namen inzwischen ein anderes Foto, liest Folio es ganz normal ein.</p>
+<p>Warte vor dem Ausschließen, bis Suche und Seitenleiste aktualisiert sind. Folio merkt sich die Fotos, die bei der Rückfrage zu sehen waren, und prüft ihre Ablehnung nochmals.</p>
 <p><strong>Duplikate</strong> zeigt mögliche Treffer. „Überzählige ablehnen“ vergleicht die vollständigen Dateien im gesamten Katalog. Fehlende, unlesbare oder verschiedene Dateien und Gruppen mit unterschiedlicher Entwicklung, Beschriftung oder benannten Gesichtern bleiben zur Prüfung unter „Aktivität“ stehen. In bestätigten Gruppen übernimmt die verbleibende Kopie Stichwörter, Sammlungen und beste Bewertung.</p>
+<p><strong>Beschädigte Dateien</strong> steht in der Seitenleiste, sobald Folio welche kennt. Hier liegen Fotos, deren Datei unvollständig ist oder deren RAW-Daten beschädigt sind. Was zutrifft, sagen die Fotodetails unter „Zustand“. Das Bild im Raster ist oft nur noch die eingebettete Vorschau. Reparieren kann Folio solche Dateien nicht: Hole sie aus einem Backup an denselben Ort und wähle „Erneut prüfen“. Ist die Datei heil, verschwindet der Vermerk.</p>
+<p>Der Import sieht nur nach, ob neue Dateien vollständig sind. „Foto › Originale auf Schäden prüfen“ liest auch die RAW-Daten, für die Auswahl oder, wenn kein Foto ausgewählt ist, für alle gezeigten Fotos. Damit prüfst du auch, was schon lange im Katalog ist. Die Dateien werden nur gelesen, ihr Laufwerk muss angeschlossen sein. Bei einem großen Bestand dauert das: 69.525 RAWs und TIFFs auf einer externen SSD brauchten auf einem Mac mit M4 Pro, der nebenher viel zu tun hatte, 36 Minuten. Unter „Aktivität“ kannst du die Prüfung abbrechen; was schon geprüft ist, bleibt vermerkt.</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Ist die Datei vollständig?</th>
+<th>Sind die RAW-Daten heil?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CR2, verlustfrei komprimiertes DNG</td>
+<td>wird geprüft</td>
+<td>wird geprüft</td>
+</tr>
+<tr>
+<td>ARW, NEF, RAF, TIFF, andere DNGs</td>
+<td>wird geprüft</td>
+<td>nicht prüfbar</td>
+</tr>
+<tr>
+<td>CR3, ORF, RW2, JPEG, HEIC, PNG</td>
+<td>nicht prüfbar</td>
+<td>nicht prüfbar</td>
+</tr>
+</tbody>
+</table>
 <h2 data-alternate="Manual.html#8-developing" id="8-entwickeln">8. Entwickeln</h2>
 <p>D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur eine Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt sich zurücknehmen (⌘Z) oder ganz zurücksetzen.</p>
 <p><a href="assets/screens/develop-de.webp"><img width="1440" height="910" loading="lazy" src="assets/screens/develop-de.webp" alt="Die Ansicht Entwickeln mit dem Foto in der Mitte und Histogramm und Reglern rechts"></a></p>
@@ -329,7 +413,7 @@
 </ul>
 <p>Ein TIFF aus einem Foto mit 24 Megapixeln hat etwa 145 MB, mit Ebenen mehr. Bei mehr als zehn Fotos auf einmal fragt Folio vorher nach. Ein Foto, dessen Original auf einem nicht angeschlossenen Laufwerk liegt, lässt sich nicht in einer Bildbearbeitung öffnen.</p>
 <h2 data-alternate="Manual.html#10-map-similar-photos-people" id="10-karte-ähnliche-fotos-personen">10. Karte, ähnliche Fotos, Personen</h2>
-<p><strong>Karte (M).</strong> Zeigt, wo die Fotos aufgenommen wurden, die gerade zum Filter passen. Nahe beieinander liegende Fotos teilen sich eine Marke mit ihrer Anzahl; beim Hineinzoomen teilen sich die Marken auf. Ein Klick auf eine Marke zeigt ihre Fotos im Raster. In der Filterleiste steht dann „Ort“, ein Klick darauf hebt die Wahl auf. Auf der Karte erscheinen nur Fotos, in denen die Kamera den Aufnahmeort gespeichert hat. Die Karte braucht eine Internetverbindung.</p>
+<p><strong>Karte (M).</strong> Zeigt, wo die Fotos aufgenommen wurden, die gerade zum Filter passen. Nahe beieinander liegende Fotos teilen sich eine Marke mit ihrer Anzahl; beim Hineinzoomen teilen sich die Marken auf. Ein Klick auf eine Marke zeigt ihre Fotos im Raster. In der Filterleiste steht dann „Ort“, ein Klick darauf hebt die Wahl auf. Auf der Karte erscheinen nur Fotos, in denen die Kamera den Aufnahmeort gespeichert hat; ein Foto, das ohne GPS-Empfang entstanden ist, hat keinen Ort. Die Karte braucht eine Internetverbindung.</p>
 <p><strong>Bildanalyse.</strong> „Ähnliche Fotos“ und alles über Personen brauchen die Bildanalyse. Sie ist anfangs aus. Eingeschaltet (Einstellungen › Allgemein › Bildanalyse) sieht sich Folio einmal die Miniatur jedes Fotos an und merkt sich, wie es aussieht. Gesichter sucht es in der Standard-Vorschau, wo es eine gibt, sonst in der Miniatur; dort entgehen ihm kleine Gesichter. Das geschieht im Hintergrund auf diesem Mac, nichts wird übertragen. Neue Fotos kommen nach jedem Import dazu.</p>
 <p><strong>Ähnliche Fotos zeigen</strong> (Menü „Foto“). Zeigt zum gewählten Foto die Fotos des ganzen Katalogs, die ihm ähnlich sehen: dasselbe Motiv, dieselbe Szene, eine Serie. In der Filterleiste steht dann „Ähnliche Fotos“.</p>
 <p><strong>Personen benennen.</strong> Die Lupe zeigt über der Infoleiste die Gesichter des Fotos, von links nach rechts; die Taste mit dem Personensymbol in der Infoleiste blendet sie aus und ein. Ein Klick auf ein Gesicht fragt nach dem Namen: eintippen oder eine schon benannte Person wählen. Sieht ein Gesicht einer benannten Person ähnlich, steht darunter „Name?“ mit ✓ und ✗. ✗ heißt „nicht diese Person“, und Folio fragt danach nicht mehr.</p>
@@ -442,7 +526,7 @@
 <tr>
 <td>Standard</td>
 <td>2560 px</td>
-<td>Lupe</td>
+<td>Lupe und große Miniaturen im Raster</td>
 </tr>
 <tr>
 <td>1:1</td>
@@ -456,7 +540,7 @@
 </tr>
 </tbody>
 </table>
-<p>Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach Einstellung), beim Ansehen in der Lupe oder über „Foto › Vorschauen › Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen belegen höchstens den eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.</p>
+<p>Standard- und 1:1-Vorschauen entstehen nach dem Import im Hintergrund (je nach Einstellung), beim Ansehen in der Lupe oder groß im Raster oder über „Foto › Vorschauen › Standard-Vorschauen erstellen“ und „1:1-Vorschauen erstellen“. Standard-Vorschauen belegen höchstens den eingestellten Platz; ist er voll, gehen die am längsten nicht angesehenen. 1:1-Vorschauen werden einige Tage nach dem letzten Ansehen gelöscht.</p>
 <p><strong>Smart-Vorschauen</strong> entstehen nur auf Wunsch: „Foto › Vorschauen › Smart-Vorschauen erstellen“, für die Auswahl oder für alle gezeigten Fotos. Sie brauchen etwa 1 MB je Foto und werden nie von selbst gelöscht.</p>
 <p><strong>Miniaturen</strong> schreibt Folio beim Import und danach nur, wenn sich die Datei ändert oder das Foto entwickelt wird. Stimmt eine Miniatur nicht, etwa weil sie gestaucht oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Vorschauen › Miniaturen neu erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein Foto ausgewählt ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt die neuen Miniaturen sofort.</p>
 <ul>
@@ -502,8 +586,8 @@
 <td>Nein, solche Fotos werden übersprungen</td>
 </tr>
 <tr>
-<td>In den Papierkorb legen</td>
-<td>Nein, solche Fotos bleiben unberührt</td>
+<td>Abgelehnte Fotos ausschließen</td>
+<td>Ja, zum Zurückholen braucht es das Laufwerk</td>
 </tr>
 </tbody>
 </table>
@@ -635,7 +719,7 @@
 </tr>
 <tr>
 <td>⌘Z, ⇧⌘Z</td>
-<td>Bewertungen, Markierungen und Entwicklungsschritte zurücknehmen oder wiederholen</td>
+<td>Bewertungen, Markierungen, Entwicklungsschritte und das Verschieben von Sammlungen und Gruppen zurücknehmen oder wiederholen</td>
 </tr>
 <tr>
 <td>⌘F</td>
@@ -665,9 +749,15 @@
 <p><code>folio-cli</code> erledigt dieselben Aufgaben ohne Fenster, etwa für große Importe oder Skripte. Ohne <code>--catalog</code> arbeitet es mit dem Katalog <code>~/Pictures/Folio/Folio.folio</code>, gleich welcher Katalog in der App offen ist.</p>
 <p>Die Befehle <code>import</code> und <code>export</code> arbeiten den Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale ohne Smart-Vorschau. Übersprungene unveränderte Dateien beim Import und erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg. Nummerierte DNGs ohne Metadaten des Originals schreibt <code>--format dng --no-metadata --name '{seq}'</code>.</p>
 <pre class="bash"><code>folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
+folio-cli import --include-excluded /Volumes/Fotos/2016   # auch ausgeschlossene Fotos
+folio-cli import --keywords &quot;Orte &gt; Island, Reise&quot; /Volumes/Fotos/2016   # mit Stichwörtern für alle
+folio-cli import --copy-to ~/Pictures/Archiv /Volumes/KARTE/DCIM   # erst kopieren, nach 2019/2019-09-29
+folio-cli import --copy-to ~/Pictures/Archiv --subfolders day /Volumes/KARTE/DCIM   # oder nach Tagen, oder none
+folio-cli import --copy-to ~/Pictures/Archiv --rename &quot;{date}_Island_{seq}&quot; --start 1 --digits 3 /Volumes/KARTE/DCIM   # mit neuen Namen
 folio-cli stats                                 # Zahlen zum Katalog
 folio-cli previews --level standard             # fehlende Vorschauen erstellen
 folio-cli thumbnails --search sony              # Miniaturen neu erstellen
+folio-cli check --all                           # Originale auf Schäden prüfen
 folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
 folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name &quot;{date}_{name}&quot;
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # lineare DNGs
@@ -689,8 +779,9 @@ folio-cli external list                         # externe Entwickler und offene 
 folio-cli external send --developer Affinity --picked   # entwickelte Fotos in Affinity öffnen
 folio-cli external collect                      # Ergebnisse abholen, gesicherte TIFFs neu lesen
 folio-cli external collect --all                # auch ältere Ergebnisse suchen</code></pre>
-<p><code>export</code>, <code>smart</code> und <code>thumbnails</code> wählen Fotos mit <code>--search &lt;Text&gt;</code> (wie das Suchfeld), <code>--min-rating &lt;n&gt;</code>, <code>--picked</code> oder <code>--all</code>. <code>folio-cli &lt;Befehl&gt; --help</code> nennt alle Optionen.</p>
+<p><code>export</code>, <code>smart</code>, <code>thumbnails</code> und <code>check</code> wählen Fotos mit <code>--search &lt;Text&gt;</code> (wie das Suchfeld), <code>--min-rating &lt;n&gt;</code>, <code>--picked</code> oder <code>--all</code>. <code>folio-cli &lt;Befehl&gt; --help</code> nennt alle Optionen.</p>
 <p><code>thumbnails</code> erstellt Miniaturen aus den Originalen neu, auch wenn sich die Dateien nicht geändert haben; ein erneuter Import täte das nicht, weil er unveränderte Dateien überspringt. Der Befehl zählt mit, nennt am Ende, wie viele Miniaturen neu sind, wie viele Fotos er übersprungen hat, weil ihr Laufwerk nicht angeschlossen ist, und was nicht lesbar war. Einzelheiten stehen in <a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>.</p>
+<p><code>check</code> prüft Originale wie „Foto › Originale auf Schäden prüfen“ und nennt die beschädigten (<a href="#7-aufräumen">Abschnitt 7</a>). Mit <code>--quick</code> sieht es nur nach, ob die Dateien vollständig sind, und braucht dafür auch bei Zehntausenden nur Sekunden. Es liefert den Status 1, wenn eine Datei beschädigt ist, fehlt oder auf einem nicht angeschlossenen Laufwerk liegt. <code>import</code> nennt unvollständige Dateien auch, liefert ihretwegen aber nicht den Status 1.</p>
 <h2 data-alternate="Manual.html#18-when-something-is-wrong" id="18-wenn-etwas-nicht-stimmt">18. Wenn etwas nicht stimmt</h2>
 <table>
 <thead>
@@ -717,8 +808,16 @@ folio-cli external collect --all                # auch ältere Ergebnisse suchen
 <td>Sie stammen aus Version 0.6.0. Laufwerk anschließen, in der Filterleiste unter „Kamera“ die Sony wählen und, ohne ein Foto auszuwählen, „Foto › Vorschauen › Miniaturen neu erstellen“. Für den ganzen Bestand von der Kommandozeile: <code>folio-cli thumbnails --all</code>. Zeigt auch die Lupe ein Foto gestaucht, zusätzlich die Standard-Vorschauen in den Einstellungen leeren</td>
 </tr>
 <tr>
+<td>Manche JPEGs, meist in 4:3, sind im Raster unscharf, in der Lupe aber scharf</td>
+<td>Version 0.12.0 oder älter hat sie eingelesen und die Miniatur von 160 Pixeln aus der Datei behalten. Laufwerk anschließen, die Fotos auswählen und „Foto › Vorschauen › Miniaturen neu erstellen“ wählen. Für den ganzen Bestand von der Kommandozeile: <code>folio-cli thumbnails --all</code></td>
+</tr>
+<tr>
 <td>Eine Miniatur ist leer, beschädigt oder zeigt ein anderes Bild</td>
 <td>Foto auswählen, „Foto › Vorschauen › Miniaturen neu erstellen“ (<a href="#12-vorschauen-und-arbeiten-ohne-laufwerk">Abschnitt 12</a>)</td>
+</tr>
+<tr>
+<td>Ein RAW sieht im Raster gut aus und ist in Entwickeln schwarz, einfarbig oder voller Streifen</td>
+<td>Die Datei ist wahrscheinlich beschädigt. „Foto › Originale auf Schäden prüfen“ sagt es. Dann die Datei aus einem Backup holen (<a href="#7-aufräumen">Abschnitt 7</a>)</td>
 </tr>
 <tr>
 <td>Die Lupe bleibt unscharf</td>
@@ -779,6 +878,7 @@ folio-cli external collect --all                # auch ältere Ergebnisse suchen
 <ul>
 <li>Smart-Vorschauen sind HEIC-Dateien mit 2560 px, kein lineares DNG. Für starke Korrekturen an Belichtung und Weißabgleich bieten sie weniger Spielraum als das RAW.</li>
 <li>Ein DNG-Export enthält das entwickelte Bild. Hebe für die Sensordaten das Original-RAW auf. Unterschiede zwischen Programmen und das optionale RawTherapee-Profil erklärt <a href="#11-exportieren">Abschnitt 11</a>.</li>
+<li>Schäden an RAW-Daten erkennt Folio nur in CR2 und verlustfrei komprimierten DNGs, eine unvollständige Datei auch in ARW, NEF, RAF und TIFF (<a href="#7-aufräumen">Abschnitt 7</a>).</li>
 <li>Keine KI-Rauschreduzierung; dafür lässt sich ein externer Entwickler einbinden.</li>
 <li>Personen benennst du selbst. Folio schlägt nach allgemeinen Bildmerkmalen vor, nicht nach einem Gesichtsmodell, und liegt dabei oft daneben.</li>
 <li>Wo die Gesichter sind, steht in Sidecars und Exporten nur bei Fotos ohne Ausschnitt und Drehung. Ob Lightroom und andere Programme Folios Gesichtsrahmen lesen, ist noch nicht ausprobiert.</li>

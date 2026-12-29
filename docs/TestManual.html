@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio – Test Manual</title>
-  <meta name="description" content="Folio – Test Manual · 0.12.0">
+  <meta name="description" content="Folio – Test Manual · 0.13.0">
   <link rel="canonical" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="en" href="https://hendrikreh.github.io/Folio/TestManual.html">
   <link rel="alternate" hreflang="de" href="https://hendrikreh.github.io/Folio/Testhandbuch.html">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Folio – Test Manual">
-  <meta property="og:description" content="Folio – Test Manual · 0.12.0">
+  <meta property="og:description" content="Folio – Test Manual · 0.13.0">
   <meta property="og:url" content="https://hendrikreh.github.io/Folio/TestManual.html">
   <meta property="og:image" content="https://hendrikreh.github.io/Folio/assets/github-social-preview-camera.png">
   <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -61,12 +61,12 @@
       </details>
       <article><h1 id="folio--test-manual">Folio – Test Manual</h1>
 
-<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.12.0.</p>
+<p>For everyone who checks Folio: before a release, after a change or with a new camera. This manual describes how to set up a safe test environment, what the automated tests cover and what has to be checked by hand. It applies to version 0.13.0.</p>
 <p>How Folio is used is in the <a href="Manual.html">Manual</a>. How the code is laid out is in the <a href="DeveloperGuide.html">Developer Guide</a>.</p>
 <h2 data-alternate="Testhandbuch.html#1-drei-regeln" id="1-three-rules">1. Three rules</h2>
 <ol type="1">
 <li><strong>Never test with the real catalog.</strong> The real catalog lives in <code>~/Pictures/Folio/Folio.folio</code>. Every test runs with a catalog of its own that can be thrown away afterwards (section 2).</li>
-<li><strong>Never test with the only originals.</strong> Folio does not change originals, with one exception: “Move … to the Trash” moves the originals of the rejected photos to the macOS Trash. Whoever checks that works with copies. Folio also writes sidecars next to the originals once the switch is on.</li>
+<li><strong>Never test with the only originals.</strong> Folio does not change, move or delete originals, but a test is there to find out whether that is true. So work with copies. Folio also writes sidecars next to the originals once the switch is on.</li>
 <li><strong>Write down what was not checked.</strong> A test report also names the checks that were left out. A function that was not checked does not count as working.</li>
 </ol>
 <h2 data-alternate="Testhandbuch.html#2-testumgebung-einrichten" id="2-setting-up-a-test-environment">2. Setting up a test environment</h2>
@@ -161,6 +161,21 @@ swift run -c release folio-cli stats --catalog ~/Desktop/Test.folio</code></pre>
 <td>Yes</td>
 </tr>
 <tr>
+<td>Canon PowerShot G10 and S95</td>
+<td>CR2</td>
+<td>Imported and decoded once, colours not looked at</td>
+</tr>
+<tr>
+<td>Sony ILCE-7</td>
+<td>ARW</td>
+<td>Imported and decoded once, colours not looked at</td>
+</tr>
+<tr>
+<td>Fujifilm X100S</td>
+<td>RAF</td>
+<td>Imported and decoded once, colours not looked at</td>
+</tr>
+<tr>
 <td>Canon EOS-1D X Mark II</td>
 <td>CR2</td>
 <td>No</td>
@@ -189,7 +204,7 @@ python3 Tests/cli-regression.py .build/debug/folio-cli
 swift test --filter ImporterTests/importsJPEGsWithMetadataAndThumbnails  # one test
 swift test --filter RawSample                                            # only the RAW tests
 swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;   # writing and reading DNG</code></pre>
-<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 576 of the 581 tests run by default. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 24 tests that read real files.</p>
+<p>At the end every test target reports a line “Test run with … tests … passed”. With RAW samples in <code>assets/RAW</code> and PureRAW DNGs in <code>assets/PureRAW4</code>, 673 of the 678 tests run by default. The other five are scale tests that need <code>FOLIO_SCALE</code> (<a href="#8-measuring-speed">section 8</a>). Without samples the suite skips another 26 tests that read real files.</p>
 <table>
 <thead>
 <tr>
@@ -201,28 +216,28 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tbody>
 <tr>
 <td><code>FolioCoreTests</code></td>
-<td>56</td>
+<td>58</td>
 <td>EXIF date, EXIF orientation of regions (all eight, checked against ImageIO), file formats, where previews are stored and clearing them, develop settings (saving, the stored text of every field, defaults left out, reading older versions, crop, changing one mask, brush strokes and the way from the picture shown back onto the photo), language, looking up each volume once, the limit for picture work at the same time, version number in the changelog, README, badge and documents, copyright and license as in <code>LICENSE</code>, German and English versions of the manuals with the same structure, every link in the documents leads to a file and a heading that exist</td>
 </tr>
 <tr>
 <td><code>FolioCatalogTests</code></td>
-<td>196</td>
-<td>Schema and migrations, making and opening catalogs, refusing damaged and foreign ones, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, rules with all, any or none of their conditions, rules an older version cannot read, groups of collections (what they show, moving without a cycle, deleting, catalogs from before), keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, duplicates, stacks, external developers, the way back from an edited copy to the RAW, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with <code>FOLIO_SCALE</code>: a scale test with a made-up catalog</td>
+<td>201</td>
+<td>Schema and migrations, making and opening catalogs, refusing damaged and foreign ones, where an original lives, selections longer than one statement takes, filters, timeline, collections and smart collections, rules with all, any or none of their conditions, rules an older version cannot read, groups of collections (what they show, moving without a cycle, taking a move back, deleting, catalogs from before), keywords and their hierarchy (paths, moving without a cycle, deleting, merging, sidecar list), people (naming, filter, search, analysing again keeps names, suggestions, “not this person”, nobody twice on one photo, taking people over from a file), title and description (cleaning, search, mixed selection, import fills only what is empty), the sidecar list for text and named faces, also after migrating an old catalog, full-text search, also by the keywords above a photo's own, duplicates, damaged files, stacks, external developers, the way back from an edited copy to the RAW, the list of previews, backups and restoring, also while a program is starting, presets and external developers shared by all catalogs, map and similarity; comparing many prints at once; with <code>FOLIO_SCALE</code>: a scale test with a made-up catalog</td>
 </tr>
 <tr>
 <td><code>FolioRenderTests</code></td>
-<td>90</td>
-<td>Sky detection, inversion, crop and mask TIFF, when a picture is searched again for a subject or sky, every develop control on generated pictures, curve and colour table, which colour tables are kept, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back</td>
+<td>100</td>
+<td>Sky detection, inversion, crop and mask TIFF, when a picture is searched again for a subject or sky, every develop control on generated pictures, curve and colour table, which colour tables are kept, crop and rotation, exactly the long edge asked for also with a crop, masks, the brush also on a turned and cropped picture; writing DNG: lossless JPEG compression bit for bit, TIFF directories, colour matrices, a cube of strong colours that comes back unchanged, metadata, noise reduction for linear DNGs; orientation of Canon RAWs from rebuilt camera data, damaged data too; finding originals that are cut off or overwritten, with foreign blocks of every kind, plain areas that are no damage, and directories that point anywhere; with RAW samples: decoding, the camera's white balance, full resolution, many renders at the same time; with PureRAW DNGs: linear DNG, upright, noise reduction, the way through a DNG of Folio's own and back</td>
 </tr>
 <tr>
 <td><code>FolioImportTests</code></td>
-<td>149</td>
-<td>Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, PNG with 16 bits, DNG export with keywords and rating, smart previews, external developers, stacking results on their RAW in either order and for older photos, finding imported files again, TIFFs for an image editor and what it saves into them, the Trash, image analysis; with RAW samples: import, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original, stacking on it at import</td>
+<td>211</td>
+<td>Counting errors and keeping their first messages, import with metadata and thumbnails (JPEG with every extension, PNG, a 160 px EXIF thumbnail that is too small, also when the picture cannot be decoded), importing again, reading and writing sidecars, also while a program is starting, Lightroom's keyword hierarchy too, title, description and people with face regions on the picture as stored (turned portrait, other programs' people and regions stay, untouched too where Folio changes nothing in them, regions for a picture of another shape stay untouched, cropped photo without regions), title, description and people from the file itself (XMP and IPTC), export with title, description, keywords and people in every format and without people, older export settings, previews and their limits, writing a thumbnail again that cannot be decoded, making thumbnails again (wrong thumbnail, missing volume, developed photo), developing through to the preview, export to every format and back into the catalog, exporting a HEIC again that cannot be decoded, PNG with 16 bits, DNG export with keywords and rating, smart previews, external developers, stacking results on their RAW in either order and for older photos, finding imported files again, TIFFs for an image editor and what it saves into them, excluding rejected photos without touching their files, leaving them out on the next import and bringing them back, looking through a folder before the import without changing the catalog, naming files that are cut off, checking originals for damage and taking the mark back once they are whole, image analysis; with RAW samples: import, damage in copies of them, aspect ratio, replacing a squeezed thumbnail, Canon portraits lying on their side upright in every view and in an old catalog, export as DNG too; with PureRAW DNGs: import, previews, matching to the original, stacking on it at import</td>
 </tr>
 <tr>
 <td><code>FolioTests</code></td>
-<td>90</td>
-<td>Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, filter changes and Trash, grid, filmstrip, histogram and loupe, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, the sliders of every kind of mask, drawing gradients and painting, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, opening a photo in an image editor and following its saves in loupe and develop view, the rule editor of smart collections, going on to the next photo after a key, photos opened with Folio before and after the catalog is open, which catalog Folio starts with, switching catalogs, the details in the About dialog in both languages, copying them, a build without a known commit</td>
+<td>108</td>
+<td>Error counts in the summaries of all runs in both languages, what export, smart previews and thumbnails say while they run, at the end and when cancelled, commands without a selection, empty sky selection, import panel settings, selected photos and folders, the import preview with its ticks for photos and folders, filter changes and excluding rejected photos, grid, filmstrip, histogram and loupe, the size of the grid's tiles up to four photos in any window and the sharper pictures in large ones, Undo, XMP jobs, narrow windows, the window title, every sidebar row leading to its own photos, the hidden grid staying out of reach for VoiceOver, counts in both languages, resetting a develop section, the sliders of every kind of mask, drawing gradients and painting, reimported thumbnails and rapid ratings during import, thumbnails of cells scrolled past, following the catalog, face pictures, faces and guesses only in the loupe, presets and external developers kept in the shared list, opening a photo in an image editor and following its saves in loupe and develop view, the rule editor of smart collections, dragging collections and groups in the sidebar and the entry in <code>Info.plist</code> it needs, going on to the next photo after a key, photos opened with Folio before and after the catalog is open, which catalog Folio starts with, switching catalogs, the details in the About dialog in both languages, copying them, a build without a known commit</td>
 </tr>
 </tbody>
 </table>
@@ -235,7 +250,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <p>The tests work in temporary folders only:</p>
 <ul>
 <li>Every test creates its own catalog and makes its JPEGs itself.</li>
-<li>The Trash test gets a folder of its own as the Trash. The macOS Trash is never touched.</li>
+<li>No code calls the macOS Trash; a test makes sure of that.</li>
 <li>The tests for external developers start no program.</li>
 <li>The test of the subject mask sets the mask by hand instead of running the detection.</li>
 </ul>
@@ -245,7 +260,6 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <li><strong>The user interface as a whole.</strong> <code>swift test</code> does not start the app. Grid, loupe, develop view, menus, keyboard shortcuts and settings have to be checked by hand.</li>
 <li><strong>The map.</strong> It needs MapKit and an internet connection.</li>
 <li><strong>The file dialogs</strong> of macOS: selecting photos and folders, export folder, backup folder, the app for external developers.</li>
-<li><strong>The macOS Trash.</strong> Only moving files into a test folder is checked.</li>
 <li><strong>A real external developer</strong> such as DxO PureRAW.</li>
 <li><strong>Finding the subject</strong> on real photos, finding faces and how good the suggestions for people are. The tests hand faces and features over by hand. On 40 RAW samples the analysis found faces on 38 photos; two people on one photo looked up to 87 % alike to it.</li>
 <li><strong>Painting with the brush.</strong> What is checked is that strokes work where they lie, also on a turned and cropped picture, not the mouse.</li>
@@ -268,7 +282,7 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tbody>
 <tr>
 <td>IMP-1</td>
-<td>Add a folder with <strong>+ Import</strong> or ⇧⌘I</td>
+<td>Add a folder with <strong>+ Import</strong> or ⇧⌘I and confirm the preview with Return</td>
 <td>Photos appear in the grid while the import is still running; the status line counts along and at the end names the number of new photos</td>
 </tr>
 <tr>
@@ -305,6 +319,46 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>IMP-8</td>
 <td>Open <strong>Add Photos or Folders</strong> with ⇧⌘I. Select one JPEG, then use ⌘ to select a PNG and a CR2 together. Leave another photo unselected.</td>
 <td>All three files are selectable and import with thumbnails. The unselected photo stays out.</td>
+</tr>
+<tr>
+<td>IMP-9</td>
+<td>Add a folder with subfolders, a photo already in the catalog and a damaged file. Untick one subfolder, select three photos and untick them with X, then add the rest</td>
+<td>The preview counts along and marks “In the catalog” and “Cannot be read”. A subfolder in part has a dash in the checkbox of the folder above. Only the ticked photos come in</td>
+</tr>
+<tr>
+<td>IMP-10</td>
+<td>Add a folder on an external drive with more than 10,000 photos, RAWs of several cameras among them, scroll quickly through the preview, then cancel</td>
+<td>The number found counts up, scrolling stays smooth and thumbnails follow. After Cancel the catalog has no new photo and no new folder</td>
+</tr>
+<tr>
+<td>IMP-11</td>
+<td>Add a folder. In the preview click a suggested keyword, type <code>, Places &gt; Scotland</code> right after it, select a photo and press X, then click into the keyword field and press Return</td>
+<td>What is typed goes after the picked keyword and changes no tick; X unticks the photo and does not end up in the field. Return adds the ticked photos, and each has both keywords besides its own, Scotland under Places</td>
+</tr>
+<tr>
+<td>IMP-12</td>
+<td>Insert a memory card with RAW and JPEG pairs, one photo locked in the camera, and click <strong>+ Import</strong>. Select the card's <code>DCIM</code> folder, choose a folder of the test library as the destination and copy. Compare card and copies (size, date, checksum), then import the card once more</td>
+<td><strong>Copy</strong> is chosen already. The copies lie in folders by day, pairs side by side, the locked photo can be changed in the copy, and nothing on the card has changed. The second time all are marked “In the catalog” and none is ticked</td>
+</tr>
+<tr>
+<td>IMP-13</td>
+<td>Copy a card with several hundred photos and click <strong>Cancel</strong> halfway; then pull the card out during another run; then copy to a drive that is almost full</td>
+<td>Every time the photos copied so far are in the catalog, the message says why the import ended, and no <code>.partial</code> file is left. Importing the card again copies only the rest</td>
+</tr>
+<tr>
+<td>IMP-14</td>
+<td>Copy a folder with a RAW and JPEG pair and <strong>Rename</strong> ticked. Put together <code>{date}_Test_{seq}</code> with <strong>Insert</strong>, start at 5 with three digits, save the pattern and copy. Import a second folder into the same destination with the saved pattern, then change the pattern, save it under the same name and delete it</td>
+<td>The line below the pattern shows the name the first photo then has. The pair has one number, and the second folder goes on after the highest. An unknown placeholder such as <code>{rating}</code> is reported and blocks <strong>Copy</strong>. The menu shows the changed pattern once, and it is gone after deleting</td>
+</tr>
+<tr>
+<td>IMP-15</td>
+<td>In a packaged Folio, choose <strong>File › Copy from Apple Photos …</strong> and allow access. Pick a photo edited there, a RAW and JPEG pair, a Live Photo, a GIF and one that is only in iCloud, and copy them. Pick the same again. Then take the access away in System Settings and choose the command once more</td>
+<td>macOS asks once. The edited photo comes without the edit, the pair with both files, the Live Photo without its video; the GIF counts as not loaded. The second time all are marked “In the catalog”. Apple Photos is unchanged, and no <code>Folio-Originals-…</code> folder is left in <code>$TMPDIR</code>. Without access a message names the setting</td>
+</tr>
+<tr>
+<td>IMP-16</td>
+<td>Keep only the beginning of the <strong>copy</strong> of a RAW (<code>head -c 5000000 Photo.CR2 &gt; Short.CR2</code>), add its folder</td>
+<td>The photo appears with a thumbnail. Activity says “1 damaged” and, when opened, gives the file name and the size that is missing</td>
 </tr>
 </tbody>
 </table>
@@ -353,6 +407,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>Search for a word from a photo's title, then one from its description</td>
 <td>The photo is found both times</td>
 </tr>
+<tr>
+<td>FIN-8</td>
+<td>Tag a photo with “Places &gt; Iceland”, search for <code>places</code>; rename “Places” and search for the new name, then for <code>places</code></td>
+<td>Found by the first two searches, not by the last</td>
+</tr>
 </tbody>
 </table>
 <h3 id="viewing">Viewing</h3>
@@ -399,6 +458,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>SIC-7</td>
 <td>Select two photos with different titles, T, change only the description, save</td>
 <td>The title field shows “Mixed”; afterwards each photo has its own title and both have the new description</td>
+</tr>
+<tr>
+<td>SIC-8</td>
+<td>In the grid drag the slider at bottom right slowly to its right end, then make the window smaller, larger and narrow, and show the filmstrip</td>
+<td>The photos get larger with every step, never smaller. At the end exactly four fill the grid and still do at any window size; they are sharp after a moment</td>
 </tr>
 </tbody>
 </table>
@@ -497,6 +561,11 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <td>Fold a group, restart Folio, then open another catalog</td>
 <td>The group is still folded; the groups of the other catalog are open</td>
 </tr>
+<tr>
+<td>ORD-18</td>
+<td>In the finished app, not under <code>swift run</code>: drag a collection onto a group, onto a collection in another group and onto the heading “Collections”; drag a group onto one inside it; press ⌘Z several times</td>
+<td>A frame shows the place while dragging. The collection goes into the group, next to the collection, to the top; the group stays where it is. ⌘Z takes back one move at a time</td>
+</tr>
 </tbody>
 </table>
 <h3 id="cleaning-up">Cleaning up</h3>
@@ -517,13 +586,13 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 </tr>
 <tr>
 <td>AUF-2</td>
-<td>“Move … to the Trash”, confirm the question</td>
-<td>Originals and their XMP files are in the macOS Trash; the photos are gone from the catalog; nothing is deleted for good</td>
+<td>“Exclude … from the Catalog …”, confirm the question</td>
+<td>The photos are gone from the catalog; their files and XMP files are where they were, with the same size and date; the macOS Trash is unchanged</td>
 </tr>
 <tr>
 <td>AUF-3</td>
 <td>As AUF-2, but first hide some of them with the filter bar</td>
-<td>Only the photos shown go to the Trash</td>
+<td>Only the photos shown leave the catalog</td>
 </tr>
 <tr>
 <td>AUF-4</td>
@@ -533,12 +602,27 @@ swift test --filter &quot;LinearDNG|LosslessJPEG|PureRaw|ImporterTests/dng&quot;
 <tr>
 <td>AUF-5</td>
 <td>Search, clear and switch folders rapidly in Rejected</td>
-<td>Trash waits for current results. Photos unflagged after confirmation stay</td>
+<td>Excluding waits for current results. Photos unflagged after confirmation stay</td>
 </tr>
 <tr>
 <td>AUF-6</td>
 <td>Compare same-sized files with different middle bytes and copies with distinct captions, people or edits</td>
 <td>Groups are kept for review in Activity</td>
+</tr>
+<tr>
+<td>AUF-7</td>
+<td>After AUF-2 add the folder again and cancel, then choose “File › Add Excluded Photos Again …”</td>
+<td>The preview marks the photos as “Excluded”, without a tick, also after “All”; afterwards they are back, without the ratings and keywords given only in Folio</td>
+</tr>
+<tr>
+<td>AUF-8</td>
+<td>After IMP-16 choose “Damaged Files” in the sidebar. Then copy the whole photo to the name of the shortened file and choose “Check Again”</td>
+<td>Exactly this photo; the photo details name the damage under “Condition”. Afterwards the list is empty, and after a change to “All Photos” the entry is gone from the sidebar</td>
+</tr>
+<tr>
+<td>AUF-9</td>
+<td>“Photo › Check Originals for Damage” without a selection, cancel on the way, then once more to the end</td>
+<td>Activity counts along. Loupe and grid stay responsive. At the end it says how many were checked, are damaged and cannot be checked</td>
 </tr>
 </tbody>
 </table>
@@ -1313,6 +1397,11 @@ rawtherapee-cli -o &quot;$dir/corrected.tif&quot; \
 <td>CLI-9</td>
 <td>Try <code>caption</code> and <code>people name</code> on a filename in two folders</td>
 <td>Both paths and UUIDs appear, with nonzero exit. Only an explicit UUID changes one photo</td>
+</tr>
+<tr>
+<td>CLI-10</td>
+<td>After IMP-16 <code>check --all --quick</code>, then <code>check --all</code>, then <code>stats</code></td>
+<td>Both name the shortened file and return status 1. <code>stats</code> counts it under “Damaged files”</td>
 </tr>
 </tbody>
 </table>
