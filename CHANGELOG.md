@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Handbücher erläutern die Grenzen reproduzierbarer RAW-Entwicklung und die Vergleichsprüfung bei einem Systemwechsel.
 - Referenzmessungen prüfen Farbe, Masken, Schwarzweiß und lineare DNGs. Ein zusätzlicher Vergleich für private Kamera-RAWs bleibt lokal.
 - Bei älteren Bearbeitungen lässt sich die bisher implizite Prozessversion 1 nach Bestätigung festhalten und mit ⌘Z wieder entfernen.
 - Die native RAW-Dekodierung erhält eine eigene Schnittstelle mit denselben Eingaben wie der Vorschau-Cache.

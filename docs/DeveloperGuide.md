@@ -1533,6 +1533,19 @@ and checksum are present at publication.
 
 ## 14. Known gaps
 
+**Reproducing a render.** The v1 chart in `RenderReferenceTests` was
+measured on macOS 27.3 (26C62), Apple M4 Pro. The native decoder uses
+the installed Core Image camera support. Process numbers do not select
+an older macOS decoder. A new sensor profile can affect demosaicing or
+white balance even with identical slider values. Recheck camera samples
+separately from generated linear DNGs, which bypass sensor demosaicing.
+
+Section 5 describes earlier tests on macOS 27.0.1 and with RawTherapee
+5.13, along with reader limits in LibRaw 0.22.2. In particular, check the +0.5 EV baseline and
+gamut mapping before attributing a reader difference to a Folio change.
+Follow [the comparison procedure](TestManual.md#7-a-new-camera-a-new-file-format)
+and retain the old reference when a platform changes.
+
 So that nobody takes them for done:
 
 - Of real RAW files, about 65,000 have been imported and decoded in full with
