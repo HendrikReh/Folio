@@ -271,6 +271,55 @@ import FolioRender
         #expect(model.outputNote?.text.isEmpty == false)
     }
 
+    @Test func onlyAConfirmedExportRemembersPrivateSharingAndItsUnderlyingChoices() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let history = CatalogHistory(defaults: defaults)
+        let first = AppModel(catalog: catalog, history: history)
+        try await until { first.items.count == 2 }
+        first.beginExport()
+        // The originals are offline. Exercise the same policy with smart previews.
+        for photo in first.items {
+            let smart = catalog.previews.smartURL(for: photo.uuid)
+            try FileManager.default.createDirectory(at: smart.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try writeImage(smart, gray: 0.5)
+        }
+        #expect(!first.exportOptions.sharesPrivately)
+        first.exportOptions.nameTemplate = "{date}_{name}"
+        first.exportOptions.watermark = "My name"
+        first.exportOptions.sharesPrivately = true
+        let draft = first.exportOptions
+        first.finishExportSelection(nil)
+        #expect(first.showsExportSheet && first.exportOptions == draft)
+        #expect(defaults.data(forKey: AppModel.exportOptionsKey) == nil)
+        #expect(defaults.string(forKey: AppModel.exportFolderKey) == nil)
+
+        let folder = root.appending(path: "Output")
+        first.finishExportSelection(folder)
+        try await until { !first.isWorkingOnOutput }
+        #expect(!first.showsExportSheet)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["0001.jpg", "0002.jpg"])
+        #expect(defaults.string(forKey: AppModel.exportFolderKey) == folder.path)
+        let reopened = AppModel(catalog: catalog, history: history)
+        try await until { reopened.items.count == 2 }
+        reopened.beginExport()
+        #expect(reopened.exportOptions == draft)
+        #expect(reopened.exportOptions.effective.watermark.isEmpty)
+        reopened.exportOptions.sharesPrivately = false
+        #expect(reopened.exportOptions.effective.watermark == "My name")
+        reopened.exportOptions = ExportOptions()
+        reopened.showsExportSheet = false
+        reopened.beginExport()
+        #expect(reopened.exportOptions == draft)
+        reopened.exportOptions = ExportOptions()
+        reopened.finishExportSelection(folder)
+        try await until { !reopened.isWorkingOnOutput }
+        reopened.beginExport()
+        #expect(reopened.exportOptions == ExportOptions())
+    }
+
     @Test func commandsWithoutASelectionAskAboutEveryPhotoShown() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.items.count == 2 }

@@ -150,7 +150,8 @@ depends on the camera and macOS support.
 - **Export.** JPEG, HEIC, TIFF (16 bit), PNG (8 or 16 bit) and linear DNG, with
   size, colour profile, output sharpening, a metadata filter (location and people
   can stay home), name templates and a watermark. The DNG holds the developed
-  picture, for further work in a RAW developer.
+  picture, for further work in a RAW developer. **Share privately** numbers files
+  and omits source and catalog metadata and watermarks. Faces remain visible.
 - **Working without the volume.** Standard and 1:1 previews for the loupe, smart
   previews to develop and export while the original is not connected. Thumbnails
   can be made again from the originals.

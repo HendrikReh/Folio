@@ -290,12 +290,8 @@ final class AppModel {
     @ObservationIgnored var editRenderWasAsked = false
 
     // Export, smart previews, sidecars and backups, see AppModel+Output.swift.
-    var exportOptions = AppModel.storedExportOptions {
-        didSet {
-            guard oldValue != exportOptions, let data = try? JSONEncoder().encode(exportOptions) else { return }
-            UserDefaults.standard.set(data, forKey: AppModel.exportOptionsKey)
-        }
-    }
+    /// Draft for the current sheet. Only a confirmed destination commits the draft.
+    var exportOptions = ExportOptions()
     var showsExportSheet = false
     /// The photos the export sheet is about: the command targets when it opened.
     var exportTargets: [Int64] = []

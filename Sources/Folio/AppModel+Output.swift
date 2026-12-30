@@ -53,8 +53,8 @@ extension AppModel {
     /// A smart preview command for more photos than this asks first.
     static let unconfirmedSmartPreviewCount = 200
 
-    static var storedExportOptions: ExportOptions {
-        UserDefaults.standard.data(forKey: exportOptionsKey)
+    private var storedExportOptions: ExportOptions {
+        history.defaults.data(forKey: Self.exportOptionsKey)
             .flatMap { try? JSONDecoder().decode(ExportOptions.self, from: $0) } ?? ExportOptions()
     }
 
@@ -98,6 +98,7 @@ extension AppModel {
         guard requireTrust() else { return }
         exportTargets = targetsOrAll.ids
         guard !exportTargets.isEmpty else { return }
+        exportOptions = storedExportOptions
         showsExportSheet = true
     }
 
@@ -111,11 +112,19 @@ extension AppModel {
         panel.prompt = L10n.text("Exportieren", en: "Export")
         panel.message = L10n.text(
             "Ordner für die exportierten Fotos wählen", en: "Choose the folder for the exported photos")
-        if let last = UserDefaults.standard.string(forKey: Self.exportFolderKey) {
+        if let last = history.defaults.string(forKey: Self.exportFolderKey) {
             panel.directoryURL = URL(fileURLWithPath: last, isDirectory: true)
         }
-        guard panel.runModal() == .OK, let folder = panel.url else { return }
-        UserDefaults.standard.set(folder.path, forKey: Self.exportFolderKey)
+        finishExportSelection(panel.runModal() == .OK ? panel.url : nil)
+    }
+
+    /// Cancelling the folder picker leaves the sheet open with its unsaved draft.
+    func finishExportSelection(_ folder: URL?) {
+        guard let folder, showsExportSheet, requireTrust() else { return }
+        if let data = try? JSONEncoder().encode(exportOptions) {
+            history.defaults.set(data, forKey: Self.exportOptionsKey)
+        }
+        history.defaults.set(folder.path, forKey: Self.exportFolderKey)
         showsExportSheet = false
         export(exportTargets, to: folder)
     }

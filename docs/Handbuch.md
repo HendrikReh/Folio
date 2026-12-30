@@ -843,11 +843,18 @@ gezeigten, so wie sie entwickelt sind.
 | Farbprofil | sRGB für Web und Druckdienste, Display P3 für Apple-Geräte; nicht für DNG |
 | Größe | Originalgröße oder eine lange Kante in Pixeln |
 | Nachschärfen | Gleicht die Unschärfe des Verkleinerns aus |
+| Privat teilen | Dateien ab 0001 nummerieren und Metadaten aus Foto und Katalog sowie das Wasserzeichen weglassen. Gesichter und Orte können im Bild erkennbar bleiben. |
 | Metadaten mitgeben | Aufnahmedaten, Kamera, Stichwörter, Bewertung, Titel und Beschreibung |
 | Aufnahmeort mitgeben | Abschalten, bevor ein Foto ins Netz geht |
 | Personen mitgeben | Die Namen der Personen und, ohne Ausschnitt und Drehung, wo ihre Gesichter sind. Abschalten, wenn Fremde nicht erfahren sollen, wer auf dem Foto ist |
 | Dateiname | Vorlage mit Platzhaltern, siehe unten |
 | Wasserzeichen | Text unten rechts im Bild |
+
+**Privat teilen** ist anfangs ausgeschaltet. Beim Ausschalten kehren deine
+Einstellungen für Metadaten, Dateinamen und Wasserzeichen zurück. Folio merkt
+sich die Auswahl einschließlich „Privat teilen“ erst nach Bestätigung des
+Zielordners. Abbrechen im Exportdialog verwirft Änderungen. Zurücksetzen stellt
+die Vorgaben im Dialog wieder her.
 
 Platzhalter im Dateinamen: `{name}` Originalname, `{date}` Datum, `{time}` Uhrzeit,
 `{seq}` laufende Nummer, `{rating}` Sterne. Beispiel: `{date}_{name}` ergibt
