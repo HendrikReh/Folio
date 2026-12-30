@@ -1406,10 +1406,10 @@ import FolioRender
     }
 
     @Test func aTrialCatalogLeavesTheSharedPresetsAlone() {
-        #expect(AppModel.sharedSettingsURL([:]) == SharedSettings.defaultURL)
-        #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": ""]) == SharedSettings.defaultURL)
-        #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": "/tmp/Demo.folio"]) == nil)
-        #expect(AppModel.sharedSettingsURL(["FOLIO_CATALOG": "/tmp/Demo.folio", "FOLIO_SHARED": "/tmp/Shared.sqlite"])?.path
+        #expect(CatalogSession.sharedSettingsURL([:]) == SharedSettings.defaultURL)
+        #expect(CatalogSession.sharedSettingsURL(["FOLIO_CATALOG": ""]) == SharedSettings.defaultURL)
+        #expect(CatalogSession.sharedSettingsURL(["FOLIO_CATALOG": "/tmp/Demo.folio"]) == nil)
+        #expect(CatalogSession.sharedSettingsURL(["FOLIO_CATALOG": "/tmp/Demo.folio", "FOLIO_SHARED": "/tmp/Shared.sqlite"])?.path
             == "/tmp/Shared.sqlite")
     }
 

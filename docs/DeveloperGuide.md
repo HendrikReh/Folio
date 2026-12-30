@@ -1010,7 +1010,9 @@ sidecars.
 
 ## 8. The app
 
-- **`AppModel`** opens the catalog on a worker. `LibraryWindow` holds the
+- **`CatalogSession`** opens the catalog on a worker and owns its trust state and
+  shared settings. A restricted catalog uses its own lists until confirmation.
+  `AppModel` publishes the session after opening. `LibraryWindow` holds the
   single library window's filter, generation, selection and focused detail.
   `GridSnapshot` builds the ID index off the main thread. The grid and model
   share it while order stays unchanged. The loupe observes the focused ID.
@@ -1111,7 +1113,7 @@ sidecars.
   window's content `.id(model.language)`; switching the language rebuilds views and
   menus at once.
 - **Quitting.** `AppDelegate` waits for `finishForTermination`. It observes running jobs, drains saves and sidecars before the backup, and stops readers only after a successful relaunch.
-- **One catalog per run.** Everything in `AppModel` belongs to the open catalog, so
+- **One catalog per run.** The process owns one session, so
   switching starts Folio anew (`CatalogHistory.swift`): `open(catalogAt:)` looks
   at the catalog with `Catalog.check`, which migrates nothing, notes `nextCatalog` and
   quits, and `AppDelegate` starts the new instance before it lets

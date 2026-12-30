@@ -66,7 +66,10 @@ struct PreviewOrder: Equatable {
 @Observable
 final class AppModel {
     private(set) var isOpeningCatalog = false
-    private(set) var catalogAccess: CatalogTrust.Mode = .restricted
+    private(set) var session: CatalogSession?
+    var catalog: Catalog? { session?.catalog }
+    var shared: SharedSettings? { session?.shared }
+    var catalogAccess: CatalogTrust.Mode { session?.access ?? .restricted }
     var permitsExternalWork: Bool { catalogAccess == .trusted }
 
     func requireTrust() -> Bool {
@@ -80,11 +83,14 @@ final class AppModel {
     /// Called only by the confirmation button. Opening a restored catalog
     /// starts a new session and re-evaluates the replacement database.
     func trustCurrentCatalog() async {
-        guard let catalog, !permitsExternalWork else { return }
+        guard let session, !permitsExternalWork, !isFinishing else { return }
         do {
-            try history.trust.trust(catalog.url)
-            catalogAccess = .trusted
-            await openSharedSettings(for: catalog)
+            try session.confirmTrust(using: history.trust)
+            // Termination must wait for the settings join just as it does at launch.
+            isOpeningCatalog = true
+            defer { isOpeningCatalog = false }
+            await openSharedSettings(for: session)
+            observePresets()
             registerKnownApps()
             startOutputWork()
             followEditedCopies()
@@ -92,10 +98,6 @@ final class AppModel {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    private(set) var catalog: Catalog?
-    /// Where the presets and external developers are kept that every catalog shares.
-    /// Without it, the catalog's own are used.
-    @ObservationIgnored private(set) var shared: SharedSettings?
     private(set) var folders: [FolderSummary] = []
     /// Every collection, whatever group it is in.
     private(set) var collections: [CollectionSummary] = []
@@ -525,18 +527,19 @@ final class AppModel {
     init(catalog supplied: Catalog? = nil, shared: SharedSettings? = nil, history: CatalogHistory = CatalogHistory()) {
         self.history = history
         L10n.language = language
-        catalog = supplied
-        if supplied != nil { catalogAccess = .trusted }
-        self.shared = shared
-        if supplied != nil { observeItems() }
-        else { AppModel.current = self }
+        if let supplied {
+            session = CatalogSession(catalog: supplied, access: .trusted, shared: shared)
+            observeItems()
+        } else {
+            AppModel.current = self
+        }
         develop.save = { [weak self] assetId, settings in
             self?.writeCatalog { db in try Edit.save(db, assetId: assetId, settings: settings) }
         }
     }
 
     func openCatalog() async {
-        guard catalog == nil, !isOpeningCatalog else { return }
+        guard session == nil, !isOpeningCatalog, !isFinishing else { return }
         isOpeningCatalog = true
         catalogProblem = nil
         recentCatalogs = history.recent
@@ -553,17 +556,10 @@ final class AppModel {
 
     private func open(_ start: CatalogHistory.Start) async {
         do {
-            let trust = history.trust
-            let opened = try await Task.detached(priority: .userInitiated) {
-                switch start {
-                case .open(let url): try Catalog.open(existing: url)
-                case .create(let url): try trust.openOrCreate(at: url)
-                }
-            }.value
-            catalogAccess = trust.mode(for: opened)
-            if permitsExternalWork { await openSharedSettings(for: opened) }
-            catalog = opened
-            history.note(opened.url)
+            let opened = try await CatalogSession.open(start, trust: history.trust)
+            await openSharedSettings(for: opened)
+            session = opened
+            history.note(opened.catalog.url)
             recentCatalogs = history.recent
             observeCatalog()
             if permitsExternalWork { registerKnownApps() }
@@ -586,14 +582,9 @@ final class AppModel {
 
     /// Without the shared list Folio goes on with the copy in the catalog. What changes
     /// there is added to the list once it can be opened again.
-    private func openSharedSettings(for catalog: Catalog) async {
-        guard let url = Self.sharedSettingsURL(history.environment) else { return }
+    private func openSharedSettings(for session: CatalogSession) async {
         do {
-            shared = try await Task.detached(priority: .userInitiated) {
-                let shared = try SharedSettings(url: url)
-                try shared.join(catalog)
-                return shared
-            }.value
+            try await session.joinSharedSettings(in: history.environment)
         } catch {
             errorMessage = L10n.text(
                 "Die gemeinsamen Vorgaben und externen Entwickler konnten nicht geöffnet werden. Folio verwendet die aus dem Katalog: \(error.localizedDescription)",
@@ -639,15 +630,6 @@ final class AppModel {
         AppLanguage.fromEnvironment
             ?? UserDefaults.standard.string(forKey: languageKey).flatMap(AppLanguage.init(rawValue:))
             ?? AppLanguage.system
-    }
-
-    /// The file named by `FOLIO_SHARED`, else the list for all catalogs of this Mac. Nil
-    /// for a catalog named by `FOLIO_CATALOG`: a trial must not touch the real list.
-    static func sharedSettingsURL(
-        _ environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> URL? {
-        if let path = environment["FOLIO_SHARED"], !path.isEmpty { return URL(filePath: path) }
-        return environment["FOLIO_CATALOG", default: ""].isEmpty ? SharedSettings.defaultURL : nil
     }
 
     /// Clears everything the filter bar and the timeline set. The folder or collection
