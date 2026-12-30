@@ -5,6 +5,7 @@ import Observation
 /// Resources for one open catalog. Window state belongs to LibraryWindow.
 @MainActor @Observable
 final class CatalogSession {
+    let writes = CatalogWrites()
     let catalog: Catalog
     private(set) var access: CatalogTrust.Mode
     private(set) var shared: SharedSettings?

@@ -129,11 +129,7 @@ extension AppModel {
                 _ = withObservationTracking { busy } onChange: { done.resume() }
             }
         }
-        // A completion can enqueue another save behind the one we awaited.
-        while let write = pendingWrite {
-            await write.value
-            if pendingWrite == write { break }
-        }
+        await session?.writes.drain()
         await editRenderTask?.value
         await sidecars.finish()
         if isBackupDue { await backUpBeforeQuitting() }

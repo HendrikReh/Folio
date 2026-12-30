@@ -1020,9 +1020,11 @@ sidecars.
 - **Jobs.** `ActivityBar` shows independent job notes. Export, smart previews,
   thumbnails, the check for damage and opening photos in an image editor run through
   `OutputJob.start`, each one at a time: it keeps the note while the
-  job runs, and when it ends, fails or is cancelled. `LibraryChange` captures
-  prior values within the write transaction. Undo and redo retain the original
-  IDs. Rendering and termination await pending saves. `finishImport` refreshes
+  job runs, and when it ends, fails or is cancelled.
+  Each session orders saves, undo and redo through `CatalogWrites`.
+  `LibraryChange` captures prior values for the original IDs in its transaction.
+  Undo registers immediately and reads that inverse when its turn arrives.
+  Rendering awaits pending saves. Termination also drains follow-up writes. `finishImport` refreshes
   thumbnails after import and external collection and waits for edits before
   starting analysis.
 - **Duplicates.** `Duplicates.rejectVerified` compares full SHA-256 digests

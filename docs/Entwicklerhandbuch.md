@@ -1099,9 +1099,11 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   Smart-Vorschauen, Miniaturen, die Prüfung auf Schäden und das Öffnen in einer
   Bildbearbeitung laufen über `OutputJob.start`, jeweils nur einer zugleich: Es führt die
   Meldung, solange der Auftrag läuft und wenn er endet, scheitert oder abgebrochen wird.
-  `LibraryChange` erfasst den vorherigen Zustand in derselben Transaktion.
-  Rückgängig und Wiederholen arbeiten auf den ursprünglichen IDs. Rendern und
-  Beenden warten auf offene Schreibvorgänge. `finishImport` erneuert Miniaturen
+  `CatalogWrites` ordnet Speichern, Rückgängig und Wiederholen je Sitzung.
+  `LibraryChange` erfasst die bisherigen Werte der ursprünglichen IDs in derselben
+  Transaktion. Rückgängig wird sofort registriert und liest diese Werte erst,
+  wenn es an der Reihe ist. Rendern wartet auf offene Schreibvorgänge, Beenden
+  auch auf dadurch ausgelöste weitere Änderungen. `finishImport` erneuert Miniaturen
   nach Import und externer Abholung und wartet vor der Analyse auf Entwicklungen.
 - **Duplikate.** `Duplicates.rejectVerified` vergleicht SHA-256 der vollständigen
   Dateien außerhalb der Transaktion. Bei Abweichungen in Texten, Einstellungen
