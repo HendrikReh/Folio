@@ -1494,15 +1494,10 @@ final class AppModel {
         onChange: @escaping @MainActor (AppModel, Value) -> Void
     ) {
         guard let source = source ?? catalog?.dbPool else { return }
-        session?.observations.replace(key) { [weak self] in
-            do {
-                for try await value in ValueObservation.tracking(fetch).removeDuplicates().values(in: source) {
-                    guard !Task.isCancelled, let self else { return }
-                    onChange(self, value)
-                }
-            } catch {
-                if !Task.isCancelled { self?.errorMessage = error.localizedDescription }
-            }
+        session?.observations.observe(key, in: source, fetch, onError: { [weak self] in
+            self?.errorMessage = $0.localizedDescription
+        }) { [weak self] value in
+            if let self { onChange(self, value) }
         }
     }
 
@@ -1574,24 +1569,11 @@ final class AppModel {
         successors = [:]
         photosToSelect = []
         let generation = library.beginQuery()
-        session?.observations.replace(.items) { [weak self] in
-            let observation = ValueObservation
-                .tracking { db in try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing) }
-                .removeDuplicates()
-            do {
-                var previous = self?.library.grid
-                for try await items in observation.values(in: catalog.dbPool) {
-                    guard !Task.isCancelled, self != nil else { return }
-                    let snapshot = await Task.detached { [previous] in
-                        GridSnapshot(items, previous: previous)
-                    }.value
-                    guard !Task.isCancelled else { return }
-                    self?.itemsDidChange(snapshot, generation: generation)
-                    previous = snapshot
-                }
-            } catch {
-                if !Task.isCancelled { self?.errorMessage = error.localizedDescription }
-            }
+        session?.observations.observeGrid(
+            in: catalog.dbPool, filter: filter, collapsing: collapsing, initial: library.grid,
+            onError: { [weak self] in self?.errorMessage = $0.localizedDescription }
+        ) { [weak self] snapshot in
+            self?.itemsDidChange(snapshot, generation: generation)
         }
     }
 
