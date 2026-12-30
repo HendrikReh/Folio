@@ -207,15 +207,23 @@ def check(binary, root):
     run("export", "--all", "--format", "png", "--png-depth", "12", "--to", root / "PNG 12", expected=64)
 
     # A dry run resolves the actual sources and hands nothing over.
+    print("CLI-12 · Dry runs leave the catalog and photos intact", flush=True)
+
+    def photo_files():
+        return {p.relative_to(photos): p.read_bytes() for p in photos.rglob("*") if p.is_file()}
+
+    originals = photo_files()
     with closing(sqlite3.connect(database)) as db, db:
         db.execute("""
             INSERT INTO externalDeveloper (name, appPath, outputKind, outputPath, resultTypes)
             VALUES ('Trial Developer', '/nowhere/Trial.app', 'subfolder', 'Trial', 'dng')
         """)
     selected = ("--search", "same.png")
+    before = database.read_bytes()
     listed = run("external", "send", *selected, "--developer", "Trial", "--dry-run")
     assert listed.count("Original: ") == 2 and listed.count("/same.png") == 2, listed
     assert "2 photos would be handed to Trial Developer." in listed, listed
+    assert database.read_bytes() == before and photo_files() == originals, "CLI-12 developer"
     with closing(sqlite3.connect(database)) as db:
         assert db.execute("SELECT COUNT(*) FROM externalHandoff").fetchone() == (0,)
 
@@ -236,7 +244,7 @@ def check(binary, root):
     moved.rename(root / "away.png")
     assert "Nicht erreichbar: same.png" in run(*dry, language="de")
     (root / "away.png").rename(moved)
-    assert database.read_bytes() == before and not list(photos.rglob("*-Edit*"))
+    assert database.read_bytes() == before and photo_files() == originals, "CLI-12 editor"
     assert "/nowhere/Editor.app" in run("external", "send", *selected, "--developer", "Trial Editor", expected=1)
     assert not list(photos.rglob("*-Edit*"))
 

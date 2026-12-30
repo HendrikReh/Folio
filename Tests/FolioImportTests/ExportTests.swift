@@ -309,7 +309,8 @@ extension ImporterTests {
         return id
     }
 
-    @Test func privateSharingOverridesIdentifyingOptionsInEveryFormat() async throws {
+    @Test("EXP-20 · Private exports omit identifying metadata")
+    func privateSharingOverridesIdentifyingOptionsInEveryFormat() async throws {
         let id = try await importGeotaggedPhoto()
         try await catalog.dbPool.write { db in
             try Asset.setTitle(db, assetIds: [id], title: "SecretTitle")
@@ -373,7 +374,8 @@ extension ImporterTests {
 
     // MARK: Smart previews
 
-    @Test func aSmartPreviewStandsInForAnOriginalThatIsAway() async throws {
+    @Test("VOR-4 · Offline export uses a smart preview")
+    func aSmartPreviewStandsInForAnOriginalThatIsAway() async throws {
         try await importPhotos(1)
         let id = try await assetId(named: "IMG_0000.jpg")
         let uuid = try #require(try await catalog.dbPool.read { db in try String.fetchOne(db, sql: "SELECT uuid FROM asset") })

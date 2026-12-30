@@ -78,6 +78,23 @@ struct DocumentationTests {
         #expect(en.contains("](\(germanName))"), "the English version links to the German one")
     }
 
+    /// Each automated claim links to a chapter and the test reporting that ID.
+    /// The ordinary link check covers the chapter anchors and file paths.
+    @Test(arguments: ["IMP-12", "VOR-4", "BAK-6", "EXP-20", "CLI-12", "BAK-7"])
+    func manualGuaranteesHaveReportingTests(_ id: String) throws {
+        for (plan, manual) in [("TestManual", "Manual"), ("Testhandbuch", "Handbuch")] {
+            let text = try Self.text("docs/\(plan).md")
+            #expect(Self.checkIds(text).filter { $0 == id }.count == 1, "\(plan) \(id)")
+            let rows = Self.prose(text).filter { $0.hasPrefix("| [\(id)](\(manual).md#") }
+            try #require(rows.count == 1, "\(plan) \(id)")
+            let link = try #require(rows[0].firstMatch(of: /\]\(\.\.\/(Tests\/[^)]+)\) \|$/))
+            let path = String(link.1)
+            let source = try Self.text(path)
+            let marker = path.hasSuffix(".swift") ? "@Test(\"\(id) · " : "print(\"\(id) · "
+            #expect(source.contains(marker), "\(plan) \(id) → \(path)")
+        }
+    }
+
     @Test func everyLinkInTheDocumentsLeadsSomewhere() throws {
         let docs = try FileManager.default
             .contentsOfDirectory(atPath: Self.root.appending(path: "docs").path)
