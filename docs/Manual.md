@@ -81,7 +81,8 @@ swift run -c release Folio
    with those of the subfolders. Untick what you do not want and click **Add … photos** or
    **Copy … photos**.
 4. Photos appear in the grid during import. Progress appears at the bottom
-   of the window.
+   of the window. Import updates are grouped once a second. Rating a photo or
+   changing filters requests a fresh grid immediately.
 5. Double-click a photo to see it large, press P to pick it or 1 to 5 to give it stars,
    and press D to develop it. G brings you back to the grid. The next section shows
    where everything is.

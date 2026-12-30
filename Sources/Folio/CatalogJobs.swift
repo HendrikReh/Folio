@@ -16,6 +16,7 @@ final class CatalogJobs {
     private(set) var analysis: Task<Void, Never>?
     private var finishingImports = 0
     private var importing: Task<Void, Never>?
+    @ObservationIgnored var importActivityChanged: (() -> Void)?
     private(set) var importProgress: ImportProgress?
     private(set) var analysisProgress: AnalysisResult?
     @ObservationIgnored private var importID = 0
@@ -67,10 +68,12 @@ final class CatalogJobs {
             // already start the next batch during that time.
             finishingImports += 1
             importing = nil
+            importActivityChanged?()
             await finished(failure)
             finishingImports -= 1
         }
         importing = task
+        importActivityChanged?()
         return task
     }
 

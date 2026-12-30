@@ -190,6 +190,7 @@ from memory cards and Apple Photos, and finds damaged originals.
 
 - **Choose before importing.** Add a folder, look at its photos and untick the ones or
   the subfolders you do not want. Type keywords for all of them in the same window.
+  During import the grid groups updates once a second while progress stays live.
 - **Copy from a memory card.** Folio puts copies into your folder, by day if you like, and
   names them by a pattern of yours. It compares every copy with the card, keeps RAW, JPEG
   and XMP files together and never replaces a file. See

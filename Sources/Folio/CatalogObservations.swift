@@ -39,19 +39,63 @@ final class CatalogObservations {
     /// may publish the result, even if a replacement arrived during indexing.
     func observeGrid(
         in source: any DatabaseReader, filter: PhotoFilter, collapsing: Bool, initial: GridSnapshot,
+        importing: Bool = false,
         onError: @escaping @MainActor (any Error) -> Void,
         onChange: @escaping @MainActor (GridSnapshot) -> Void
     ) {
         var previous = initial
-        observe(.items, in: source, { db in
+        let fetch: @Sendable (Database) throws -> [GridPhoto] = { db in
             try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing)
-        }, onError: onError) { rows in
+        }
+        let publish: @MainActor ([GridPhoto]) async -> Void = { rows in
             let snapshot = await Task.detached { [previous] in
                 GridSnapshot(rows, previous: previous)
             }.value
             guard !Task.isCancelled else { return }
             previous = snapshot
             onChange(snapshot)
+        }
+        if importing {
+            observeImportChanges(in: source, fetch: fetch, onError: onError, onChange: publish)
+        } else {
+            observe(.items, in: source, fetch, onError: onError, onChange: publish)
+        }
+    }
+
+    /// During import, observe inexpensive invalidations instead of asking GRDB
+    /// for the entire grid on every commit. A fresh subscription always reads
+    /// immediately. Replacing it cancels any sleep and suppresses stale results.
+    func observeImportChanges<Value: Equatable & Sendable>(
+        in source: any DatabaseReader,
+        fetch: @escaping @Sendable (Database) throws -> Value,
+        wait: @escaping @Sendable (ContinuousClock.Instant) async throws -> Void = { try await Task.sleep(until: $0, clock: .continuous) },
+        onError: @escaping @MainActor (any Error) -> Void,
+        onChange: @escaping @MainActor (Value) async -> Void
+    ) {
+        replace(.items) {
+            do {
+                var next: ContinuousClock.Instant?
+                var previous: Value?
+                let changes = ValueObservation.tracking(region: DatabaseRegion.fullDatabase) { _ in true }
+                for try await _ in changes.values(in: source, bufferingPolicy: .bufferingNewest(1)) {
+                    if let next { try await wait(next) }
+                    try Task.checkCancellation()
+                    let (start, value, changed) = try await source.read { [previous] db in
+                        try Task.checkCancellation()
+                        let start = ContinuousClock.now
+                        let value = try fetch(db)
+                        return (start, value, value != previous)
+                    }
+                    guard !Task.isCancelled else { return }
+                    next = start + .seconds(1)
+                    if changed {
+                        previous = value
+                        await onChange(value)
+                    }
+                }
+            } catch {
+                if !Task.isCancelled { onError(error) }
+            }
         }
     }
 

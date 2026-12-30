@@ -84,7 +84,8 @@ swift run -c release Folio
    denen der Unterordner. Nimm das Häkchen weg, wo du ein Foto nicht willst, und klicke auf
    **… Fotos hinzufügen** oder **… Fotos kopieren**.
 4. Die Fotos erscheinen schon während des Imports im Raster. Unten im Fenster
-   läuft der Fortschritt mit.
+   läuft der Fortschritt mit. Das Raster fasst Importänderungen einmal pro Sekunde
+   zusammen. Bewertungen und Filterwechsel lösen sofort eine Aktualisierung aus.
 5. Ein Doppelklick zeigt ein Foto groß. P wählt es aus, 1 bis 5 geben ihm Sterne, D
    öffnet es zum Entwickeln, und G führt zurück ins Raster. Der nächste Abschnitt zeigt,
    wo du was findest.

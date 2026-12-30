@@ -498,6 +498,7 @@ final class AppModel {
         } else {
             AppModel.current = self
         }
+        jobs.importActivityChanged = { [weak self] in self?.observeItems(newQuery: false) }
         develop.save = { [weak self] assetId, settings in
             self?.writeCatalog { db in try Edit.save(db, assetId: assetId, settings: settings) }
         }
@@ -1220,7 +1221,11 @@ final class AppModel {
 
     /// Runs a write once the ones before it are done. Quitting waits for it.
     func enqueueWrite(_ write: @escaping @MainActor () async throws -> Void) {
-        session?.writes.enqueue(write) { [weak self] in self?.reportFailedWrite($0) }
+        session?.writes.enqueue { [weak self] in
+            try await write()
+            // User commands must bypass the import cadence, including undo/redo.
+            if let self, self.isImporting { self.observeItems(newQuery: false) }
+        } onError: { [weak self] in self?.reportFailedWrite($0) }
     }
 
     func reportFailedWrite(_ error: any Error) {
@@ -1469,15 +1474,16 @@ final class AppModel {
         if let id = filter.keywordId, !known.contains(id) { filter.keywordId = nil }
     }
 
-    private func observeItems() {
+    private func observeItems(newQuery: Bool = true) {
         guard let catalog else { return }
         let filter = filter
         let collapsing = collapsesStacks
 
-        let generation = library.beginQuery()
+        // A refresh of the same query must retain pending selections.
+        let generation = newQuery ? library.beginQuery() : library.generation
         session?.observations.observeGrid(
             in: catalog.dbPool, filter: filter, collapsing: collapsing, initial: library.grid,
-            onError: { [weak self] in self?.errorMessage = $0.localizedDescription }
+            importing: isImporting, onError: { [weak self] in self?.errorMessage = $0.localizedDescription }
         ) { [weak self] snapshot in
             self?.itemsDidChange(snapshot, generation: generation)
         }
