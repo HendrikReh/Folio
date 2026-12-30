@@ -212,9 +212,15 @@ final class LoupeNSView: NSView {
         }
     }
 
+    // SwiftUI updates this view outside the selection task. The benchmark
+    // supplies the callback on this instance and each load keeps its own.
+    var recordLoad: (@Sendable (InteractionStage) -> Void)?
+
     /// The image that fills the view: the standard preview from the cache, else a
     /// decode of the original, which then goes into the cache for the next time.
     private func loadLarge(_ detail: PhotoDetail) {
+        let record = recordLoad
+        record?(.loading)
         let id = detail.id
         let uuid = detail.uuid
         let previews = previews
@@ -224,8 +230,10 @@ final class LoupeNSView: NSView {
         let isPending = detail.editPending
         loadTask = Task { [weak self] in
             // The cached preview needs no volume, so it comes first.
-            var cached = await PictureWork.runForLoupe {
-                previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
+            var cached: DecodedImage? = await PictureWork.runForLoupe {
+                record?(.cacheRead)
+                defer { record?(.cacheReady) }
+                return previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
             }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
             if let shown = cached, !isPending {
@@ -248,8 +256,10 @@ final class LoupeNSView: NSView {
             }
 
             if cached == nil, let url {
-                let decoded = await PictureWork.runForLoupe {
-                    PreviewRenderer.render(url, level: .standard, settings: settings)
+                let decoded: DecodedImage? = await PictureWork.runForLoupe {
+                    record?(.decoding)
+                    defer { record?(.decoded) }
+                    return PreviewRenderer.render(url, level: .standard, settings: settings)
                 }
                 guard !Task.isCancelled, self.photoID == id else { return }
                 guard let decoded else {

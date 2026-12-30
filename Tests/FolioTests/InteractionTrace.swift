@@ -9,15 +9,20 @@ final class InteractionTrace: Sendable {
 
     var published: Bool { marks.withLock { $0[.published] != nil } }
 
-    func measure(_ action: () -> Void) {
-        InteractionStage.$record.withValue({ [self] stage in
-            let now = ContinuousClock.now
-            marks.withLock { times in
-                if times[stage] == nil { times[stage] = now }
-            }
-        }, operation: action)
+    func mark(_ stage: InteractionStage) {
+        let now = ContinuousClock.now
+        marks.withLock { times in
+            if times[stage] == nil { times[stage] = now }
+        }
     }
 
+    func measure(_ action: () -> Void) {
+        InteractionStage.$record.withValue(mark, operation: action)
+    }
+
+    static let detail: [InteractionStage] = [.detailRead, .detailFetched, .detailPublished]
+    static let hit = detail + [.loading, .cacheRead, .cacheReady]
+    static let miss = hit + [.decoding, .decoded]
     static let grid: [InteractionStage] = [.invalidated, .reading, .fetched, .indexing, .indexed, .published]
     static let rating: [InteractionStage] = [.enqueued, .dequeued, .writing, .changed, .committed] + grid
 

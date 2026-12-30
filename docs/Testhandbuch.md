@@ -724,6 +724,14 @@ endet, sobald die Bildebene der Lupe das neue Bild mit 2560 Pixeln zeigt.
 Der Test prüft die Helligkeit eines kleinen Ausschnitts in der Fenstermitte.
 Das Zeichnen für diese Prüfung zählt mit.
 
+Bei der Navigation trennt die Messung den Befehl von der Anzeige im Raster.
+Bei der Lupe trennt sie Lesen und Übergabe der Details, Aktualisierung durch
+SwiftUI, Warten auf die Bildverarbeitung und Lesen der Vorschau. Fehlt diese,
+kommen Suche und Einplanung des Originals sowie dessen Dekodierung hinzu.
+Beim Entwickeln misst der Test die Rückkehr vom Regler und das erste erkannte
+neue Bild vor der Helligkeitsprüfung. Dieser Abschnitt enthält neben der
+Berechnung auch die Wartezeit und das Abfragen des Bilds.
+
 Vergleiche mindestens zwei neue Läufe auf demselben Mac bei gleicher Last
 und mit demselben Build. Sichere jeden erfolgreichen Lauf einzeln. Der Bericht
 prüft die 20 Folgewerte gegen das ausgegebene p95 und zeigt die Spannweite

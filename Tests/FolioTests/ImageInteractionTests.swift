@@ -32,17 +32,25 @@ extension InteractionTests {
                 return (contents as! CGImage)
             }
             try await waitUntil { picture()?.width == PreviewStore.standardPixelSize }
+            let view = try #require(loupe(content))
+            defer { view.recordLoad = nil }
             for cached in [false, true] {
-                for target in targets {
+                for (i, target) in targets.enumerated() {
                     try #require(catalog.previews.has(.standard, for: target.uuid) == cached)
                     let previous = try #require(picture())
+                    let trace = InteractionTrace()
+                    view.recordLoad = trace.mark
                     let start = ContinuousClock.now
-                    model.select([target.id], clicked: target.id)
+                    trace.measure { model.select([target.id], clicked: target.id) }
                     try await waitUntil(interval: .milliseconds(1), state: "loupe \(target.fileName)") {
                         guard model.focusedDetail?.id == target.id, let image = picture() else { return false }
                         return image !== previous && image.width == PreviewStore.standardPixelSize
                     }
-                    let elapsed = ContinuousClock.now - start
+                    let end = ContinuousClock.now
+                    try trace.report(cached ? "window.loupe.hit" : "window.loupe.miss",
+                                     trial: i, from: start, to: end,
+                                     through: cached ? InteractionTrace.hit : InteractionTrace.miss)
+                    let elapsed = end - start
                     if cached { warm.record(elapsed) } else { cold.record(elapsed) }
                 }
                 // The loupe writes a missing preview after showing it.
@@ -74,13 +82,19 @@ extension InteractionTests {
             for i in Self.trials {
                 let darker = i.isMultiple(of: 2)
                 let previous = try #require(develop.picture)
+                let trace = InteractionTrace()
                 let start = ContinuousClock.now
                 develop.change { $0.tone.exposure = darker ? -3 : 1 }
+                trace.mark(.requested)
                 try await waitUntil(interval: .milliseconds(1), state: "develop red \(String(describing: red()))") {
-                    guard let frame = develop.picture, frame !== previous, let value = red() else { return false }
+                    guard let frame = develop.picture, frame !== previous else { return false }
+                    trace.mark(.frame)
+                    guard let value = red() else { return false }
                     return darker ? value < 0.4 : value > 0.6
                 }
-                times.record(ContinuousClock.now - start)
+                let end = ContinuousClock.now
+                times.record(end - start)
+                try trace.report("window.develop", trial: i, from: start, to: end, through: [.requested, .frame])
             }
         }
         try times.report("window.develop")

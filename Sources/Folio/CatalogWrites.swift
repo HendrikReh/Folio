@@ -6,6 +6,9 @@ import FolioCatalog
 enum InteractionStage: String, Sendable {
     case enqueued, dequeued, writing, changed, committed
     case invalidated, reading, fetched, indexing, indexed, published
+    case selected, detailRead, detailFetched, detailPublished
+    case loading, cacheRead, cacheReady, decoding, decoded
+    case requested, frame
 
     @TaskLocal static var record: (@Sendable (InteractionStage) -> Void)?
 }
