@@ -8,6 +8,7 @@ final class CatalogSession {
     let catalog: Catalog
     private(set) var access: CatalogTrust.Mode
     private(set) var shared: SharedSettings?
+    let observations = CatalogObservations()
 
     init(catalog: Catalog, access: CatalogTrust.Mode, shared: SharedSettings? = nil) {
         self.catalog = catalog

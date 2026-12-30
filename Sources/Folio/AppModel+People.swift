@@ -7,7 +7,7 @@ import GRDB
 /// sheet of faces that might show a person.
 extension AppModel {
     func observePeople() {
-        observe(\.peopleTask, PersonSummary.fetchAll) { $0.peopleDidChange($1) }
+        observe(.people, PersonSummary.fetchAll) { $0.peopleDidChange($1) }
     }
 
     private func peopleDidChange(_ newPeople: [PersonSummary]) {

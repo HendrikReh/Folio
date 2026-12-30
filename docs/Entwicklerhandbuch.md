@@ -1030,10 +1030,12 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   wiederholt es bei jedem Zeichnen, auf dem Thread, der zeichnet.
 - **`AppModel` ist `@MainActor` und `@Observable`.** Seitenleiste und Raster folgen
   der Datenbank über `ValueObservation` von GRDB, sodass die Oberfläche mitläuft,
-  während ein Import schreibt. `AppModel.observe` startet eine solche Beobachtung:
-  Es beendet die vorherige, lässt gleiche Ergebnisse aus und zeigt Fehler an. Nur
-  das Raster, das fokussierte Foto und die Sidecars haben eine eigene, weil sie je
-  Ergebnis mehr tun. `deinit` muss alle diese Tasks abbrechen.
+  während ein Import schreibt. `CatalogSession` verwaltet die Tasks in
+  `CatalogObservations`. Eine neue Abfrage bricht die vorige ab. Nach Abbruch
+  werden Ergebnisse und Fehler verworfen. Das Raster prüft nach dem Aufbau des
+  Snapshots zusätzlich die Fenstergeneration. Erst nach erfolgreichem Neustart
+  wartet Folio beim Beenden auf alle Leser, auch auf ersetzte Tasks. Die Freigabe
+  der Sitzung bricht die Tasks ebenfalls ab.
 - **Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.** Der
   Vorschau-Generator, das Neuerstellen der Miniaturen, die Smart-Vorschauen und
   die Analyse arbeiten in Gruppen von höchstens vier, Export und Entwickeln ein

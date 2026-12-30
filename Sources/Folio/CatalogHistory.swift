@@ -145,7 +145,7 @@ extension AppModel {
             if handoffs.open > 0 { scheduleCollect(after: 1) }
             return false
         }
-        stopBackgroundReads()
+        await endCatalogSession()
         return true
     }
 

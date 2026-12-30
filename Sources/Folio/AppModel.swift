@@ -276,7 +276,6 @@ final class AppModel {
     /// The person whose suggested faces the sheet shows, and those faces.
     var suggestionsPerson: PersonSummary?
     var suggestions: [FaceSuggestion] = []
-    @ObservationIgnored var peopleTask: Task<Void, Never>?
     @ObservationIgnored var facesTask: Task<Void, Never>?
     @ObservationIgnored var mapTask: Task<Void, Never>?
 
@@ -347,7 +346,6 @@ final class AppModel {
         RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
     }
     @ObservationIgnored var relaunch: ([String: String]) async throws -> Void = AppModel.startAnotherInstance
-    @ObservationIgnored var sidecarObservation: Task<Void, Never>?
     /// The app's model, for the app delegate.
     @ObservationIgnored nonisolated(unsafe) static weak var current: AppModel?
 
@@ -498,21 +496,8 @@ final class AppModel {
         }
     }
 
-    @ObservationIgnored private var foldersTask: Task<Void, Never>?
-    @ObservationIgnored private var collectionsTask: Task<Void, Never>?
-    @ObservationIgnored private var keywordsTask: Task<Void, Never>?
-    @ObservationIgnored private var cleanupTask: Task<Void, Never>?
-    @ObservationIgnored private var developersTask: Task<Void, Never>?
-    @ObservationIgnored private var handoffsTask: Task<Void, Never>?
-    @ObservationIgnored private var editedCopiesTask: Task<Void, Never>?
-    @ObservationIgnored private var targetKeywordsTask: Task<Void, Never>?
-    @ObservationIgnored private var itemsTask: Task<Void, Never>?
-    @ObservationIgnored private var timelineTask: Task<Void, Never>?
-    @ObservationIgnored private var facetsTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
-    @ObservationIgnored private var detailTask: Task<Void, Never>?
     @ObservationIgnored private(set) var previewTask: Task<Void, Never>?
-    @ObservationIgnored private var presetsTask: Task<Void, Never>?
     @ObservationIgnored private var tidyTask: Task<Void, Never>?
     @ObservationIgnored private var neighbourTask: Task<Void, Never>?
     /// Lets the tiles of the grid make few previews at once, so the loupe stays quick.
@@ -594,12 +579,15 @@ final class AppModel {
     }
 
     deinit {
-        // Observations retain database readers even when their callbacks use weak self.
-        for task in [foldersTask, collectionsTask, keywordsTask, cleanupTask, developersTask,
-                     handoffsTask, editedCopiesTask, targetKeywordsTask, itemsTask, timelineTask, facetsTask,
-                     detailTask, presetsTask, peopleTask, facesTask, sidecarObservation] {
-            task?.cancel()
-        }
+        facesTask?.cancel()
+    }
+
+    /// Only after a successful relaunch. Let GRDB release its own connections.
+    func endCatalogSession() async {
+        stopBackgroundReads()
+        sidecars.run = nil
+        await session?.observations.finish()
+        session = nil
     }
 
     private static let languageKey = "language"
@@ -981,12 +969,11 @@ final class AppModel {
         targetKeywords = []
         showsKeywordEditor = true
 
-        observe(\.targetKeywordsTask, { db in try KeywordSummary.fetch(db, assetIds: ids) }) { $0.targetKeywords = $1 }
+        observe(.targetKeywords, { db in try KeywordSummary.fetch(db, assetIds: ids) }) { $0.targetKeywords = $1 }
     }
 
     func keywordEditorDidClose() {
-        targetKeywordsTask?.cancel()
-        targetKeywordsTask = nil
+        session?.observations.cancel(.targetKeywords)
         keywordEditorTargets = []
         targetKeywords = []
         keywordDraft = ""
@@ -1313,27 +1300,18 @@ final class AppModel {
     }
 
     func loadFocusedDetail() {
-        detailTask?.cancel()
-        guard let catalog, let id = focusedID else {
+        guard catalog != nil, let id = focusedID else {
+            session?.observations.cancel(.detail)
             focusedDetail = nil
             developFocusChanged()
             return
         }
         if focusedDetail?.id != id { focusedDetail = nil }
         loadFocusedFaces()
-        detailTask = Task { [weak self] in
-            let observation = ValueObservation.tracking { db in
-                try PhotoDetail.fetch(db, assetId: id)
-            }.removeDuplicates()
-            do {
-                for try await detail in observation.values(in: catalog.dbPool) {
-                    guard !Task.isCancelled, let self, self.focusedID == id else { return }
-                    self.focusedDetail = detail
-                    if self.develop.assetId != id { self.developFocusChanged() }
-                }
-            } catch {
-                if !Task.isCancelled { self?.errorMessage = error.localizedDescription }
-            }
+        observe(.detail, { db in try PhotoDetail.fetch(db, assetId: id) }) { model, detail in
+            guard model.focusedID == id else { return }
+            model.focusedDetail = detail
+            if model.develop.assetId != id { model.developFocusChanged() }
         }
     }
 
@@ -1546,17 +1524,16 @@ final class AppModel {
     }
 
     /// Follows one query of the catalog, or of `source`, and hands every new result to
-    /// `onChange`. An earlier observation in `task` ends. Results that are equal to the
+    /// `onChange`. An earlier observation for `key` ends. Results that are equal to the
     /// one before are left out; an error ends the observation and is shown.
     func observe<Value: Sendable & Equatable>(
-        _ task: ReferenceWritableKeyPath<AppModel, Task<Void, Never>?>,
+        _ key: CatalogObservations.Key,
         in source: (any DatabaseReader)? = nil,
         _ fetch: @escaping @Sendable (Database) throws -> Value,
         onChange: @escaping @MainActor (AppModel, Value) -> Void
     ) {
         guard let source = source ?? catalog?.dbPool else { return }
-        self[keyPath: task]?.cancel()
-        self[keyPath: task] = Task { [weak self] in
+        session?.observations.replace(key) { [weak self] in
             do {
                 for try await value in ValueObservation.tracking(fetch).removeDuplicates().values(in: source) {
                     guard !Task.isCancelled, let self else { return }
@@ -1569,11 +1546,11 @@ final class AppModel {
     }
 
     private func observeFolders() {
-        observe(\.foldersTask, FolderSummary.fetchSummaries) { $0.folders = $1 }
+        observe(.folders, FolderSummary.fetchSummaries) { $0.folders = $1 }
     }
 
     private func observeCollections() {
-        observe(\.collectionsTask, CollectionList.fetch) { $0.collectionsDidChange($1) }
+        observe(.collections, CollectionList.fetch) { $0.collectionsDidChange($1) }
     }
 
     private func collectionsDidChange(_ list: CollectionList) {
@@ -1592,23 +1569,23 @@ final class AppModel {
     }
 
     private func observeKeywords() {
-        observe(\.keywordsTask, KeywordSummary.fetchSummaries) { $0.keywordsDidChange($1) }
+        observe(.keywords, KeywordSummary.fetchSummaries) { $0.keywordsDidChange($1) }
     }
 
     private func observeCleanup() {
-        observe(\.cleanupTask, CleanupSummary.fetch) { $0.cleanup = $1 }
+        observe(.cleanup, CleanupSummary.fetch) { $0.cleanup = $1 }
     }
 
     private func observeDevelopers() {
-        observe(\.developersTask, ExternalDeveloper.fetchAll) { $0.developers = $1 }
+        observe(.developers, ExternalDeveloper.fetchAll) { $0.developers = $1 }
     }
 
     private func observePresets() {
-        observe(\.presetsTask, in: shared?.database, DevelopPreset.fetchAll) { $0.presets = $1 }
+        observe(.presets, in: shared?.database, DevelopPreset.fetchAll) { $0.presets = $1 }
     }
 
     private func observeHandoffs() {
-        observe(\.handoffsTask, HandoffSummary.fetch) { model, summary in
+        observe(.handoffs, HandoffSummary.fetch) { model, summary in
             let hadOpen = model.handoffs.open > 0
             model.handoffs = summary
             model.handoffsDidChange(hadOpen: hadOpen)
@@ -1616,7 +1593,7 @@ final class AppModel {
     }
 
     private func observeEditedCopies() {
-        observe(\.editedCopiesTask, EditedCopyFolder.fetchAll) { model, _ in model.followEditedCopies() }
+        observe(.editedCopies, EditedCopyFolder.fetchAll) { model, _ in model.followEditedCopies() }
     }
 
     private func keywordsDidChange(_ newKeywords: [KeywordSummary]) {
@@ -1632,12 +1609,11 @@ final class AppModel {
         let filter = filter
         let collapsing = collapsesStacks
 
-        itemsTask?.cancel()
         // Another view: what it does not show must not take the selection later on.
         successors = [:]
         photosToSelect = []
         let generation = library.beginQuery()
-        itemsTask = Task { [weak self] in
+        session?.observations.replace(.items) { [weak self] in
             let observation = ValueObservation
                 .tracking { db in try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing) }
                 .removeDuplicates()
@@ -1653,18 +1629,18 @@ final class AppModel {
                     previous = snapshot
                 }
             } catch {
-                self?.errorMessage = error.localizedDescription
+                if !Task.isCancelled { self?.errorMessage = error.localizedDescription }
             }
         }
     }
 
     private func observeTimeline() {
         let filter = filter
-        observe(\.timelineTask, { db in try TimelineBucket.fetchTimeline(db, filter: filter) }) { $0.timeline = $1 }
+        observe(.timeline, { db in try TimelineBucket.fetchTimeline(db, filter: filter) }) { $0.timeline = $1 }
     }
 
     private func observeFacets() {
         let scope = filter.scope
-        observe(\.facetsTask, { db in try FilterFacets.fetch(db, scope: scope) }) { $0.facets = $1 }
+        observe(.facets, { db in try FilterFacets.fetch(db, scope: scope) }) { $0.facets = $1 }
     }
 }

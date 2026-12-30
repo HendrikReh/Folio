@@ -959,10 +959,11 @@ These rules came out of bugs, and the code does not show them by itself.
   again at every draw, on the thread that draws.
 - **`AppModel` is `@MainActor` and `@Observable`.** The sidebar and the grid follow
   the database through GRDB's `ValueObservation`, so the interface keeps up while an
-  import writes. `AppModel.observe` starts such an observation: it ends the one
-  before, leaves out equal results and shows errors. Only the grid, the focused photo
-  and the sidecars have their own, because they do more per result. `deinit` has to
-  cancel every one of these tasks.
+  import writes. `CatalogSession` owns the tasks in `CatalogObservations`.
+  Replacing a query cancels the previous task. Callbacks discard cancelled results
+  and errors, and the grid also checks the window generation after building its
+  snapshot. Shutdown waits for all readers, including replaced tasks, only after
+  a successful relaunch. Dropping the session also cancels the tasks.
 - **Beyond that, the caller decides how much runs at once.** The preview generator,
   making thumbnails again, smart previews and the analysis work in groups of at
   most four, export and developing one photo after another. Only the import reads

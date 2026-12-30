@@ -1417,7 +1417,7 @@ import FolioRender
         defer { try? FileManager.default.removeItem(at: root) }
         let fetches = Mutex(0)
         var seen: [Int] = []
-        model.observe(\.peopleTask, { db in
+        model.observe(.people, { db in
             fetches.withLock { $0 += 1 }
             return try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM asset WHERE rating > 0") ?? 0
         }) { seen.append($1) }
@@ -1436,15 +1436,24 @@ import FolioRender
         defer { try? FileManager.default.removeItem(at: root) }
         let count: @Sendable (Database) throws -> Int = { try Int.fetchOne($0, sql: "SELECT SUM(rating) FROM asset") ?? 0 }
         var old: [Int] = [], new: [Int] = []
-        model.observe(\.peopleTask, count) { old.append($1) }
+        model.observe(.people, count) { old.append($1) }
         try await until { old == [0] }
-        model.observe(\.peopleTask, count) { new.append($1) }
+        model.observe(.people, count) { new.append($1) }
         try await until { new == [0] }
 
         try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = 3") }
         try await until { new == [0, 6] }
         #expect(old == [0])
         #expect(model.errorMessage == nil)
+        model.observe(.people, { _ -> Int in throw CocoaError(.fileReadCorruptFile) }) { _, _ in
+            Issue.record("A failed observation delivered a result")
+        }
+        try await until { model.errorMessage != nil }
+        model.errorMessage = nil
+        await model.endCatalogSession()
+        model.observe(.people, count) { new.append($1) }
+        try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = 1") }
+        #expect(new == [0, 6] && model.errorMessage == nil)
     }
 
     /// An observation keeps a database reader, so none may outlive the model.
