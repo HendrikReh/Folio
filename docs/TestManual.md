@@ -664,6 +664,11 @@ separately on an otherwise idle Mac in release mode.
 FOLIO_INTERACTION_FIXTURE=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter InteractionTests
 ```
 
+If the system temporary volume has less than the 5 GiB preview reserve,
+set `FOLIO_TEST_TMPDIR` to a writable absolute directory on a volume with
+enough space. ImporterTests, WindowTests and InteractionTests create their
+own disposable subdirectories there. Use the same volume for all comparisons.
+
 Each case checks a copy of the scale catalog, starts importing 4096 generated
 JPEGs (3200 × 2400, thumbnails only) and waits for the first photos to arrive.
 If import ends before sampling finishes, the run fails. Afterwards the test

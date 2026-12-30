@@ -50,7 +50,7 @@ struct InteractionTimes {
         let machine = AboutInfo.current
         try #require(!machine.isDebugBuild, "Use -c release -Xswiftc -enable-testing")
         let path = try #require(ProcessInfo.processInfo.environment["FOLIO_INTERACTION_FIXTURE"])
-        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let root = temporaryCatalogRoot()
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Batch")
         try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)

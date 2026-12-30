@@ -11,6 +11,14 @@ import FolioImport
 import FolioRender
 @testable import Folio
 
+/// Preview generation enforces a free-space reserve on the catalog volume.
+/// Keep each fixture isolated even when the caller supplies the parent.
+func temporaryCatalogRoot() -> URL {
+    let base = ProcessInfo.processInfo.environment["FOLIO_TEST_TMPDIR"]
+        .map { URL(filePath: $0, directoryHint: .isDirectory) } ?? FileManager.default.temporaryDirectory
+    return base.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+}
+
 @Suite(.serialized) @MainActor struct WindowTests {
     let root: URL
     let catalog: Catalog
@@ -18,7 +26,7 @@ import FolioRender
     let ids: [Int64]
 
     init() throws {
-        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let root = temporaryCatalogRoot()
         self.root = root
         let catalog = try Catalog(url: root.appending(path: "Test.folio"))
         self.catalog = catalog

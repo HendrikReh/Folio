@@ -8,17 +8,33 @@ import UniformTypeIdentifiers
 @testable import FolioCatalog
 @testable import FolioImport
 
-@Suite struct ImporterTests {
-    let root: URL
-    let photos: URL
-    let catalog: Catalog
+private final class ImportDirectory: Sendable {
+    let url: URL
 
     init() throws {
-        root = FileManager.default.temporaryDirectory
-            .appending(path: "folio-import-\(UUID().uuidString)", directoryHint: .isDirectory)
-        photos = root.appending(path: "Fotos/2016-08 Island", directoryHint: .isDirectory)
+        let base = ProcessInfo.processInfo.environment["FOLIO_TEST_TMPDIR"]
+            .map { URL(filePath: $0, directoryHint: .isDirectory) } ?? FileManager.default.temporaryDirectory
+        url = base.appending(path: "folio-import-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
+@Suite struct ImporterTests {
+    let photos: URL
+    let catalog: Catalog
+    private let directory: ImportDirectory
+    var root: URL { directory.url }
+
+    init() throws {
+        let directory = try ImportDirectory()
+        self.directory = directory
+        photos = directory.url.appending(path: "Fotos/2016-08 Island", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
-        catalog = try Catalog(url: root.appending(path: "Test.folio", directoryHint: .isDirectory))
+        catalog = try Catalog(url: directory.url.appending(path: "Test.folio", directoryHint: .isDirectory))
     }
 
     @Test func importsJPEGsWithMetadataAndThumbnails() async throws {
