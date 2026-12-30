@@ -269,8 +269,9 @@ The manuals in `docs/` are in English and German. The changelog is in German.
 Run [the local checks](scripts/check-local.sh) on your Mac before pushing.
 The script checks the branding, builds with the pinned dependencies, runs the
 debug tests, checks the CLI with Python 3 and a temporary catalog, then runs the
-release tests. It stops at the first failure. Pushes and pull requests no longer
-start a CI job. For each [Mac release](docs/DeveloperGuide.md#13-making-a-release),
+release tests. It stops at the first failure. The [pull request workflow](.github/workflows/pull-request.yml)
+runs the same script on a hosted Mac with generated fixtures. Private camera
+samples and signing credentials stay local. For each [Mac release](docs/DeveloperGuide.md#13-making-a-release),
 the release workflow verifies the app ZIP and checksum on GitHub.
 
 ```bash

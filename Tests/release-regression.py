@@ -28,6 +28,10 @@ class ReleaseTests(unittest.TestCase):
         config = patch.object(release.mac, "team_id", return_value="AB12345678")
         self.team = config.start()
         self.addCleanup(config.stop)
+        # Simulate the signing Mac only inside these mocked release tests.
+        local = patch.dict(release.os.environ, {"GITHUB_ACTIONS": ""})
+        local.start()
+        self.addCleanup(local.stop)
         self.assets = {}
         self.writes = []
         self.builds = 0
@@ -99,6 +103,14 @@ class ReleaseTests(unittest.TestCase):
                 release.release(mode, "v1.2.3", self.notes)
         self.assets = {self.name: self.zip, "SHA256SUMS": self.sha}
         release.release("verify", "v1.2.3", None)
+        self.assertEqual(self.writes, [])
+        self.assertEqual(self.builds, 0)
+
+    @patch.dict(release.os.environ, {"GITHUB_ACTIONS": "true"})
+    def test_actions_rejects_upload_even_with_a_team(self):
+        for mode in ("publish", "ensure"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(SystemExit, "signing Mac"):
+                release.release(mode, "v1.2.3", self.notes)
         self.assertEqual(self.writes, [])
         self.assertEqual(self.builds, 0)
 

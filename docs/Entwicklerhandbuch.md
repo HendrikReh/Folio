@@ -77,6 +77,12 @@ Kommandozeile mit Python 3 und einem temporären Katalog und startet anschließe
 die Release-Tests.
 Bei einer abweichenden Xcode-Installation setze `DEVELOPER_DIR` wie unten gezeigt.
 
+[Folio PR checks](../.github/workflows/pull-request.yml) führt dasselbe Skript
+auf einem GitHub-Mac mit Apple Silicon und Xcode 27 aus. Der Auftrag hat nur
+Lesezugriff, behält keine Git-Zugangsdaten und setzt `FOLIO_ASSETS` auf einen
+leeren temporären Ordner. Ein neuer Stand bricht den vorigen Lauf desselben
+Pull Requests ab. Veröffentlichte Downloads prüft der separate Release-Workflow.
+
 Die App startet aus dem Terminal oder aus Xcode (`Package.swift` öffnen, Schema
 „Folio“, ⌘R). Beim Entwickeln immer mit einem eigenen Katalog, nie mit dem echten
 in `~/Pictures/Folio/Folio.folio`:

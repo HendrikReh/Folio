@@ -139,6 +139,11 @@ State of the checks with real RAW files:
 
 ## 4. Automated tests
 
+On a pull request, open **Checks → macOS checks with generated fixtures**
+to see the first failing command. This run covers documentation and the CLI
+as well as the Debug and Release suites. Camera files and opt-in load tests
+need separate local runs.
+
 Run `./scripts/check-local.sh` before pushing. It
 first [checks the branding](DeveloperGuide.md#changing-the-icon-and-logo)
 against the committed files. It tests the check itself in temporary Git

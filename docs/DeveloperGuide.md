@@ -72,6 +72,12 @@ and stops on the first failure. It checks the branding, builds Folio, runs the
 debug tests, checks the CLI with Python 3 and a temporary catalog, then runs the
 release tests. For a custom Xcode installation, set `DEVELOPER_DIR` as shown below.
 
+[Folio PR checks](../.github/workflows/pull-request.yml) runs the same script
+on a GitHub-hosted Apple Silicon Mac with Xcode 27. The job has read-only
+access, discards checkout credentials and points `FOLIO_ASSETS` at an empty
+temporary folder. A new revision cancels the previous run for that PR.
+The separate release workflow handles published downloads.
+
 The app starts from the Terminal or from Xcode (open `Package.swift`, scheme
 “Folio”, ⌘R). While developing, always use a catalog of your own, never the real one
 in `~/Pictures/Folio/Folio.folio`:

@@ -100,7 +100,7 @@ sources:
     title: "Tests/FolioTests/GridTilesTests.swift"
 ---
 
-Run `./scripts/check-local.sh` before pushing. It compares the branding with the committed files, tests the branding, release and build-commit scripts, builds with pinned dependencies, runs debug Swift tests, invokes the Python CLI regression script on the debug executable, then runs optimized tests with testing enabled. It stops on the first failure. Pushes and pull requests start no CI job, so this is the only automated check before a merge.[^script][^rules][^cli][^log]
+Run `./scripts/check-local.sh` before pushing. It compares the branding with the committed files, tests the branding, release and build-commit scripts, builds with pinned dependencies, runs debug Swift tests, invokes the Python CLI regression script on the debug executable, then runs optimized tests with testing enabled. It stops on the first failure. At the cited revision, these checks ran only locally.[^script][^rules][^cli][^log] The [current PR workflow](../../.github/workflows/pull-request.yml) also runs the gate on a hosted Mac with generated fixtures. Keep camera checks local.
 
 With samples present, 673 of 678 tests run by default. The other five are [scale tests](scale.md). Without samples another 26 are skipped.[^plan]
 
