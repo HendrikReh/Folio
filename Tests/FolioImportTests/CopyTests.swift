@@ -439,6 +439,33 @@ extension ImporterTests {
         #expect(second.copied == 1 && second.known == 2 && second.excluded == 0)
     }
 
+    @Test func aCatalogEntryAloneCannotStandInForACopy() async throws {
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        let source = photos.appending(path: "a.jpg")
+        let library = root.appending(path: "Library", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        let first = library.appending(path: "first.jpg")
+        let second = library.appending(path: "second.jpg")
+        for url in [first, second] { try FileManager.default.copyItem(at: source, to: url) }
+        let importer = Importer(catalog: catalog)
+        _ = try await importer.addFolder(library)
+        let found = try await ImportCandidates.find([photos], in: catalog)
+
+        let offline = try await found.forCopying(in: catalog, cards: [], volumeRoot: { _ in nil })
+        #expect(offline.files.first?.isSuggested == true)
+        // One matching file still exists. Later neither catalog path can be read.
+        try FileManager.default.removeItem(at: first)
+        #expect(try await found.forCopying(in: catalog, cards: []).files.first?.state == .inCatalog)
+        try FileManager.default.removeItem(at: second)
+        #expect(try await found.forCopying(in: catalog, cards: []).files.first?.isSuggested == true)
+        _ = try await importer.addFolder(photos)
+        let sameFile = try await ImportCandidates.find([photos], in: catalog)
+        #expect(try await sameFile.forCopying(in: catalog, cards: []).files.first?.isSuggested == true)
+        let result = try await importer.addCopies(ofFolder: photos, to: try makeArchive(.none))
+        #expect(result.known == 0 && result.copied == 1 && result.failed == 0)
+        #expect(try Data(contentsOf: archive.appending(path: "a.jpg")) == Data(contentsOf: source))
+    }
+
     /// The preview lets the user copy a photo the catalog has, e.g. because that one is damaged.
     @Test func aPhotoChosenByHandIsCopiedAnyway() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")

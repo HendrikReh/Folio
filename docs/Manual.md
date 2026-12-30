@@ -115,16 +115,11 @@ which is what you want for a memory card; there it is chosen already.
 - Choose the folder once; Folio remembers it. It cannot be on the card.
 - Subfolders are named after the day a photo was taken, by the clock of the camera:
   `2019/2019-09-29`, only `2019-09-29`, or none.
-- Folio recognises photos that are in the catalog already by their content, even if they
-  have another name there. They are marked “In the catalog” and not ticked. The comparison
-  takes in the size, the beginning and the end of the file, so it does not notice damage in
-  between. To copy such a photo all the same, tick it yourself.
-- If “Photo › Check Originals for Damage” has found the file in the catalog to be damaged
-  ([section 7](#7-cleaning-up)), an intact photo counts as new and is copied. The damaged
-  file stays beside it. So check your library before you empty a card whose photos are in
-  the catalog already.
-- A photo that is in the catalog only from the card itself does not count as in the
-  catalog. You can still copy it.
+- Folio marks a photo “In the catalog” and leaves it unticked only after comparing
+  the entire file with a separate, readable file in the catalog outside the card.
+  Checking a card again can take longer. Tick the photo to copy it anyway.
+- If the other file differs, is missing or is on a disconnected drive and no other
+  copy matches, Folio suggests copying the photo. Photos you excluded stay excluded.
 - A RAW, the JPEG of the same name and their XMP files stay together. If the folder already
   has another photo of that name, all of them get a number: `IMG_0001-2.CR2`.
 - Folio reads each copy back and compares all of it with what it read from the card. A copy

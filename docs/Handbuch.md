@@ -120,16 +120,13 @@ eingestellt.
 - Den Ordner wählst du einmal, Folio merkt ihn sich. Er darf nicht auf der Karte liegen.
 - Unterordner heißen nach dem Tag der Aufnahme, wie ihn die Uhr der Kamera zeigte:
   `2019/2019-09-29`, nur `2019-09-29`, oder keine.
-- Fotos, die schon im Katalog sind, erkennt Folio am Inhalt, auch wenn sie dort anders
-  heißen. Sie tragen „Im Katalog“ und sind nicht angehakt. Verglichen werden Größe, Anfang
-  und Ende der Datei; einen Schaden dazwischen bemerkt das nicht. Willst du ein solches Foto
-  trotzdem kopieren, hake es selbst an.
-- Hat „Foto › Originale auf Schäden prüfen“ die Datei im Katalog als beschädigt erkannt
-  ([Abschnitt 7](#7-aufräumen)), gilt ein heiles Foto als neu und wird kopiert. Die
-  beschädigte Datei bleibt daneben liegen. Prüfe den Bestand also, bevor du eine Karte
-  leerst, deren Fotos schon im Katalog sind.
-- Ein Foto, das der Katalog nur von der Karte selbst kennt, gilt nicht als im Katalog. Du
-  kannst es noch kopieren.
+- Folio zeigt „Im Katalog“ und lässt das Häkchen weg, wenn es die ganze Datei mit
+  einer zweiten, lesbaren Datei im Katalog außerhalb der Karte verglichen hat und
+  beide übereinstimmen. Eine Karte erneut zu prüfen kann länger dauern. Willst du
+  das Foto trotzdem kopieren, hake es an.
+- Weicht die andere Datei ab, fehlt sie oder ist ihr Laufwerk getrennt und gibt es
+  keine weitere passende Kopie, schlägt Folio das Foto zum Kopieren vor. Ausgeschlossene
+  Fotos bleiben ausgeschlossen.
 - Ein RAW, das JPEG gleichen Namens und ihre XMP-Dateien bleiben zusammen. Liegt im Ordner
   schon ein anderes Foto dieses Namens, bekommen alle eine Nummer: `IMG_0001-2.CR2`.
 - Jede Kopie liest Folio wieder ein und vergleicht sie vollständig mit dem, was es von der

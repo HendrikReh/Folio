@@ -39,8 +39,8 @@ struct ImportCommand: AsyncParsableCommand {
     @Option(
         help: ArgumentHelp(
             L10n.text(
-                "Kopiert die Fotos erst in diesen Ordner und fügt die Kopien hinzu. Was dem Inhalt nach schon im Katalog ist, wird nicht kopiert.",
-                en: "Copy the photos to this folder first and add the copies. Photos whose content is in the catalog already are not copied."),
+                "Kopiert die Fotos erst in diesen Ordner und fügt die Kopien hinzu. Folio überspringt Fotos mit einer erreichbaren, bytegleichen Kopie im Katalog.",
+                en: "Copy the photos to this folder first and add the copies. Skip photos with an accessible, byte-for-byte match in the catalog."),
             valueName: "folder"))
     var copyTo: String?
 

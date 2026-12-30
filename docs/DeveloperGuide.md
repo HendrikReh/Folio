@@ -356,12 +356,10 @@ that RAW, JPEG and sidecars get the same folder and the same number. The copier 
 shot after the other; after every 64 photos the copies go through the same `add` as any
 import.
 
-- `ImportCandidates.forCopying` compares by content (`KnownContent`): only a file whose size
-  the catalog knows is opened for its partial hash. Files on a memory card
-  (`MemoryCard`: a removable medium, or a `DCIM` folder at the root) do not count as in the
-  catalog, because the card will be emptied. If the catalog only has the photo with
-  `file.damage = corrupt`, `OriginalCheck` reads the candidate in full, and an intact one is
-  new. `truncated` needs no such care: the complete file has another size.
+- `KnownContent` selects candidate locations by size and partial hash, excluding the
+  source cards. `ImportCandidates.forCopying` compares the files byte for byte with
+  `PhotoCopier.isSame` outside the database read, through `PictureWork`. Only a separate
+  readable match counts. Check all candidates if necessary. Explicit exclusions still apply.
 - The folder is named by `ExifDate.day`, the text in the file and not `captureTime`: the
   same photo has to land in the same folder on a Mac in another time zone, or an
   interrupted import would copy it twice.
@@ -1503,9 +1501,7 @@ So that nobody takes them for done:
   depend on the reader and processing profile. Lightroom and Adobe Camera Raw
   are untested.
 - Copying on import has been tried with FAT32 and exFAT disk images, not with a real card
-  in a reader, a card pulled out halfway or a network drive. `KnownContent` compares the
-  partial hash, so a damaged file in the library counts as the same photo until
-  `OriginalChecker` has marked it. In formats that cannot be checked it always does.
+  in a reader, a card pulled out halfway or a network drive.
 - The import from Apple Photos has been tried with two JPEGs from a real library. A RAW and
   JPEG pair, a Live Photo and a download from iCloud have not been confirmed with one.
 - No AI noise reduction.
