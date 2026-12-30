@@ -11,7 +11,39 @@ import Foundation
 /// A new field must be decoded with `value(_:default:)` like the others, or stored
 /// edits stop loading.
 public struct DevelopSettings: Codable, Sendable, Equatable {
-    public static let currentProcessVersion = 1
+    /// Stored numbers are permanent. A recipe without a version predates
+    /// versioning and always uses v1, even after the default changes.
+    public enum Process: Int, Sendable {
+        case v1 = 1
+    }
+
+    public static let currentProcessVersion = Process.v1.rawValue
+    public var process: Process? { originalJSON == nil ? Process(rawValue: processVersion) : nil }
+
+    public enum CompatibilityError: LocalizedError, Equatable {
+        case unsupportedVersion(Int)
+
+        public var errorDescription: String? {
+            switch self {
+            case .unsupportedVersion(0):
+                L10n.text("Die Prozessversion dieser Bearbeitung ist ungültig.",
+                          en: "The process version of this edit is invalid.")
+            case .unsupportedVersion(let version):
+                L10n.text("Folio unterstützt die Prozessversion \(version) dieser Bearbeitung nicht.",
+                          en: "Folio does not support process version \(version) of this edit.")
+            }
+        }
+    }
+
+    public var compatibilityError: CompatibilityError? {
+        process == nil ? .unsupportedVersion(processVersion) : nil
+    }
+
+    public func requireSupportedProcess() throws {
+        if let compatibilityError { throw compatibilityError }
+    }
+
+    private var originalJSON: String?
 
     public var processVersion = DevelopSettings.currentProcessVersion
     /// Nil keeps the white balance of the camera.
@@ -651,7 +683,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        processVersion = c.value(.processVersion, default: processVersion)
+        // An explicit unreadable version must never fall back to a known process.
+        processVersion = c.contains(.processVersion) ? c.value(.processVersion, default: 0) : Process.v1.rawValue
         whiteBalance = try? c.decodeIfPresent(WhiteBalance.self, forKey: .whiteBalance)
         tone = c.value(.tone, default: tone)
         curve = c.value(.curve, default: curve)
@@ -677,8 +710,10 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         try c.put(masks, .masks, unless: standard.masks)
     }
 
-    /// The settings as the JSON the catalog and the sidecars hold, keys sorted.
+    /// Keep unsupported recipes verbatim, including fields a newer process
+    /// might need. Supported recipes use the canonical sorted representation.
     public var json: String {
+        if let originalJSON { return originalJSON }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         return (try? encoder.encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
@@ -691,6 +726,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             let settings = try? JSONDecoder().decode(DevelopSettings.self, from: data)
         else { return nil }
         self = settings
+        if process == nil { originalJSON = json }
     }
 }
 

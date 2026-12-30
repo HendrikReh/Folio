@@ -67,6 +67,14 @@ public struct EditRenderer: Sendable {
 
             for pending in batch {
                 try Task.checkCancellation()
+                let settings = pending.settings
+                if let error = settings.compatibilityError {
+                    // A compatible version can still render this edit. The
+                    // batch cursor advances independently of renderedAt.
+                    result.errors.add("\(pending.fileName): \(error.localizedDescription)")
+                    report(result)
+                    continue
+                }
                 let root = roots.root(for: pending.volumeUUID)
                 let original = root?.appending(path: pending.relativePath, directoryHint: .notDirectory)
                 let source = Self.source(for: pending, original: original, previews: previews)
@@ -85,7 +93,7 @@ public struct EditRenderer: Sendable {
                 }
                 do {
                     try await PictureWork.run {
-                        try Self.render(pending, from: source, previews: previews)
+                        try Self.render(pending, settings: settings, from: source, previews: previews)
                     }
                     result.rendered += 1
                 } catch {
@@ -121,8 +129,9 @@ public struct EditRenderer: Sendable {
 
     /// Writes the thumbnail and the standard preview of one photo. The full-size
     /// preview goes: the loupe makes it again when it is asked for.
-    static func render(_ pending: Edit.Pending, from source: (url: URL, isStandIn: Bool), previews: PreviewStore) throws {
-        let settings = pending.settings
+    private static func render(
+        _ pending: Edit.Pending, settings: DevelopSettings, from source: (url: URL, isStandIn: Bool), previews: PreviewStore
+    ) throws {
         guard !settings.isNeutral else {
             // Back to how it came: the same thumbnail an import writes.
             let file = try ImageReader(source.url).source
@@ -139,6 +148,7 @@ public struct EditRenderer: Sendable {
     static func writeDeveloped(
         uuid: String, settings: DevelopSettings, from source: (url: URL, isStandIn: Bool), previews: PreviewStore
     ) throws {
+        try settings.requireSupportedProcess()
         guard
             let standard = PreviewRenderer.developed(
                 source.url, settings: settings, maxPixelSize: PreviewStore.standardPixelSize,

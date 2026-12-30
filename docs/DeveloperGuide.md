@@ -876,6 +876,10 @@ instead of through ImageIO, which would treat it like a camera RAW.
 
 `DevelopSettings` is versioned JSON (`process_version`). Saving leaves out whatever
 matches the default, so an untouched photo stores almost nothing.
+A missing version selects v1 permanently. Unknown or invalid versions keep
+their original JSON. The decoder, session cache key and final graph use
+`DevelopSettings.Process`. Export and preview jobs check compatibility before
+writing so unsupported edits stay pending and other photos can proceed.
 
 **Sky masks (since 0.11.0).** `DevelopModel.selectSky()`
 checks the current source through `PictureWork` before adding a neutral mask.

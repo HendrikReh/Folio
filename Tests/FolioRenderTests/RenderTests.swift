@@ -401,6 +401,24 @@ func isClose(_ a: (r: Int, g: Int, b: Int), _ b: (r: Int, g: Int, b: Int), withi
         #expect(isClose(painted.at(0.4, 0.6), plain.at(0.4, 0.6)))
     }
 
+    @Test func aCachedDecodeDoesNotBypassTheProcessVersion() async throws {
+        defer { picture.remove() }
+        let session = DevelopSession(source: source)
+        let options = RenderOptions(maxPixelSize: 300)
+        let legacy = try #require(DevelopSettings(json: #"{"tone":{"contrast":30}}"#))
+        let first = try #require(await session.frame(legacy, options: options))
+        let future = try #require(DevelopSettings(json: #"{"process_version":9,"tone":{"contrast":30}}"#))
+        let rejected = await session.frame(future, options: options)
+        #expect(rejected == nil)
+        let rendered = await PictureWork.run { [source] in
+            RenderEngine.shared.develop(source, settings: future, options: options)
+        }
+        #expect(rendered == nil)
+        let explicit = try #require(DevelopSettings(json: legacy.json))
+        let last = try #require(await session.frame(explicit, options: options))
+        #expect(isClose(Pixels(first.picture).grey, Pixels(last.picture).grey, within: 0))
+    }
+
     @Test func aSessionGivesTheSamePictureAsOneRender() async throws {
         defer { picture.remove() }
         var settings = DevelopSettings()

@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Folio prüft die Prozessversion vor dem Rendern und meldet nicht unterstützte Bearbeitungen beim Export.
 - Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
 - Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
 - „Privat teilen“ im Exportdialog lässt Metadaten und Wasserzeichen weg und nummeriert Dateien. Folio merkt sich die Einstellungen erst nach Bestätigung des Zielordners.

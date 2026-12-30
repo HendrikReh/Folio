@@ -521,6 +521,11 @@ D öffnet die Entwickeln-Ansicht für das gewählte Foto. Jede Änderung ist nur
 Einstellung im Katalog: Das Original bleibt, wie es ist, und jeder Schritt lässt
 sich zurücknehmen (⌘Z) oder ganz zurücksetzen.
 
+Folio verwendet Prozessversion 1, auch für ältere Bearbeitungen ohne
+Versionsnummer. Benötigt eine Bearbeitung eine andere Version, kann Folio
+sie nicht berechnen. Der Export meldet das Foto und fährt mit den übrigen
+fort. Öffne den Katalog zum Exportieren in einer passenden Folio-Version.
+
 ![Die Ansicht Entwickeln mit dem Foto in der Mitte und Histogramm und Reglern rechts](assets/screens/develop-de.webp)
 
 Unter **Kurvenpunkte** kannst du Punkte mit der Tastatur hinzufügen und entfernen
