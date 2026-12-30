@@ -12,7 +12,7 @@ struct StatsCommand: AsyncParsableCommand {
     @OptionGroup var options: CatalogOptions
 
     func run() async throws {
-        let catalog = try options.open()
+        let catalog = try options.inspect()
         let (stats, cleanup, edited) = try await catalog.dbPool.read { db in
             (try CatalogStats.fetch(db), try CleanupSummary.fetch(db), try Edit.editedCount(db))
         }

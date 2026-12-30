@@ -43,7 +43,7 @@ struct SidecarsStatus: AsyncParsableCommand {
     @OptionGroup var options: CatalogOptions
 
     func run() async throws {
-        try await SidecarsCommand.printStatus(try options.open())
+        try await SidecarsCommand.printStatus(try options.inspect())
     }
 }
 

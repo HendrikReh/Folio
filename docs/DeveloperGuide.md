@@ -320,7 +320,7 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   change on one side goes to the other; changes on both sides leave two developers.
   Rows are updated in place and never deleted while a hand-over refers to them,
   because the delete would cascade. Change developers only through
-  `AppModel.writeDevelopers`. `folio-cli external` syncs too, but only a catalog the
+  `AppModel.writeDevelopers`. `external send` (except dry runs) and `external collect` also sync a catalog the
   app has brought together with this list before, so trial catalogs stay on their own.
   In a note from Folio 0.11.0 or older the rows have no `input` and are read as
   `original`, else every developer would count as changed on both sides.
@@ -1215,6 +1215,12 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
 6. If the way a stored value is rendered changes, `process_version` goes up.
 
 ### A command-line command
+
+Use `CatalogOptions.inspect()` for reads and exports, `open()` for writes to an
+existing catalog and `openForImport()` only for imports. Inspection needs the current
+schema and the existing package lock. SQLite on macOS can refuse a read-only open
+after a checkpoint removed the WAL. Only then does `CatalogLock.openReader` retry
+with an immutable URI under an exclusive lock, after checking for journals.
 
 Add an `AsyncParsableCommand` in the relevant domain file and register it in
 `FolioCLI.swift`. Use `Asset.resolve` for filename or UUID lookup in the same

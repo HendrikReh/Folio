@@ -17,6 +17,7 @@ import Testing
         defer { clean() }
         let url = folder.appending(path: "Missing.folio", directoryHint: .isDirectory)
         #expect(!Catalog.exists(at: url))
+        #expect(throws: CatalogError.self) { try Catalog.inspect(at: url) }
         #expect(throws: CatalogError.self) { try Catalog.open(existing: url) }
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
         // Neither does a folder that only looks like one.
@@ -31,6 +32,11 @@ import Testing
         try Catalog.create(at: url)
         try Catalog.open(existing: url).dbPool.write { db in _ = try Volume.findOrCreate(db, uuid: "V", name: "Photos") }
         #expect(throws: CatalogError.self) { try Catalog.create(at: url) }
+        let inspection = try Catalog.inspect(at: url)
+        #expect(try inspection.dbPool.read(Volume.fetchCount) == 1)
+        #expect(throws: DatabaseError.self) {
+            try inspection.dbPool.write { db in try db.execute(sql: "DELETE FROM volume") }
+        }
         #expect(try Catalog.open(existing: url).dbPool.read(Volume.fetchCount) == 1)
 
         let file = folder.appending(path: "Notes.folio")

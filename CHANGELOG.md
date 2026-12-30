@@ -26,6 +26,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   waren in Lupe, Entwicklung und Export eine Dreiviertelblende zu dunkel. macOS übergeht
   dort die Belichtung, die in der Datei steht; Folio setzt sie jetzt selbst. Solche Fotos
   sehen auch mit vorhandener Entwicklung heller aus als bisher.
+- Nur `folio-cli import` legt bei Bedarf einen neuen Katalog an. Ein Tippfehler im
+  Pfad ließ `stats` bisher einen leeren Katalog anzeigen. Lesende Befehle ändern
+  das Schema nicht und führen keine vorgemerkte Wiederherstellung aus.
 - Die Ansicht „Duplikate“ spricht von möglichen Duplikaten statt von gleichem Inhalt. Sie
   geht nur nach Größe, erstem und letztem Megabyte; eine der Dateien kann dazwischen
   beschädigt sein. Die ganzen Dateien vergleicht erst „Überzählige ablehnen“; das sagt

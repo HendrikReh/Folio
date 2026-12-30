@@ -9,8 +9,10 @@ import SQLite3
 final class CatalogLock: Sendable {
     private let descriptor: Int32
 
-    init(_ url: URL, exclusive: Bool) throws {
-        let fd = open(url.appending(path: ".catalog.lock").path, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o600)
+    init(_ url: URL, exclusive: Bool, readOnly: Bool = false) throws {
+        let mode = readOnly ? O_RDONLY : O_RDWR | O_CREAT
+        let fd = open(url.appending(path: ".catalog.lock").path, mode | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        if fd < 0 && readOnly && errno == ENOENT { throw CatalogError.missingLock }
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         descriptor = fd
         try lock(exclusive: exclusive)
@@ -22,6 +24,24 @@ final class CatalogLock: Sendable {
             if code == EINTR { continue }
             if code == EWOULDBLOCK { throw CatalogError.catalogInUse }
             throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+    }
+
+    /// After another SQLite client checkpoints and removes the WAL, macOS
+    /// SQLite can refuse a read-only open. Only retry as immutable while this
+    /// process excludes all other Folio connections and there is no journal
+    /// to replay. A returned pool retains the lock on each connection.
+    func openReader<T>(at url: URL, _ open: (String) throws -> T) throws -> T {
+        do {
+            return try open(url.path)
+        } catch let error as DatabaseError where error.resultCode == .SQLITE_CANTOPEN {
+            try lock(exclusive: true)
+            for suffix in ["-wal", "-shm", "-journal"] {
+                if try CatalogBackup.exists(URL(filePath: url.path + suffix)) { throw error }
+            }
+            guard try CatalogBackup.isRegularFile(url) else { throw error }
+            let uri = url.appending(queryItems: [URLQueryItem(name: "immutable", value: "1")])
+            return try open(uri.absoluteString)
         }
     }
 
@@ -54,21 +74,23 @@ extension CatalogBackup {
         catalogURL.appending(path: "catalog.restore.sqlite", directoryHint: .notDirectory)
     }
 
-    static func reader(at url: URL) throws -> DatabaseQueue {
+    static func reader(path: String) throws -> DatabaseQueue {
         var configuration = Configuration()
         configuration.readonly = true
         configuration.prepareDatabase { db in db.add(function: SearchIndex.foldFunction) }
-        return try DatabaseQueue(path: url.path, configuration: configuration)
+        return try DatabaseQueue(path: path, configuration: configuration)
     }
 
     /// Check the backup on a fresh connection. A pool reader can have stale
     /// FTS5 state if another connection has written to the index since its search.
     public static func problems(inDatabaseAt url: URL) throws -> [String] {
-        try reader(at: url).read { db in try problems(db) }
+        try reader(path: url.path).read { db in try problems(db) }
     }
 
     public static func problems(of catalog: Catalog) throws -> [String] {
-        try problems(inDatabaseAt: databaseURL(of: catalog.url))
+        try withExtendedLifetime(catalog) {
+            try reader(path: catalog.dbPool.path).read { db in try problems(db) }
+        }
     }
 
     public static func problems(_ db: Database) throws -> [String] {
@@ -98,7 +120,7 @@ extension CatalogBackup {
     /// mode so the snapshot stands alone, then verify the exact file to publish.
     private static func snapshot(of source: URL, at destination: URL) throws {
         let output = try DatabaseQueue(path: destination.path)
-        try reader(at: source).backup(to: output)
+        try reader(path: source.path).backup(to: output)
         try finishJournal(output)
         try verify(destination)
     }

@@ -100,7 +100,7 @@ struct ImportCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
-        let catalog = try options.open()
+        let catalog = try options.openForImport()
         let root = URL(typedPath: folder)
         let clock = ContinuousClock()
         let start = clock.now

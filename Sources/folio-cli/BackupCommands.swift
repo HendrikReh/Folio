@@ -85,7 +85,7 @@ struct BackupVerify: AsyncParsableCommand {
         if let file {
             problems = try CatalogBackup.problems(inDatabaseAt: URL(typedPath: file))
         } else {
-            let catalog = try options.open()
+            let catalog = try options.inspect()
             problems = try CatalogBackup.problems(of: catalog)
         }
         guard problems.isEmpty else {

@@ -48,6 +48,14 @@ def check(binary, root):
             raise AssertionError(f"{args} returned {result.returncode} instead of {expected}\n{output}")
         return output
 
+    # Only import may create a catalog. Inspection and writes reject a typo.
+    missing = root / "Missing.folio"
+    for command in [("stats",), ("sidecars", "status"), ("people", "list"), ("external", "list"),
+                    ("backup", "verify"), ("export", "--all", "--to", root / "Out"), ("sidecars", "off")]:
+        assert "no Folio catalog" in run(*command, catalog=missing, expected=1)
+        assert not missing.exists()
+    assert "kein Folio-Katalog" in run("stats", catalog=missing, expected=1, language="de")
+
     for folder in ("First folder", "Second"):
         (photos / folder).mkdir(parents=True)
         (photos / folder / "same.png").write_bytes(png())
@@ -62,6 +70,13 @@ def check(binary, root):
             GROUP BY keyword.id ORDER BY keyword.name
         """).fetchall()
     assert given == [("Iceland", "Places", 3), ("Places", None, 0), ("Trip", None, 3)], given
+    # Closing the Python connection can remove an empty WAL. This must not
+    # prevent read-only inspection or require new journals to be written.
+    installed = {f.name: f.read_bytes() for f in catalog.iterdir() if f.is_file()}
+    assert "Photos:   3" in run("stats")
+    run("backup", "verify")
+    assert {f.name: f.read_bytes() for f in catalog.iterdir() if f.is_file()} == installed
+
     # Copies go into the folder first, and the same photos are not copied twice.
     archive, copied = root / "Archive", root / "Copied.folio"
     source = root / "Card"
@@ -224,6 +239,31 @@ def check(binary, root):
     # The shell leaves the ~ of a quoted path for the program to expand.
     assert run("backup", "list", "--folder", "~/Shared") == listed
     run("backup", "verify", backup)
+    run("backup", "verify")
+
+    # Inspection must neither apply a pending restore nor create preview folders.
+    inspection = root / "Inspection.folio"
+    inspection.mkdir()
+    (inspection / ".catalog.lock").touch()
+    db_path = inspection / "catalog.sqlite"
+    db_path.write_bytes(backup.read_bytes())
+    staged = inspection / "catalog.restore.sqlite"
+    staged.write_bytes(backup.read_bytes())
+    before = {f.name: f.read_bytes() for f in inspection.iterdir()}
+    for command in [("stats",), ("people", "list"), ("sidecars", "status"), ("caption", "unique.png"),
+                    ("external", "list"), ("external", "send", "--search", "same.png", "--dry-run"),
+                    ("backup", "verify")]:
+        run(*command, catalog=inspection)
+    assert {f.name: f.read_bytes() for f in inspection.iterdir()} == before
+
+    # A missing migration must never be repaired by an inspection.
+    staged.unlink()
+    with closing(sqlite3.connect(db_path)) as db, db:
+        db.execute("DELETE FROM grdb_migrations WHERE rowid = (SELECT max(rowid) FROM grdb_migrations)")
+    old = db_path.read_bytes()
+    assert "schema" in run("stats", catalog=inspection, expected=1)
+    assert "Schema" in run("stats", catalog=inspection, expected=1, language="de")
+    assert db_path.read_bytes() == old and not (inspection / "backups").exists()
     run("caption", "unique.png", "--title", "Later")
     run("backup", "restore", backup)
     assert "Unique" in run("caption", "unique.png")

@@ -1142,6 +1142,13 @@ sollten den Rückgabewert auch bei Teilerfolgen prüfen.
 Skripte. Ohne `--catalog` arbeitet es mit dem Katalog `~/Pictures/Folio/Folio.folio`,
 gleich welcher Katalog in der App offen ist.
 
+Nur `import` legt automatisch einen Katalog an. Meldet `stats` einen fehlenden
+Katalog, prüfe den Pfad. Abfragen, Export und `external send --dry-run` lesen die
+aktuelle Datenbank, ohne ein vorgemerktes Backup einzuspielen oder das Schema
+zu ändern. Öffne ältere Kataloge zuerst in Folio. `external list` und der Probelauf
+zeigen die im Katalog gespeicherten Entwickler. Beim Übergeben und Abholen kann
+Folio die gemeinsame Liste abgleichen.
+
 Die Befehle `import` und `export` arbeiten den
 Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler
 liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale

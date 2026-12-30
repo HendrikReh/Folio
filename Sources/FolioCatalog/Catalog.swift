@@ -33,6 +33,30 @@ public final class Catalog: Sendable {
         return try Catalog(url: url)
     }
 
+    /// Read the installed database without preparing directories, applying a
+    /// staged restore or upgrading the schema. Keep the usual shared lock.
+    public static func inspect(at url: URL) throws -> Catalog {
+        let database = CatalogBackup.databaseURL(of: url)
+        guard try CatalogBackup.exists(database), try CatalogBackup.isRegularFile(database) else {
+            throw CatalogError.notACatalog(url)
+        }
+        let access = try CatalogLock(url, exclusive: false, readOnly: true)
+        let pool = try access.openReader(at: database) { path in
+            try makePool(path: path, access: access, readOnly: true)
+        }
+        let migrator = Self.migrator
+        let applied = try pool.read { try migrator.appliedIdentifiers($0) }
+        guard !applied.isEmpty else { throw CatalogError.damagedCatalog(url) }
+        guard applied == Set(migrator.migrations) else { throw CatalogError.incompatibleSchema }
+        return Catalog(url: url, inspecting: pool)
+    }
+
+    private init(url: URL, inspecting pool: DatabasePool) {
+        self.url = url
+        self.dbPool = pool
+        self.previews = PreviewStore(root: url.appending(path: "previews", directoryHint: .isDirectory))
+    }
+
     /// Throws if there is no catalog at `url` that can be opened. `init` would take an
     /// empty or foreign database for a new catalog. Nothing is migrated here. Only the
     /// list of migrations is read, `CatalogBackup.problems` looks at everything.
@@ -43,8 +67,9 @@ public final class Catalog: Sendable {
         let access = try CatalogLock(url, exclusive: false)
         try withExtendedLifetime(access) {
             do {
-                let known = try CatalogBackup.reader(at: CatalogBackup.databaseURL(of: url))
-                    .read(migrator.appliedMigrations)
+                let known = try access.openReader(at: CatalogBackup.databaseURL(of: url)) { path in
+                    try CatalogBackup.reader(path: path).read(migrator.appliedMigrations)
+                }
                 guard !known.isEmpty else { throw CatalogError.damagedCatalog(url) }
             } catch let error as DatabaseError
                 where error.resultCode == .SQLITE_CORRUPT || error.resultCode == .SQLITE_NOTADB {
@@ -80,17 +105,7 @@ public final class Catalog: Sendable {
             try access.lock(exclusive: false)
         }
 
-        var configuration = Configuration()
-        configuration.prepareDatabase { [weak access] db in
-            // The writer holds the lock while the pool can open new readers.
-            guard let access else { throw CatalogError.catalogInUse }
-            try access.holdUntilClose(of: db)
-            // The search index's view and triggers call this function.
-            db.add(function: SearchIndex.foldFunction)
-        }
-        self.dbPool = try withExtendedLifetime(access) {
-            try DatabasePool(path: dbPath, configuration: configuration)
-        }
+        self.dbPool = try Self.makePool(path: dbPath, access: access, readOnly: false)
         // A catalog that is about to change its schema is saved as it is.
         let pool = dbPool
         let isOutdated = try pool.read { db in
@@ -101,6 +116,21 @@ public final class Catalog: Sendable {
         }
         try Self.migrator.migrate(dbPool)
         if isRestoring { try dbPool.write(SharedSettings.forgetCopy) }
+    }
+
+    private static func makePool(path: String, access: CatalogLock, readOnly: Bool) throws -> DatabasePool {
+        var configuration = Configuration()
+        configuration.readonly = readOnly
+        configuration.prepareDatabase { [weak access] db in
+            // The writer holds the lock while the pool can open new readers.
+            guard let access else { throw CatalogError.catalogInUse }
+            try access.holdUntilClose(of: db)
+            // The search index's view and triggers call this function.
+            db.add(function: SearchIndex.foldFunction)
+        }
+        return try withExtendedLifetime(access) {
+            try DatabasePool(path: path, configuration: configuration)
+        }
     }
 
     /// The newest step of the schema, e.g. for a bug report. Every open catalog has it.
@@ -399,6 +429,8 @@ public enum CatalogError: Error, LocalizedError {
     case missingRowID(String)
     case notAManualCollection(Int64)
     case damagedBackup(String)
+    case missingLock
+    case incompatibleSchema
     case catalogInUse
     case notACatalog(URL)
     case damagedCatalog(URL)
@@ -411,6 +443,14 @@ public enum CatalogError: Error, LocalizedError {
                 "Sammlung \(id) nimmt keine einzelnen Fotos auf.",
                 en: "Collection \(id) does not take single photos."
             )
+        case .missingLock:
+            L10n.text(
+                "Die Sperrdatei fehlt. Öffne den Katalog zuerst in Folio.",
+                en: "The lock file is missing. Open the catalog in Folio first.")
+        case .incompatibleSchema:
+            L10n.text(
+                "Das Katalog-Schema passt nicht zu dieser Version. Öffne den Katalog mit einer passenden Folio-Version.",
+                en: "The catalog schema does not match this version. Open the catalog in a compatible version of Folio.")
         case .catalogInUse:
             L10n.text(
                 "Der Katalog ist geöffnet. Schließe Folio und folio-cli vor der Wiederherstellung.",
