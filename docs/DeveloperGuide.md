@@ -887,6 +887,12 @@ validate edited rows in chunks before updating. An incompatible recipe or a
 damaged stored row remains read-only. Shared preset copies keep the original
 text, and saving over an unsupported preset is blocked.
 
+Read stored recipes with `DevelopSettings(storedJSON:)` and persist `.json`.
+Each `recipeContainer` compares the object's keys with its own coding keys.
+Unknown fields or unfamiliar enum values flag the whole recipe for verbatim
+storage. This preserves even numbers that cannot round-trip through Double.
+Generic encoding of protected recipes throws to prevent a partial rewrite.
+
 **Sky masks (since 0.11.0).** `DevelopModel.selectSky()`
 checks the current source through `PictureWork` before adding a neutral mask.
 `SkyMask` decodes the upright frame with neutral settings at up to 1536 px.

@@ -471,6 +471,46 @@ extension ImporterTests {
 
     // MARK: Sidecars
 
+    @Test func aRatingWriteAndReimportKeepUnrecognizedSidecarSettings() async throws {
+        try await importPhotos(2)
+        let texts = [
+            #"{"process_version":1, "masks":[{"kind":"brush","effect":{"future":[null,42]}}]}"#,
+            #"{"process_version":42,"future":{"tone":0.1234567890123456789}}"#,
+        ]
+        let ids = [try await assetId(named: "IMG_0000.jpg"), try await assetId(named: "IMG_0001.jpg")]
+        let files = try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: ids) }
+        try #require(files.count == texts.count)
+        // Simulate a newer editor writing an XMP after this catalog's import.
+        for (var file, text) in zip(files, texts) {
+            file.settingsJSON = text
+            #expect(!file.keepsFrame)
+            let url = Sidecar.writeURL(for: photos.appending(path: file.fileName))
+            try Sidecar.write(SidecarContent(file: file, keywords: FileKeywords()), to: url)
+        }
+        try await catalog.dbPool.write { db in
+            try SidecarQueue.setEnabled(db, true)
+            try Asset.setRating(db, assetIds: ids, rating: 4)
+            let face = NamedFace(name: "Anna", rect: CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.2))
+            try People.adopt(db, assetId: ids[0], faces: [face])
+        }
+        let result = try await SidecarWriter(catalog: catalog).run()
+        #expect(result.written == 2)
+        let other = try Catalog(url: root.appending(path: "Other.folio"))
+        _ = try await Importer(catalog: other).addFolder(photos)
+        for (file, text) in zip(files, texts) {
+            let content = Sidecar.content(for: photos.appending(path: file.fileName))
+            #expect(content.developJSON == text)
+            #expect(content.regions == nil)
+            #expect(content.rating == 4)
+            let id = try await assetId(named: file.fileName, in: other)
+            let saved = try await other.dbPool.read { db in try Edit.settings(db, assetId: id) }
+            #expect(saved?.json == text)
+            await #expect(throws: DevelopSettings.CompatibilityError.self) {
+                try await other.dbPool.write { db in _ = try Edit.reset(db, assetIds: [id]) }
+            }
+        }
+    }
+
     @Test func sidecarsAreWrittenOnlyOnceTheyAreSwitchedOn() async throws {
         try await importPhotos(2)
         let id = try await assetId(named: "IMG_0000.jpg")

@@ -530,6 +530,12 @@ Enthält eine Auswahl ein solches Foto, bleiben beim Einfügen, Drehen und
 Zurücksetzen alle ausgewählten Fotos unverändert. Auch Vorgaben mit nicht
 unterstützten Einstellungen lassen sich nicht überschreiben.
 
+Auch unbekannte Einstellungen innerhalb einer Bearbeitung sind geschützt,
+selbst bei Version 1. Der Import behält das ursprüngliche Rezept. Beim
+Ändern von Bewertungen oder Stichwörtern in einer XMP-Datei bleibt ein dort
+vorhandenes unbekanntes Rezept erhalten. Kann Folio den Bildausschnitt nicht
+prüfen, lässt es die Positionen von Gesichtern weg.
+
 ![Die Ansicht Entwickeln mit dem Foto in der Mitte und Histogramm und Reglern rechts](assets/screens/develop-de.webp)
 
 Unter **Kurvenpunkte** kannst du Punkte mit der Tastatur hinzufügen und entfernen

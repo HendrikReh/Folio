@@ -501,6 +501,11 @@ Develop shows a notice and leaves the settings read-only. Pasting, rotating
 or resetting a selection that includes such a photo leaves the entire selection
 unchanged. Saving over a preset with unsupported settings is also blocked.
 
+The same protection applies to unfamiliar settings inside an edit, even
+with version 1. Import keeps the original recipe. Updating ratings or
+keywords in an XMP sidecar preserves an unsupported recipe already there.
+Folio omits face positions when it cannot verify the edited frame.
+
 ![The Develop view with the photo in the middle and the histogram and controls on the right](assets/screens/develop-en.webp)
 
 Open **Curve Points** to add and remove points and adjust input and output with

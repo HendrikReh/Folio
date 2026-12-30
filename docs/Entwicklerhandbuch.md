@@ -952,6 +952,12 @@ Inkompatible Rezepte und beschädigte Einträge bleiben schreibgeschützt.
 Gemeinsame Vorgaben behalten den Originaltext. Nicht unterstützte Vorgaben
 lassen sich nicht überschreiben.
 
+Gespeicherte Rezepte mit `DevelopSettings(storedJSON:)` lesen und mit `.json`
+schreiben. Jeder `recipeContainer` vergleicht die Schlüssel eines Objekts mit
+seinen Kodierschlüsseln. Bei unbekannten Feldern oder Enum-Werten bleibt das
+gesamte Rezept im Originaltext erhalten, auch bei Zahlen jenseits der Genauigkeit
+von Double. Generisches Kodieren geschützter Rezepte bricht mit einem Fehler ab.
+
 **Himmelsmasken (seit 0.11.0).** `DevelopModel.selectSky()`
 prüft die aktuelle Quelle über `PictureWork`, bevor es eine neutrale Maske
 anlegt. `SkyMask` dekodiert das aufrechte Bild mit neutralen Einstellungen

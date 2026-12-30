@@ -25,10 +25,35 @@ import Testing
         }
     }
 
+    @Test func unknownRecipeFieldsSurviveWithoutReencoding() throws {
+        for text in [
+            #"{"process_version":1, "future":[null,123456789012345678901234567890,true]}"#,
+            #"{"tone":{"exposure":1,"future":false}}"#,
+            #"{"detail":{"denoise":{"ai":true}}}"#,
+            #"{"hsl":{"infrared":{"hue":1}}}"#,
+            #"{"masks":[{"kind":"depth"}]}"#,
+            #"{"masks":[{"effect":{"blend":"future"}}]}"#,
+            #"{"masks":[{"effect":{"fill":{"red":0,"green":0,"blue":0,"alpha":0.2}}}]}"#,
+            #"{"masks":[{"strokes":[{"tip":{"new":null}}]}]}"#,
+            #"{"masks":[{"effect":{"mix":{"colors":{"red":{"extra":"ö"}}}}}]}"#,
+        ] {
+            var recipe = try #require(DevelopSettings(json: text))
+            #expect(recipe.compatibilityError == .unknownFields, "\(text)")
+            #expect(!recipe.isNeutral)
+            recipe.tone.exposure = -1
+            #expect(recipe.json == text)
+            #expect(throws: DevelopSettings.CompatibilityError.self) { _ = try JSONEncoder().encode(recipe) }
+        }
+        let known = try #require(DevelopSettings(json: #"{"tone":{"exposure":0}}"#))
+        #expect(known.isNeutral && known.compatibilityError == nil)
+        #expect(known.json == DevelopSettings().json)
+    }
+
     @Test func luminositySettingsAreBoundedAndCompatibleWithOlderMasks() throws {
         let settings = try #require(DevelopSettings(json: """
-            {"masks":[{"kind":"brush"},{"kind":"luminosity","tones":"midtones","level":999,"invert":true},
-                      {"kind":"luminosity","tones":"unknown","level":-3}]}
+            {"masks":[{"id":"00000000-0000-0000-0000-000000000001","kind":"brush"},
+                      {"id":"00000000-0000-0000-0000-000000000002","kind":"luminosity","tones":"midtones","level":999,"invert":true},
+                      {"id":"00000000-0000-0000-0000-000000000003","kind":"luminosity","tones":"unknown","level":-3}]}
             """))
         try #require(settings.masks.count == 3)
         #expect(settings.masks[0].kind == .brush)
@@ -38,6 +63,7 @@ import Testing
         #expect(settings.masks[1].level == 5)
         #expect(settings.masks[2].tones == .lights)
         #expect(settings.masks[2].level == 1)
+        #expect(settings.compatibilityError == .unknownFields)
         #expect(DevelopSettings(json: settings.json) == settings)
         var legacy = DevelopSettings()
         legacy.masks = [settings.masks[0]]

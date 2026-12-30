@@ -372,13 +372,24 @@ enum Sidecar {
         }
         set("xmp:Rating", rating > 0 ? String(rating) : nil)
         set("\(folioPrefix):flag", flag > 0 ? "picked" : flag < 0 ? "rejected" : nil)
-        set("\(folioPrefix):settings", developJSON)
+        // A newer editor may have changed the sidecar since import. A rating
+        // or keyword write must not erase a recipe this app cannot interpret.
+        let path = "\(folioPrefix):settings"
+        let existing = CGImageMetadataCopyStringValueWithPath(metadata, nil, path as CFString) as String?
+        let protected = existing != developJSON && existing.flatMap {
+            DevelopSettings(storedJSON: $0).compatibilityError
+        } != nil
+        if !protected && existing != developJSON {
+            set(path, developJSON)
+            let written = CGImageMetadataCopyStringValueWithPath(metadata, nil, path as CFString) as String?
+            guard written == developJSON else { throw SidecarError.cannotWrite(url) }
+        }
         XMPList.setKeywords(keywords, in: metadata)
         XMPPeople.setText(file.title, at: "dc:title", in: metadata)
         XMPPeople.setText(file.caption, at: "dc:description", in: metadata)
         let size = file.width.flatMap { width in file.height.map { (width: width, height: $0) } }
         XMPPeople.write(
-            content.people, orientation: file.orientation, size: file.keepsFrame ? size : nil, into: metadata,
+            content.people, orientation: file.orientation, size: !protected && file.keepsFrame ? size : nil, into: metadata,
             remembering: true)
         guard let data = CGImageMetadataCreateXMPData(metadata, nil) as Data? else {
             throw SidecarError.cannotWrite(url)

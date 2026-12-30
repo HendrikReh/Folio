@@ -73,7 +73,7 @@ extension DevelopSettings {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             mode = c.value(.mode, default: mode)
             red = c.value(.red, default: red)
             green = c.value(.green, default: green)
@@ -146,7 +146,7 @@ extension DevelopSettings {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             source = c.value(.source, default: source)
             shape = c.value(.shape, default: shape)
             low = c.value(.low, default: low)
@@ -203,6 +203,15 @@ extension DevelopSettings {
             self.green = green
             self.blue = blue
         }
+
+        private enum CodingKeys: String, CodingKey { case red, green, blue }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
+            red = try c.decode(Double.self, forKey: .red)
+            green = try c.decode(Double.self, forKey: .green)
+            blue = try c.decode(Double.self, forKey: .blue)
+        }
     }
 
     public struct LocalEffect: Codable, Equatable, Sendable {
@@ -221,7 +230,7 @@ extension DevelopSettings {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             blend = c.value(.blend, default: blend)
             opacity = c.value(.opacity, default: opacity)
             enabled = c.value(.enabled, default: enabled)
@@ -256,7 +265,7 @@ extension DevelopSettings {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             opacity = c.value(.opacity, default: opacity)
             hardness = c.value(.hardness, default: hardness)
             flow = c.value(.flow, default: flow)

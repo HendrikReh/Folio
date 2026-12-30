@@ -22,9 +22,13 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
     public enum CompatibilityError: LocalizedError, Equatable {
         case unsupportedVersion(Int)
+        case unknownFields
 
         public var errorDescription: String? {
             switch self {
+            case .unknownFields:
+                L10n.text("Diese Bearbeitung enthält Einstellungen, die Folio nicht unterstützt.",
+                          en: "This edit contains settings that Folio does not support.")
             case .unsupportedVersion(0):
                 L10n.text("Die Prozessversion dieser Bearbeitung ist ungültig.",
                           en: "The process version of this edit is invalid.")
@@ -36,7 +40,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     }
 
     public var compatibilityError: CompatibilityError? {
-        process == nil ? .unsupportedVersion(processVersion) : nil
+        if Process(rawValue: processVersion) == nil { return .unsupportedVersion(processVersion) }
+        return originalJSON == nil ? nil : .unknownFields
     }
 
     public func requireSupportedProcess() throws {
@@ -131,7 +136,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             temperature = c.value(.temperature, default: WhiteBalance.daylight)
             tint = c.value(.tint, default: 0)
             asShotTemperature = try? c.decodeIfPresent(Double.self, forKey: .asShotTemperature)
@@ -162,7 +167,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             exposure = c.value(.exposure, default: exposure)
             contrast = c.value(.contrast, default: contrast)
             highlights = c.value(.highlights, default: highlights)
@@ -201,6 +206,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
             var c = try decoder.unkeyedContainer()
             x = try c.decode(Double.self)
             y = try c.decode(Double.self)
+            if !c.isAtEnd { decoder.recipeFields?.preserve() }
         }
 
         public func encode(to encoder: any Encoder) throws {
@@ -252,7 +258,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             luma = c.value(.luma, default: luma)
             red = c.value(.red, default: red)
             green = c.value(.green, default: green)
@@ -293,7 +299,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             hue = c.value(.hue, default: hue)
             saturation = c.value(.saturation, default: saturation)
             luminance = c.value(.luminance, default: luminance)
@@ -325,7 +331,11 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         public init(from decoder: any Decoder) throws {
             let stored = (try? decoder.singleValueContainer().decode([String: HSLShift].self)) ?? [:]
             for (name, shift) in stored {
-                if let range = ColorRange(rawValue: name), shift != HSLShift() { shifts[range] = shift }
+                guard let range = ColorRange(rawValue: name) else {
+                    decoder.recipeFields?.preserve()
+                    continue
+                }
+                if shift != HSLShift() { shifts[range] = shift }
             }
         }
 
@@ -358,12 +368,12 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            if let sharpen = try? c.nestedContainer(keyedBy: SharpenKeys.self, forKey: .sharpen) {
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
+            if let sharpen = try? c.superDecoder(forKey: .sharpen).recipeContainer(keyedBy: SharpenKeys.self) {
                 sharpenAmount = sharpen.value(.amount, default: sharpenAmount)
                 sharpenRadius = sharpen.value(.radius, default: sharpenRadius)
             }
-            if let denoise = try? c.nestedContainer(keyedBy: DenoiseKeys.self, forKey: .denoise) {
+            if let denoise = try? c.superDecoder(forKey: .denoise).recipeContainer(keyedBy: DenoiseKeys.self) {
                 noiseReduction = denoise.value(.strength, default: noiseReduction)
                 colorNoiseReduction = denoise.value(.color, default: colorNoiseReduction)
             }
@@ -417,7 +427,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             x = c.value(.x, default: x)
             y = c.value(.y, default: y)
             w = c.value(.w, default: w)
@@ -545,7 +555,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             let flat: [Double] = c.value(.points, default: [])
             points = stride(from: 0, to: flat.count - 1, by: 2).map { CGPoint(x: flat[$0], y: flat[$0 + 1]) }
             size = c.value(.size, default: Self.standardSize)
@@ -652,7 +662,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         }
 
         public init(from decoder: any Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
             id = c.value(.id, default: id)
             kind = c.value(.kind, default: kind)
             tones = c.value(.tones, default: tones)
@@ -682,7 +692,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     }
 
     public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
         // An explicit unreadable version must never fall back to a known process.
         processVersion = c.contains(.processVersion) ? c.value(.processVersion, default: 0) : Process.v1.rawValue
         whiteBalance = try? c.decodeIfPresent(WhiteBalance.self, forKey: .whiteBalance)
@@ -698,6 +708,8 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
     public func encode(to encoder: any Encoder) throws {
         let standard = Self()
+        // Only the original text can safely represent an opaque recipe.
+        if originalJSON != nil, let compatibilityError { throw compatibilityError }
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(processVersion, forKey: .processVersion)
         try c.encodeIfPresent(whiteBalance, forKey: .whiteBalance)
@@ -734,11 +746,12 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     /// Reads stored settings. Nil if the text is not JSON at all; fields that are
     /// missing or cannot be read are standard.
     public init?(json: String) {
-        guard let data = json.data(using: .utf8),
-            let settings = try? JSONDecoder().decode(DevelopSettings.self, from: data)
-        else { return nil }
+        let fields = RecipeFields()
+        let decoder = JSONDecoder()
+        decoder.userInfo[RecipeFields.key] = fields
+        guard let settings = try? decoder.decode(Self.self, from: Data(json.utf8)) else { return nil }
         self = settings
-        if process == nil { originalJSON = json }
+        if process == nil || fields.needsOriginal { originalJSON = json }
     }
 }
 
