@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Referenzmessungen prüfen Farbe, Masken, Schwarzweiß und lineare DNGs. Ein zusätzlicher Vergleich für private Kamera-RAWs bleibt lokal.
 - Bei älteren Bearbeitungen lässt sich die bisher implizite Prozessversion 1 nach Bestätigung festhalten und mit ⌘Z wieder entfernen.
 - Die native RAW-Dekodierung erhält eine eigene Schnittstelle mit denselben Eingaben wie der Vorschau-Cache.
 - Folio bewahrt unbekannte Einstellungen auch in verschachtelten Masken und in XMP-Dateien bei Änderungen der Bewertung.
