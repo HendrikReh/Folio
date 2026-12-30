@@ -19,6 +19,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Behoben
 
+- Beim Kopierimport vergleicht Folio die ganze Datei mit einer erreichbaren zweiten
+  Datei außerhalb der Karte. Fehlende Kopien und Unterschiede in der Dateimitte
+  führten bisher dazu, dass Folio ein Foto beim Kopieren überspringen konnte.
 - Raster und Lupe zeigen ein RAW gleich hell. Die Miniatur kam bisher aus dem Bild, das
   die Kamera einbettet. Sony und Fujifilm hellen es auf, manchmal auf fast das Doppelte.
   Für Fotos, die schon im Katalog sind: „Foto › Vorschauen › Miniaturen neu erstellen“.

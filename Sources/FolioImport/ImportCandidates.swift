@@ -100,10 +100,8 @@ public struct ImportCandidates: Sendable {
         }
     }
 
-    /// The same photos as an import that copies them sees them: a photo is in the catalog, or
-    /// excluded from it, if one of the same content is, under whatever name. An intact photo is
-    /// new if the catalog only has it with damaged RAW data. `checked` hears how many photos
-    /// have been looked at.
+    /// Suggest a copy unless another file in the catalog matches byte for byte
+    /// or the user excluded this photo. Report progress through `checked`.
     public func forCopying(
         in catalog: Catalog, checked: @escaping @Sendable (Int) -> Void = { _ in }
     ) async throws -> ImportCandidates {
@@ -113,26 +111,25 @@ public struct ImportCandidates: Sendable {
 
     /// `cards` are the volumes that are memory cards.
     func forCopying(
-        in catalog: Catalog, cards: Set<String>, checked: @escaping @Sendable (Int) -> Void = { _ in }
+        in catalog: Catalog, cards: Set<String>,
+        volumeRoot: (String) -> URL? = { VolumeLocator.rootURL(forVolumeUUID: $0) },
+        checked: @escaping @Sendable (Int) -> Void = { _ in }
     ) async throws -> ImportCandidates {
-        let known = try await catalog.dbPool.read { db in try KnownContent.fetch(db, besides: cards) }
+        let sizes = Set(files.map(\.size))
+        let known = try await catalog.dbPool.read { db in try KnownContent.fetch(db, sizes: sizes, besides: cards) }
+        let roots = Dictionary(uniqueKeysWithValues: known.volumeUUIDs.map { ($0, volumeRoot($0)) }).compactMapValues { $0 }
         var result = self
         var done = 0
         try await PictureWork.forEach(files, qos: .userInitiated) { file -> State in
-            if file.state == .inCatalog, cards.isEmpty { return .inCatalog }
-            // Most photos of a card have a size no other photo has and need not be opened.
+            let fallback: State = file.state == .excluded ? .excluded : .new
             guard known.mayHold(size: file.size), let hash = try? PartialHash.compute(file.url, size: file.size)
-            else { return file.state == .excluded ? .excluded : .new }
-            switch known.kind(ofHash: hash) {
-            case .inCatalog: return .inCatalog
-            case .excluded: return .excluded
-            case .damaged:
-                // Hardly any photo gets here, so there is time to read this one in full.
-                let isDamaged = (try? OriginalCheck.run(file.url, depth: .everything))?.finding != nil
-                if isDamaged { return .inCatalog }
-                return file.state == .excluded ? .excluded : .new
-            case nil: return file.state == .excluded ? .excluded : .new
+            else { return fallback }
+            for candidate in known.candidates(for: hash) {
+                guard let root = roots[candidate.volumeUUID] else { continue }
+                let archived = root.appending(path: candidate.relativePath, directoryHint: .notDirectory)
+                if (try? PhotoCopier.isSame(file.url, archived, requireDistinct: true)) == true { return .inCatalog }
             }
+            return known.isExcluded(hash) ? .excluded : fallback
         } finished: { index, state in
             result.files[index].state = state
             result.files[index].isSuggested = Self.isSuggested(state, isChosen: files[index].isChosen)

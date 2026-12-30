@@ -374,12 +374,11 @@ zusammen, damit RAW, JPEG und Sidecars denselben Ordner und dieselbe Nummer beko
 Aufnahme nach der anderen wird kopiert; nach je 64 Fotos laufen die Kopien durch dasselbe
 `add` wie jeder Import.
 
-- `ImportCandidates.forCopying` vergleicht nach Inhalt (`KnownContent`): Nur eine Datei, deren
-  Größe der Katalog kennt, wird für ihren Teil-Hash geöffnet. Dateien auf einer Speicherkarte
-  (`MemoryCard`: ein Wechselmedium oder ein Ordner `DCIM` auf oberster Ebene) gelten nicht als
-  im Katalog, weil die Karte geleert wird. Hat der Katalog das Foto nur mit
-  `file.damage = corrupt`, liest `OriginalCheck` den Kandidaten ganz, und ein heiler gilt als
-  neu. Bei `truncated` ist das nicht nötig: Die vollständige Datei hat eine andere Größe.
+- `KnownContent` grenzt die Kandidaten nach Größe und Teil-Hash ein und lässt die
+  Quellkarten aus. Nach der Datenbankabfrage vergleicht `ImportCandidates.forCopying`
+  die Dateien über `PictureWork` mit `PhotoCopier.isSame` Byte für Byte. Erst eine
+  zweite lesbare Datei mit gleichem Inhalt zählt. Bei Bedarf werden alle Kandidaten
+  geprüft. Ausdrückliche Ausschlüsse gelten weiter.
 - Der Ordner heißt nach `ExifDate.day`, dem Text in der Datei und nicht `captureTime`:
   Dasselbe Foto muss auch auf einem Mac in einer anderen Zeitzone im selben Ordner landen,
   sonst würde ein abgebrochener Import es zweimal kopieren.
@@ -1610,9 +1609,6 @@ Damit niemand sie für erledigt hält:
   Adobe Camera Raw sind ungeprüft.
 - Das Kopieren beim Import ist mit Disk-Images in FAT32 und exFAT erprobt, nicht mit einer
   echten Karte im Lesegerät, einer mittendrin herausgezogenen Karte oder einem Netzlaufwerk.
-  `KnownContent` vergleicht den Teil-Hash; eine beschädigte Datei in der Bibliothek gilt also
-  als dasselbe Foto, bis `OriginalChecker` sie vermerkt hat, und in Formaten, die er nicht
-  prüfen kann, immer.
 - Der Import aus Apple Fotos ist mit zwei JPEGs aus einer echten Mediathek erprobt. Ein Paar
   aus RAW und JPEG, ein Live Photo und das Laden aus iCloud sind damit nicht bestätigt.
 - Keine KI-Rauschminderung.

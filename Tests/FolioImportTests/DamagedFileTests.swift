@@ -133,8 +133,8 @@ extension ImporterTests {
             try await ImportCandidates.find([photos], in: catalog).forCopying(in: catalog, cards: []).files.map(\.state)
         }
 
-        // Nobody has looked at the RAW data yet.
-        #expect(try await states() == [.inCatalog, .inCatalog])
+        // Byte comparison finds the difference even before a damage check.
+        #expect(try await states() == [.new, .inCatalog])
         #expect(try await check().damaged.count == 2)
         #expect(try await states() == [.new, .inCatalog])
 

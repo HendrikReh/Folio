@@ -580,14 +580,22 @@ struct PhotoCopier: Sendable {
     }
 
     /// Compares two files byte by byte.
-    static func isSame(_ first: URL, _ second: URL) throws -> Bool {
-        let (a, b) = (try Descriptor(first, O_RDONLY), try Descriptor(second, O_RDONLY))
-        guard try a.status().st_size == b.status().st_size else { return false }
+    static func isSame(_ first: URL, _ second: URL, requireDistinct: Bool = false) throws -> Bool {
+        let flags = O_RDONLY | O_NONBLOCK | O_NOFOLLOW
+        let (a, b) = (try Descriptor(first, flags), try Descriptor(second, flags))
+        let (source, other) = (try a.status(), try b.status())
+        guard source.st_mode & S_IFMT == S_IFREG, other.st_mode & S_IFMT == S_IFREG,
+            source.st_size == other.st_size
+        else { return false }
+        // Neither the selected file itself nor a hard link is an independent copy.
+        if requireDistinct && source.st_dev == other.st_dev && source.st_ino == other.st_ino { return false }
         let (left, right) = (Buffer(), Buffer())
+        var compared: Int64 = 0
         while true {
             let (m, n) = (try a.read(into: left), try b.read(into: right))
             guard m == n else { return false }
-            if m == 0 { return true }
+            if m == 0 { return compared == source.st_size }
+            compared += Int64(m)
             guard memcmp(left.bytes.baseAddress, right.bytes.baseAddress, m) == 0 else { return false }
         }
     }
