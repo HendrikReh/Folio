@@ -178,9 +178,9 @@ Use **Photo › Previews › Make Thumbnails Again** to correct dimensions in ol
 With metadata enabled, DNG
 exports preserve the capture offset and known original RAW name. Folio wraps
 embedded XMP in an `xpacket` and stores IPTC in the TIFF `LONG` format
-ExifTool expects. For privacy, use
-`--no-metadata --name '{seq}'` to omit embedded source names and identifying
-output names.
+ExifTool expects. Use `folio-cli export --private` for numbered files without
+photo or catalog metadata or watermarks. Check the picture itself for faces
+or other identifying details before sharing.
 
 ## Status
 

@@ -47,6 +47,14 @@ struct ExportCommand: AsyncParsableCommand {
     @Option(help: ArgumentHelp(L10n.text("Text unten rechts im Bild.", en: "Text in the lower right corner.")))
     var watermark: String = ""
 
+    @Flag(
+        name: .customLong("private"),
+        help: ArgumentHelp(
+            L10n.text(
+                "Dateien nummerieren, Metadaten aus Foto und Katalog weglassen und --name und --watermark ignorieren. Bildinhalte bleiben erkennbar.",
+                en: "Number files, omit photo and catalog metadata and ignore --name and --watermark. Picture content remains visible.")))
+    var sharesPrivately = false
+
     @Flag(help: ArgumentHelp(L10n.text("Keine Metadaten mitgeben.", en: "Include no metadata.")))
     var noMetadata = false
 
@@ -72,6 +80,7 @@ struct ExportCommand: AsyncParsableCommand {
         export.includesMetadata = !noMetadata
         export.includesLocation = !noLocation
         export.includesPeople = !noPeople
+        export.sharesPrivately = sharesPrivately
         let folder = URL(typedPath: to)
         let printer = ProgressPrinter()
         let result = try await Exporter(catalog: catalog).run(assetIds: ids, options: export, to: folder) { progress in
