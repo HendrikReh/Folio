@@ -91,7 +91,7 @@ depends on the camera and macOS support.
   subfolders you want and can type keywords for all of them. Photos stay where they are,
   or Folio copies them into a folder of yours, by day if you like: the default for memory
   cards. Before skipping a photo as already copied, Folio compares the whole file
-  with a separate, accessible copy outside the card. It verifies each new copy
+  with a separate, accessible copy outside the card. The preview and CLI distinguish verified copies, missing files, offline drives and failed checks. Folio verifies each new copy
   against its source and never replaces a file. It can name
   the copies by a pattern with date, time and a running number. It can also copy the
   unedited originals of photos you pick in Apple Photos. Import skips files whose

@@ -71,7 +71,7 @@ struct ImportPreviewGrid: NSViewRepresentable {
                     let position = visible[path.item]
                     cell?.isTicked = ticks[position]
                     if generation != self.generation {
-                        cell?.show(state: preview.candidates.files[position].state, canTick: preview.canTick(position))
+                        cell?.showStatus(preview.candidates.files[position], canTick: preview.canTick(position))
                     }
                 }
             }
@@ -142,7 +142,7 @@ final class ImportPreviewItem: NSCollectionViewItem {
     private let checkbox = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     private let nameLabel = NSTextField(labelWithString: "")
     private let stateLabel = NSTextField(labelWithString: "")
-    private var state = ImportCandidates.State.new
+    private var status: String?
     private var isUnreadable = false
     private var loadTask: Task<Void, Never>?
 
@@ -210,13 +210,17 @@ final class ImportPreviewItem: NSCollectionViewItem {
         onTick = nil
     }
 
-    func show(state: ImportCandidates.State, canTick: Bool) {
-        self.state = state
-        let title = isUnreadable ? L10n.text("Nicht lesbar", en: "Cannot be read") : state.title
+    func showStatus(_ file: ImportCandidates.File, canTick: Bool) {
+        status = file.copyCheck?.title ?? file.state.title
+        updateStatus(canTick: canTick)
+    }
+
+    private func updateStatus(canTick: Bool) {
+        let title = isUnreadable ? L10n.text("Nicht lesbar", en: "Cannot be read") : status
         stateLabel.stringValue = title.map { " \($0) " } ?? ""
         stateLabel.isHidden = title == nil
         checkbox.isEnabled = canTick
-        checkbox.setAccessibilityLabel([nameLabel.stringValue, state.title].compactMap { $0 }.joined(separator: ", "))
+        checkbox.setAccessibilityLabel([nameLabel.stringValue, title].compactMap { $0 }.joined(separator: ", "))
     }
 
     func show(_ file: ImportCandidates.File, canTick: Bool, thumbnails: ImportThumbnails) {
@@ -224,7 +228,7 @@ final class ImportPreviewItem: NSCollectionViewItem {
         isUnreadable = false
         nameLabel.stringValue = name
         view.toolTip = file.url.path(percentEncoded: false)
-        show(state: file.state, canTick: canTick)
+        showStatus(file, canTick: canTick)
         picture.setAccessibilityLabel(name)
         loadTask?.cancel()
         loadTask = Task { [weak self] in
@@ -235,7 +239,7 @@ final class ImportPreviewItem: NSCollectionViewItem {
             case .unreadable:
                 picture.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
                 isUnreadable = true
-                show(state: state, canTick: checkbox.isEnabled)
+                updateStatus(canTick: checkbox.isEnabled)
             case .cancelled: break
             }
         }

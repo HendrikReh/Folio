@@ -453,9 +453,15 @@ extension ImporterTests {
 
         let offline = try await found.forCopying(in: catalog, cards: [], volumeRoot: { _ in nil })
         #expect(offline.files.first?.isSuggested == true)
+        #expect(offline.files.first?.copyCheck == .offline)
         // One matching file still exists. Later neither catalog path can be read.
         try FileManager.default.removeItem(at: first)
-        #expect(try await found.forCopying(in: catalog, cards: []).files.first?.state == .inCatalog)
+        let match = try await found.forCopying(in: catalog, cards: []).files.first
+        #expect(match?.state == .inCatalog && match?.copyCheck == .verified)
+        try FileManager.default.removeItem(at: second)
+        #expect(try await found.forCopying(in: catalog, cards: []).files.first?.copyCheck == .missing)
+        try FileManager.default.createSymbolicLink(at: second, withDestinationURL: source)
+        #expect(try await found.forCopying(in: catalog, cards: []).files.first?.copyCheck == .unreadable)
         try FileManager.default.removeItem(at: second)
         #expect(try await found.forCopying(in: catalog, cards: []).files.first?.isSuggested == true)
         _ = try await importer.addFolder(photos)

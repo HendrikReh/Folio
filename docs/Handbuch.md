@@ -120,9 +120,9 @@ eingestellt.
 - Den Ordner wählst du einmal, Folio merkt ihn sich. Er darf nicht auf der Karte liegen.
 - Unterordner heißen nach dem Tag der Aufnahme, wie ihn die Uhr der Kamera zeigte:
   `2019/2019-09-29`, nur `2019-09-29`, oder keine.
-- Folio zeigt „Im Katalog“ und lässt das Häkchen weg, wenn es die ganze Datei mit
+- Folio zeigt „Kopie bestätigt“ und lässt das Häkchen weg, wenn es die ganze Datei mit
   einer zweiten, lesbaren Datei im Katalog außerhalb der Karte verglichen hat und
-  beide übereinstimmen. Eine Karte erneut zu prüfen kann länger dauern. Willst du
+  beide übereinstimmen. Vorschau und Kommandozeile unterscheiden fehlende Kopien, getrennte Laufwerke, fehlgeschlagene Prüfungen und Dateien ohne gleiche Kopie. Willst du
   das Foto trotzdem kopieren, hake es an.
 - Weicht die andere Datei ab, fehlt sie oder ist ihr Laufwerk getrennt und gibt es
   keine weitere passende Kopie, schlägt Folio das Foto zum Kopieren vor. Ausgeschlossene

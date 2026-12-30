@@ -40,6 +40,7 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
     public var copied = 0
     /// Not copied because the catalog has a photo of the same content.
     public var known = 0
+    var copyChecks: [ImportCandidates.CopyCheck: Int] = [:]
     /// How many photos are through the copying, whatever came of it, while that goes on.
     public var copying: Int?
     public var stop: Stop?
@@ -64,8 +65,9 @@ public struct ImportProgress: BatchResult, Sendable, Equatable {
             L10n.text("\(imported) neu", en: "\(imported) new"),
         ]
         if copied > 0, copying == nil { parts.append(L10n.text("\(copied) kopiert", en: "\(copied) copied")) }
-        if known > 0 {
-            parts.append(L10n.text("\(known) schon im Katalog", en: "\(known) already in the catalog"))
+        for check in ImportCandidates.CopyCheck.allCases {
+            guard let count = copyChecks[check] else { continue }
+            parts.append("\(check.title) (\(count.formatted(.number.locale(L10n.locale))))")
         }
         if updated > 0 { parts.append(L10n.text("\(updated) aktualisiert", en: "\(updated) updated")) }
         if skipped > 0 { parts.append(L10n.text("\(skipped) unverändert", en: "\(skipped) unchanged")) }
@@ -229,6 +231,9 @@ public struct Importer: Sendable {
         let wanted = found.files.filter { $0.isSuggested || includesExcluded && $0.state == .excluded }
         var progress = ImportProgress()
         progress.known = found.files.count { $0.state == .inCatalog }
+        for file in found.files {
+            if let check = file.copyCheck { progress.copyChecks[check, default: 0] += 1 }
+        }
         progress.excluded = found.files.count - wanted.count - progress.known
         return try await addCopies(of: wanted.map(\.url), to: destination, after: progress, progress: report)
     }

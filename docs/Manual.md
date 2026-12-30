@@ -115,9 +115,9 @@ which is what you want for a memory card; there it is chosen already.
 - Choose the folder once; Folio remembers it. It cannot be on the card.
 - Subfolders are named after the day a photo was taken, by the clock of the camera:
   `2019/2019-09-29`, only `2019-09-29`, or none.
-- Folio marks a photo “In the catalog” and leaves it unticked only after comparing
+- Folio marks a photo “Copy verified” and leaves it unticked only after comparing
   the entire file with a separate, readable file in the catalog outside the card.
-  Checking a card again can take longer. Tick the photo to copy it anyway.
+  The preview and CLI distinguish missing files, offline drives, failed checks and files without a matching copy. Tick the photo to copy it anyway.
 - If the other file differs, is missing or is on a disconnected drive and no other
   copy matches, Folio suggests copying the photo. Photos you excluded stay excluded.
 - A RAW, the JPEG of the same name and their XMP files stay together. If the folder already

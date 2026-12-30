@@ -182,7 +182,7 @@ final class ImportPreview: Identifiable {
 
     /// True once the photos ticked can be added or copied.
     var isReady: Bool {
-        guard !isScanning, tickedCount > 0 else { return false }
+        guard !isScanning, problem == nil, tickedCount > 0 else { return false }
         guard copies else { return !isFromLibrary }
         return !isChecking && folder != nil && folderProblem == nil && (!renames || pattern.problem == nil)
     }
@@ -236,15 +236,18 @@ final class ImportPreview: Identifiable {
         isChecking = true
         checkedCount = 0
         checkTask = Task { [weak self, inPlace, catalog] in
-            let found = try? await inPlace.forCopying(in: catalog) { [weak self] count in
-                Task { @MainActor in self?.checkedCount = count }
+            defer { self?.isChecking = false }
+            do {
+                let found = try await inPlace.forCopying(in: catalog) { [weak self] count in
+                    Task { @MainActor in self?.checkedCount = count }
+                }
+                guard let self, !Task.isCancelled else { return }
+                forCopying = found
+                if copies { showCandidates() }
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.problem = error.localizedDescription
             }
-            guard let self else { return }
-            isChecking = false
-            guard !Task.isCancelled else { return }
-            // If the catalog cannot be read, copying will say so.
-            forCopying = found ?? inPlace
-            if copies { showCandidates() }
         }
     }
 
