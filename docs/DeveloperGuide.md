@@ -1486,9 +1486,18 @@ Starting with 0.10.1, every release includes `Folio-X.Y.Z-macOS-arm64.zip` and
 GitHub CLI. Keep the release notes outside the checkout.
 
 1. Update the German changelog, `AppInfo.version`, README badge, app and
-   checksum links, and both languages of all manuals. Run
-   `./scripts/check-local.sh` and follow the [test checklist](TestManual.md#11-sign-off-before-a-release).
-2. Run `python3 scripts/release.py build` for a local rehearsal. Unzip the
+   checksum links, and both languages of all manuals. Follow the
+   [test checklist](TestManual.md#11-sign-off-before-a-release).
+2. With full Xcode selected, run `python3 scripts/release_report.py`. It runs
+   `./scripts/check-local.sh` on generated inputs and requires evidence of migration,
+   restore, privacy, originals, offline export, rendering and documentation in
+   both builds, plus the CLI dry run. It then runs `python3 scripts/release.py build`
+   without publishing. Review `.build/release-report.json` for the commit,
+   environment, results and gaps. Run private sample and manual checks separately.
+   After publication, `python3 scripts/release_report.py --verify vX.Y.Z` from the
+   clean tagged commit repeats the tests and checks the published signature,
+   notarization, Gatekeeper assessment and checksum instead of building. Each
+   run replaces the report, so keep a copy for each stage. For the rehearsal, unzip the
    archive in `.build/distribution/` and test the app with a disposable catalog.
    The script builds the pinned dependencies, embeds the icon, notices and
    Swift resources, signs ad hoc and verifies the extracted app. After every ad hoc build

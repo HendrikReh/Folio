@@ -883,7 +883,9 @@ What is in “Limits of this version” in the
 ## 11. Sign-off before a release
 
 - [ ] `swift build -c release` runs without errors.
-- [ ] Run `python3 scripts/release.py build`. Test the extracted app below.
+- [ ] Run `python3 scripts/release_report.py` and save `.build/release-report.json`.
+      Check the commit and any missing tests. Test the extracted app below.
+      After publication run `python3 scripts/release_report.py --verify vX.Y.Z` from the clean release tag.
       After publishing, download the Mac ZIP and `SHA256SUMS` from the release
       and run `shasum -a 256 -c SHA256SUMS` in the download folder.
 - [ ] `./scripts/check-local.sh` passes, with RAW samples in `assets/RAW` and PureRAW DNGs in

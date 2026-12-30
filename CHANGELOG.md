@@ -19,6 +19,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
 - Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
 - „Privat teilen“ im Exportdialog lässt Metadaten und Wasserzeichen weg und nummeriert Dateien. Folio merkt sich die Einstellungen erst nach Bestätigung des Zielordners.
+- Der lokale Release-Bericht erfasst Commit, Umgebung, Prüfungen und offene Punkte ohne Veröffentlichung.
 - Die Testhandbücher verknüpfen sechs Zusagen mit den zugehörigen Prüfungen und ihren Kennungen im Testprotokoll.
 - Beim Kopieren erklären Vorschau und Kommandozeile, ob die Kopie bestätigt wurde, fehlt oder nicht geprüft werden konnte.
 - Der Import von JPEGs und Canon-RAWs (CR2) ist auf einem Mac mit vielen Kernen bis zu

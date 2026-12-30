@@ -1604,8 +1604,18 @@ Checkouts ab.
 
 1. Aktualisiere das deutsche Changelog, `AppInfo.version`, das README-Badge,
    die Links zur App und zur Prüfsumme sowie alle Handbücher in beiden Sprachen.
-   Führe `./scripts/check-local.sh` aus und arbeite die [Prüfliste](Testhandbuch.md#11-freigabe-vor-einem-release) ab.
-2. Erstelle mit `python3 scripts/release.py build` ein lokales Testpaket.
+   Arbeite die [Prüfliste](Testhandbuch.md#11-freigabe-vor-einem-release) ab.
+2. Wähle das vollständige Xcode und starte `python3 scripts/release_report.py`.
+   Das Skript führt `./scripts/check-local.sh` mit erzeugten Daten aus und verlangt
+   in beiden Builds Nachweise für Migration, Wiederherstellung, Datenschutz,
+   Originalschutz, Offline-Export, Bildvergleich und Dokumentation sowie den
+   CLI-Probelauf. Danach baut `python3 scripts/release.py build` das Paket ohne
+   Veröffentlichung. Prüfe Commit, Umgebung, Ergebnisse und Lücken in
+   `.build/release-report.json`. Prüfe private Beispiele und manuelle Fälle separat.
+   Nach Veröffentlichung wiederholt `python3 scripts/release_report.py --verify vX.Y.Z`
+   vom sauberen Release-Tag die Tests und prüft statt des Builds die veröffentlichte
+   Signatur, Beglaubigung, Gatekeeper-Bewertung und Prüfsumme. Sichere den Bericht
+   nach jedem Lauf, da der nächste ihn ersetzt.
    Entpacke das Archiv aus `.build/distribution/` und teste die App mit einem
    Wegwerfkatalog. Das Skript baut die festgelegten Abhängigkeiten, bindet das
    Icon, Lizenztexte und Swift-Ressourcen ein, signiert ad hoc und prüft die
