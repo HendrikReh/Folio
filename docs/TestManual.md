@@ -553,6 +553,7 @@ is not a bug.
 | CLI-8 | `caption <file name> --title "Test"`, then `caption <file name>`, then `caption <file name> --title ""` | The title is set, shown and removed again (“–”) |
 | CLI-9 | Try `caption` and `people name` on a filename in two folders | Both paths and UUIDs appear, with nonzero exit. Only an explicit UUID changes one photo |
 | CLI-10 | After IMP-16 `check --all --quick`, then `check --all`, then `stats` | Both name the shortened file and return status 1. `stats` counts it under “Damaged files” |
+| CLI-11 | Pass a missing catalog path via `--catalog` to `stats` and to `export --all --to <folder>` | Both commands fail and leave the catalog path absent. |
 
 ## 7. A new camera, a new file format
 

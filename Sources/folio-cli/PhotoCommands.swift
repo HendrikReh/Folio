@@ -68,7 +68,7 @@ struct SimilarCommand: AsyncParsableCommand {
     var threshold = Int(PhotoAnalysis.defaultMinimumSimilarity * 100)
 
     func run() async throws {
-        let catalog = try options.open()
+        let catalog = try options.inspect()
         let (name, limit, minimum) = (name, limit, Double(threshold) / 100)
         let lines = try await catalog.dbPool.read { db in
             let assetId = try Asset.resolve(db, nameOrUUID: name)
@@ -107,7 +107,7 @@ struct PeopleList: AsyncParsableCommand {
     @OptionGroup var options: CatalogOptions
 
     func run() async throws {
-        let catalog = try options.open()
+        let catalog = try options.inspect()
         let (people, faces, unnamed) = try await catalog.dbPool.read { db in
             (try PersonSummary.fetchAll(db), try People.faceCount(db), try People.unnamedFaceCount(db))
         }
@@ -133,7 +133,7 @@ struct PeopleFaces: AsyncParsableCommand {
     var name: String
 
     func run() async throws {
-        let catalog = try options.open()
+        let catalog = try options.inspect()
         let name = name
         let lines = try await catalog.dbPool.read { db in
             let assetId = try Asset.resolve(db, nameOrUUID: name)
@@ -203,13 +203,22 @@ struct CaptionCommand: AsyncParsableCommand {
     var description: String?
 
     func run() async throws {
-        let catalog = try options.open()
         let (file, title, description) = (file, title, description)
-        let summary = try await catalog.dbPool.write { db in
-            let assetId = try Asset.resolve(db, nameOrUUID: file)
-            if let title { try Asset.setTitle(db, assetIds: [assetId], title: title) }
-            if let description { try Asset.setCaption(db, assetIds: [assetId], caption: description) }
-            return try CaptionSummary.fetch(db, assetIds: [assetId])
+        let summary: CaptionSummary
+        if title == nil, description == nil {
+            let catalog = try options.inspect()
+            summary = try await catalog.dbPool.read { db in
+                let assetId = try Asset.resolve(db, nameOrUUID: file)
+                return try CaptionSummary.fetch(db, assetIds: [assetId])
+            }
+        } else {
+            let catalog = try options.open()
+            summary = try await catalog.dbPool.write { db in
+                let assetId = try Asset.resolve(db, nameOrUUID: file)
+                if let title { try Asset.setTitle(db, assetIds: [assetId], title: title) }
+                if let description { try Asset.setCaption(db, assetIds: [assetId], caption: description) }
+                return try CaptionSummary.fetch(db, assetIds: [assetId])
+            }
         }
         print(L10n.text("Titel: ", en: "Title: ") + (summary.title ?? "–"))
         print(L10n.text("Beschreibung: ", en: "Description: ") + (summary.caption ?? "–"))
@@ -232,7 +241,7 @@ struct PeopleSuggest: AsyncParsableCommand {
     var limit = 20
 
     func run() async throws {
-        let catalog = try options.open()
+        let catalog = try options.inspect()
         let (person, limit) = (person, limit)
         let lines = try await catalog.dbPool.read { db -> [String] in
             guard

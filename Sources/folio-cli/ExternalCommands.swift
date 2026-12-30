@@ -49,7 +49,7 @@ struct ExternalListCommand: AsyncParsableCommand {
     @OptionGroup var options: CatalogOptions
 
     func run() async throws {
-        let catalog = try await options.openWithDevelopers()
+        let catalog = try options.inspect()
         let (developers, handoffs) = try await catalog.dbPool.read { db in
             (try ExternalDeveloper.fetchAll(db), try ExternalHandoff.fetchAll(db))
         }
@@ -106,7 +106,7 @@ struct ExternalSendCommand: AsyncParsableCommand {
     var dryRun = false
 
     func run() async throws {
-        let catalog = try await options.openWithDevelopers()
+        let catalog = dryRun ? try options.inspect() : try await options.openWithDevelopers()
         let filter = filters.filter
         guard filter.narrowsWithinScope else {
             throw ValidationError(

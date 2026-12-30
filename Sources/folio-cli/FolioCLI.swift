@@ -28,7 +28,9 @@ struct CatalogOptions: ParsableArguments {
 
     var url: URL { URL(typedPath: catalog) }
 
-    func open() throws -> Catalog { try Catalog(url: url) }
+    func openForImport() throws -> Catalog { try Catalog(url: url) }
+    func open() throws -> Catalog { try Catalog.open(existing: url) }
+    func inspect() throws -> Catalog { try Catalog.inspect(at: url) }
 }
 
 extension URL {

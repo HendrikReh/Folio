@@ -564,6 +564,7 @@ Sprache des Systems, nicht der von Folio; das ist kein Fehler.
 | CLI-8 | `caption <Dateiname> --title "Test"`, dann `caption <Dateiname>`, dann `caption <Dateiname> --title ""` | Der Titel wird gesetzt, gezeigt und wieder entfernt („–“) |
 | CLI-9 | Gleichnamige Fotos in zwei Ordnern mit `caption` und `people name` ansprechen | Beide Pfade und UUIDs erscheinen, Rückgabewert ungleich null. Nur die angegebene UUID ändert sich |
 | CLI-10 | Nach IMP-16 `check --all --quick`, dann `check --all`, dann `stats` | Beide nennen die gekürzte Datei und liefern den Status 1. `stats` zählt sie unter „Beschädigte Dateien“ |
+| CLI-11 | Bei `stats --catalog` und `export --all --to` einen nicht vorhandenen Katalog mit `--catalog` angeben | Beide Befehle melden einen Fehler. Am angegebenen Pfad entsteht kein Katalog. |
 
 ## 7. Neue Kamera, neues Dateiformat
 

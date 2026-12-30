@@ -70,6 +70,10 @@ count in the same catalog.
 swift run folio-cli stats --catalog "$catalog"
 ```
 
+Only `import` creates a new catalog automatically. A mistyped path makes
+`stats` fail. Inspection commands read the installed database without upgrading
+it or applying a pending restore.
+
 The app reads `FOLIO_CATALOG`. Pass `--catalog` separately to each CLI command.
 The CLI uses `~/Pictures/Folio/Folio.folio` by default. The app starts there too and
 later opens the catalog used last. A temporary catalog isolates

@@ -336,8 +336,8 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Eintrag gehört). Eine Änderung auf einer Seite geht auf die andere über; Änderungen
   auf beiden Seiten ergeben zwei Entwickler. Zeilen werden an Ort und Stelle geändert
   und nie gelöscht, solange eine Übergabe auf sie verweist, denn das Löschen nähme sie
-  mit. Entwickler nur über `AppModel.writeDevelopers` ändern. `folio-cli external`
-  gleicht ebenfalls ab, aber nur einen Katalog, den die App schon mit dieser Liste
+  mit. Entwickler nur über `AppModel.writeDevelopers` ändern. `external send` (außer beim Probelauf)
+  und `external collect` gleichen nur einen Katalog ab, den die App schon mit dieser Liste
   zusammengebracht hat. Testkataloge bleiben so für sich. In einem Vermerk von
   Folio 0.11.0 oder älter fehlt den Zeilen `input`; sie zählen als `original`, sonst
   gälte jeder Entwickler als auf beiden Seiten geändert.
@@ -1312,6 +1312,13 @@ L10n.text("\(count) Fotos exportiert", en: "\(count) photos exported")
    `process_version`.
 
 ### Ein Befehl der Kommandozeile
+
+Für Abfragen und Exporte `CatalogOptions.inspect()` verwenden, für Änderungen am
+vorhandenen Katalog `open()` und nur zum Importieren `openForImport()`. Zum Lesen
+braucht Folio das aktuelle Schema und die vorhandene Sperrdatei. Fehlt das WAL
+nach einem Checkpoint, kann SQLite unter macOS das schreibgeschützte Öffnen
+verweigern. Erst dann versucht es `CatalogLock.openReader` mit einer Immutable-URI
+unter exklusiver Sperre erneut, sofern keine Journaldatei vorliegt.
 
 Einen `AsyncParsableCommand` in der passenden Themendatei ergänzen und in
 `FolioCLI.swift` eintragen. Dateinamen oder UUIDs in derselben Transaktion über

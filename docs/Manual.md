@@ -1085,6 +1085,12 @@ should check the exit code even if some files succeeded.
 scripts. Without `--catalog` it works with the catalog `~/Pictures/Folio/Folio.folio`,
 whichever catalog is open in the app.
 
+Only `import` creates a catalog automatically. Check the path if `stats` reports a
+missing catalog. Queries, export and `external send --dry-run` read the current
+database without installing a pending restore or updating the schema. Open older
+catalogs in Folio first. `external list` and the dry run show the developers saved
+in this catalog. Sending and collecting can sync the shared list.
+
 The `import` and `export` commands finish the batch
 and print a summary. They return status 1 if any file failed. An unreachable
 original without a smart preview also counts as a failed export for this status.
