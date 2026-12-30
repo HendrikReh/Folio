@@ -15,13 +15,31 @@ public enum Edit {
     /// The settings of a photo, or nil if it was never developed.
     public static func settings(_ db: Database, assetId: Int64) throws -> DevelopSettings? {
         try String.fetchOne(db, sql: "SELECT settingsJSON FROM edit WHERE assetId = ?", arguments: [assetId])
-            .flatMap { DevelopSettings(json: $0) }
+            .map { DevelopSettings(storedJSON: $0) }
+    }
+
+    /// Only import may bring in an unsupported recipe. Never replace a
+    /// catalog edit, even a neutral reset whose previews are still pending.
+    public static func adopt(_ db: Database, assetId: Int64, settings: DevelopSettings) throws {
+        guard !settings.isNeutral else { return }
+        try db.execute(sql: """
+            INSERT INTO edit (assetId, settingsJSON, isNeutral, updatedAt) VALUES (?, ?, 0, ?)
+            ON CONFLICT(assetId) DO NOTHING
+            """, arguments: [assetId, settings.json, Date.now])
     }
 
     /// Stores the settings of one photo.
     public static func save(_ db: Database, assetId: Int64, settings: DevelopSettings, now: Date = .now) throws {
-        // Without a row and without changes there is nothing to note or render.
-        if settings.isNeutral, try !exists(db, assetId: assetId) { return }
+        let current = try Self.settings(db, assetId: assetId)
+        try store(db, assetId: assetId, settings: settings, replacing: current, now: now)
+    }
+
+    private static func store(
+        _ db: Database, assetId: Int64, settings: DevelopSettings, replacing current: DevelopSettings?, now: Date
+    ) throws {
+        try settings.requireSupportedProcess()
+        try current?.requireSupportedProcess()
+        if settings.isNeutral && current == nil { return }
         try db.execute(
             sql: """
                 INSERT INTO edit (assetId, settingsJSON, isNeutral, updatedAt)
@@ -39,12 +57,13 @@ public enum Edit {
     public static func paste(
         _ db: Database, assetIds: [Int64], settings: DevelopSettings, now: Date = .now
     ) throws -> Int {
+        try settings.requireSupportedProcess()
         var changed = 0
         for assetId in assetIds {
             let current = try Edit.settings(db, assetId: assetId)
             let pasted = settings.keepingGeometry(of: current)
             guard pasted != (current ?? DevelopSettings()) else { continue }
-            try save(db, assetId: assetId, settings: pasted, now: now)
+            try store(db, assetId: assetId, settings: pasted, replacing: current, now: now)
             changed += 1
         }
         return changed
@@ -54,6 +73,17 @@ public enum Edit {
     @discardableResult
     public static func reset(_ db: Database, assetIds: [Int64], now: Date = .now) throws -> Int {
         var changed = 0
+        // A bulk reset bypasses save. Validate the entire selection first,
+        // streaming only the edited rows even for a whole-library selection.
+        try assetIds.forEachChunk { chunk in
+            let rows = try String.fetchCursor(db, sql: """
+                SELECT settingsJSON FROM edit
+                WHERE NOT isNeutral AND assetId IN (\(databaseQuestionMarks(count: chunk.count)))
+                """, arguments: StatementArguments(chunk))
+            while let json = try rows.next() {
+                try DevelopSettings(storedJSON: json).requireSupportedProcess()
+            }
+        }
         let neutral = DevelopSettings()
         try assetIds.forEachChunk { chunk in
             try db.execute(
@@ -100,7 +130,7 @@ public enum Edit {
         public var settingsJSON: String
         public var updatedAt: Date
 
-        public var settings: DevelopSettings { DevelopSettings(json: settingsJSON) ?? DevelopSettings() }
+        public var settings: DevelopSettings { DevelopSettings(storedJSON: settingsJSON) }
     }
 
     private static let isPending = "(edit.renderedAt IS NULL OR edit.renderedAt <> edit.updatedAt)"
@@ -145,10 +175,6 @@ public enum Edit {
                 arguments: StatementArguments(chunk))
         }
     }
-
-    private static func exists(_ db: Database, assetId: Int64) throws -> Bool {
-        try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM edit WHERE assetId = ?)", arguments: [assetId]) ?? false
-    }
 }
 
 /// Develop settings saved under a name, to apply to other photos. A preset never
@@ -161,7 +187,7 @@ public struct DevelopPreset: Codable, Sendable, Hashable, Identifiable, Fetchabl
     public var foldedName: String
     public var settingsJSON: String
 
-    public var settings: DevelopSettings { DevelopSettings(json: settingsJSON) ?? DevelopSettings() }
+    public var settings: DevelopSettings { DevelopSettings(storedJSON: settingsJSON) }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
@@ -178,8 +204,10 @@ public struct DevelopPreset: Codable, Sendable, Hashable, Identifiable, Fetchabl
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         let folded = Keyword.fold(trimmed)
+        try settings.requireSupportedProcess()
         let json = settings.keepingGeometry(of: nil).json
         if var existing = try DevelopPreset.filter(Column("foldedName") == folded).fetchOne(db) {
+            try existing.settings.requireSupportedProcess()
             existing.name = trimmed
             existing.settingsJSON = json
             try existing.update(db)

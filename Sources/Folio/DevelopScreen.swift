@@ -102,6 +102,10 @@ private struct DevelopCanvas: View {
                             "Schließe das Laufwerk an, oder erstelle vorher mit „Foto › Vorschauen › Smart-Vorschauen erstellen“ eine Smart-Vorschau.",
                             en: "Connect the volume, or make a smart preview beforehand with “Photo › Previews › Make Smart Previews”."),
                         symbol: "externaldrive.badge.xmark")
+                case .unsupported(let error):
+                    notice(
+                        L10n.text("Bearbeitung nicht unterstützt", en: "Unsupported Edit"),
+                        error.localizedDescription, symbol: "lock")
                 case .unreadable:
                     notice(
                         L10n.text("Original nicht lesbar", en: "Cannot Read Original"),

@@ -20,6 +20,7 @@ final class DevelopModel {
         /// Neither the original nor a smart preview can be reached.
         case offline
         case unreadable
+        case unsupported(DevelopSettings.CompatibilityError)
     }
 
     /// The proportions the crop tool holds on to.
@@ -226,6 +227,10 @@ final class DevelopModel {
         fileName = detail.fileName
         settings = detail.settings ?? DevelopSettings()
         committed = settings
+        if let error = settings.compatibilityError {
+            status = .unsupported(error)
+            return
+        }
         status = .loading
         load(detail, previews: previews)
     }
@@ -233,7 +238,7 @@ final class DevelopModel {
     /// Another app saved the file of the photo that is open. Its settings, the zoom and
     /// what can be undone stay, and so does the picture until the new one is there.
     func reload(_ detail: PhotoDetail, previews: PreviewStore?) {
-        guard detail.id == assetId else { return }
+        guard detail.id == assetId, settings.compatibilityError == nil else { return }
         load(detail, previews: previews)
     }
 
@@ -305,10 +310,11 @@ final class DevelopModel {
 
     /// Changes the settings and renders. `commit` makes the change a step of its own.
     func change(keepingMaskPreview: Bool = false, _ mutate: (inout DevelopSettings) -> Void) {
+        guard settings.compatibilityError == nil else { return }
         var changed = settings
         mutate(&changed)
         if changed.crop?.isIdentity == true { changed.crop = nil }
-        guard changed != settings else { return }
+        guard changed.compatibilityError == nil, changed != settings else { return }
         if skySelection != .detecting { skySelection = .idle }
         if let paintingMaskID, !changed.masks.contains(where: { $0.id == paintingMaskID && $0.kind == .brush }) {
             self.paintingMaskID = nil

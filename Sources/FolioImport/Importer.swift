@@ -563,10 +563,8 @@ public struct Importer: Sendable {
                 if let flag = meta.flag, flag != 0 {
                     try db.execute(sql: "UPDATE asset SET flag = ? WHERE id = ? AND flag = 0", arguments: [flag, assetId])
                 }
-                if let json = meta.developJSON, let settings = DevelopSettings(json: json), !settings.isNeutral,
-                    try Edit.settings(db, assetId: assetId) == nil
-                {
-                    try Edit.save(db, assetId: assetId, settings: settings)
+                if let json = meta.developJSON, let settings = DevelopSettings(json: json) {
+                    try Edit.adopt(db, assetId: assetId, settings: settings)
                 }
                 try Asset.adoptCaptions(db, assetId: assetId, title: meta.title, caption: meta.caption)
                 try People.adopt(db, assetId: assetId, faces: meta.people)

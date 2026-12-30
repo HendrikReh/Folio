@@ -1412,6 +1412,46 @@ func temporaryCatalogRoot() -> URL {
         #expect(model.errorMessage == nil)
     }
 
+    @Test func unsupportedEditsAreReadOnlyInDevelopAndBulkCommands() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let protected = ids[1]
+        let normal = ids[0]
+        let text = #"{"process_version":29,"future":{"tone":42}}"#
+        let recipe = try #require(DevelopSettings(json: text))
+        let detail = try await catalog.dbPool.write { db in
+            try Edit.adopt(db, assetId: protected, settings: recipe)
+            var previous = DevelopSettings()
+            previous.tone.exposure = 1
+            try Edit.adopt(db, assetId: protected, settings: previous)
+            try Edit.save(db, assetId: normal, settings: previous)
+            return try PhotoDetail.fetch(db, assetId: protected)
+        }
+        let develop = model.develop
+        develop.open(try #require(detail), previews: catalog.previews)
+        #expect(develop.status == .unsupported(.unsupportedVersion(29)))
+        #expect(develop.source == nil)
+        develop.apply("Reset") { $0 = DevelopSettings() }
+        #expect(develop.settings.json == text)
+        develop.close()
+        #expect(model.pendingWrite == nil)
+
+        let targets = [normal, protected]
+        let changes: [LibraryChange] = [.paste(targets, .init()), .rotate(targets, .right), .settings(targets, [:])]
+        for change in changes {
+            await #expect(throws: DevelopSettings.CompatibilityError.self) {
+                try await catalog.dbPool.write { db in _ = try change.apply(db) }
+            }
+            let (kept, unchanged) = try await catalog.dbPool.read { db in
+                (try Edit.settings(db, assetId: protected), try Edit.settings(db, assetId: normal))
+            }
+            #expect(kept?.json == text)
+            #expect(unchanged?.tone.exposure == 1)
+        }
+        await #expect(throws: DevelopSettings.CompatibilityError.self) {
+            try await catalog.dbPool.write { db in try Edit.save(db, assetId: protected, settings: .init()) }
+        }
+    }
+
     @Test func presetsThatCannotBeReadAreReported() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await catalog.dbPool.write { db in try db.drop(table: "developPreset") }

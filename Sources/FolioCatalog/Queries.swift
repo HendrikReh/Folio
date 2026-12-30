@@ -210,7 +210,7 @@ public struct PhotoDetail: LocatedFile, Decodable, Sendable, Hashable, Identifia
 
     /// The develop settings, nil if there are none or they change nothing.
     public var settings: DevelopSettings? {
-        editJSON.flatMap { DevelopSettings(json: $0) }.flatMap { $0.isNeutral ? nil : $0 }
+        editJSON.map { DevelopSettings(storedJSON: $0) }.flatMap { $0.isNeutral ? nil : $0 }
     }
 
     /// Pixel size of the original, upright. EXIF orientations 5 to 8 turn the image

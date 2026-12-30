@@ -719,6 +719,18 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         return (try? encoder.encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
     }
 
+    /// An existing row is never equivalent to a missing edit, even if its
+    /// contents cannot be decoded. Keep the text for recovery and block writes.
+    public init(storedJSON: String) {
+        if let decoded = Self(json: storedJSON) {
+            self = decoded
+        } else {
+            self.init()
+            processVersion = 0
+            originalJSON = storedJSON
+        }
+    }
+
     /// Reads stored settings. Nil if the text is not JSON at all; fields that are
     /// missing or cannot be read are standard.
     public init?(json: String) {
