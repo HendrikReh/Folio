@@ -199,7 +199,9 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   `PhotoDetail`, `CatalogStats`), as hand-written SQL. `GridPhoto` reads its
   columns by position (`init(row:)`), in the order of its `columns`: whoever changes
   one changes the other. Decoding by name took half of the 225 ms the whole grid of
-  100,000 photos needed, and the app reads the grid again after every change.
+  100,000 photos needed. The grid joins the edit once for both the badge and
+  render stamp and counts stack members only for stacked photos. The ID-only
+  query skips this join.
 - **`LocatedFile` says where an original lives.** Every record with `volumeUUID`,
   `folderPath` and `fileName` conforms to it and gets `relativePath` from it. Its
   query takes the columns and joins from `FileLocation` instead of writing them out.
