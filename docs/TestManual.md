@@ -676,6 +676,21 @@ holds the new 2560-pixel image. `window.develop` alternates draft exposure
 between −3 and +1 EV and checks the brightness of a small patch in the
 middle of the window. The time includes drawing that patch for the check.
 
+Compare at least two fresh runs on the same Mac with the same build and load.
+Save each successful run separately. The report checks all 20 repeat samples
+against the printed p95 and shows the range of p95 values across runs.
+Targets in milliseconds are 50 each for rating and navigation, 100 each for
+the cached loupe and Develop, and 250 for filters. `OVER` marks any excess.
+Add `--enforce` to the report command to exit with status 1 on an excess.
+The uncached loupe and database query have no threshold.
+
+```bash
+for run in 1 2; do
+  FOLIO_INTERACTION_FIXTURE=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter InteractionTests >".build/interaction-$run.log" 2>&1 || break
+done
+python3 scripts/interaction_report.py .build/interaction-{1,2}.log
+```
+
 ### Scale test with 100,000 photos
 
 `ScaleTests` makes a catalog of made-up photos and measures what the app asks of it:

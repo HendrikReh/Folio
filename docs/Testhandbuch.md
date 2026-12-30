@@ -692,6 +692,22 @@ endet, sobald die Bildebene der Lupe das neue Bild mit 2560 Pixeln zeigt.
 Der Test prüft die Helligkeit eines kleinen Ausschnitts in der Fenstermitte.
 Das Zeichnen für diese Prüfung zählt mit.
 
+Vergleiche mindestens zwei neue Läufe auf demselben Mac bei gleicher Last
+und mit demselben Build. Sichere jeden erfolgreichen Lauf einzeln. Der Bericht
+prüft die 20 Folgewerte gegen das ausgegebene p95 und zeigt die Spannweite
+der p95-Werte über alle Läufe. Ziele in Millisekunden sind je 50 für Bewertung
+und Navigation, je 100 für die Lupe mit Vorschau und Entwickeln sowie 250 für
+Filter. `OVER` markiert Überschreitungen. Mit `--enforce` endet der Bericht
+bei einer Überschreitung mit Status 1. Für Lupe ohne Vorschau und
+Datenbankabfrage gibt es keine Grenze.
+
+```bash
+for run in 1 2; do
+  FOLIO_INTERACTION_FIXTURE=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter InteractionTests >".build/interaction-$run.log" 2>&1 || break
+done
+python3 scripts/interaction_report.py .build/interaction-{1,2}.log
+```
+
 ### Lasttest mit 100.000 Fotos
 
 `ScaleTests` legt einen Katalog mit erfundenen Fotos an und misst, was die App von
