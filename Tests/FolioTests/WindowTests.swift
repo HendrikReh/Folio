@@ -82,6 +82,22 @@ import FolioRender
         #expect(window.accept(grid, generation: current))
         #expect(GridSnapshot(grid.rows, previous: grid).order === grid.order)
         #expect(GridSnapshot(grid.rows.reversed(), previous: grid).order !== grid.order)
+
+        let first = grid.rows[0].id
+        let last = grid.rows[1].id
+        window.select([first, last], clicked: last)
+        #expect(window.commandTargets(in: .loupe) == [last])
+        let reduced = GridSnapshot([grid.rows[0]])
+        #expect(!window.accept(reduced, generation: old, mode: .loupe))
+        #expect(window.focusedID == last && window.selectedIDs.count == 2)
+        #expect(window.accept(reduced, generation: current, mode: .loupe))
+        #expect(window.focusedID == first && window.selectedIDs == [first])
+        window.replaceInSelection([first: last])
+        let next = window.beginQuery()
+        #expect(window.accept(grid, generation: next))
+        #expect(window.focusedID == first)
+        window.replaceInSelection([first: last])
+        #expect(window.focusedID == last && window.selectedIDs == [last])
     }
 
     @Test func loupeObservesCaptionSavesAndFollowsFocus() async throws {

@@ -125,8 +125,6 @@ final class AppModel {
     var isChoosingFromLibrary = false
     /// Photos opened with Folio that wait for a catalog or for the import under way.
     @ObservationIgnored var openedPhotos: [URL] = []
-    /// Photos to select once the grid shows them, see `show(_:in:)`.
-    @ObservationIgnored private var photosToSelect: [ImportedPhotos.Photo] = []
     var errorMessage: String?
 
     /// The language of the interface, chosen in the settings window and remembered.
@@ -210,30 +208,19 @@ final class AppModel {
     @ObservationIgnored var followTask: Task<Void, Never>?
     /// The tests hand in a sender that starts no app.
     @ObservationIgnored var makeSender: (Catalog) -> ExternalSender = { ExternalSender(catalog: $0) }
-    /// New TIFFs for an image editor by the photo each was made from, until the grid
-    /// shows them. See `replaceInSelection`.
-    @ObservationIgnored private var successors: [Int64: Int64] = [:]
+    var selectedIDs: Set<Int64> { library.selectedIDs }
+    var focusedID: Int64? { library.focusedID }
 
-    /// The photos selected in the grid. Ratings and flags set in the grid go to these.
-    private(set) var selectedIDs: Set<Int64> {
-        get { library.selectedIDs }
-        set {
-            library.selectedIDs = newValue
-        }
+    /// Refresh the loupe only once after the window has reconciled its selection.
+    private func updateSelection(_ change: () -> Void) {
+        let before = focusedID
+        change()
+        guard before != focusedID else { return }
+        loupeZoom = nil
+        loadFocusedDetail()
+        prepareNeighbourPreviews()
     }
-    /// The photo the loupe shows, and the one clicked last in the grid.
-    private(set) var focusedID: Int64? {
-        get { library.focusedID }
-        set {
-            let oldValue = library.focusedID
-            library.focusedID = newValue
-            guard oldValue != focusedID else { return }
-            loupeZoom = nil
-            if let focusedID, let index = indexByID[focusedID] { lastFocusedIndex = index }
-            loadFocusedDetail()
-            prepareNeighbourPreviews()
-        }
-    }
+
     private(set) var focusedDetail: PhotoDetail? {
         get { library.focusedDetail }
         set {
@@ -361,8 +348,7 @@ final class AppModel {
             // those photos out of the collection the user has just opened. The loupe
             // keeps its photo and moves on by itself if the new scope lacks it.
             if viewMode == .grid {
-                selectedIDs = []
-                focusedID = nil
+                select([], clicked: nil)
             }
             applyScope()
         }
@@ -503,11 +489,6 @@ final class AppModel {
     @ObservationIgnored private let gridPreviewGate = PictureWork.Gate(limit: PictureWork.backgroundLimit)
     /// True if previews were asked for while a run was under way, so another follows.
     @ObservationIgnored private var previewWorkWasAdded = false
-    private var lastFocusedIndex: Int {
-        get { library.lastFocusedIndex }
-        set { library.lastFocusedIndex = newValue }
-    }
-
     init(catalog supplied: Catalog? = nil, shared: SharedSettings? = nil, history: CatalogHistory = CatalogHistory()) {
         self.history = history
         L10n.language = language
@@ -1104,25 +1085,11 @@ final class AppModel {
 
     // MARK: Selection, loupe, ratings
 
-    var focusedPhoto: GridPhoto? {
-        guard let focusedID, let index = indexByID[focusedID] else { return nil }
-        return items[index]
-    }
+    var focusedPhoto: GridPhoto? { library.focusedPhoto }
+    var focusedPosition: Int? { library.focusedPosition }
 
-    /// 1-based position of the focused photo in the grid.
-    var focusedPosition: Int? {
-        guard let focusedID, let index = indexByID[focusedID] else { return nil }
-        return index + 1
-    }
-
-    /// The grid reports its selection here. `clicked` is the photo selected last, if any.
     func select(_ ids: Set<Int64>, clicked: Int64?) {
-        selectedIDs = ids
-        if let clicked {
-            focusedID = clicked
-        } else if let current = focusedID, !ids.contains(current) {
-            focusedID = ids.min { (indexByID[$0] ?? 0) < (indexByID[$1] ?? 0) }
-        }
+        updateSelection { library.select(ids, clicked: clicked) }
     }
 
     func perform(_ command: PhotoCommand) {
@@ -1177,8 +1144,7 @@ final class AppModel {
     func setViewMode(_ mode: ViewMode) {
         if mode == .loupe || mode == .develop {
             if focusedPhoto == nil, let first = items.first {
-                focusedID = first.id
-                selectedIDs = [first.id]
+                select([first.id], clicked: first.id)
             }
             guard focusedPhoto != nil else { return }
         }
@@ -1201,35 +1167,15 @@ final class AppModel {
         selection = scope
         // Also if nothing else changed: only a new look is sure to have the photos.
         observeItems()
-        photosToSelect = photos
-    }
-
-    private func selectShownPhotos() {
-        guard !photosToSelect.isEmpty else { return }
-        let ids = photosToSelect.compactMap { photo in
-            [photo.id, photo.coverId].compactMap { $0 }.first { indexByID[$0] != nil }
-        }
-        photosToSelect = []
-        guard let first = inGridOrder(ids).first else { return }
-        select(Set(ids), clicked: first)
+        library.photosToSelect = photos
     }
 
     private func moveFocus(by offset: Int) {
-        guard let focusedID, let index = indexByID[focusedID], !items.isEmpty else { return }
-        let target = items[min(max(index + offset, 0), items.count - 1)].id
-        self.focusedID = target
-        selectedIDs = [target]
+        updateSelection { library.moveFocus(by: offset) }
     }
 
-    /// The photo with this id, if the grid shows it.
-    func photo(withID id: Int64) -> GridPhoto? {
-        indexByID[id].map { items[$0] }
-    }
-
-    /// The ids in the order the grid shows them.
-    func inGridOrder(_ ids: [Int64]) -> [Int64] {
-        ids.sorted { (indexByID[$0] ?? .max) < (indexByID[$1] ?? .max) }
-    }
+    func photo(withID id: Int64) -> GridPhoto? { library.photo(withID: id) }
+    func inGridOrder(_ ids: [Int64]) -> [Int64] { library.inGridOrder(ids) }
 
     /// In the clean-up views every photo shows by itself: excluding takes what is
     /// shown, and a stack must not hide a rejected photo or a copy.
@@ -1237,13 +1183,7 @@ final class AppModel {
         !stacksExpanded && selection != .rejected && selection != .duplicates && selection != .damaged
     }
 
-    /// The loupe rates the photo it shows, the grid rates its selection.
-    var commandTargets: [Int64] {
-        switch viewMode {
-        case .loupe, .develop: focusedID.map { [$0] } ?? []
-        case .grid, .map: Array(selectedIDs)
-        }
-    }
+    var commandTargets: [Int64] { library.commandTargets(in: viewMode) }
 
     /// What a command for many photos works on: its targets, or every photo shown if
     /// nothing is selected.
@@ -1306,45 +1246,14 @@ final class AppModel {
         }
     }
 
-    /// Has the new TIFFs take the place of the photos they were made from, also in the
-    /// selection, the loupe and the develop view. With closed stacks those photos are about
-    /// to leave the grid, and it is the TIFF the user goes on with.
     func replaceInSelection(_ copies: [Int64: Int64]) {
-        successors.merge(copies) { $1 }
-        selectSuccessors()
+        updateSelection { library.replaceInSelection(copies) }
     }
 
-    private func selectSuccessors() {
-        for (source, copy) in successors where indexByID[copy] != nil {
-            successors[source] = nil
-            if selectedIDs.contains(source) { selectedIDs = selectedIDs.subtracting([source]).union([copy]) }
-            if focusedID == source { focusedID = copy }
-        }
-    }
-
-    /// Takes a new grid from the observation and keeps selection and focus valid. A photo
-    /// can leave the grid while the loupe shows it, e.g. when it is rated below the
-    /// rating filter. The loupe then moves on to the photo that took its place.
     private func itemsDidChange(_ result: GridSnapshot, generation: Int) {
-        guard library.accept(result, generation: generation) else { return }
-        selectSuccessors()
-        selectShownPhotos()
-        let newItems = result.rows
-        let remaining = selectedIDs.filter { indexByID[$0] != nil }
-        if remaining.count != selectedIDs.count { selectedIDs = remaining }
-
-        guard let focusedID else { return }
-        if let index = indexByID[focusedID] {
-            lastFocusedIndex = index
-        } else if viewMode == .loupe, !newItems.isEmpty {
-            let neighbour = newItems[min(lastFocusedIndex, newItems.count - 1)].id
-            self.focusedID = neighbour
-            selectedIDs = [neighbour]
-        } else {
-            // In the grid nothing has to stay in view, e.g. after switching folders.
-            self.focusedID = nil
-            viewMode = .grid
-        }
+        let hadFocus = focusedID != nil
+        updateSelection { _ = library.accept(result, generation: generation, mode: viewMode) }
+        if hadFocus, focusedID == nil { viewMode = .grid }
     }
 
     static func makeImportPanel() -> NSOpenPanel {
@@ -1565,9 +1474,6 @@ final class AppModel {
         let filter = filter
         let collapsing = collapsesStacks
 
-        // Another view: what it does not show must not take the selection later on.
-        successors = [:]
-        photosToSelect = []
         let generation = library.beginQuery()
         session?.observations.observeGrid(
             in: catalog.dbPool, filter: filter, collapsing: collapsing, initial: library.grid,
