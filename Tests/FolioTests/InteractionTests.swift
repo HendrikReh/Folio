@@ -46,10 +46,11 @@ struct InteractionTimes {
 
     /// A fresh copy per scenario. Use the app's import queue and observers, but
     /// skip post-import preview generation and analysis when ending the load.
-    func duringImport(_ measure: (AppModel, Catalog) async throws -> Void) async throws {
+    func duringImport(_ measure: (AppModel, Catalog, Double) async throws -> Void) async throws {
         let machine = AboutInfo.current
         try #require(!machine.isDebugBuild, "Use -c release -Xswiftc -enable-testing")
         let path = try #require(ProcessInfo.processInfo.environment["FOLIO_INTERACTION_FIXTURE"])
+        let baseline = try await InteractionLoad.baseline()
         let root = temporaryCatalogRoot()
         defer { try? FileManager.default.removeItem(at: root) }
         let photos = root.appending(path: "Batch")
@@ -87,7 +88,7 @@ struct InteractionTimes {
             try await waitUntil { (model.importProgress?.imported ?? 0) > 0 || !model.isImporting }
             let start = try #require(model.importProgress?.imported)
             try #require(start > 0 && model.isImporting)
-            try await measure(model, catalog)
+            try await measure(model, catalog, baseline)
             let end = try #require(model.importProgress?.imported)
             try #require(model.isImporting && end < batchSize, "Import ended before measurement")
             try #require(model.importProgress?.errors.count == 0 && model.errorMessage == nil)
@@ -102,7 +103,8 @@ struct InteractionTimes {
     @Test(.timeLimit(.minutes(5)))
     func gridReadDuringImport() async throws {
         var times = InteractionTimes()
-        try await duringImport { _, catalog in
+        try await duringImport { _, catalog, baseline in
+            let load = try InteractionLoad()
             for _ in Self.trials {
                 // Exclude pool wait and main-actor delivery. This is a separate
                 // control query, never subtracted from window response times.
@@ -114,6 +116,7 @@ struct InteractionTimes {
                 try #require(count > 90_000)
                 times.record(elapsed)
             }
+            try load.report("database.grid", baseline: baseline)
         }
         try times.report("database.grid")
     }

@@ -9,7 +9,7 @@ extension InteractionTests {
     func loupeResponseDuringImport() async throws {
         var cold = InteractionTimes()
         var warm = InteractionTimes()
-        try await inWindowDuringImport { model, catalog, content in
+        try await inWindowDuringImport { model, catalog, content, baseline in
             // The scale catalog has offline RAWs. Only the newly imported
             // JPEGs have originals. Leave gaps for neighbour prefetch.
             try await waitUntil { model.items.suffix(64).allSatisfy { $0.fileName.hasSuffix(".jpg") } }
@@ -35,6 +35,7 @@ extension InteractionTests {
             let view = try #require(loupe(content))
             defer { view.recordLoad = nil }
             for cached in [false, true] {
+                let load = try InteractionLoad()
                 for (i, target) in targets.enumerated() {
                     try #require(catalog.previews.has(.standard, for: target.uuid) == cached)
                     let previous = try #require(picture())
@@ -53,6 +54,7 @@ extension InteractionTests {
                     let elapsed = end - start
                     if cached { warm.record(elapsed) } else { cold.record(elapsed) }
                 }
+                try load.report(cached ? "window.loupe.hit" : "window.loupe.miss", baseline: baseline)
                 // The loupe writes a missing preview after showing it.
                 try await waitUntil { targets.allSatisfy { catalog.previews.has(.standard, for: $0.uuid) } }
             }
@@ -64,7 +66,7 @@ extension InteractionTests {
     @Test(.timeLimit(.minutes(5)))
     func developResponseDuringImport() async throws {
         var times = InteractionTimes()
-        try await inWindowDuringImport { model, _, content in
+        try await inWindowDuringImport { model, _, content, baseline in
             try await waitUntil { model.items.last?.fileName.hasSuffix(".jpg") == true }
             let photo = try #require(model.items.last)
             model.select([photo.id], clicked: photo.id)
@@ -79,6 +81,7 @@ extension InteractionTests {
                 return bitmap.colorAt(x: 0, y: 0)?.usingColorSpace(.sRGB)?.redComponent
             }
             try await waitUntil { develop.assetId == photo.id && develop.picture != nil && (red() ?? 0) > 0.4 }
+            let load = try InteractionLoad()
             for i in Self.trials {
                 let darker = i.isMultiple(of: 2)
                 let previous = try #require(develop.picture)
@@ -96,6 +99,7 @@ extension InteractionTests {
                 times.record(end - start)
                 try trace.report("window.develop", trial: i, from: start, to: end, through: [.requested, .frame])
             }
+            try load.report("window.develop", baseline: baseline)
         }
         try times.report("window.develop")
     }

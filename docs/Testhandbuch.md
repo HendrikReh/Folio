@@ -752,6 +752,15 @@ done
 python3 scripts/interaction_report.py .build/interaction-{1,2}.log
 ```
 
+Mit `--stages` prüft der Bericht bei Protokollen mit Zeitmarken alle
+Abschnitte gegen die jeweilige Gesamtzeit und zeigt den tatsächlichen
+p95-Versuch jedes Laufs. Das längste Feld benennt das **Ende** des
+Abschnitts. So steht `writing` für das Warten auf den Transaktionsbeginn
+und `fetched` für das Lesen des Rasters. Die CPU-Prozente beziehen sich auf
+alle aktiven Kerne, zwei Sekunden vor dem Vorbereiten der jeweiligen Testdaten
+und während der 21 Versuche samt Import. Beide Lupendurchgänge haben denselben
+Ausgangswert. Bei hoher Grundlast auf einem ruhenden Mac wiederholen.
+
 ### Lasttest mit 100.000 Fotos
 
 `ScaleTests` legt einen Katalog mit erfundenen Fotos an und misst, was die App von
