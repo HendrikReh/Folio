@@ -525,6 +525,10 @@ Folio verwendet Prozessversion 1, auch für ältere Bearbeitungen ohne
 Versionsnummer. Benötigt eine Bearbeitung eine andere Version, kann Folio
 sie nicht berechnen. Der Export meldet das Foto und fährt mit den übrigen
 fort. Öffne den Katalog zum Exportieren in einer passenden Folio-Version.
+Entwickeln zeigt einen Hinweis und schützt die Einstellungen vor Änderungen.
+Enthält eine Auswahl ein solches Foto, bleiben beim Einfügen, Drehen und
+Zurücksetzen alle ausgewählten Fotos unverändert. Auch Vorgaben mit nicht
+unterstützten Einstellungen lassen sich nicht überschreiben.
 
 ![Die Ansicht Entwickeln mit dem Foto in der Mitte und Histogramm und Reglern rechts](assets/screens/develop-de.webp)
 

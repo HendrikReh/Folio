@@ -263,7 +263,7 @@ public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRe
     public var id: Int64 { assetId }
 
     public var settings: DevelopSettings {
-        settingsJSON.flatMap { DevelopSettings(json: $0) } ?? DevelopSettings()
+        settingsJSON.map { DevelopSettings(storedJSON: $0) } ?? DevelopSettings()
     }
 
     /// True if developing leaves the frame as it is: no crop, no turn, no straightening.

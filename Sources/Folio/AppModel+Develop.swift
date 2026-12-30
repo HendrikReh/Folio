@@ -59,6 +59,10 @@ extension AppModel {
 
     /// Gives the command targets these settings. Each photo keeps its own crop.
     private func give(_ settings: DevelopSettings, name: String) {
+        if let error = settings.compatibilityError {
+            errorMessage = error.localizedDescription
+            return
+        }
         if viewMode == .develop {
             let own = develop.settings
             develop.apply(name) { $0 = settings.keepingGeometry(of: own) }

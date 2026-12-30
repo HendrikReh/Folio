@@ -100,6 +100,27 @@ import Testing
         #expect(try presets(shared.database) == ["Soft": 10, "Hard": 40])
     }
 
+    @Test func sharedPresetsKeepUnsupportedRecipesAndRejectReplacement() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let source = try catalog("First")
+        let destination = try catalog("Second")
+        let shared = try list()
+        let text = #"{"process_version":7,"tone":{"new":true}}"#
+        try source.dbPool.write { db in
+            var preset = DevelopPreset(id: nil, name: "Soft", foldedName: Keyword.fold("Soft"), settingsJSON: text)
+            try preset.insert(db)
+        }
+        try shared.join(source)
+        #expect(throws: DevelopSettings.CompatibilityError.self) {
+            try save("SOFT", 20, in: shared.database)
+        }
+        try shared.join(destination)
+        let copy = try #require(try destination.dbPool.read(DevelopPreset.fetchAll).first)
+        #expect(copy.settingsJSON == text)
+        #expect(copy.settings.json == text)
+        #expect(copy.settings.compatibilityError == .unsupportedVersion(7))
+    }
+
     @Test func aLostListComesBackFromTheCatalog() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let catalog = try catalog("First")

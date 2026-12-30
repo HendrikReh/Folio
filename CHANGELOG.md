@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Nicht unterstützte Bearbeitungen bleiben beim Öffnen, Einfügen, Drehen und Zurücksetzen geschützt. Entwickeln zeigt den Grund an.
 - Folio prüft die Prozessversion vor dem Rendern und meldet nicht unterstützte Bearbeitungen beim Export.
 - Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
 - Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.

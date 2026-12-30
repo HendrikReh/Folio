@@ -881,6 +881,12 @@ their original JSON. The decoder, session cache key and final graph use
 `DevelopSettings.Process`. Export and preview jobs check compatibility before
 writing so unsupported edits stay pending and other photos can proceed.
 
+`Edit.adopt` only inserts missing edits on import. User writes check both
+the incoming recipe and the stored row in the write transaction. Bulk resets
+validate edited rows in chunks before updating. An incompatible recipe or a
+damaged stored row remains read-only. Shared preset copies keep the original
+text, and saving over an unsupported preset is blocked.
+
 **Sky masks (since 0.11.0).** `DevelopModel.selectSky()`
 checks the current source through `PictureWork` before adding a neutral mask.
 `SkyMask` decodes the upright frame with neutral settings at up to 1536 px.

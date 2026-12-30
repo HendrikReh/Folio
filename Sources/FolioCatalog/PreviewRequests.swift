@@ -21,7 +21,7 @@ public struct PreviewRequest: LocatedFile, Decodable, Sendable, Hashable, Fetcha
 
     /// The develop settings, nil if there are none or they change nothing.
     public var settings: DevelopSettings? {
-        settingsJSON.flatMap { DevelopSettings(json: $0) }.flatMap { $0.isNeutral ? nil : $0 }
+        settingsJSON.map { DevelopSettings(storedJSON: $0) }.flatMap { $0.isNeutral ? nil : $0 }
     }
 
     /// Asks for previews of the given photos. A photo that is on the list already keeps

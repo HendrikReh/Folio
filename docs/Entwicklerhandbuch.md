@@ -945,6 +945,13 @@ abschließende Verarbeitung nutzen `DevelopSettings.Process`. Export und
 Vorschauaufträge prüfen die Kompatibilität vor dem Schreiben. Nicht unterstützte
 Bearbeitungen bleiben offen, die übrigen Fotos werden weiterverarbeitet.
 
+`Edit.adopt` fügt beim Import nur fehlende Bearbeitungen ein. Änderungen
+prüfen in der Schreibtransaktion sowohl das neue als auch das gespeicherte
+Rezept. Vor dem Zurücksetzen prüft Folio bearbeitete Zeilen in Blöcken.
+Inkompatible Rezepte und beschädigte Einträge bleiben schreibgeschützt.
+Gemeinsame Vorgaben behalten den Originaltext. Nicht unterstützte Vorgaben
+lassen sich nicht überschreiben.
+
 **Himmelsmasken (seit 0.11.0).** `DevelopModel.selectSky()`
 prüft die aktuelle Quelle über `PictureWork`, bevor es eine neutrale Maske
 anlegt. `SkyMask` dekodiert das aufrechte Bild mit neutralen Einstellungen
