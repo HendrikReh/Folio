@@ -187,7 +187,7 @@ def check(binary, root):
         assert (folder / "unique.png").read_bytes()[24] == depth, arguments
     run("export", "--all", "--format", "png", "--png-depth", "12", "--to", root / "PNG 12", expected=64)
 
-    # A dry run names the photos in grid order and hands nothing over.
+    # A dry run resolves the actual sources and hands nothing over.
     with closing(sqlite3.connect(database)) as db, db:
         db.execute("""
             INSERT INTO externalDeveloper (name, appPath, outputKind, outputPath, resultTypes)
@@ -195,7 +195,8 @@ def check(binary, root):
         """)
     selected = ("--search", "same.png")
     listed = run("external", "send", *selected, "--developer", "Trial", "--dry-run")
-    assert listed == "same.png\nsame.png\n2 photos would be handed to Trial Developer.\n", listed
+    assert listed.count("Original: ") == 2 and listed.count("/same.png") == 2, listed
+    assert "2 photos would be handed to Trial Developer." in listed, listed
     with closing(sqlite3.connect(database)) as db:
         assert db.execute("SELECT COUNT(*) FROM externalHandoff").fetchone() == (0,)
 
@@ -209,6 +210,14 @@ def check(binary, root):
     assert "handed to Trial Developer" in run("external", "send", *selected, "--dry-run")
     listed = run("external", "list")
     assert "Gets: the original" in listed and "Gets: the developed photo as a TIFF" in listed, listed
+    before = database.read_bytes()
+    dry = ("external", "send", *selected, "--developer", "Trial Editor", "--dry-run")
+    assert run(*dry).count("Create TIFF from") == 2
+    moved = photos / "Second" / "same.png"
+    moved.rename(root / "away.png")
+    assert "Nicht erreichbar: same.png" in run(*dry, language="de")
+    (root / "away.png").rename(moved)
+    assert database.read_bytes() == before and not list(photos.rglob("*-Edit*"))
     assert "/nowhere/Editor.app" in run("external", "send", *selected, "--developer", "Trial Editor", expected=1)
     assert not list(photos.rglob("*-Edit*"))
 

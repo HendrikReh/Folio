@@ -63,6 +63,27 @@ public enum ExternalError: Error, LocalizedError {
     }
 }
 
+/// Built afresh for confirmation, inspection and execution. A mounted volume
+/// and the settings to render can both change while an alert is up.
+public struct HandoffPlan: Sendable {
+    public enum Action: Sendable, Equatable {
+        case original, createTIFF, reopenTIFF
+    }
+
+    public struct Item: Sendable {
+        public let action: Action
+        public let assetId: Int64
+        public let fileName: String
+        public let source: URL?
+        fileprivate let render: AssetFile?
+    }
+
+    public let developer: ExternalDeveloper
+    public let items: [Item]
+    public var available: Int { items.count { $0.source != nil } }
+    public var newCopies: Int { items.count { $0.source != nil && $0.action == .createTIFF } }
+}
+
 /// Hands photos to another app the way the Finder's “Open With” does: originals to an
 /// external developer, whose results the catalog then awaits, and TIFFs of the developed
 /// photos to an image editor. Folio does not change the originals.
@@ -88,6 +109,40 @@ public struct ExternalSender: Sendable {
         self.volumeRoot = volumeRoot
     }
 
+    /// Resolve file identities in one snapshot, then check availability without
+    /// holding the reader. Planning never creates a folder or launches an app.
+    public func plan(assetIds: [Int64], developerId: Int64) async throws -> HandoffPlan {
+        let (developer, originals, edits, copies) = try await catalog.dbPool.read { db in
+            guard let developer = try ExternalDeveloper.fetchOne(db, key: developerId) else {
+                throw ExternalError.unknownDeveloper
+            }
+            if developer.input == .original {
+                return (developer, try HandoffOriginal.fetch(db, assetIds: assetIds), [AssetFile](), Set<Int64>())
+            }
+            var seen = Set<Int64>()
+            let ids = assetIds.filter { seen.insert($0).inserted }
+            return (developer, [HandoffOriginal](), try AssetFile.fetch(db, assetIds: ids), try EditedCopy.ids(db, among: ids))
+        }
+        var roots = VolumeRoots(locate: volumeRoot)
+        func source(_ file: any LocatedFile) throws -> URL? {
+            try Task.checkCancellation()
+            guard let root = roots.root(for: file.volumeUUID) else { return nil }
+            let url = root.appending(path: file.relativePath, directoryHint: .notDirectory)
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                FileManager.default.isReadableFile(atPath: url.path) else { return nil }
+            return url
+        }
+        let items = try originals.map { file in
+            HandoffPlan.Item(action: .original, assetId: file.assetId, fileName: file.fileName,
+                             source: try source(file), render: nil)
+        } + edits.map { file in
+            let existing = copies.contains(file.assetId)
+            return HandoffPlan.Item(action: existing ? .reopenTIFF : .createTIFF, assetId: file.assetId,
+                                    fileName: file.fileName, source: try source(file), render: existing ? nil : file)
+        }
+        return HandoffPlan(developer: developer, items: items)
+    }
+
     /// Hands the photos to the app in the form it takes, see `ExternalDeveloper.Input`.
     ///
     /// `report` is for an image editor: it is called after every photo, and with a new
@@ -96,41 +151,32 @@ public struct ExternalSender: Sendable {
         assetIds: [Int64], developerId: Int64, now: Date = .now,
         progress report: @escaping @Sendable (SendResult) async -> Void = { _ in }
     ) async throws -> SendResult {
-        let developer = try await catalog.dbPool.read { db in try ExternalDeveloper.fetchOne(db, key: developerId) }
-        guard let developer else { throw ExternalError.unknownDeveloper }
-        return switch developer.input {
-        case .original: try await sendOriginals(of: assetIds, to: developer, developerId: developerId, now: now)
-        case .developed: try await openDeveloped(assetIds, in: developer, progress: report)
+        let plan = try await plan(assetIds: assetIds, developerId: developerId)
+        return switch plan.developer.input {
+        case .original: try await sendOriginals(plan, developerId: developerId, now: now)
+        case .developed: try await openDeveloped(plan, progress: report)
         }
     }
 
     /// Opens the photos as developed in an image editor. An edited copy opens itself, with
     /// the layers the editor saved in it; any other photo gets a new copy.
     private func openDeveloped(
-        _ assetIds: [Int64], in developer: ExternalDeveloper,
+        _ plan: HandoffPlan,
         progress report: @escaping @Sendable (SendResult) async -> Void
     ) async throws -> SendResult {
+        let developer = plan.developer
         // Before any copy is made that nothing would open.
         guard isInstalled(developer) else {
             throw ExternalError.appMissing(name: developer.name, path: developer.appPath)
         }
-        let (files, copies) = try await catalog.dbPool.read { db in
-            (try AssetFile.fetch(db, assetIds: assetIds), try EditedCopy.ids(db, among: assetIds))
-        }
         let maker = EditedCopyMaker(catalog: catalog, developer: developer, previewLevel: previewLevel)
         var result = SendResult(developerName: developer.name, input: .developed)
-        result.total = files.count
-        var roots = VolumeRoots(locate: volumeRoot)
+        result.total = plan.items.count
         var urls: [URL] = []
-        for file in files {
+        for item in plan.items {
             try Task.checkCancellation()
-            let original = roots.root(for: file.volumeUUID)?
-                .appending(path: file.relativePath, directoryHint: .notDirectory)
-            // No smart preview instead: its 2560 pixels are no picture to go on working with.
-            if let original, FileManager.default.fileExists(atPath: original.path) {
-                if copies.contains(file.assetId) {
-                    urls.append(original)
-                } else {
+            if let original = item.source {
+                if let file = item.render {
                     do {
                         let before = result
                         let copy = try await maker.make(from: file, original: original) { assetId in
@@ -145,9 +191,11 @@ public struct ExternalSender: Sendable {
                     } catch {
                         result.errors.add("\(file.fileName): \(error.localizedDescription)")
                     }
+                } else {
+                    urls.append(original)
                 }
             } else {
-                result.unreachable.append(file.fileName)
+                result.unreachable.append(item.fileName)
             }
             result.done += 1
             await report(result)
@@ -163,31 +211,16 @@ public struct ExternalSender: Sendable {
     /// Sends the originals of the photos. For a photo that a developer made, the
     /// original it was made from goes out.
     private func sendOriginals(
-        of assetIds: [Int64], to developer: ExternalDeveloper, developerId: Int64, now: Date
+        _ plan: HandoffPlan, developerId: Int64, now: Date
     ) async throws -> SendResult {
-        let originals = try await catalog.dbPool.read { db in try HandoffOriginal.fetch(db, assetIds: assetIds) }
-        var result = SendResult(developerName: developer.name)
-        var roots = VolumeRoots(locate: volumeRoot)
-        var files: [URL] = []
-        var sent: [Int64] = []
-        for original in originals {
-            guard let root = roots.root(for: original.volumeUUID) else {
-                result.unreachable.append(original.fileName)
-                continue
-            }
-            let url = root.appending(path: original.relativePath, directoryHint: .notDirectory)
-            guard FileManager.default.fileExists(atPath: url.path) else {
-                result.unreachable.append(original.fileName)
-                continue
-            }
-            files.append(url)
-            sent.append(original.assetId)
-        }
+        var result = SendResult(developerName: plan.developer.name)
+        result.unreachable = plan.items.filter { $0.source == nil }.map(\.fileName)
+        let files = plan.items.compactMap(\.source)
         guard !files.isEmpty else { return result }
-
-        try launch(developer, files)
+        try Task.checkCancellation()
+        try launch(plan.developer, files)
         result.sent = files.count
-        let handed = sent
+        let handed = plan.items.filter { $0.source != nil }.map(\.assetId)
         try await catalog.dbPool.write { db in
             try ExternalHandoff.record(db, assetIds: handed, developerId: developerId, at: now)
         }

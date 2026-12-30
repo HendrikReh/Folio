@@ -50,7 +50,20 @@ extension AppModel {
         guard !ids.isEmpty else { return }
         let order = HandoffOrder(developer: developer, assetIds: ids)
         if ids.count > Self.unconfirmedHandoffCount(for: developer) {
-            handoffPendingConfirmation = order
+            guard let catalog, let developerId = developer.id else { return }
+            let sender = makeSender(catalog)
+            Task { [weak self] in
+                do {
+                    let plan = try await sender.plan(assetIds: ids, developerId: developerId)
+                    guard let self, self.catalog === catalog else { return }
+                    let available = plan.available
+                    handoffPendingConfirmation = HandoffOrder(
+                        developer: plan.developer, assetIds: ids, available: available, newCopies: plan.newCopies,
+                        unreachable: plan.items.count - available)
+                } catch {
+                    self?.errorMessage = error.localizedDescription
+                }
+            }
         } else {
             send(order)
         }

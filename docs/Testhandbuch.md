@@ -404,7 +404,7 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | EXT-7 | In Affinity eine Anpassungsebene hinzufügen, File › Save, „Save with layers“. Folio bleibt dabei hinter Affinitys Fenster | Wenige Sekunden nach dem Sichern zeigt Folio das neue Bild in Raster und Lupe; Bewertung, Stichwörter und Titel sind unverändert |
 | EXT-8 | Folio beenden, das TIFF in Affinity ändern und sichern, Folio starten | Kurz nach dem Start ist das neue Bild da |
 | EXT-9 | „Foto › Bearbeiten in › Affinity“ für das `…-Edit.tif` | Dieselbe Datei öffnet sich mit ihren Ebenen; keine zweite Kopie |
-| EXT-10 | „Foto › Bearbeiten in“ mit einem RAW-Entwickler für das `…-Edit.tif` | Übergeben wird das RAW |
+| EXT-10 | „Foto › Bearbeiten in“ mit einem RAW-Entwickler für das `…-Edit.tif` | Übergeben wird das RAW Dasselbe Original erscheint bei `external send --dry-run` einmal. |
 | EXT-11 | Die RAWs importieren, einem davon Bewertung, Farbe und Titel geben. In PureRAW einige davon verarbeiten, „Export to application“, „Select software“, Folio wählen (eine gepackte App, nicht `swift run`) | Folio zeigt die Ergebnisse in ihrem Ordner, jedes oben auf seinem RAW, die letzten ausgewählt. Ein Ergebnis hat Bewertung, Farbe und Titel, die sein RAW hatte |
 | EXT-12 | Folio beenden und EXT-11 mit anderen Fotos wiederholen | Folio startet, öffnet den letzten Katalog und zeigt dann die Ergebnisse |
 | EXT-13 | EXT-11 wiederholen, während ein Foto in „Entwickeln“ offen ist | Die Entwickeln-Ansicht bleibt; die Ergebnisse sind im Katalog und gestapelt |

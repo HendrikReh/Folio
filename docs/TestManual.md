@@ -392,7 +392,7 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | EXT-7 | In Affinity add an adjustment layer, File › Save, “Save with layers”. Leave Folio behind Affinity's window meanwhile | A few seconds after the save Folio shows the new picture in grid and loupe; rating, keywords and title are unchanged |
 | EXT-8 | Quit Folio, change and save the TIFF in Affinity, start Folio | The new picture is there shortly after the start |
 | EXT-9 | “Photo › Edit In › Affinity” for the `…-Edit.tif` | The same file opens with its layers; no second copy |
-| EXT-10 | “Photo › Edit In” with a RAW developer for the `…-Edit.tif` | The RAW is handed over |
+| EXT-10 | “Photo › Edit In” with a RAW developer for the `…-Edit.tif` | The RAW is handed over Check the same original appears once with `external send --dry-run`. |
 | EXT-11 | Import the RAWs, give one a rating, a color label and a title. In PureRAW process some of them, “Export to application”, “Select software”, choose Folio (a packaged app, not `swift run`) | Folio shows the results in their folder, each on top of its RAW and the last ones selected. A result has the rating, color label and title its RAW had |
 | EXT-12 | Quit Folio and repeat EXT-11 with other photos | Folio starts, opens the last catalog and then shows the results |
 | EXT-13 | Repeat EXT-11 while a photo is open in Develop | The develop view stays; the results are in the catalog and stacked |

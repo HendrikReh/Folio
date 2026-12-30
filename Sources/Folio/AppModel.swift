@@ -49,6 +49,9 @@ enum ViewMode: CaseIterable, Hashable {
 struct HandoffOrder: Equatable {
     var developer: ExternalDeveloper
     var assetIds: [Int64]
+    var available = 0
+    var newCopies = 0
+    var unreachable = 0
 }
 
 /// Previews the user asked for with a menu command.

@@ -771,7 +771,7 @@ ImageIO writes nested structures only through `CGImageMetadataTagCreate` with
 (`mwg-rs:Regions.mwg-rs:RegionList`) and writes language alternatives (`dc:title`)
 only through the path `dc:title[x-default]`.
 
-**External developers.** `ExternalSender.send` calls
+**External developers.** `ExternalSender.plan` resolves files for confirmation, dry runs and execution. Execution plans again to account for disconnected volumes and pending edits. `ExternalSender.send` calls
 `/usr/bin/open -a <app> <files>` and records the hand-over.
 `ExternalCollector.collect` looks into the result folders, takes only files that
 were made after the hand-over and have not changed for 5 seconds, matches each to an

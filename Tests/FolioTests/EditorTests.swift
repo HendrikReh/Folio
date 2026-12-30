@@ -151,6 +151,8 @@ import UniformTypeIdentifiers
 
         model.sendTargets(to: editor)
 
+        try await waitUntil { model.handoffPendingConfirmation != nil }
+        #expect(model.handoffPendingConfirmation?.newCopies == 11)
         #expect(model.handoffPendingConfirmation?.assetIds.count == 11)
         #expect(!model.editing.running && model.editing.note == nil)
         #expect(opened.names.isEmpty)

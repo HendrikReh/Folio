@@ -140,6 +140,11 @@ extension ImporterTests {
         let first = try await sender(opened).send(assetIds: [source], developerId: editorId)
         let copy = try #require(first.copies[source])
 
+        let plan = try await sender(opened).plan(assetIds: [copy, source, copy], developerId: editorId)
+        #expect(plan.items.map(\.action) == [.reopenTIFF, .createTIFF])
+        #expect(plan.newCopies == 1 && plan.available == 2)
+        #expect(opened.names == [["a-Edit.tif"]])
+
         // The file with the editor's layers opens, not a new picture of it.
         let again = try await sender(opened).send(assetIds: [copy], developerId: editorId)
         #expect(again.copies.isEmpty && again.sent == 1)
@@ -152,6 +157,8 @@ extension ImporterTests {
 
         // A RAW developer gets the photo everything started from.
         let developerId = try await insert(ExternalDeveloper(name: "PureRAW", appPath: "/nowhere/PureRAW.app"))
+        let originals = try await sender(opened).plan(assetIds: [copy, source], developerId: developerId)
+        #expect(originals.items.map(\.assetId) == [source])
         _ = try await sender(opened).send(assetIds: [copy], developerId: developerId)
         #expect(opened.names.last == ["a.jpg"])
     }

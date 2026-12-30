@@ -1147,7 +1147,7 @@ Katalog, prüfe den Pfad. Abfragen, Export und `external send --dry-run` lesen d
 aktuelle Datenbank, ohne ein vorgemerktes Backup einzuspielen oder das Schema
 zu ändern. Öffne ältere Kataloge zuerst in Folio. `external list` und der Probelauf
 zeigen die im Katalog gespeicherten Entwickler. Beim Übergeben und Abholen kann
-Folio die gemeinsame Liste abgleichen.
+Folio die gemeinsame Liste abgleichen. Der Probelauf nennt für RAW-Entwickler jedes Original nur einmal. Für Bildbearbeitungen zeigt er, welche TIFFs neu entstehen oder erneut geöffnet werden. Unerreichbare Dateien stehen getrennt. Es entstehen keine Kopien und keine App startet.
 
 Die Befehle `import` und `export` arbeiten den
 Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler
