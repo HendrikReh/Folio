@@ -1086,7 +1086,10 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
 
 ## 8. Die App
 
-- **`AppModel`** öffnet den Katalog im Hintergrund. `LibraryWindow` hält
+- **`CatalogSession`** öffnet den Katalog im Hintergrund und verwaltet den
+  Vertrauensstatus und die gemeinsamen Einstellungen. Ein eingeschränkter Katalog
+  nutzt bis zur Bestätigung seine eigenen Listen. `AppModel` stellt die Sitzung
+  nach dem Öffnen bereit. `LibraryWindow` hält
   Filter, Generation, Auswahl und Details des einzigen Bibliotheksfensters.
   `GridSnapshot` erstellt den Index abseits des Hauptthreads. Raster und Modell
   teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die
@@ -1204,7 +1207,7 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   gibt dem Fensterinhalt deshalb `.id(model.language)`; ein Wechsel der Sprache
   baut Ansichten und Menüs sofort neu.
 - **Beenden.** `AppDelegate` wartet auf `finishForTermination`. Die Methode beobachtet laufende Aufträge, wartet vor dem Backup auf Änderungen und Sidecars und stoppt Leser erst nach erfolgreichem Neustart.
-- **Ein Katalog je Lauf.** Alles in `AppModel` gehört zum offenen Katalog. Deshalb
+- **Ein Katalog je Lauf.** Der Prozess verwaltet eine Sitzung. Deshalb
   startet Folio beim Wechseln neu (`CatalogHistory.swift`): `open(catalogAt:)` sieht
   sich den Katalog mit `Catalog.check` an, das nichts umstellt, merkt sich
   `nextCatalog` und beendet Folio, und `AppDelegate` startet die neue Instanz,

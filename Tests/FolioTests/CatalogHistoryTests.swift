@@ -156,6 +156,12 @@ import Testing
         await model.trustCurrentCatalog()
         #expect(model.permitsExternalWork && model.shared != nil && model.sidecars.run != nil)
         #expect(history.trust.mode(for: unknown) == .trusted)
+        // A shared-only change proves that trust replaced the local observation.
+        let shared = try #require(model.shared)
+        try await shared.database.write { db in
+            _ = try DevelopPreset.save(db, name: "Shared", settings: DevelopSettings())
+        }
+        try await waitUntil { model.presets.map(\.name) == ["Shared"] }
         #expect(log.quits == 0)
         await model.pendingWrite?.value
     }
@@ -203,7 +209,8 @@ import Testing
         model.open(catalogAt: other)
         await model.switching?.value
         #expect(log.quits == 1)
-        #expect(await model.relaunchForNextCatalog())
+        model.skipsBackupOnQuit = true
+        #expect(await model.finishForTermination())
         #expect(log.starts.count == 1 && CatalogHistory.isSame(history.start.url, other))
         #expect(model.errorMessage == nil)
         await model.pendingWrite?.value
@@ -243,6 +250,7 @@ import Testing
         let model = model()
         model.relaunch = { _ in throw CocoaError(.fileNoSuchFile) }
         await model.openCatalog()
+        let originalSession = try #require(model.session)
         model.create(catalogAt: place("New"))
         await model.switching?.value
         #expect(model.nextCatalog != nil && Catalog.exists(at: place("New")))
@@ -263,6 +271,7 @@ import Testing
         #expect(model.nextCatalog != nil)
         model.isCollecting = false
         #expect(await finish.value == false)
+        #expect(model.session === originalSession)
         #expect(FileManager.default.fileExists(atPath: flushed.path))
         #expect(!model.isFinishing && !model.preventsSwitching)
         #expect(model.editing.note?.text == "Stopped")
@@ -273,6 +282,23 @@ import Testing
         #expect(model.nextCatalog == nil && model.errorMessage != nil)
         #expect(CatalogHistory.isSame(history.start.url, open))
         await model.pendingWrite?.value
+    }
+
+    @Test func aSnapshotKeepsTheCatalogLockedAfterItsSessionEnds() throws {
+        defer { clean() }
+        let url = place("Snapshot")
+        var session: CatalogSession? = try CatalogSession(catalog: Catalog(url: url), access: .restricted)
+        let backup = try CatalogBackup.create(#require(session?.catalog))
+        let snapshot = try #require(session?.catalog).dbPool.makeSnapshot()
+        weak let pool = session?.catalog.dbPool
+        session = nil
+        #expect(pool == nil)
+        do {
+            _ = try CatalogBackup.restore(of: backup, catalogURL: url)
+            Issue.record("Restore succeeded while a snapshot was open")
+        } catch CatalogError.catalogInUse {}
+        try snapshot.close()
+        _ = try CatalogBackup.restore(of: backup, catalogURL: url)
     }
 
     @Test func catalogsOfOneNameShowTheirFolder() throws {
