@@ -119,7 +119,8 @@ import Testing
         #expect(kept.contains(backup.lastPathComponent))
     }
 
-    @Test func aCatalogWithAnOlderSchemaIsBackedUpBeforeItMigrates() throws {
+    @Test("BAK-7 · Backup precedes migration")
+    func aCatalogWithAnOlderSchemaIsBackedUpBeforeItMigrates() throws {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
         let queue = try DatabaseQueue(path: CatalogBackup.databaseURL(of: url).path)
         try Catalog.migrator.migrate(queue, upTo: "v1-core")
@@ -133,6 +134,10 @@ import Testing
         #expect(backups.count == 1)
         let old = try #require(backups.first?.url)
         #expect(old.lastPathComponent.hasSuffix("-pre-migration.sqlite"))
+        let snapshot = try CatalogBackup.reader(path: old.path)
+        #expect(try snapshot.read(Catalog.migrator.appliedMigrations) == ["v1-core"])
+        #expect(try snapshot.read { db in try String.fetchAll(db, sql: "SELECT name FROM volume") } == ["Fotos"])
+        #expect(try volumeNames(reopened) == ["Fotos"])
         #expect(try CatalogBackup.problems(inDatabaseAt: old).isEmpty)
         #expect(try reopened.dbPool.read { db in try SidecarQueue.pendingCount(db) } == 0)
     }
@@ -298,7 +303,8 @@ import Testing
         #expect(try volumeNames(Catalog(url: url)).isEmpty)
     }
 
-    @Test func archivedCopyIncludesUncheckpointedCommitAndInstallCanRetry() throws {
+    @Test("BAK-6 · Restore archives the latest committed change")
+    func archivedCopyIncludesUncheckpointedCommitAndInstallCanRetry() throws {
         let manager = FileManager.default
         let crashed = url.appending(path: "crash.folio", directoryHint: .isDirectory)
         try manager.createDirectory(at: crashed, withIntermediateDirectories: true)

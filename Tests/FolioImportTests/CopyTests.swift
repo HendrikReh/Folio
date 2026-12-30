@@ -49,7 +49,8 @@ extension ImporterTests {
 
     // MARK: The whole import
 
-    @Test func copiesGoToTheFolderOfTheirDayAndIntoTheCatalog() async throws {
+    @Test("IMP-12 · Copying leaves the originals intact")
+    func copiesGoToTheFolderOfTheirDayAndIntoTheCatalog() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 23:59:00")
         try makeJPEG(named: "b.jpg", date: "2017:01:02 00:01:00")
         try makeJPEG(named: "none.jpg", date: "0000:00:00 00:00:00")
