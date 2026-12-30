@@ -951,6 +951,11 @@ abschließende Verarbeitung nutzen `DevelopSettings.Process`. Export und
 Vorschauaufträge prüfen die Kompatibilität vor dem Schreiben. Nicht unterstützte
 Bearbeitungen bleiben offen, die übrigen Fotos werden weiterverarbeitet.
 
+Bei alten, nicht neutralen Rezepten bleibt die Versionsangabe bis zur
+Bestätigung leer. Für die Rücknahme zählt der gespeicherte Wert, für den
+Decoder-Cache die wirksame Version. Eine spätere Änderung der Bildberechnung
+braucht eine eigene Vorschau und Umstellung. Hier wird nur v1 festgehalten.
+
 `Edit.adopt` fügt beim Import nur fehlende Bearbeitungen ein. Änderungen
 prüfen in der Schreibtransaktion sowohl das neue als auch das gespeicherte
 Rezept. Vor dem Zurücksetzen prüft Folio bearbeitete Zeilen in Blöcken.

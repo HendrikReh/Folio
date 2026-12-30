@@ -778,6 +778,36 @@ func temporaryCatalogRoot() -> URL {
         return develop
     }
 
+    @Test func recordingTheProcessIsExplicitAndUndoable() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let develop = try await openDevelopStripes()
+        await model.pendingWrite?.value
+        var saved: [DevelopSettings] = []
+        develop.save = { _, settings in saved.append(settings) }
+        let legacy = DevelopSettings(storedJSON: #"{"tone":{"exposure":1}}"#)
+        develop.apply("Legacy") { $0 = legacy }
+        saved.removeAll()
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        develop.undoManager = undo
+        develop.reviewVersion()
+        #expect(develop.reviewingVersion)
+        develop.finishVersionReview(confirm: false)
+        #expect(saved.isEmpty && !undo.canUndo)
+        #expect(develop.settings == legacy)
+        develop.reviewVersion()
+        undo.beginUndoGrouping()
+        develop.finishVersionReview(confirm: true)
+        undo.endUndoGrouping()
+        let explicit = develop.settings
+        #expect(!explicit.canRecordVersion && explicit.process == legacy.process)
+        #expect(explicit.json.contains(#""process_version":1"#))
+        undo.undo()
+        #expect(develop.settings == legacy)
+        undo.redo()
+        #expect(saved == [explicit, legacy, explicit])
+    }
+
     @Test func doubleClickResetsOnlyTheDevelopSlider() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let develop = try await openDevelopStripes()

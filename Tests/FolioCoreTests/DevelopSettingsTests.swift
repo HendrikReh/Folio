@@ -5,6 +5,19 @@ import Testing
 @testable import FolioCore
 
 @Suite struct DevelopSettingsTests {
+    @Test func presetsKeepTheTargetsProcessAndLegacyEditsStayImplicit() throws {
+        var legacy = try #require(DevelopSettings(json: #"{"tone":{"exposure":1}}"#))
+        legacy.tone.contrast = 12
+        #expect(legacy.canRecordVersion)
+        #expect(!legacy.json.contains("process_version"))
+        let fresh = legacy.applying(to: nil)
+        #expect(fresh.json.contains(#""process_version":1"#))
+        #expect(fresh.applying(to: legacy) == legacy)
+        #expect(legacy.applying(to: fresh) == fresh)
+        #expect(!DevelopSettings(storedJSON: #"{"future":true}"#).canRecordVersion)
+        #expect(!DevelopSettings(storedJSON: #"{"process_version":9}"#).canRecordVersion)
+    }
+
     @Test func untouchedSettingsAreNeutralAndStoreAlmostNothing() {
         let settings = DevelopSettings()
         #expect(settings.isNeutral)

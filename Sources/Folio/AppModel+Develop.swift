@@ -65,7 +65,7 @@ extension AppModel {
         }
         if viewMode == .develop {
             let own = develop.settings
-            develop.apply(name) { $0 = settings.keepingGeometry(of: own) }
+            develop.apply(name) { $0 = settings.applying(to: own) }
             return
         }
         guard canRate else { return }

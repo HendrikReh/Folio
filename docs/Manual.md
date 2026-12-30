@@ -501,6 +501,12 @@ Develop shows a notice and leaves the settings read-only. Pasting, rotating
 or resetting a selection that includes such a photo leaves the entire selection
 unchanged. Saving over a preset with unsupported settings is also blocked.
 
+New edits record the current version. For an older edit without a number,
+choose **Record Version 1…** below the presets in Develop. The picture
+already uses version 1, so only the number changes. Cancel leaves the edit
+alone. Confirm records the number and ⌘Z removes it again. Applying a preset
+or pasting settings keeps the target photo’s version.
+
 The same protection applies to unfamiliar settings inside an edit, even
 with version 1. Import keeps the original recipe. Updating ratings or
 keywords in an XMP sidecar preserves an unsupported recipe already there.
