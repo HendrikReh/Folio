@@ -135,6 +135,7 @@ depends on the camera and macOS support.
   photos and undo edits. The originals stay unchanged.
   Folio renders version 1 edits. Export reports unsupported process versions and continues with the other photos.
   Unsupported edits are read-only, and a preset with unsupported settings cannot be overwritten by name.
+  Folio preserves unfamiliar settings in catalogs and XMP sidecars, including settings inside masks.
 - **Several catalogs.** Create, open and switch catalogs in the File menu. Switching waits for active jobs. Quitting keeps finished files and waits for pending writes. Presets
   and external developers are shared by all of them.
 - **Handoff preview.** `external send --dry-run` lists available originals once, distinguishes new and existing TIFFs and reports unavailable files without launching an app.

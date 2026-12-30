@@ -271,7 +271,8 @@ public struct AssetFile: LocatedFile, Decodable, Sendable, Hashable, FetchableRe
     /// says: the analysis looks at the developed picture, and a crop made after it does
     /// not move them.
     public var keepsFrame: Bool {
-        settings.crop.map { $0 == DevelopSettings.Crop() } ?? true
+        let recipe = settings
+        return recipe.compatibilityError == nil && (recipe.crop.map { $0 == DevelopSettings.Crop() } ?? true)
     }
 
     static let selection = """
