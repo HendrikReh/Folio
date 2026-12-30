@@ -210,7 +210,11 @@ import Testing
         await model.switching?.value
         #expect(log.quits == 1)
         model.skipsBackupOnQuit = true
+        weak let reader = model.catalog?.dbPool
+        #expect(reader != nil)
         #expect(await model.finishForTermination())
+        #expect(model.session == nil && model.sidecars.run == nil)
+        try await waitUntil { reader == nil }
         #expect(log.starts.count == 1 && CatalogHistory.isSame(history.start.url, other))
         #expect(model.errorMessage == nil)
         await model.pendingWrite?.value
