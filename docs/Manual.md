@@ -267,7 +267,10 @@ and work apart.
 - “File › Open Catalog …”, “File › Recent Catalogs” or a double-click on the `.folio`
   file in the Finder opens another one.
 - To switch, Folio quits as usual, with a backup if one is due, and starts again. While
-  an import, an export or a backup is running, it does not switch.
+  an import, export, backup, handoff, collection or sidecar write is running,
+  wait for it to finish before switching. Quitting stops cancellable batches,
+  keeps completed files and waits for pending saves. If the restart fails,
+  you can continue in the open catalog.
 - If the other catalog is damaged or not a Folio catalog, Folio says so and keeps the
   open one. [Section 14](#14-backups-and-restoring) explains how to restore it.
 - Folio starts with the catalog that was open last. If it is not there, for example

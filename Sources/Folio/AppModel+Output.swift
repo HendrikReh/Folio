@@ -372,7 +372,7 @@ extension AppModel {
     /// Notes the backup to go back to and quits: it takes the catalog's place when
     /// Folio starts the next time. The catalog as it is now is kept with the backups.
     func restore(_ backup: CatalogBackup.Entry) {
-        guard let catalog, !isPreparingRestore, integrityNote?.isRunning != true else { return }
+        guard let catalog, !preventsSwitching else { return }
         isPreparingRestore = true
         integrityNote = OutputNote(
             text: L10n.text("Prüfe und kopiere das Backup …", en: "Checking and copying the backup …"),

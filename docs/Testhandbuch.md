@@ -521,7 +521,7 @@ Bundle-Kennung hat. Sonst ist die Liste der letzten Kataloge die echte.
 | KAT-2 | „Ablage › Letzte Kataloge“, den ersten wählen | Folio startet neu und zeigt dessen Fotos |
 | KAT-3 | Beenden, den offenen Katalog im Finder umbenennen, starten | „Katalog … nicht gefunden“; es ist kein neuer Katalog entstanden. Nach dem Zurückbenennen öffnet „Erneut versuchen“ ihn |
 | KAT-4 | Im Finder einen anderen Katalog doppelklicken, einmal bei beendetem und einmal bei laufendem Folio | Folio öffnet jedes Mal diesen Katalog |
-| KAT-5 | Einen Export vieler Fotos starten, das Menü „Ablage“ öffnen | Die Katalogbefehle sind gesperrt, bis der Export fertig ist |
+| KAT-5 | Einen Export vieler Fotos starten, das Menü „Ablage“ öffnen | Die Katalogbefehle sind gesperrt, bis der Export fertig ist Mit TIFF-Erstellung, Abholung, XMP und Backup wiederholen. Beim Kopieren beenden und fertige Dateien prüfen. |
 | KAT-6 | Einen Ordner `Broken.folio` mit einer Textdatei namens `catalog.sqlite` anlegen, ihn mit „Ablage › Katalog öffnen …“ öffnen | Folio meldet, er sei beschädigt oder kein Folio-Katalog. Der offene Katalog bleibt offen, und „Letzte Kataloge“ nennt den anderen nicht |
 
 ### Sprache

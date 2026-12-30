@@ -1,6 +1,7 @@
 import AppKit
 import FolioCatalog
 import FolioCore
+import Observation
 import UniformTypeIdentifiers
 
 /// Which catalogs were open, the latest first, and with it which one Folio starts with.
@@ -101,8 +102,50 @@ extension Catalog {
 extension AppModel {
     /// Work that quitting would cut off.
     var preventsSwitching: Bool {
+        isFinishing || sidecars.writing || busy
+    }
+
+    private var busy: Bool {
         isOpeningCatalog || isImporting || isWorkingOnOutput || isExcluding || isPreparingRestore
-            || integrityNote?.isRunning == true
+            || integrityNote?.isRunning == true || editing.running || isCollecting || checkingDuplicates
+            || refreshingCopies || activeHandoffs > 0
+    }
+
+    /// Stop cancellable batches at their file boundaries. Observe the actual
+    /// job lifetimes, including cleanup and non-cancellable writes.
+    func finishForTermination() async -> Bool {
+        guard !isFinishing, !isPreparingRestore else { return false }
+        isFinishing = true
+        switching?.cancel()
+        develop.commit()
+        cancelImport()
+        editing.cancel()
+        output.cancel()
+        analysisTask?.cancel()
+        await analysisTask?.value
+        while busy {
+            await withCheckedContinuation { done in
+                _ = withObservationTracking { busy } onChange: { done.resume() }
+            }
+        }
+        // A completion can enqueue another save behind the one we awaited.
+        while let write = pendingWrite {
+            await write.value
+            if pendingWrite == write { break }
+        }
+        await editRenderTask?.value
+        await sidecars.finish()
+        if isBackupDue { await backUpBeforeQuitting() }
+        guard await relaunchForNextCatalog() else {
+            isFinishing = false
+            sidecars.resume()
+            startAnalysis()
+            followEditedCopies()
+            if handoffs.open > 0 { scheduleCollect(after: 1) }
+            return false
+        }
+        stopBackgroundReads()
+        return true
     }
 
     /// The recent catalogs other than the open one.
@@ -201,8 +244,8 @@ extension AppModel {
     private func maySwitch() -> Bool {
         guard preventsSwitching else { return true }
         errorMessage = L10n.text(
-            "Folio arbeitet noch. Wechsle den Katalog, sobald Import, Export oder Backup fertig sind.",
-            en: "Folio is still working. Switch catalogs once the import, export or backup is done.")
+            "Folio arbeitet noch. Warte vor dem Katalogwechsel, bis die laufenden Aufträge fertig sind.",
+            en: "Folio is still working. Wait for the current jobs to finish before switching catalogs.")
         return false
     }
 

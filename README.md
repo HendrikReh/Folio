@@ -133,7 +133,7 @@ depends on the camera and macOS support.
   or gradient by luminosity, combine selections, preview blends and save a
   mask as a 16-bit grayscale TIFF. Save presets, copy settings between
   photos and undo edits. The originals stay unchanged.
-- **Several catalogs.** Create, open and switch catalogs in the File menu. Presets
+- **Several catalogs.** Create, open and switch catalogs in the File menu. Switching waits for active jobs. Quitting keeps finished files and waits for pending writes. Presets
   and external developers are shared by all of them.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW, or let
   PureRAW open its results in Folio. Folio imports the results and stacks them with

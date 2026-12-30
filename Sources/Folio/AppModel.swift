@@ -163,6 +163,9 @@ final class AppModel {
     private(set) var handoffs = HandoffSummary()
     var externalNote: OutputNote?
     var isCollecting = false
+    var activeHandoffs = 0
+    var refreshingCopies = false
+    var isFinishing = false
     /// A hand-over of many photos that waits for the user's go-ahead.
     var handoffPendingConfirmation: HandoffOrder?
     @ObservationIgnored var folderWatcher: FolderWatcher?
@@ -867,6 +870,19 @@ final class AppModel {
         }
     }
 
+    /// Keep persisted requests for the next launch. Only tear down readers
+    /// after a possible relaunch succeeded so a failed one leaves them usable.
+    func stopBackgroundReads() {
+        importPreview?.close()
+        previewTask?.cancel()
+        neighbourTask?.cancel()
+        mapTask?.cancel()
+        facesTask?.cancel()
+        followTask?.cancel()
+        watchTask?.cancel()
+        collectTask?.cancel()
+    }
+
     /// Stops the run and empties the list, so the work does not start again by itself.
     /// Previews that are made already stay.
     func stopPreviewWork() {
@@ -1445,7 +1461,7 @@ final class AppModel {
         showing shown: [URL] = [],
         _ work: @escaping @Sendable (Importer, @escaping @Sendable (ImportProgress) -> Void) async throws -> ImportProgress
     ) -> Task<Void, Never>? {
-        guard let catalog, !isImporting else { return nil }
+        guard let catalog, !isFinishing, !isImporting else { return nil }
         isImporting = true
         analysisTask?.cancel()
         importProgress = ImportProgress()

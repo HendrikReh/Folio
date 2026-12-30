@@ -56,7 +56,24 @@ final class SidecarJob {
     private(set) var note: OutputNote?
     @ObservationIgnored private var revision: Int64?
     @ObservationIgnored private var debounce: Task<Void, Never>?
-    @ObservationIgnored private var writer: Task<Void, Never>?
+    private var writer: Task<Void, Never>?
+    private var paused = false
+    var writing: Bool { writer != nil }
+
+    /// The catalog queue is durable. Finish the current batch, then make one
+    /// last pass for writes whose observation or debounce has not fired yet.
+    func finish() async {
+        paused = true
+        debounce?.cancel()
+        await writer?.value
+        do { _ = try await run?() }
+        catch { report(error) }
+    }
+
+    func resume() {
+        paused = false
+        schedule()
+    }
     @ObservationIgnored private var again = false
     @ObservationIgnored var run: (@Sendable () async throws -> SidecarWriteResult)?
 
@@ -79,7 +96,7 @@ final class SidecarJob {
     }
 
     func schedule(after delay: Duration = .seconds(2), retry: Bool = true) {
-        guard enabled, pending > 0 else { return }
+        guard !paused, enabled, pending > 0 else { return }
         guard writer == nil else { again = true; return }
         debounce?.cancel()
         debounce = Task { [weak self] in
