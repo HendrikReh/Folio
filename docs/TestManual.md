@@ -731,6 +731,14 @@ done
 python3 scripts/interaction_report.py .build/interaction-{1,2}.log
 ```
 
+Add `--stages` for logs with traces. The report checks every interval
+against its trial total and prints the actual p95 trial for each run.
+The longest field names the **end** of the interval. For example, `writing`
+means waiting to enter the transaction and `fetched` means reading the grid.
+CPU percentages cover all active cores, for two seconds before preparing
+each fixture and during the 21 trials including import. Both loupe passes
+share the same baseline. A busy baseline calls for a repeat on an idle Mac.
+
 ### Scale test with 100,000 photos
 
 `ScaleTests` makes a catalog of made-up photos and measures what the app asks of it:

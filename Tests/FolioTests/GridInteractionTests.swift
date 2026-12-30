@@ -5,8 +5,8 @@ import Testing
 @testable import Folio
 
 extension InteractionTests {
-    func inWindowDuringImport(_ measure: (AppModel, Catalog, NSView) async throws -> Void) async throws {
-        try await duringImport { model, catalog in
+    func inWindowDuringImport(_ measure: (AppModel, Catalog, NSView, Double) async throws -> Void) async throws {
+        try await duringImport { model, catalog, baseline in
             _ = NSApplication.shared
             let suite = UUID().uuidString
             let prefs = try #require(UserDefaults(suiteName: suite))
@@ -18,7 +18,7 @@ extension InteractionTests {
             defer { window.contentView = nil }
 
             content.layoutSubtreeIfNeeded()
-            try await measure(model, catalog, content)
+            try await measure(model, catalog, content, baseline)
         }
     }
 
@@ -29,7 +29,7 @@ extension InteractionTests {
     @Test(.timeLimit(.minutes(5)), arguments: Action.allCases)
     func gridResponseDuringImport(_ action: Action) async throws {
         var times = InteractionTimes()
-        try await inWindowDuringImport { model, _, content in
+        try await inWindowDuringImport { model, _, content, baseline in
             @MainActor func grid(in view: NSView) -> GridCollectionView? {
                 if let grid = view as? GridCollectionView, !grid.filmstrip { return grid }
                 for child in view.subviews {
@@ -52,6 +52,7 @@ extension InteractionTests {
             }
             try await waitUntil { visibleCell(zero)?.toolTip == first.fileName }
 
+            let load = try InteractionLoad()
             for i in Self.trials {
                 // Check the view owned by SwiftUI. Reconfiguring the coordinator
                 // here would bypass the delivery time we want to measure.
@@ -99,6 +100,7 @@ extension InteractionTests {
                 }
                 try trace.report("window.\(action)", trial: i, from: start, to: end, through: stages)
             }
+            try load.report("window.\(action)", baseline: baseline)
         }
         try times.report("window.\(action)")
     }
