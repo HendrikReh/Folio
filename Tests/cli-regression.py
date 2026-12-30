@@ -181,6 +181,24 @@ def check(binary, root):
         help_text = " ".join(run(*command, "--help").split())
         assert "people, title and description" in help_text, help_text
 
+    for language, phrase in (("en", "Number files"), ("de", "Dateien nummerieren")):
+        help_text = " ".join(run("export", "--help", language=language).split())
+        assert "--private" in help_text and phrase in help_text, help_text
+
+    # Private sharing must override both filename and visible watermark, in either argument order.
+    ordinary, private = root / "Ordinary", root / "Private"
+    run("export", "--search", "unique.png", "--name", "{name}", "--to", ordinary)
+    assert b"Unique" in (ordinary / "unique.jpg").read_bytes()
+    run("export", "--search", "unique.png", "--no-metadata", "--name", "plain", "--to", ordinary)
+    run("export", "--all", "--name", "{name}-{rating}", "--private", "--watermark", "Ada", "--to", private)
+    assert sorted(p.name for p in private.iterdir()) == ["0001.jpg", "0002.jpg", "0003.jpg"]
+    # All three fixtures have identical pixels, one has a title and another a named face.
+    plain = (ordinary / "plain.jpg").read_bytes()
+    for path in private.iterdir():
+        data = path.read_bytes()
+        assert b"Unique" not in data and b"PersonInImage" not in data and b"Right" not in data
+        assert data == plain, path
+
     # The byte after width and height in a PNG's header is its bits per channel.
     for number, (arguments, depth) in enumerate([((), 8), (("--png-depth", "8"), 8), (("--png-depth", "16"), 16)]):
         folder = root / f"PNG {number}"

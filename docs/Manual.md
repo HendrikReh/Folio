@@ -1107,8 +1107,12 @@ The `import` and `export` commands finish the batch
 and print a summary. They return status 1 if any file failed. An unreachable
 original without a smart preview also counts as a failed export for this status.
 Skipped unchanged imports and successful exports from smart previews count as
-success. For a numbered DNG export without source metadata, use
-`--format dng --no-metadata --name '{seq}'`.
+success.
+
+Use `export --private` to number files from 0001 and omit photo and catalog
+metadata in all formats. It overrides `--name` and `--watermark`. Faces and
+places may still be recognizable. Use `--no-metadata` alone to keep your chosen
+filenames and watermark.
 
 ```bash
 folio-cli import /Volumes/Photos/2016           # import a folder, timed
@@ -1123,6 +1127,7 @@ folio-cli thumbnails --search sony              # make thumbnails again
 folio-cli check --all                           # check originals for damage
 folio-cli smart --min-rating 4                  # smart previews for the best photos
 folio-cli export --to ~/Desktop/Selection --picked --long-edge 2048 --name "{date}_{name}"
+folio-cli export --to ~/Desktop/Share --picked --private --long-edge 2048
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # linear DNGs
 folio-cli export --to ~/Desktop/PNG --picked --format png --png-depth 16   # PNGs with 16 bits
 folio-cli sidecars on                           # switch sidecars on

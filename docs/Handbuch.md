@@ -1168,8 +1168,12 @@ Die Befehle `import` und `export` arbeiten den
 Stapel ab und zeigen die Zusammenfassung. Bei mindestens einem Dateifehler
 liefern sie den Status 1. Beim Export gilt das auch für unerreichbare Originale
 ohne Smart-Vorschau. Übersprungene unveränderte Dateien beim Import und
-erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg. Nummerierte DNGs
-ohne Metadaten des Originals schreibt `--format dng --no-metadata --name '{seq}'`.
+erfolgreiche Exporte aus Smart-Vorschauen zählen als Erfolg.
+
+Mit `export --private` nummeriert Folio die Dateien ab 0001 und lässt in allen
+Formaten Metadaten aus Foto und Katalog weg. Dabei ignoriert Folio `--name`
+und `--watermark`. Gesichter und Orte können erkennbar bleiben. Mit
+`--no-metadata` allein bleiben Dateinamen und Wasserzeichen wie gewählt.
 
 ```bash
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
@@ -1184,6 +1188,7 @@ folio-cli thumbnails --search sony              # Miniaturen neu erstellen
 folio-cli check --all                           # Originale auf Schäden prüfen
 folio-cli smart --min-rating 4                  # Smart-Vorschauen für die besten Fotos
 folio-cli export --to ~/Desktop/Auswahl --picked --long-edge 2048 --name "{date}_{name}"
+folio-cli export --to ~/Desktop/Teilen --picked --private --long-edge 2048
 folio-cli export --to ~/Desktop/DNG --min-rating 4 --format dng   # lineare DNGs
 folio-cli export --to ~/Desktop/PNG --picked --format png --png-depth 16   # PNGs mit 16 Bit
 folio-cli sidecars on                           # Sidecars einschalten
