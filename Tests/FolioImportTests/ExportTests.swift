@@ -269,7 +269,7 @@ extension ImporterTests {
         #expect(Exporter.fileName(for: file, template: "  ", sequence: 1) == "a")
     }
 
-    @Test func exportLeavesOutThePlaceOrAllMetadataOnRequest() async throws {
+    private func importGeotaggedPhoto() async throws -> Int64 {
         try makeJPEG(named: "ort.jpg", date: "2016:08:14 10:00:00")
         // Give the file a place.
         let url = photos.appending(path: "ort.jpg")
@@ -286,6 +286,53 @@ extension ImporterTests {
         #expect(CGImageDestinationFinalize(destination))
         _ = try await Importer(catalog: catalog).addFolder(photos)
         let id = try await assetId(named: "ort.jpg")
+        return id
+    }
+
+    @Test func privateSharingOverridesIdentifyingOptionsInEveryFormat() async throws {
+        let id = try await importGeotaggedPhoto()
+        try await catalog.dbPool.write { db in
+            try Asset.setTitle(db, assetIds: [id], title: "SecretTitle")
+            try Asset.setCaption(db, assetIds: [id], caption: "SecretCaption")
+            try Asset.setRating(db, assetIds: [id], rating: 5)
+            try Keyword.assign(db, names: ["SecretPlace"], to: [id])
+            let face = NamedFace(name: "SecretPerson", rect: CGRect(x: 0.2, y: 0.2, width: 0.1, height: 0.2))
+            try People.adopt(db, assetId: id, faces: [face])
+        }
+        let exporter = Exporter(catalog: catalog)
+        for format in ExportOptions.Format.allCases {
+            var options = ExportOptions()
+            options.format = format
+            options.longEdge = 320
+            options.nameTemplate = "{name}-{date}-{rating}"
+            options.watermark = "SecretOwner"
+            let normal = try await exporter.run(assetIds: [id], options: options, to: exportFolder)
+            let original = try #require(normal.files.first)
+            #expect(original.lastPathComponent.hasPrefix("ort-"))
+            let source = try #require(CGImageSourceCreateWithURL(original as CFURL, nil))
+            let xmp = try #require(CGImageSourceCopyMetadataAtIndex(source, 0, nil))
+            #expect(XMPPeople.regions(in: xmp)?.list.first?.name == "SecretPerson", "\(format)")
+
+            options.sharesPrivately = true
+            let result = try await exporter.run(assetIds: [id], options: options, to: exportFolder)
+            let url = try #require(result.files.first)
+            #expect(url.lastPathComponent == "0001.\(format.fileExtension)")
+            let info = try properties(of: url)
+            #expect(info[kCGImagePropertyPixelWidth] as? Int == 320, "\(format)")
+            #expect(info[kCGImagePropertyGPSDictionary] == nil)
+            #expect(info[kCGImagePropertyIPTCDictionary] == nil)
+            let exif = info[kCGImagePropertyExifDictionary] as? [CFString: Any]
+            #expect(exif?[kCGImagePropertyExifDateTimeOriginal] == nil)
+            // Include embedded previews and XMP packets beyond ImageIO's top-level properties.
+            let bytes = try Data(contentsOf: url)
+            for marker in ["Secret", "ort.jpg", "2016:08:14", "Canon EOS", "xmp:Rating", "mwg-rs:Regions"] {
+                #expect(bytes.range(of: Data(marker.utf8)) == nil, "\(format) \(marker)")
+            }
+        }
+    }
+
+    @Test func exportLeavesOutThePlaceOrAllMetadataOnRequest() async throws {
+        let id = try await importGeotaggedPhoto()
         let exporter = Exporter(catalog: catalog)
 
         var options = ExportOptions()
