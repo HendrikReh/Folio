@@ -33,6 +33,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Nur `folio-cli import` legt bei Bedarf einen neuen Katalog an. Ein Tippfehler im
   Pfad ließ `stats` bisher einen leeren Katalog anzeigen. Lesende Befehle ändern
   das Schema nicht und führen keine vorgemerkte Wiederherstellung aus.
+- Beim Katalogwechsel berücksichtigt Folio auch TIFFs, externe Programme und Sidecars. Beim Beenden wartet es auf laufende Schreibvorgänge.
 - Die Ansicht „Duplikate“ spricht von möglichen Duplikaten statt von gleichem Inhalt. Sie
   geht nur nach Größe, erstem und letztem Megabyte; eine der Dateien kann dazwischen
   beschädigt sein. Die ganzen Dateien vergleicht erst „Überzählige ablehnen“; das sagt

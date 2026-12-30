@@ -57,10 +57,12 @@ extension AppModel {
     }
 
     func send(_ order: HandoffOrder) {
-        guard let catalog, let developerId = order.developer.id else { return }
+        guard !isFinishing, let catalog, let developerId = order.developer.id else { return }
         guard order.developer.input == .original else { return openInEditor(order) }
         let sender = makeSender(catalog)
+        activeHandoffs += 1
         Task { [weak self] in
+            defer { self?.activeHandoffs -= 1 }
             do {
                 let result = try await sender.send(assetIds: order.assetIds, developerId: developerId)
                 self?.externalNote = OutputNote(
@@ -77,7 +79,7 @@ extension AppModel {
     /// they only speak up when there is news. `older` also looks for results Folio did not
     /// wait for, which can take a while.
     func collectExternalResults(quiet: Bool = false, older: Bool = false) {
-        guard let catalog else { return }
+        guard !isFinishing, let catalog else { return }
         // Asked for by hand, it is for whatever other apps have written.
         if !quiet { copyFollower.schedule(after: .zero) }
         guard !isCollecting else {

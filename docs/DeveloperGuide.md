@@ -1103,8 +1103,7 @@ sidecars.
 - **Language.** Texts are read when a view is built. `FolioApp` therefore gives the
   window's content `.id(model.language)`; switching the language rebuilds views and
   menus at once.
-- **Quitting.** `AppDelegate` holds quitting back while a backup that is due is
-  being written.
+- **Quitting.** `AppDelegate` waits for `finishForTermination`. It observes running jobs, drains saves and sidecars before the backup, and stops readers only after a successful relaunch.
 - **One catalog per run.** Everything in `AppModel` belongs to the open catalog, so
   switching starts Folio anew (`CatalogHistory.swift`): `open(catalogAt:)` looks
   at the catalog with `Catalog.check`, which migrates nothing, notes `nextCatalog` and

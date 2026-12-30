@@ -1,5 +1,6 @@
 import FolioCatalog
 import FolioCore
+import FolioImport
 import Foundation
 import GRDB
 import Testing
@@ -165,6 +166,18 @@ import Testing
         #expect(log.quits == 0 && model.errorMessage != nil)
 
         model.errorMessage = nil
+        model.isCollecting = true
+        #expect(model.preventsSwitching)
+        model.isCollecting = false
+        model.activeHandoffs = 1
+        #expect(model.preventsSwitching)
+        model.activeHandoffs = 0
+        model.refreshingCopies = true
+        #expect(model.preventsSwitching)
+        model.refreshingCopies = false
+        model.integrityNote = OutputNote(text: "Backup", isRunning: true)
+        #expect(model.preventsSwitching)
+        model.integrityNote = nil
         // An export that goes on until it is cancelled.
         model.output.start("Exporting", cancelled: OutputNote(text: "Cancelled")) { _ in
             try await Task.sleep(for: .seconds(60))
@@ -223,7 +236,30 @@ import Testing
         model.create(catalogAt: place("New"))
         await model.switching?.value
         #expect(model.nextCatalog != nil && Catalog.exists(at: place("New")))
-        #expect(await model.relaunchForNextCatalog() == false)
+        model.editing.start("TIFF", cancelled: OutputNote(text: "Stopped")) { _ in
+            try await Task.sleep(for: .seconds(60))
+            return OutputNote(text: "Done")
+        }
+        #expect(model.preventsSwitching)
+        model.skipsBackupOnQuit = true
+        let flushed = root.appending(path: "flushed")
+        model.sidecars.run = {
+            try Data().write(to: flushed)
+            return SidecarWriteResult()
+        }
+        model.isCollecting = true
+        let finish = Task { await model.finishForTermination() }
+        try await waitUntil { model.isFinishing && !model.editing.running }
+        #expect(model.nextCatalog != nil)
+        model.isCollecting = false
+        #expect(await finish.value == false)
+        #expect(FileManager.default.fileExists(atPath: flushed.path))
+        #expect(!model.isFinishing && !model.preventsSwitching)
+        #expect(model.editing.note?.text == "Stopped")
+        let marker = root.appending(path: "still-open")
+        model.enqueueWrite { try Data().write(to: marker) }
+        await model.pendingWrite?.value
+        #expect(FileManager.default.fileExists(atPath: marker.path))
         #expect(model.nextCatalog == nil && model.errorMessage != nil)
         #expect(CatalogHistory.isSame(history.start.url, open))
         await model.pendingWrite?.value

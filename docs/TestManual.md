@@ -509,7 +509,7 @@ identifier of its own. Otherwise the list of recent catalogs is the real one.
 | KAT-2 | “File › Recent Catalogs”, choose the first one | Folio starts again and shows its photos |
 | KAT-3 | Quit, rename the open catalog in the Finder, start | “Catalog … Not Found”; no new catalog has been made. After renaming it back, “Try Again” opens it |
 | KAT-4 | Double-click another catalog in the Finder, once with Folio quit and once with it running | Folio opens that catalog each time |
-| KAT-5 | Start an export of many photos, open the File menu | The catalog commands are disabled until the export is done |
+| KAT-5 | Start an export of many photos, open the File menu | The catalog commands are disabled until the export is done Repeat with TIFF creation, collection, XMP and backup. Quit during copying and verify completed files remain. |
 | KAT-6 | Make a folder `Broken.folio` holding a text file named `catalog.sqlite`, open it with “File › Open Catalog …” | Folio reports that it is damaged or not a Folio catalog. The open catalog stays open, and “Recent Catalogs” does not list the other |
 
 ### Language

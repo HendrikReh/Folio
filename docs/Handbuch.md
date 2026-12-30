@@ -281,7 +281,10 @@ Arbeit zu trennen.
 - „Ablage › Katalog öffnen …“, „Ablage › Letzte Kataloge“ oder ein Doppelklick auf die
   `.folio`-Datei im Finder öffnet einen anderen.
 - Zum Wechseln beendet sich Folio wie sonst auch, mit Backup, falls eines fällig ist,
-  und startet neu. Solange ein Import, Export oder Backup läuft, wechselt es nicht.
+  und startet neu. Warte mit dem Wechsel, bis Import, Export, Backup,
+  Übergabe, Ergebnisabholung und Sidecar-Schreibvorgänge fertig sind. Beim
+  Beenden stoppt Folio abbrechbare Aufträge, behält fertige Dateien und wartet
+  auf ausstehende Änderungen. Misslingt der Neustart, kannst du weiterarbeiten.
 - Ist der andere Katalog beschädigt oder kein Folio-Katalog, sagt Folio das und behält
   den offenen. Wie du ihn wiederherstellst, steht in
   [Abschnitt 14](#14-backups-und-wiederherstellung).

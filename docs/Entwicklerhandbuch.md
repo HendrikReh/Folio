@@ -1195,8 +1195,7 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
 - **Sprache.** Texte werden gelesen, wenn eine Ansicht gebaut wird. `FolioApp`
   gibt dem Fensterinhalt deshalb `.id(model.language)`; ein Wechsel der Sprache
   baut Ansichten und Menüs sofort neu.
-- **Beenden.** `AppDelegate` hält das Beenden auf, solange ein fälliges Backup
-  geschrieben wird.
+- **Beenden.** `AppDelegate` wartet auf `finishForTermination`. Die Methode beobachtet laufende Aufträge, wartet vor dem Backup auf Änderungen und Sidecars und stoppt Leser erst nach erfolgreichem Neustart.
 - **Ein Katalog je Lauf.** Alles in `AppModel` gehört zum offenen Katalog. Deshalb
   startet Folio beim Wechseln neu (`CatalogHistory.swift`): `open(catalogAt:)` sieht
   sich den Katalog mit `Catalog.check` an, das nichts umstellt, merkt sich

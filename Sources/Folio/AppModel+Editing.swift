@@ -59,7 +59,9 @@ extension AppModel {
     /// Reads the copies again that an editor has saved. Returns how many were still being
     /// written.
     private func readSavedCopies() async -> Int {
-        guard let catalog else { return 0 }
+        guard !isFinishing, let catalog else { return 0 }
+        refreshingCopies = true
+        defer { refreshingCopies = false }
         var tracker = EditedCopyTracker(catalog: catalog)
         tracker.previewLevel = importPreviewLevel
         do {
