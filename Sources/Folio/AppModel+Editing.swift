@@ -9,6 +9,7 @@ extension AppModel {
     /// Opens the photos in an image editor, each as a TIFF of its own that takes the
     /// photo's place in the grid.
     func openInEditor(_ order: HandoffOrder) {
+        guard requireTrust() else { return }
         guard let catalog, let developerId = order.developer.id, !editing.running else { return }
         // A slider that is still held, and changes that are still being saved, belong on the copy.
         develop.commit()
@@ -46,6 +47,7 @@ extension AppModel {
 
     /// Watches the folders of the edited copies whose volumes are connected.
     func followEditedCopies() {
+        guard permitsExternalWork else { return }
         guard let catalog else { return }
         copyFollower.look = { [weak self] in await self?.readSavedCopies() ?? 0 }
         followTask?.cancel()

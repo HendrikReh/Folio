@@ -29,6 +29,7 @@ struct CatalogHistory {
     var environment = ProcessInfo.processInfo.environment
     var defaults = UserDefaults.standard
     var defaultURL = Catalog.defaultURL
+    var trust = CatalogTrust()
 
     private var trial: URL? {
         guard let path = environment["FOLIO_CATALOG"], !path.isEmpty else { return nil }
@@ -193,6 +194,7 @@ extension AppModel {
         guard maySwitch() else { return }
         do {
             try Catalog.create(at: url)
+            try history.trust.trust(url)
             open(catalogAt: url)
         } catch {
             errorMessage = L10n.text(

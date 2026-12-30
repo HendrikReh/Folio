@@ -21,7 +21,8 @@ import Testing
         history = CatalogHistory(
             environment: ["FOLIO_SHARED": root.appending(path: "Shared.sqlite").path],
             defaults: try #require(UserDefaults(suiteName: domain)),
-            defaultURL: root.appending(path: "Folio.folio", directoryHint: .isDirectory))
+            defaultURL: root.appending(path: "Folio.folio", directoryHint: .isDirectory),
+            trust: CatalogTrust(directory: root.appending(path: "Trust")))
     }
 
     private func clean() {
@@ -146,6 +147,15 @@ import Testing
         model.open(catalogAt: try makeCatalog("Clicked"))
         await model.openCatalog()
         #expect(model.catalog.map { Catalog.name(of: $0.url) } == "Clicked")
+        let unknown = try #require(model.catalog?.url)
+        #expect(try history.trust.mode(for: Catalog.inspect(at: unknown)) == .inspect)
+        #expect(model.catalogAccess == .restricted && model.shared == nil)
+        #expect(model.sidecars.run == nil)
+        model.setWritesSidecars(true)
+        #expect(model.errorMessage != nil)
+        await model.trustCurrentCatalog()
+        #expect(model.permitsExternalWork && model.shared != nil && model.sidecars.run != nil)
+        #expect(history.trust.mode(for: unknown) == .trusted)
         #expect(log.quits == 0)
         await model.pendingWrite?.value
     }

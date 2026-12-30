@@ -429,6 +429,7 @@ public enum CatalogError: Error, LocalizedError {
     case missingRowID(String)
     case notAManualCollection(Int64)
     case damagedBackup(String)
+    case restricted
     case missingLock
     case incompatibleSchema
     case catalogInUse
@@ -443,6 +444,10 @@ public enum CatalogError: Error, LocalizedError {
                 "Sammlung \(id) nimmt keine einzelnen Fotos auf.",
                 en: "Collection \(id) does not take single photos."
             )
+        case .restricted:
+            L10n.text(
+                "Eingeschränkter Katalog. Vertraue ihm in Folio oder verwende für diesen Aufruf --trust-catalog.",
+                en: "Restricted catalog. Trust it in Folio or use --trust-catalog for this invocation.")
         case .missingLock:
             L10n.text(
                 "Die Sperrdatei fehlt. Öffne den Katalog zuerst in Folio.",

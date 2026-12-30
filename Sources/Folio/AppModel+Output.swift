@@ -73,6 +73,7 @@ extension AppModel {
         guard let catalog else { return }
         refreshBackups()
         measureSmartPreviews()
+        guard permitsExternalWork else { return }
         // Sidecars follow the catalog: whenever something lands on the list of
         // sidecars to write, and they are switched on, they are written shortly after.
         sidecars.run = { try await SidecarWriter(catalog: catalog).run() }
@@ -94,6 +95,7 @@ extension AppModel {
     /// Opens the export sheet for the selection, or for every photo shown if nothing
     /// is selected.
     func beginExport() {
+        guard requireTrust() else { return }
         exportTargets = targetsOrAll.ids
         guard !exportTargets.isEmpty else { return }
         showsExportSheet = true
@@ -119,6 +121,7 @@ extension AppModel {
     }
 
     func export(_ assetIds: [Int64], to folder: URL) {
+        guard requireTrust() else { return }
         guard let catalog, !assetIds.isEmpty else { return }
         let options = exportOptions
         let total = assetIds.count
@@ -260,13 +263,14 @@ extension AppModel {
     // MARK: Sidecars
 
     func setWritesSidecars(_ enabled: Bool) {
+        guard !enabled || requireTrust() else { return }
         writeCatalog { db in try SidecarQueue.setEnabled(db, enabled) }
     }
 
     // MARK: Backups
 
     var backupDirectory: URL? {
-        if let backupFolderPath, !backupFolderPath.isEmpty {
+        if permitsExternalWork, let backupFolderPath, !backupFolderPath.isEmpty {
             return URL(fileURLWithPath: backupFolderPath, isDirectory: true)
         }
         return catalog.map { CatalogBackup.directory(of: $0.url) }

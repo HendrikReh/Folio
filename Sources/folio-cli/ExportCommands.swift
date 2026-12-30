@@ -58,6 +58,7 @@ struct ExportCommand: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.inspect()
+        try options.requireTrust()
         let ids = try await selection.assetIds(in: catalog)
         var export = ExportOptions()
         export.format = format

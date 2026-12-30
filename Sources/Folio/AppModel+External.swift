@@ -40,12 +40,13 @@ extension AppModel {
 
     /// True if the app can take the selection now. An image editor takes one after the other.
     func canSend(to developer: ExternalDeveloper) -> Bool {
-        canRate && !(developer.input == .developed && editing.running)
+        permitsExternalWork && canRate && !(developer.input == .developed && editing.running)
     }
 
     /// Hands the selection, or the photo in the loupe, to the app. Many photos ask first:
     /// the app on the other side starts working at once.
     func sendTargets(to developer: ExternalDeveloper) {
+        guard requireTrust() else { return }
         let ids = commandTargets
         guard !ids.isEmpty else { return }
         let order = HandoffOrder(developer: developer, assetIds: ids)
@@ -72,6 +73,7 @@ extension AppModel {
     func send(_ order: HandoffOrder) {
         guard !isFinishing, let catalog, let developerId = order.developer.id else { return }
         guard order.developer.input == .original else { return openInEditor(order) }
+        guard requireTrust() else { return }
         let sender = makeSender(catalog)
         activeHandoffs += 1
         Task { [weak self] in
@@ -94,6 +96,7 @@ extension AppModel {
     func collectExternalResults(quiet: Bool = false, older: Bool = false) {
         guard !isFinishing, let catalog else { return }
         // Asked for by hand, it is for whatever other apps have written.
+        guard (quiet ? permitsExternalWork : requireTrust()) else { return }
         if !quiet { copyFollower.schedule(after: .zero) }
         guard !isCollecting else {
             collectWasAsked = true
@@ -156,6 +159,7 @@ extension AppModel {
 
     /// Called when the number of originals that are out changed.
     func handoffsDidChange(hadOpen: Bool) {
+        guard permitsExternalWork else { return }
         // Results may have come in while Folio was not running.
         if handoffs.open > 0, !hadOpen { scheduleCollect(after: 1) }
         refreshWatcher()
@@ -164,7 +168,7 @@ extension AppModel {
     /// Watches the folders where results are expected for as long as originals are out.
     func refreshWatcher() {
         watchTask?.cancel()
-        guard let catalog, handoffs.open > 0 else {
+        guard permitsExternalWork, let catalog, handoffs.open > 0 else {
             folderWatcher = nil
             return
         }

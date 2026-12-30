@@ -154,6 +154,7 @@ depends on the camera and macOS support.
 - **Working without the volume.** Standard and 1:1 previews for the loupe, smart
   previews to develop and export while the original is not connected. Thumbnails
   can be made again from the originals.
+- **Catalog trust.** Unknown and restored catalogs start restricted. Trust a catalog in Folio or use `--trust-catalog` for a single CLI invocation to allow external actions.
 - **Safety.** XMP writing is off by default. Schedule catalog backups on quit,
   check database integrity and restore from a backup. Restoring retires mismatched previews and keeps smart previews for unchanged sources. Folio also backs up the
   catalog before a migration.

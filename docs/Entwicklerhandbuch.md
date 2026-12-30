@@ -328,6 +328,7 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Mac oder aus einem Backup und kommen hinzu. `Catalog.init` löscht den Vermerk nach
   einer Wiederherstellung. Vorgaben nur über `AppModel.writePresets` ändern, das beide
   Orte nachführt.
+- **Katalogvertrauen.** `CatalogTrust` speichert die Zustimmung außerhalb des Pakets für die Identitäten von Paket und Datenbank. Nach Austausch ist eine neue Zustimmung nötig. Prüfungen bleiben lesend. Der Schutz externer Aktionen ist keine Sandbox für SQLite oder Bilddaten.
 - **Externe Entwickler ebenso** (`SharedDevelopers.swift`), aber hier ist die Tabelle
   des Katalogs keine bloße Kopie: `externalHandoff` verweist auf ihre Zeilen, und
   `folio-cli` liest sie. `SharedSettings.syncDevelopers` vergleicht drei Stände: die

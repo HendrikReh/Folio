@@ -40,7 +40,8 @@ def check(binary, root):
     def run(*args, expected=0, language="en", catalog=catalog):
         result = subprocess.run(
             [binary, *args, "--catalog", catalog],
-            env={**os.environ, "FOLIO_LANGUAGE": language, "CFFIXED_USER_HOME": str(root)},
+            env={**os.environ, "FOLIO_LANGUAGE": language, "CFFIXED_USER_HOME": str(root),
+                 "FOLIO_TRUST_DIR": str(root / "Trust")},
             capture_output=True, text=True, timeout=60,
         )
         output = result.stdout + result.stderr
@@ -279,8 +280,22 @@ def check(binary, root):
     assert "schema" in run("stats", catalog=inspection, expected=1)
     assert "Schema" in run("stats", catalog=inspection, expected=1, language="de")
     assert db_path.read_bytes() == old and not (inspection / "backups").exists()
+    # A package cannot supply its own local approval. A one-command override
+    # never turns into a permanent permission.
+    foreign_catalog = root / "Foreign.folio"
+    foreign_catalog.mkdir()
+    (foreign_catalog / ".catalog.lock").touch()
+    (foreign_catalog / "catalog.sqlite").write_bytes(backup.read_bytes())
+    run("caption", "unique.png", "--title", "Local edit", catalog=foreign_catalog)
+    for command in [("sidecars", "on"), ("external", "collect"),
+                    ("export", "--all", "--to", root / "Blocked")]:
+        assert "Restricted catalog" in run(*command, catalog=foreign_catalog, expected=1)
+    assert not (root / "Blocked").exists()
+    run("export", "--all", "--to", root / "Allowed", "--trust-catalog", catalog=foreign_catalog)
+    assert "Eingeschränkter Katalog" in run("sidecars", "write", catalog=foreign_catalog, expected=1, language="de")
     run("caption", "unique.png", "--title", "Later")
     run("backup", "restore", backup)
+    assert "Restricted catalog" in run("sidecars", "write", expected=1)
     assert "Unique" in run("caption", "unique.png")
     assert "Backups: 1" in run("stats")
 
