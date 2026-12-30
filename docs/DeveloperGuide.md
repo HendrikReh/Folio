@@ -1014,7 +1014,10 @@ sidecars.
 - **`CatalogSession`** opens the catalog on a worker and owns its trust state and
   shared settings. A restricted catalog uses its own lists until confirmation.
   `AppModel` publishes the session after opening. `LibraryWindow` holds the
-  single library window's filter, generation, selection and focused detail.
+  window's filter, query generation and selection. It reconciles imported photos,
+  editor replacements and loupe focus against the current grid. A new query
+  discards pending selections. `AppModel` refreshes details and nearby previews
+  once when the resulting focus changes.
   `GridSnapshot` builds the ID index off the main thread. The grid and model
   share it while order stays unchanged. The loupe observes the focused ID.
   Excluding rejected photos waits for a matching query generation and search string.

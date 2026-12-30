@@ -1092,7 +1092,10 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   Vertrauensstatus und die gemeinsamen Einstellungen. Ein eingeschränkter Katalog
   nutzt bis zur Bestätigung seine eigenen Listen. `AppModel` stellt die Sitzung
   nach dem Öffnen bereit. `LibraryWindow` hält
-  Filter, Generation, Auswahl und Details des einzigen Bibliotheksfensters.
+  Filter, Abfragegeneration und Auswahl des Fensters. Es gleicht importierte
+  Fotos, bearbeitete Kopien und den Fokus der Lupe mit dem aktuellen Raster ab.
+  Eine neue Abfrage verwirft vorgemerkte Auswahlen. Bei geändertem Fokus
+  aktualisiert `AppModel` Details und benachbarte Vorschauen einmal.
   `GridSnapshot` erstellt den Index abseits des Hauptthreads. Raster und Modell
   teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die
   aktuelle Foto-ID. Das Ausschließen abgelehnter Fotos wartet auf eine passende
