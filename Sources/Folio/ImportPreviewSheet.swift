@@ -183,7 +183,11 @@ struct ImportPreviewSheet: View {
         ]
         if preview.copies, preview.tickedCount > 0 { parts.append(Texts.bytes(preview.tickedBytes)) }
         if known > 0 {
-            parts.append(L10n.text("\(Texts.number(known)) schon im Katalog", en: "\(Texts.number(known)) already in the catalog"))
+            if preview.copies {
+                parts.append(L10n.text("\(Texts.number(known)) bestätigt", en: "\(Texts.number(known)) verified"))
+            } else {
+                parts.append(L10n.text("\(Texts.number(known)) schon im Katalog", en: "\(Texts.number(known)) already in the catalog"))
+            }
         }
         if excluded > 0 {
             parts.append(L10n.text("\(Texts.number(excluded)) ausgeschlossen", en: "\(Texts.number(excluded)) excluded"))

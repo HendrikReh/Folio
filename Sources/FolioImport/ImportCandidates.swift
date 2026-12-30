@@ -15,9 +15,26 @@ public struct ImportCandidates: Sendable {
         case excluded
     }
 
+    /// Independent of the user's tick. When candidates disagree, show the
+    /// most conclusive result, regardless of the database row order.
+    public enum CopyCheck: Int, Sendable, CaseIterable {
+        case offline, missing, unreadable, noMatch, verified
+
+        public var title: String {
+            switch self {
+            case .offline: L10n.text("Laufwerk getrennt", en: "Drive offline")
+            case .missing: L10n.text("Kopie fehlt", en: "Copy missing")
+            case .unreadable: L10n.text("Prüfung fehlgeschlagen", en: "Check failed")
+            case .noMatch: L10n.text("Keine gleiche Kopie", en: "No matching copy")
+            case .verified: L10n.text("Kopie bestätigt", en: "Copy verified")
+            }
+        }
+    }
+
     public struct File: Sendable, Hashable {
         public var url: URL
         public var state: State
+        public var copyCheck: CopyCheck?
         /// Whether an import would bring it in without being asked: anything new or changed,
         /// and an excluded photo only if it was selected by itself.
         public var isSuggested: Bool
@@ -120,17 +137,37 @@ public struct ImportCandidates: Sendable {
         let roots = Dictionary(uniqueKeysWithValues: known.volumeUUIDs.map { ($0, volumeRoot($0)) }).compactMapValues { $0 }
         var result = self
         var done = 0
-        try await PictureWork.forEach(files, qos: .userInitiated) { file -> State in
+        try await PictureWork.forEach(files, qos: .userInitiated) { file -> (State, CopyCheck?) in
             let fallback: State = file.state == .excluded ? .excluded : .new
-            guard known.mayHold(size: file.size), let hash = try? PartialHash.compute(file.url, size: file.size)
-            else { return fallback }
-            for candidate in known.candidates(for: hash) {
-                guard let root = roots[candidate.volumeUUID] else { continue }
-                let archived = root.appending(path: candidate.relativePath, directoryHint: .notDirectory)
-                if (try? PhotoCopier.isSame(file.url, archived, requireDistinct: true)) == true { return .inCatalog }
+            guard known.mayHold(size: file.size) else { return (fallback, nil) }
+            guard let hash = try? PartialHash.compute(file.url, size: file.size) else {
+                return (fallback, fallback == .excluded ? nil : .unreadable)
             }
-            return known.isExcluded(hash) ? .excluded : fallback
-        } finished: { index, state in
+            var reason: CopyCheck?
+            for candidate in known.candidates(for: hash) {
+                let check: CopyCheck
+                if let root = roots[candidate.volumeUUID] {
+                    let archived = root.appending(path: candidate.relativePath, directoryHint: .notDirectory)
+                    do {
+                        if try PhotoCopier.isSame(file.url, archived, requireDistinct: true) {
+                            return (.inCatalog, .verified)
+                        }
+                        check = .noMatch
+                    } catch CopyError.system(_, let code) where code == ENOENT || code == ENOTDIR {
+                        check = .missing
+                    } catch {
+                        check = .unreadable
+                    }
+                } else {
+                    check = .offline
+                }
+                if check.rawValue > (reason?.rawValue ?? -1) { reason = check }
+            }
+            if known.isExcluded(hash) || fallback == .excluded { return (.excluded, nil) }
+            return (.new, reason)
+        } finished: { index, decision in
+            let (state, check) = decision
+            result.files[index].copyCheck = check
             result.files[index].state = state
             result.files[index].isSuggested = Self.isSuggested(state, isChosen: files[index].isChosen)
             done += 1

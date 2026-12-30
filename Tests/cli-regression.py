@@ -88,11 +88,13 @@ def check(binary, root):
     assert "1 copied" in run(*copy, catalog=copied)
     assert (archive / "IMG_1.png").read_bytes() == png()
     (source / "DCIM" / "IMG_1.png").rename(source / "DCIM" / "other.png")
-    assert "1 already in the catalog" in run(*copy, catalog=copied)
+    assert "Copy verified (1)" in run(*copy, catalog=copied)
     assert [file.name for file in archive.iterdir()] == ["IMG_1.png"]
     # An entry whose file has disappeared must not suppress the only available copy.
     (archive / "IMG_1.png").rename(root / "moved.png")
-    assert "1 copied" in run(*copy, catalog=copied)
+    recovered = run(*copy, catalog=copied)
+    assert "1 copied" in recovered and "Copy missing (1)" in recovered
+    assert "Kopie bestätigt (1)" in run(*copy, catalog=copied, language="de")
     assert (archive / "other.png").read_bytes() == png()
     assert "--copy-to" in run("import", source, "--subfolders", "day", expected=64)
     # New names: the number goes on behind the highest in the folder.
