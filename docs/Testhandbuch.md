@@ -392,6 +392,8 @@ Nur mit Kopien der Fotos, siehe [Regel 2](#1-drei-regeln).
 | ENT-22 | Mischmodi mit der Maus prüfen und ohne Klick verlassen. Nach Drehung und Zuschnitt Maske als TIFF sichern. | Der vorherige Modus gilt wieder. Das TIFF hat einen Graukanal mit 16 Bit und folgt dem Ausschnitt. |
 | ENT-23 | Landschaft mit Baumreihe öffnen. Unter „Lokale Anpassungen“ auf „Himmel“ klicken. Weiche Kante, Belichtung und Umkehren testen. Einstellungen in eine zweite Landschaft einfügen. „Himmel“ bei einer Innenaufnahme testen. | Das magentafarbene Overlay folgt vor der ersten Änderung der Baumreihe. Nach dem Einfügen folgt die Auswahl dem neuen Horizont. Erkennt Folio keinen Himmel, meldet es das und legt keine Maske an. |
 | ENT-24 | Mit derselben Datei `FOLIO_SHARED` für alle Starts: im ersten Katalog eine Vorgabe sichern, beenden, mit einem zweiten Katalog starten. Die Vorgabe dort löschen, beenden, mit dem ersten starten | Der zweite Katalog bietet die Vorgabe an. Zurück im ersten ist sie weg |
+| ENT-25 | Im Testkatalog eine ältere Bearbeitung ohne Versionsnummer mit geänderten Reglern öffnen. Version 1 festhalten … wählen, abbrechen, danach bestätigen und rückgängig machen. | Abbrechen lässt das Rezept unverändert. Bestätigen ergänzt nur die Version. Nach der Rücknahme fehlt sie wieder. Das Bild bleibt stets gleich. |
+| ENT-26 | Kopie mit künftiger Prozessversion oder unbekanntem Maskenfeld in der Begleitdatei importieren. Entwickeln öffnen und zusammen mit einem unterstützten Foto exportieren. | Entwickeln meldet den Schreibschutz. Der Export meldet das inkompatible Foto und schreibt das unterstützte. Das unbekannte Rezept bleibt erhalten. |
 
 ### Externe Entwickler
 
@@ -605,6 +607,16 @@ enthält Prüfsummen, Systemdaten, Abmessungen und ein sRGB-Raster von
 4 × 4 Punkten je Bild mit 600 px Kantenlänge. Die Datei privat halten.
 Eine andere Stichprobe braucht eine eigene Aufnahme. Die Grenze von
 vier Stufen erfasst nur Änderungen an den Messpunkten.
+
+**Nach System- oder Decoderwechsel.** Dateien, Rezepte, Ausgabeprofil,
+Abmessungen und Programmeinstellungen beibehalten. Abweichungen mit
+Commit, macOS-Build, GPU, Kamera und Programmversion festhalten. Zuerst
+alten und neuen Commit auf demselben Mac vergleichen. Dann einen Commit
+auf beiden Systemen prüfen. Unterschiede zwischen Commits auf einem System
+deuten auf geänderten Code. Bei gleichem Commit das System untersuchen.
+Weicht nur das DNG im anderen Programm ab, ein TIFF und das neutrale
+Profil aus Abschnitt 5 des Entwicklerhandbuchs vergleichen. Alte Messwerte
+bis zur Klärung aufheben. ENT-25 und ENT-26 wiederholen.
 
 Bekannte Eigenheiten:
 

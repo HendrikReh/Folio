@@ -133,7 +133,10 @@ depends on the camera and macOS support.
   or gradient by luminosity, combine selections, preview blends and save a
   mask as a 16-bit grayscale TIFF. Save presets, copy settings between
   photos and undo edits. The originals stay unchanged.
-  Folio renders version 1 edits. Develop can explicitly record version 1 on older edits without changing their appearance. Export reports unsupported process versions and continues with the other photos.
+  Folio renders version 1 edits.
+  Results can vary with macOS, camera support and DNG reader settings.
+  See the [render comparison procedure](docs/TestManual.md#7-a-new-camera-a-new-file-format).
+  Develop can explicitly record version 1 on older edits without changing their appearance. Export reports unsupported process versions and continues with the other photos.
   Unsupported edits are read-only, and a preset with unsupported settings cannot be overwritten by name.
   Folio preserves unfamiliar settings in catalogs and XMP sidecars, including settings inside masks.
 - **Several catalogs.** Create, open and switch catalogs in the File menu. Switching waits for active jobs. Quitting keeps finished files and waits for pending writes. Presets

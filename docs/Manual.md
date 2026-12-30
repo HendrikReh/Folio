@@ -507,6 +507,17 @@ already uses version 1, so only the number changes. Cancel leaves the edit
 alone. Confirm records the number and ⌘Z removes it again. Applying a preset
 or pasting settings keeps the target photo’s version.
 
+**Will a photo always look the same?** The process version fixes how
+Folio interprets the controls. Core Image on your Mac still decodes the
+RAW. A macOS update or a different camera model can change the available
+noise reduction, brightness or color. Compare the same original at the
+same size and color profile. A smart preview already has a tone curve.
+
+A linear DNG exported by Folio contains developed pixels. Another reader may apply its own
+tone curve or interpret the exposure differently. If the appearance matters
+for delivery, also keep a full-size 16-bit TIFF with its color profile.
+Check a few representative photos before updating a production system.
+
 The same protection applies to unfamiliar settings inside an edit, even
 with version 1. Import keeps the original recipe. Updating ratings or
 keywords in an XMP sidecar preserves an unsupported recipe already there.

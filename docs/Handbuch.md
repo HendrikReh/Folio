@@ -536,6 +536,19 @@ Das Bild verwendet bereits Version 1 und bleibt gleich. Abbrechen lässt die
 Bearbeitung unverändert. Bestätigen ergänzt die Nummer, ⌘Z entfernt sie wieder.
 Vorgaben und eingefügte Einstellungen behalten die Version des Zielfotos bei.
 
+**Sieht ein Bild immer gleich aus?** Die Prozessversion legt fest, wie
+Folio die Regler auswertet. Das RAW dekodiert weiterhin Core Image auf
+dem Mac. Nach einem macOS-Update oder bei einem anderen Kameramodell
+können Rauschminderung, Helligkeit und Farben abweichen. Vergleiche
+dasselbe Original bei gleicher Größe und mit demselben Farbprofil.
+Eine Smart-Vorschau enthält bereits eine Tonwertkurve.
+
+Ein von Folio exportiertes lineares DNG enthält entwickelte Bildpunkte. Andere Programme können
+eine eigene Tonwertkurve anwenden oder die Belichtung anders auslegen.
+Wenn es bei der Weitergabe auf das Aussehen ankommt, bewahre zusätzlich
+ein 16-Bit-TIFF in voller Größe mit Farbprofil auf. Prüfe vor einem
+Systemwechsel einige typische Fotos.
+
 Auch unbekannte Einstellungen innerhalb einer Bearbeitung sind geschützt,
 selbst bei Version 1. Der Import behält das ursprüngliche Rezept. Beim
 Ändern von Bewertungen oder Stichwörtern in einer XMP-Datei bleibt ein dort

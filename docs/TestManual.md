@@ -380,6 +380,8 @@ Only with copies of the photos, see [rule 2](#1-three-rules).
 | ENT-22 | Hover over blend modes. Leave without clicking. Save Mask as TIFF after a turn and crop. | The previous blend returns. The TIFF has one 16-bit gray channel and follows the crop. |
 | ENT-23 | Open a landscape with a tree line. Choose Local Adjustments › Select Sky. Try Feather, Exposure and Invert. Paste the settings onto a second landscape, then try Select Sky indoors. | The magenta overlay follows the skyline before any adjustment. The selection follows the new horizon on paste. When no sky is detected, Folio reports it and adds no mask. |
 | ENT-24 | With the same `FOLIO_SHARED` file for every start: save a preset in a first catalog, quit, start with a second one. Delete the preset there, quit, start with the first | The second catalog offers the preset. Back in the first it is gone |
+| ENT-25 | In a disposable catalog open an older non-neutral edit without a version. Choose Record Version 1…, cancel, then confirm and undo. | Cancel leaves the recipe alone. Confirm adds only the version. Undo restores the missing number. The image stays the same throughout. |
+| ENT-26 | Import a copy with a future process version or unknown mask field in its sidecar. Try Develop and export together with a supported photo. | Develop shows a read-only notice. Export reports the incompatible photo and writes the supported one. The unsupported recipe is intact. |
 
 ### External developers
 
@@ -592,6 +594,16 @@ to replace a file. The reference contains input checksums, system details,
 dimensions and a 4 × 4 sRGB grid per 600 px render. Keep it private.
 A different input set requires a separate recording. The same four-level
 limit detects shifts at those points, not differences elsewhere.
+
+**After a system or decoder change.** Keep the input set, recipes,
+output profile, dimensions and reader settings fixed. Record the commit,
+macOS build, GPU, camera and reader version with the differences. Compare
+the old and new commits on the same Mac first. Then run one commit on
+both systems. A shift between commits on one system points to a code
+change. A shift with the same commit needs a platform investigation.
+If only the external DNG looks different, compare a TIFF and the neutral
+reader profile from section 5 of the Developer Guide. Keep the old
+measurements until the cause is understood. Repeat ENT-25 and ENT-26.
 
 Known peculiarities:
 

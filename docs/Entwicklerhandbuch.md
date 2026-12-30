@@ -1655,6 +1655,21 @@ ab der Veröffentlichung bereitstehen.
 
 ## 14. Bekannte Lücken
 
+**Bildberechnung wiederholen.** Die v1-Tafel in `RenderReferenceTests`
+wurde unter macOS 27.3 (26C62) auf einem Apple M4 Pro gemessen. Der native
+Decoder nutzt die installierte Kameraunterstützung von Core Image. Eine
+Prozessnummer ruft keinen älteren macOS-Decoder auf. Neue Sensorprofile
+können trotz gleicher Reglerwerte Demosaicing oder Weißabgleich verändern.
+Kameradateien getrennt von erzeugten linearen DNGs prüfen, bei denen das
+Demosaicing entfällt.
+
+Abschnitt 5 beschreibt frühere Versuche mit macOS 27.0.1 und RawTherapee
+5.13 sowie die Grenzen von LibRaw 0.22.2. Bei Abweichungen zwischen Programmen zunächst
+die Grundbelichtung von +0,5 EV und die Farbraumanpassung prüfen.
+Beim Systemwechsel die alte Referenz behalten und den
+[Vergleichsablauf](Testhandbuch.md#7-neue-kamera-neues-dateiformat)
+verwenden.
+
 Damit niemand sie für erledigt hält:
 
 - An echten RAW-Dateien sind rund 65.000 einmal importiert und mit `CIRAWFilter`
