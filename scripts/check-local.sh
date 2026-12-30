@@ -20,6 +20,7 @@ if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" == /Library/Developer/Comm
 fi
 
 set -x
+./scripts/check-architecture.sh
 ./scripts/check-branding.sh
 python3 Tests/branding-regression.py
 python3 Tests/release-regression.py
