@@ -5,6 +5,9 @@ description: "Choose output formats, protect source names in DNG files and under
 tags: [export, privacy, metadata, jpeg, heic, tiff, png, dng, rawtherapee]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-29T17:30:00Z" }
 sources:
+  - id: private
+    resource: "https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/ExportCommands.swift"
+    title: "Sources/folio-cli/ExportCommands.swift at f605d0e"
   - id: manual
     resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L775-L886"
     title: "docs/Manual.md lines 775–886"
@@ -60,7 +63,7 @@ The metadata switch controls capture details, keywords, rating and captions. Wit
 
 Check two places. With metadata enabled and the original available, tag `OriginalRawFileName` can name the camera RAW. Re-exporting a DNG preserves a known camera name from that tag. A smart preview supplies none. The filename on disk follows its own template, which defaults to `{name}` in the CLI.[^manual][^exporter][^cli][^input]
 
-Use `--format dng --no-metadata --name '{seq}'` to omit source metadata and number the files. The location and people switches alone leave the filename settings intact. In EXP-10, compare the tag after a normal round trip and after this numbered export.[^manual][^checks][^cli][^exporter]
+Use `--format dng --private` to number files from 0001 and omit photo and catalog metadata and watermarks. Faces and places can still be recognizable. With `--no-metadata` alone, your chosen filenames and watermark remain.[^private] The location and people switches alone leave the filename settings intact. In EXP-10, compare the tag after a normal round trip and after this numbered export.[^manual][^checks][^cli][^exporter]
 
 # Examples
 
@@ -81,3 +84,4 @@ For very small RAW output, check the [full frame after scaling](development.md) 
 [^selection]: [Sources/folio-cli/FolioCLI.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/FolioCLI.swift)
 [^input]: [Sources/FolioRender/DNGInput.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/DNGInput.swift)
 [^batch]: [docs/Manual.md lines 1080–1085](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L1080-L1085)
+[^private]: [Sources/folio-cli/ExportCommands.swift at f605d0e](https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/ExportCommands.swift)

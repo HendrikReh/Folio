@@ -27,6 +27,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   spürbar langsamer wurde. RAWs, die dekodiert werden müssen, und HEICs bleiben bei vier,
   weil mehr davon nichts bringt. Auf Macs mit acht Kernen ändert sich nichts.
 - `folio-cli export --private` nummeriert die Dateien und lässt Metadaten und Wasserzeichen weg.
+- Beide Handbücher zeigen die Prüfung einer Backupdatei und die Übergabe im Probelauf. Die Beispiele werden gegen die CLI geprüft.
 - Der Probelauf für externe Programme zeigt Originale, neue und vorhandene TIFFs sowie unerreichbare Fotos.
 - Der Import von RAWs, die nur ein kleines Bild einbetten, etwa von Sony und Fujifilm,
   dauert etwa dreimal so lange, weil Folio für die Miniatur das RAW dekodiert. Bei Canon

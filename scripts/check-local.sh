@@ -30,4 +30,5 @@ python3 -B scripts/test_interaction_report.py
 swift build --disable-automatic-resolution
 swift test --disable-automatic-resolution
 python3 Tests/cli-regression.py .build/debug/folio-cli
+python3 Tests/manual-examples.py .build/debug/folio-cli
 swift test --disable-automatic-resolution -c release -Xswiftc -enable-testing

@@ -284,8 +284,9 @@ and run the **Folio** scheme. For the temporary catalog above, keep using
 
 ### Command-line examples
 
-After importing the sample photos, use the same terminal as above. The export
-writes JPEGs into a separate folder and omits location and people metadata.
+After importing the sample photos, use the same terminal as above. The first export
+omits location and people fields. The second uses numbered names and strips
+photo and catalog metadata and watermarks. The image can still identify people.
 The last command checks the live catalog. To check a backup instead, pass the
 file path printed by `backup create` to `backup verify`.
 
@@ -293,6 +294,7 @@ file path printed by `backup create` to `backup verify`.
 swift run folio-cli previews --catalog "$catalog" --level standard
 swift run folio-cli export --catalog "$catalog" --all --to "$demo/Export" \
   --long-edge 2048 --no-location --no-people
+swift run folio-cli export --catalog "$catalog" --all --to "$demo/Private" --private
 swift run folio-cli sidecars status --catalog "$catalog"
 swift run folio-cli backup create --catalog "$catalog"
 swift run folio-cli backup verify --catalog "$catalog"
