@@ -684,6 +684,14 @@ on the cell, the selection, or the first cell and row count respectively.
 Times include catalog observation and layout. Polling roughly every millisecond
 can lengthen the measurement. It stops before the monitor displays the frame.
 
+For ratings and filters, each `trace` line splits one response into
+consecutive milliseconds. Trial 0 is first use. Ratings start with command
+dispatch, the session queue, writer acquisition, the transaction body and
+commit including return to the main actor. Both commands then wait for
+the first observation signal and reader, fetch rows, dispatch and build
+the snapshot, publish it and update the window. Each field names the end
+of its interval. The last interval includes polling.
+
 The picture tests use newly imported JPEGs. For `window.loupe.miss` and
 `window.loupe.hit`, the loupe visits the same 21 photos twice. The test
 skips neighbours that Folio preloads and checks the standard preview is

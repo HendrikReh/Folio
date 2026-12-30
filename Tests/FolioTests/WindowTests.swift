@@ -1531,11 +1531,21 @@ import FolioRender
             #expect((error != nil) == (exit == "failure"))
         })
         try await until { model.importProgress?.imported == 64 }
-        model.perform(.rate(5))
-        try await until { model.photo(withID: id)?.rating == 5 }
+        let rating = InteractionTrace()
+        let start = ContinuousClock.now
+        rating.measure { model.perform(.rate(5)) }
+        try await until { rating.published && model.photo(withID: id)?.rating == 5 }
+        let rated = ContinuousClock.now
+        let write = try rating.durations(from: start, to: rated, through: InteractionTrace.rating)
+        #expect(write.reduce(.zero, +) == rated - start)
         #expect(model.library.generation == generation)
-        model.filter.minimumRating = 5
-        try await until { model.library.isCurrent && model.items.map(\.id) == [id] }
+        let filter = InteractionTrace()
+        filter.measure { model.filter.minimumRating = 5 }
+        try await until { filter.published && model.library.isCurrent && model.items.map(\.id) == [id] }
+        let filtered = ContinuousClock.now
+        let read = try filter.durations(from: rated, to: filtered, through: InteractionTrace.grid)
+        #expect(read.reduce(.zero, +) == filtered - rated)
+        #expect(InteractionStage.record == nil)
         #expect(model.focusedID == id)
         let other = ids[1]
         try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [other], rating: 5) }

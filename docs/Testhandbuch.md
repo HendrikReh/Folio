@@ -700,6 +700,15 @@ die Beobachtung des Katalogs und das Layout ein. Die Abfrage im Abstand
 von etwa einer Millisekunde kann die Messung verlängern. Die Ausgabe auf
 dem Monitor ist nicht erfasst.
 
+Bei Bewertung und Filter zerlegt jede `trace`-Zeile eine Antwort in
+aufeinanderfolgende Zeiten in Millisekunden. Versuch 0 ist die erste Nutzung.
+Bei Bewertungen stehen zuerst Befehl, Sitzungswarteschlange, Warten auf
+Schreibzugriff, Transaktionsinhalt und Commit samt Rückkehr zum Main Actor.
+Beide Befehle warten dann auf das erste Beobachtungssignal und die
+Leseverbindung, lesen die Zeilen, starten und erstellen den Snapshot,
+veröffentlichen ihn und aktualisieren das Fenster. Jedes Feld benennt das
+Ende seines Abschnitts. Der letzte enthält auch die Abfrage der Anzeige.
+
 Die Bildtests nutzen die neu importierten JPEGs. Für `window.loupe.miss`
 und `window.loupe.hit` wechselt die Lupe zweimal durch dieselben 21 Fotos.
 Der Test überspringt Nachbarn, deren Vorschau Folio vorab lädt, und prüft

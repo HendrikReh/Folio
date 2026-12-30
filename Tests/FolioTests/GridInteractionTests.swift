@@ -56,12 +56,13 @@ extension InteractionTests {
                 // Check the view owned by SwiftUI. Reconfiguring the coordinator
                 // here would bypass the delivery time we want to measure.
                 let start: ContinuousClock.Instant
+                let trace = InteractionTrace()
                 switch action {
                 case .rating:
                     let rating = model.items[0].rating == 5 ? 4 : 5
                     let badge = RatingText.badge(rating: rating, flag: first.flag, isEdited: first.isEdited)
                     start = .now
-                    model.perform(.rate(rating))
+                    trace.measure { model.perform(.rate(rating)) }
                     try await waitUntil(interval: .milliseconds(1), state: "badge \(badge)") {
                         guard model.items.first?.rating == rating, let cell = visibleCell(zero) else { return false }
                         return cell.toolTip == first.fileName
@@ -80,7 +81,7 @@ extension InteractionTests {
                 case .filter:
                     let narrow = i.isMultiple(of: 2)
                     start = .now
-                    model.filter.minimumRating = narrow ? 5 : 0
+                    trace.measure { model.filter.minimumRating = narrow ? 5 : 0 }
                     try await waitUntil(interval: .milliseconds(1), state: "five stars only \(narrow)") {
                         guard model.library.isCurrent, let row = model.items.first,
                             narrow ? row.rating == 5 : row.id == first.id,
@@ -88,7 +89,12 @@ extension InteractionTests {
                         return view.numberOfItems(inSection: 0) == model.items.count
                     }
                 }
-                times.record(ContinuousClock.now - start)
+                let end = ContinuousClock.now
+                times.record(end - start)
+                if action != .navigation {
+                    try trace.report("window.\(action)", trial: i, from: start, to: end,
+                                     through: action == .rating ? InteractionTrace.rating : InteractionTrace.grid)
+                }
             }
         }
         try times.report("window.\(action)")
