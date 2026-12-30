@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Die native RAW-Dekodierung erhält eine eigene Schnittstelle mit denselben Eingaben wie der Vorschau-Cache.
 - Folio bewahrt unbekannte Einstellungen auch in verschachtelten Masken und in XMP-Dateien bei Änderungen der Bewertung.
 - Nicht unterstützte Bearbeitungen bleiben beim Öffnen, Einfügen, Drehen und Zurücksetzen geschützt. Entwickeln zeigt den Grund an.
 - Folio prüft die Prozessversion vor dem Rendern und meldet nicht unterstützte Bearbeitungen beim Export.

@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import Testing
 
@@ -6,6 +7,34 @@ import Testing
 @testable import FolioRender
 
 @Suite struct LinearDNGResizeTests {
+    @Test func rawBoundaryUsesOnlyDecodeInputsAndSkipsStandIns() async throws {
+        struct Probe: RawDecoding {
+            func decode(_ source: RenderSource, key: DevelopPipeline.DecodeKey) -> CIImage? {
+                #expect(source.isLinearRaw && source.isRendered)
+                #expect(key.process == .v1 && key.scale == 0.5 && key.draft)
+                #expect(key.exposure == 1.25)
+                return CIImage.empty()
+            }
+        }
+        let picture = try TestPicture()
+        defer { picture.remove() }
+        try await PictureWork.run {
+            let url = picture.directory.appending(path: "linear.dng")
+            try grey(600, 400, at: url)
+            let raw = try #require(RenderSource(url: url))
+            let preview = try #require(RenderSource(url: picture.url, isStandIn: true))
+            var recipe = DevelopSettings()
+            recipe.tone.exposure = 1.25
+            func decode(_ source: RenderSource) -> CIImage? {
+                DevelopPipeline.decode(source: source, settings: recipe, scale: 0.5, draft: true, rawDecoder: Probe())
+            }
+            #expect(decode(raw)?.extent.isEmpty == true)
+            #expect(decode(preview)?.extent.size == CGSize(width: 300, height: 200))
+            recipe.processVersion = 999
+            #expect(decode(raw) == nil)
+        }
+    }
+
     /// An opaque edge can already have lost light in the RAW decoder. Check it
     /// against a known constant field, including the corners, before encoding.
     private func grey(_ width: Int, _ height: Int, at url: URL) throws {
@@ -104,9 +133,9 @@ import Testing
 
     @Test func aCoprimeFrameDoesNotForceANativeThumbnailDecode() {
         let minimum = 320.0 / 6001
-        let scale = DevelopPipeline.linearDecodeScale(CGSize(width: 6001, height: 4001), minimum: minimum)
+        let scale = CoreImageRawDecoder.linearDecodeScale(CGSize(width: 6001, height: 4001), minimum: minimum)
         #expect(scale >= minimum && scale <= 2 * minimum)
-        let regular = DevelopPipeline.linearDecodeScale(CGSize(width: 5760, height: 3840), minimum: 1024.0 / 5760)
+        let regular = CoreImageRawDecoder.linearDecodeScale(CGSize(width: 5760, height: 3840), minimum: 1024.0 / 5760)
         #expect(regular == 1026.0 / 5760)
     }
 
