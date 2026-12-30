@@ -257,7 +257,7 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   jeweils einen Durchgang und quittiert nur erfolgreich bearbeitete Paare aus
   Foto-ID und Revision. Fehler bleiben vorgemerkt. `SidecarJob` reagiert auf die
   Uhr und angeschlossene Laufwerke. Normale Quittungen lösen keinen Lauf aus.
-- **Sicherungen.** `CatalogBackup` veröffentlicht fertige SQLite-Dateien atomar.
+- **Sicherungen.** `RestorePreviews.swift` vergleicht Größe, Zeitstempel, Teil-Hash und Bearbeitung in beiden Sicherungen vor dem Austausch. Das Raster fordert fehlende Miniaturen bei Bedarf an. `CatalogBackup` veröffentlicht fertige SQLite-Dateien atomar.
   Nur reguläre Dateien mit passendem Nachweis im eigenen Unterordner werden
   gelöscht. Die Kennung nutzt `.backup-id`, Laufwerk und Dateinummer des Pakets.
   Nach dem Kopieren auf ein anderes Laufwerk sind frühere Backups per Pfad

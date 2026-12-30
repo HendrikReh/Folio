@@ -224,6 +224,38 @@ extension ImporterTests {
         #expect(gone.total == 1 && gone.offline == 1)
     }
 
+    @Test func restoringAnUneditedPhotoRetiresTheLaterRenderOnly() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        try makeJPEG(named: "b.jpg", date: "2016:08:14 10:00:00")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let (a, b) = (try await self.photo("a.jpg"), try await self.photo("b.jpg"))
+        let previews = catalog.previews
+        let backup = try CatalogBackup.create(catalog)
+        let smart = try await SmartPreviewGenerator(catalog: catalog).run(assetIds: [a.id, b.id])
+        #expect(smart.created == 2)
+        try await catalog.dbPool.write { db in
+            var settings = DevelopSettings()
+            settings.tone.exposure = -2
+            try Edit.save(db, assetId: a.id, settings: settings)
+            try db.execute(sql: "UPDATE file SET partialHash = 'changed' WHERE name = 'b.jpg'")
+        }
+        #expect(try await EditRenderer(catalog: catalog).run().rendered == 1)
+        await PreviewGenerator(catalog: catalog).ensure(.full, assetIds: [a.id])
+        #expect(previews.has(.full, for: a.uuid))
+        try catalog.dbPool.close()
+        let restored = try CatalogBackup.restore(of: backup, catalogURL: catalog.url)
+        for level in PreviewLevel.allCases { #expect(!previews.has(level, for: a.uuid)) }
+        #expect(previews.hasSmart(for: a.uuid))
+        #expect(!previews.hasSmart(for: b.uuid))
+        let offline = PreviewGenerator(catalog: restored, volumeRoot: { _ in nil })
+        await offline.ensure(.thumbnail, assetIds: [a.id, b.id])
+        #expect(previews.has(.thumbnail, for: a.uuid))
+        #expect(!previews.has(.thumbnail, for: b.uuid))
+        await PreviewGenerator(catalog: restored).ensure(.thumbnail, assetIds: [b.id])
+        #expect(previews.has(.thumbnail, for: b.uuid))
+    }
+
     @Test func aDevelopedPhotoGetsItsDevelopedThumbnailAgain() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         _ = try await Importer(catalog: catalog).addFolder(photos)

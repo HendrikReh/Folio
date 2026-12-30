@@ -1005,6 +1005,7 @@ rated, tagged, developed or imported since then is missing. The previous catalog
 stays as a file with the backups, including its latest committed changes.
 Presets saved since then stay, and those the backup has in addition come back.
 The external developers stay as they are now.
+Folio sets aside outdated previews in a `recovery-previews-…` folder inside the catalog. Visible thumbnails return first. A matching smart preview works offline. Without either source the tile stays blank.
 Close other instances and CLI jobs first. Folio checks that the database has
 a supported Folio schema before installing it.
 

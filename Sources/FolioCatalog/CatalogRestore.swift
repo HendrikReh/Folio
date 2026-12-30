@@ -156,6 +156,7 @@ extension CatalogBackup {
     static func applyStagedRestore(catalogURL: URL, beforeInstall: () throws -> Void = {}) throws {
         let staged = stagedURL(of: catalogURL)
         try verify(staged)
+        var previous: URL?
         let database = databaseURL(of: catalogURL)
         if try exists(database) {
             guard try isRegularFile(database) else { throw CocoaError(.fileReadUnknown) }
@@ -171,7 +172,7 @@ extension CatalogBackup {
                 rmdir(recovery.path)
             }
             do {
-                try publish(in: folder, stem: "catalog-replaced-\(Int(Date.now.timeIntervalSince1970))") { file in
+                previous = try publish(in: folder, stem: "catalog-replaced-\(Int(Date.now.timeIntervalSince1970))") { file in
                     try snapshot(of: database, at: file)
                 }
                 // Refuse to replace a busy database. Let SQLite checkpoint the
@@ -192,6 +193,7 @@ extension CatalogBackup {
             }
         }
         try beforeInstall()
+        try reconcilePreviews(in: catalogURL, previous: previous, staged: staged)
         guard rename(staged.path, database.path) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }

@@ -1066,6 +1066,7 @@ bei den Backups liegen. Beende vorher andere Instanzen und CLI-Aufträge. Folio
 prüft vor dem Einsetzen, ob die Datenbank ein unterstütztes Folio-Schema hat.
 Seither gesicherte Vorgaben bleiben, und was das Backup zusätzlich hat, kommt zurück.
 Die externen Entwickler bleiben, wie sie jetzt sind.
+Veraltete Vorschauen verschiebt Folio in einen Ordner `recovery-previews-…` im Katalog. Sichtbare Miniaturen kommen zuerst zurück. Eine passende Smart-Vorschau funktioniert offline. Ohne beide Quellen bleibt das Feld leer.
 
 **Wenn sich ein Katalog nicht mehr öffnen lässt**, kommst du an seine Liste der Backups
 nicht heran. Beende Folio und nimm die [Kommandozeile](#17-kommandozeile):

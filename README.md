@@ -155,7 +155,7 @@ depends on the camera and macOS support.
   previews to develop and export while the original is not connected. Thumbnails
   can be made again from the originals.
 - **Safety.** XMP writing is off by default. Schedule catalog backups on quit,
-  check database integrity and restore from a backup. Folio also backs up the
+  check database integrity and restore from a backup. Restoring retires mismatched previews and keeps smart previews for unchanged sources. Folio also backs up the
   catalog before a migration.
 - **Command line.** `folio-cli` for import, previews, thumbnails, damage checks, export, sidecars,
   backups, analysis, people and captions.
