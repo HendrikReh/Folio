@@ -678,6 +678,12 @@ Die Tests einzeln auf einem sonst ruhigen Mac im Release-Build laufen lassen.
 FOLIO_INTERACTION_FIXTURE=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter InteractionTests
 ```
 
+Hat das temporäre Systemvolume weniger als die 5 GiB Reserve für Vorschauen,
+`FOLIO_TEST_TMPDIR` auf ein beschreibbares Verzeichnis mit absolutem Pfad
+auf einem Volume mit ausreichend Platz setzen. ImporterTests, WindowTests
+und InteractionTests legen dort eigene temporäre Unterverzeichnisse an.
+Für alle Vergleiche dasselbe Volume verwenden.
+
 Jeder Fall prüft die Kopie des Lastkatalogs, startet den Import von 4096
 erzeugten JPEGs (3200 × 2400, nur Miniaturen) und wartet auf die ersten
 importierten Fotos. Endet der Import vor der Messreihe, ist der Lauf ungültig.
@@ -699,6 +705,19 @@ die Auswahl oder die erste Zelle samt Zeilenzahl. Die Zeiten schließen
 die Beobachtung des Katalogs und das Layout ein. Die Abfrage im Abstand
 von etwa einer Millisekunde kann die Messung verlängern. Die Ausgabe auf
 dem Monitor ist nicht erfasst.
+
+Bei Bewertung und Filter zerlegt jede `trace`-Zeile eine Antwort in
+aufeinanderfolgende Zeiten in Millisekunden. Versuch 0 ist die erste Nutzung.
+Bei Bewertungen stehen zuerst Befehl, Sitzungswarteschlange, Warten auf
+Schreibzugriff, Transaktionsinhalt und Commit samt Rückkehr zum Main Actor.
+Beide Befehle warten dann auf das erste Beobachtungssignal und die
+Leseverbindung, lesen die Zeilen, starten und erstellen den Snapshot,
+veröffentlichen ihn und aktualisieren das Fenster. Jedes Feld benennt das
+Ende seines Abschnitts. Der letzte enthält auch die Abfrage der Anzeige.
+Zeigt die laufende Importbeobachtung die Sterne vor dem neuen Abonnement,
+umfasst `observed` die gesamte Zeit vom Ende des Transaktionsinhalts bis zur
+Anzeige. Der Versuch zählt mit, ohne auf die Rückkehr des Schreibvorgangs zu
+warten oder die spätere Abfrage der sichtbaren Änderung zuzurechnen.
 
 Die Bildtests nutzen die neu importierten JPEGs. Für `window.loupe.miss`
 und `window.loupe.hit` wechselt die Lupe zweimal durch dieselben 21 Fotos.

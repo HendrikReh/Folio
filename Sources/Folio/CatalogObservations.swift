@@ -43,17 +43,23 @@ final class CatalogObservations {
         onError: @escaping @MainActor (any Error) -> Void,
         onChange: @escaping @MainActor (GridSnapshot) -> Void
     ) {
+        let record = InteractionStage.record
         var previous = initial
         let fetch: @Sendable (Database) throws -> [GridPhoto] = { db in
-            try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing)
+            record?(.reading)
+            defer { record?(.fetched) }
+            return try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing)
         }
         let publish: @MainActor ([GridPhoto]) async -> Void = { rows in
             let snapshot = await Task.detached { [previous] in
-                GridSnapshot(rows, previous: previous)
+                record?(.indexing)
+                defer { record?(.indexed) }
+                return GridSnapshot(rows, previous: previous)
             }.value
             guard !Task.isCancelled else { return }
             previous = snapshot
             onChange(snapshot)
+            record?(.published)
         }
         if importing {
             observeImportChanges(in: source, fetch: fetch, onError: onError, onChange: publish)
@@ -80,6 +86,7 @@ final class CatalogObservations {
                 for try await _ in changes.values(in: source, bufferingPolicy: .bufferingNewest(1)) {
                     if let next { try await wait(next) }
                     try Task.checkCancellation()
+                    InteractionStage.record?(.invalidated)
                     let (start, value, changed) = try await source.read { [previous] db in
                         try Task.checkCancellation()
                         let start = ContinuousClock.now

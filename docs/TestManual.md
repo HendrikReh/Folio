@@ -664,6 +664,11 @@ separately on an otherwise idle Mac in release mode.
 FOLIO_INTERACTION_FIXTURE=/tmp/Last.folio swift test -c release -Xswiftc -enable-testing --filter InteractionTests
 ```
 
+If the system temporary volume has less than the 5 GiB preview reserve,
+set `FOLIO_TEST_TMPDIR` to a writable absolute directory on a volume with
+enough space. ImporterTests, WindowTests and InteractionTests create their
+own disposable subdirectories there. Use the same volume for all comparisons.
+
 Each case checks a copy of the scale catalog, starts importing 4096 generated
 JPEGs (3200 × 2400, thumbnails only) and waits for the first photos to arrive.
 If import ends before sampling finishes, the run fails. Afterwards the test
@@ -683,6 +688,18 @@ the first two photos, or five stars only and all photos. It checks the stars
 on the cell, the selection, or the first cell and row count respectively.
 Times include catalog observation and layout. Polling roughly every millisecond
 can lengthen the measurement. It stops before the monitor displays the frame.
+
+For ratings and filters, each `trace` line splits one response into
+consecutive milliseconds. Trial 0 is first use. Ratings start with command
+dispatch, the session queue, writer acquisition, the transaction body and
+commit including return to the main actor. Both commands then wait for
+the first observation signal and reader, fetch rows, dispatch and build
+the snapshot, publish it and update the window. Each field names the end
+of its interval. The last interval includes polling.
+If an existing import observation shows the badge before the new subscription
+publishes, `observed` covers the whole interval from the transaction body’s
+end to the badge. The benchmark keeps that sample without waiting for the
+writer to resume or attributing the later query to the visible change.
 
 The picture tests use newly imported JPEGs. For `window.loupe.miss` and
 `window.loupe.hit`, the loupe visits the same 21 photos twice. The test

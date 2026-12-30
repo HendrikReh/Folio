@@ -11,6 +11,14 @@ import FolioImport
 import FolioRender
 @testable import Folio
 
+/// Preview generation enforces a free-space reserve on the catalog volume.
+/// Keep each fixture isolated even when the caller supplies the parent.
+func temporaryCatalogRoot() -> URL {
+    let base = ProcessInfo.processInfo.environment["FOLIO_TEST_TMPDIR"]
+        .map { URL(filePath: $0, directoryHint: .isDirectory) } ?? FileManager.default.temporaryDirectory
+    return base.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+}
+
 @Suite(.serialized) @MainActor struct WindowTests {
     let root: URL
     let catalog: Catalog
@@ -18,7 +26,7 @@ import FolioRender
     let ids: [Int64]
 
     init() throws {
-        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let root = temporaryCatalogRoot()
         self.root = root
         let catalog = try Catalog(url: root.appending(path: "Test.folio"))
         self.catalog = catalog
@@ -1531,11 +1539,21 @@ import FolioRender
             #expect((error != nil) == (exit == "failure"))
         })
         try await until { model.importProgress?.imported == 64 }
-        model.perform(.rate(5))
-        try await until { model.photo(withID: id)?.rating == 5 }
+        let rating = InteractionTrace()
+        let start = ContinuousClock.now
+        rating.measure { model.perform(.rate(5)) }
+        try await until { rating.published && model.photo(withID: id)?.rating == 5 }
+        let rated = ContinuousClock.now
+        let write = try rating.durations(from: start, to: rated, through: InteractionTrace.rating)
+        #expect(write.reduce(.zero, +) == rated - start)
         #expect(model.library.generation == generation)
-        model.filter.minimumRating = 5
-        try await until { model.library.isCurrent && model.items.map(\.id) == [id] }
+        let filter = InteractionTrace()
+        filter.measure { model.filter.minimumRating = 5 }
+        try await until { filter.published && model.library.isCurrent && model.items.map(\.id) == [id] }
+        let filtered = ContinuousClock.now
+        let read = try filter.durations(from: rated, to: filtered, through: InteractionTrace.grid)
+        #expect(read.reduce(.zero, +) == filtered - rated)
+        #expect(InteractionStage.record == nil)
         #expect(model.focusedID == id)
         let other = ids[1]
         try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [other], rating: 5) }

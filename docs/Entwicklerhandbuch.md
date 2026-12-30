@@ -1122,6 +1122,9 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   Wartungsaufträge enden vor den letzten Änderungen, Sidecars und dem Backup.
   Bei einem fehlgeschlagenen Neustart werden die Warteschlangen wieder geöffnet.
   `CatalogWrites` ordnet Speichern, Rückgängig und Wiederholen je Sitzung.
+  Der Importtest setzt `InteractionStage.record` für einen einzelnen Befehl.
+  Bei GRDB und abgelösten Tasks muss der tasklokale Callback explizit
+  übergeben werden. Nur der Test erfasst Zeitstempel.
   `LibraryChange` erfasst die bisherigen Werte der ursprünglichen IDs in derselben
   Transaktion. Rückgängig wird sofort registriert und liest diese Werte erst,
   wenn es an der Reihe ist. Rendern wartet auf offene Schreibvorgänge, Beenden

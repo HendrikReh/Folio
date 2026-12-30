@@ -15,7 +15,13 @@ extension AppModel {
         let inverse = CatalogWrites.Inverse()
         enqueueWrite { [weak self] in
             guard let change = next() else { return }
-            inverse.change = try await catalog.dbPool.write { db in try change.apply(db) }
+            let record = InteractionStage.record
+            inverse.change = try await catalog.dbPool.write { db in
+                record?(.writing)
+                defer { record?(.changed) }
+                return try change.apply(db)
+            }
+            record?(.committed)
             if change.needsRendering { self?.startEditRendering() }
         }
         undoManager?.registerUndo(withTarget: self) { model in

@@ -1040,6 +1040,9 @@ sidecars.
   On quit, cancellable batches stop and maintenance finishes before the final
   saves, sidecars and backup. A failed relaunch reopens the queues.
   Each session orders saves, undo and redo through `CatalogWrites`.
+  The import benchmark scopes `InteractionStage.record` to a single command.
+  Capture this task-local callback explicitly across GRDB and detached tasks.
+  Only the test takes timestamps.
   `LibraryChange` captures prior values for the original IDs in its transaction.
   Undo registers immediately and reads that inverse when its turn arrives.
   Rendering awaits pending saves. Termination also drains follow-up writes. `finishImport` refreshes
