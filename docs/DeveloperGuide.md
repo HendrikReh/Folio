@@ -963,6 +963,10 @@ These rules came out of bugs, and the code does not show them by itself.
   This service runs the GRDB streams, skips identical results and builds grid
   snapshots off the main actor. `AppModel` connects those results to the window
   and jobs. Sidecar errors go to their own status message.
+  During import the grid observes database changes as signals and keeps only
+  the latest one. It waits between reads before running SQL. A new filter,
+  a successful queued write or an import state change replaces the reader
+  immediately. Refreshing the same query preserves its selection generation.
   Replacing a query cancels the previous task. Callbacks discard cancelled results
   and errors, and the grid also checks the window generation after building its
   snapshot. Shutdown waits for all readers, including replaced tasks, only after

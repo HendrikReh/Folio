@@ -1035,6 +1035,11 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   gleiche Ergebnisse und erstellt Raster-Snapshots abseits des Hauptthreads.
   `AppModel` leitet Ergebnisse an Fenster und Aufträge weiter. Sidecar-Fehler
   haben eine eigene Statusmeldung.
+  Während des Imports merkt sich das Raster nur die letzte Meldung über
+  Datenbankänderungen und wartet vor der nächsten SQL-Abfrage. Filterwechsel,
+  erfolgreiche Schreibaufträge und der Beginn oder das Ende eines Imports
+  ersetzen den Leser sofort. Bei gleicher Abfrage bleibt die Generation der
+  Auswahl erhalten.
   Eine neue Abfrage bricht die vorige ab. Nach Abbruch
   werden Ergebnisse und Fehler verworfen. Das Raster prüft nach dem Aufbau des
   Snapshots zusätzlich die Fenstergeneration. Erst nach erfolgreichem Neustart

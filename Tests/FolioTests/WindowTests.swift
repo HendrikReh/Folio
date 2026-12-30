@@ -1435,6 +1435,80 @@ import FolioRender
             == "/tmp/Shared.sqlite")
     }
 
+    @Test func importChangesWaitBeforeSQLAndReplacementBypassesTheWait() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let observations = CatalogObservations()
+        let id = ids[0]
+        let reads = Mutex(0)
+        let waiting = Mutex(false)
+        let fetch: @Sendable (Database) throws -> Int = { db in
+            reads.withLock { $0 += 1 }
+            return try Int.fetchOne(db, sql: "SELECT rating FROM asset WHERE id = ?", arguments: [id]) ?? -1
+        }
+        var seen: [Int] = []
+        observations.observeImportChanges(in: catalog.dbPool, fetch: fetch, wait: { _ in
+            waiting.withLock { $0 = true }
+            try await Task.sleep(for: .seconds(120))
+        }, onError: { Issue.record($0) }) { seen.append($0) }
+        try await until { seen == [0] }
+        for rating in 1...4 {
+            try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [id], rating: rating) }
+        }
+        try await until { waiting.withLock { $0 } }
+        #expect(reads.withLock { $0 } == 1)
+        observations.observeImportChanges(in: catalog.dbPool, fetch: fetch, onError: { Issue.record($0) }) {
+            seen.append($0)
+        }
+        try await until { seen == [0, 4] }
+        await observations.finish()
+        #expect(reads.withLock { $0 } == 2)
+    }
+
+    @Test(arguments: ["success", "cancel", "failure"])
+    func everyImportExitRestoresGridObservation(_ exit: String) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.library.isCurrent && model.items.count == 2 }
+        let id = ids[0]
+        model.select([id], clicked: id)
+        let generation = model.library.generation
+        let (stream, release) = AsyncStream<Void>.makeStream()
+        defer { release.finish() }
+        var states: [Bool] = []
+        let changed = model.jobs.importActivityChanged
+        model.jobs.importActivityChanged = { [weak model] in
+            states.append(model?.isImporting == true)
+            changed?()
+        }
+        let task = try #require(model.jobs.startImport(catalog: catalog, previewLevel: .thumbnail) { _, report in
+            var progress = ImportProgress()
+            progress.imported = 64
+            report(progress)
+            for await _ in stream {}
+            try Task.checkCancellation()
+            if exit == "failure" { throw CocoaError(.fileReadUnknown) }
+            return progress
+        } finished: { error in
+            #expect((error != nil) == (exit == "failure"))
+        })
+        try await until { model.importProgress?.imported == 64 }
+        model.perform(.rate(5))
+        try await until { model.photo(withID: id)?.rating == 5 }
+        #expect(model.library.generation == generation)
+        model.filter.minimumRating = 5
+        try await until { model.library.isCurrent && model.items.map(\.id) == [id] }
+        #expect(model.focusedID == id)
+        let other = ids[1]
+        try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [other], rating: 5) }
+        if exit == "cancel" { model.cancelImport() }
+        release.finish()
+        await task.value
+        #expect(states == [true, false])
+        try await until { model.items.map(\.id) == ids }
+        #expect(model.focusedID == id)
+        try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [other], rating: 0) }
+        try await until { model.items.map(\.id) == [id] }
+    }
+
     @Test func observingTheGridReusesItsIndexUntilMembershipChanges() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.library.isCurrent && model.items.count == 2 }
