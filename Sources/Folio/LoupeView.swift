@@ -36,6 +36,10 @@ struct LoupeView: NSViewRepresentable {
         LoupeNSView()
     }
 
+    static func dismantleNSView(_ view: LoupeNSView, coordinator: ()) {
+        view.cancelLoads()
+    }
+
     func updateNSView(_ view: LoupeNSView, context: Context) {
         view.onCommand = onCommand
         view.onStatus = onStatus
@@ -100,6 +104,7 @@ final class LoupeNSView: NSView {
     /// True once the real pixel size is known. Until then the document has a stand-in size.
     private var hasRealSize = false
     private var loadTask: Task<Void, Never>?
+    private var thumbnailTask: Task<Void, Never>?
     private var fullSizeTask: Task<Void, Never>?
     private var status = LoupeStatus.loading
 
@@ -143,14 +148,20 @@ final class LoupeNSView: NSView {
         scrollView.backgroundColor = white ? .white : .black
     }
 
+    func cancelLoads() {
+        thumbnailTask?.cancel()
+        loadTask?.cancel()
+        fullSizeTask?.cancel()
+        fullSizeTask = nil
+        warningTask?.cancel()
+    }
+
     // MARK: Showing a photo
 
     /// Called on every SwiftUI update, so it only acts when something is new.
     func show(photo: GridPhoto, detail: PhotoDetail?, previews: PreviewStore?) {
         if photo.id != photoID {
-            loadTask?.cancel()
-            fullSizeTask?.cancel()
-            fullSizeTask = nil
+            cancelLoads()
             photoID = photo.id
             self.detail = nil
             self.previews = previews
@@ -167,9 +178,9 @@ final class LoupeNSView: NSView {
                 let id = photo.id
                 let url = previews.thumbnailURL(for: photo.uuid)
                 let stamp = photo.renderStamp
-                Task { [weak self] in
+                thumbnailTask = Task { [weak self] in
                     let image = await ThumbnailLoader.shared.image(for: url, stamp: stamp)
-                    guard let self, self.photoID == id, self.level == .none,
+                    guard let self, !Task.isCancelled, self.photoID == id, self.level == .none,
                         let cgImage = image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
                     else { return }
                     self.setImage(cgImage, level: .thumbnail)
@@ -213,7 +224,7 @@ final class LoupeNSView: NSView {
         let isPending = detail.editPending
         loadTask = Task { [weak self] in
             // The cached preview needs no volume, so it comes first.
-            var cached = await PictureWork.run(qos: .userInitiated) {
+            var cached = await PictureWork.runForLoupe {
                 previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
             }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
@@ -237,7 +248,7 @@ final class LoupeNSView: NSView {
             }
 
             if cached == nil, let url {
-                let decoded = await PictureWork.run(qos: .userInitiated) {
+                let decoded = await PictureWork.runForLoupe {
                     PreviewRenderer.render(url, level: .standard, settings: settings)
                 }
                 guard !Task.isCancelled, self.photoID == id else { return }
@@ -281,12 +292,12 @@ final class LoupeNSView: NSView {
             report(.loadingFullSize)
         }
         fullSizeTask = Task { [weak self] in
-            let cached = await PictureWork.run(qos: .userInitiated) {
+            let cached = await PictureWork.runForLoupe {
                 isPending ? nil : previews.flatMap { PreviewRenderer.cached(.full, for: uuid, in: $0) }
             }
             var decoded = cached
             if decoded == nil, let url, !Task.isCancelled {
-                decoded = await PictureWork.run(qos: .userInitiated) {
+                decoded = await PictureWork.runForLoupe {
                     PreviewRenderer.render(url, level: .full, settings: settings)
                 }
             }

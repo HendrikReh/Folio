@@ -1063,6 +1063,10 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   `PictureWork.runUnlessCancelled` überspringt Arbeit, deren Task abgebrochen wurde,
   bevor sie an der Reihe war: Das Raster nutzt es für die Miniaturen von Zellen, an
   denen schon vorbeigescrollt wurde.
+  Die Lupe nutzt `PictureWork.runForLoupe` für Standardvorschauen und volle
+  Auflösung. Beim Bildwechsel entfallen wartende Aufträge. Warten beide
+  Gruppen, kommen Lupe und übrige Arbeit abwechselnd zum Zug. Laufende
+  Dekodierungen enden regulär. Die Ansicht verwirft veraltete Ergebnisse.
 - **Eine verdeckte App wird gebremst, was auch immer `qos` sagt.** App Nap drosselt den
   ganzen Prozess. Bisher hält ihn nur die Arbeit für eine Bildbearbeitung fern
   (`AppNapPause`); Import, Vorschauen und Export hinter einem anderen Fenster tun es

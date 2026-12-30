@@ -986,6 +986,10 @@ These rules came out of bugs, and the code does not show them by itself.
   analysis do; an import waits for a cancelled analysis to end. `PictureWork.runUnlessCancelled`
   skips work whose task was cancelled before its turn came: the grid uses it for the
   thumbnails of cells that were scrolled past.
+  The loupe uses `PictureWork.runForLoupe` for standard and full-size images.
+  A selection change removes queued requests. The shared gate alternates
+  loupe and regular work when both are waiting. Decodes already under way
+  finish and the view discards results for an earlier selection.
 - **A covered app is slowed down whatever `qos` says.** App Nap lowers the whole process.
   Only work for an image editor holds it off so far (`AppNapPause`); import, previews
   and export behind another window do not.

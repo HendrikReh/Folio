@@ -320,6 +320,8 @@ bar shows or hides the timeline.
 through the photos. Space, Z or a click switch between fitted and 100 %, dragging
 moves the part shown. G or Esc lead back to the grid.
 
+When you page quickly, the loupe drops queued loads for photos you have passed.
+
 ![The loupe with one large photo, the bar with rating, flag and zoom below it, the filmstrip at the bottom and the photo details on the right](assets/screens/loupe-en.webp)
 
 The half-black circle in the bar below the photo, or View › White Loupe Background,

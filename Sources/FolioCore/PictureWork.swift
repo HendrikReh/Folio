@@ -73,6 +73,12 @@ public enum PictureWork {
         }
     }
 
+    /// The current loupe photo can pass queued batch work, but shares its
+    /// capacity. A cancelled request never starts a queued cache read or decode.
+    public static func runForLoupe<T: Sendable>(_ work: @escaping @Sendable () -> T?) async -> T? {
+        await gate.runForLoupe(work)
+    }
+
     /// Runs `work` on every item, at most `limit` at once. `finished` gets each result
     /// with the index of its item as soon as it is there, one after another and not in
     /// the order of the items. Once the task is cancelled no more items are started:
@@ -110,12 +116,18 @@ public enum PictureWork {
         return results.compactMap { $0 }
     }
 
-    /// Lets `limit` callers through and the others wait in turn, suspended rather than
-    /// blocked, so waiting costs no thread.
+    /// Waiting suspends the caller without holding a thread. Once the gate is
+    /// full, alternate the two FIFO queues whenever both have work.
     public final class Gate: Sendable {
+        private final class Ticket: Sendable {
+            let cancelled = Atomic(false)
+        }
+
         private struct State {
             var running = 0
-            var waiting: [CheckedContinuation<Void, Never>] = []
+            var waiting: [CheckedContinuation<Bool, Never>] = []
+            var loupe: [(Ticket, CheckedContinuation<Bool, Never>)] = []
+            var batchNext = false
         }
 
         private let limit: Int
@@ -123,30 +135,62 @@ public enum PictureWork {
 
         public init(limit: Int) { self.limit = limit }
 
+        var waitingCount: Int { state.withLock { $0.waiting.count + $0.loupe.count } }
+
         public func enter() async {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                let admitted = state.withLock { state in
-                    guard state.running < limit else {
-                        state.waiting.append(continuation)
-                        return false
+            _ = await acquire(nil)
+        }
+
+        private func acquire(_ ticket: Ticket?) async -> Bool {
+            await withCheckedContinuation { continuation in
+                let result = state.withLock { state -> Bool? in
+                    if ticket?.cancelled.load(ordering: .relaxed) == true { return false }
+                    if state.running < limit {
+                        state.running += 1
+                        return true
                     }
-                    state.running += 1
-                    return true
+                    if let ticket { state.loupe.append((ticket, continuation)) }
+                    else { state.waiting.append(continuation) }
+                    return nil
                 }
-                if admitted { continuation.resume() }
+                if let result { continuation.resume(returning: result) }
             }
         }
 
-        /// Hands the place over to the caller that has waited longest, if there is one.
-        public func leave() {
-            let next = state.withLock { state -> CheckedContinuation<Void, Never>? in
-                guard !state.waiting.isEmpty else {
-                    state.running -= 1
-                    return nil
+        func runForLoupe<T: Sendable>(_ work: @escaping @Sendable () -> T?) async -> T? {
+            let ticket = Ticket()
+            return await withTaskCancellationHandler {
+                guard await acquire(ticket) else { return nil }
+                defer { leave() }
+                guard !Task.isCancelled else { return nil }
+                return await withCheckedContinuation { continuation in
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        // Cancellation may arrive after admission but before dispatch.
+                        continuation.resume(returning: ticket.cancelled.load(ordering: .relaxed) ? nil : work())
+                    }
                 }
-                return state.waiting.removeFirst()
+            } onCancel: {
+                ticket.cancelled.store(true, ordering: .relaxed)
+                let removed = self.state.withLock { state -> CheckedContinuation<Bool, Never>? in
+                    guard let index = state.loupe.firstIndex(where: { $0.0 === ticket }) else { return nil }
+                    return state.loupe.remove(at: index).1
+                }
+                removed?.resume(returning: false)
             }
-            next?.resume()
+        }
+
+        public func leave() {
+            let next = state.withLock { state -> CheckedContinuation<Bool, Never>? in
+                if !state.loupe.isEmpty && (!state.batchNext || state.waiting.isEmpty) {
+                    state.batchNext = !state.waiting.isEmpty
+                    return state.loupe.removeFirst().1
+                }
+                state.batchNext = false
+                if !state.waiting.isEmpty { return state.waiting.removeFirst() }
+                state.running -= 1
+                return nil
+            }
+            next?.resume(returning: true)
         }
     }
 }
