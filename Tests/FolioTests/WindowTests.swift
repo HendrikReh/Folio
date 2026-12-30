@@ -1433,6 +1433,34 @@ import FolioRender
             == "/tmp/Shared.sqlite")
     }
 
+    @Test func observingTheGridReusesItsIndexUntilMembershipChanges() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.library.isCurrent && model.items.count == 2 }
+        let observations = CatalogObservations()
+        let initial = model.library.grid
+        var latest: GridSnapshot?
+        observations.observeGrid(
+            in: catalog.dbPool, filter: model.filter, collapsing: model.collapsesStacks, initial: initial,
+            onError: { Issue.record($0) }
+        ) { latest = $0 }
+        try await until { latest != nil }
+        #expect(latest?.order === initial.order)
+        let first = initial.rows[0].id
+        try await catalog.dbPool.write { db in try Asset.setRating(db, assetIds: [first], rating: 4) }
+        try await until { latest?.rows.first?.rating == 4 }
+        #expect(latest?.order === initial.order)
+        var filter = model.filter
+        filter.minimumRating = 4
+        observations.observeGrid(
+            in: catalog.dbPool, filter: filter, collapsing: model.collapsesStacks, initial: initial,
+            onError: { Issue.record($0) }
+        ) { latest = $0 }
+        try await until { latest?.rows.count == 1 }
+        #expect(latest?.order !== initial.order)
+        #expect(latest?.rows.first?.id == first)
+        await observations.finish()
+    }
+
     @Test func equalResultsAreReportedOnce() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let fetches = Mutex(0)

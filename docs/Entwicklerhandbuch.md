@@ -1031,7 +1031,11 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
 - **`AppModel` ist `@MainActor` und `@Observable`.** Seitenleiste und Raster folgen
   der Datenbank über `ValueObservation` von GRDB, sodass die Oberfläche mitläuft,
   während ein Import schreibt. `CatalogSession` verwaltet die Tasks in
-  `CatalogObservations`. Eine neue Abfrage bricht die vorige ab. Nach Abbruch
+  `CatalogObservations`. Dieser Dienst führt die GRDB-Abfragen aus, überspringt
+  gleiche Ergebnisse und erstellt Raster-Snapshots abseits des Hauptthreads.
+  `AppModel` leitet Ergebnisse an Fenster und Aufträge weiter. Sidecar-Fehler
+  haben eine eigene Statusmeldung.
+  Eine neue Abfrage bricht die vorige ab. Nach Abbruch
   werden Ergebnisse und Fehler verworfen. Das Raster prüft nach dem Aufbau des
   Snapshots zusätzlich die Fenstergeneration. Erst nach erfolgreichem Neustart
   wartet Folio beim Beenden auf alle Leser, auch auf ersetzte Tasks. Die Freigabe

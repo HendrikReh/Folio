@@ -960,6 +960,9 @@ These rules came out of bugs, and the code does not show them by itself.
 - **`AppModel` is `@MainActor` and `@Observable`.** The sidebar and the grid follow
   the database through GRDB's `ValueObservation`, so the interface keeps up while an
   import writes. `CatalogSession` owns the tasks in `CatalogObservations`.
+  This service runs the GRDB streams, skips identical results and builds grid
+  snapshots off the main actor. `AppModel` connects those results to the window
+  and jobs. Sidecar errors go to their own status message.
   Replacing a query cancels the previous task. Callbacks discard cancelled results
   and errors, and the grid also checks the window generation after building its
   snapshot. Shutdown waits for all readers, including replaced tasks, only after

@@ -77,18 +77,11 @@ extension AppModel {
         // Sidecars follow the catalog: whenever something lands on the list of
         // sidecars to write, and they are switched on, they are written shortly after.
         sidecars.run = { try await SidecarWriter(catalog: catalog).run() }
-        session?.observations.replace(.sidecars) { [weak self] in
-            let observation = ValueObservation.tracking { db in
-                (try SidecarQueue.isEnabled(db), try SidecarQueue.pendingCount(db), try SidecarQueue.revision(db))
-            }
-            do {
-                for try await (enabled, pending, revision) in observation.values(in: catalog.dbPool) {
-                    guard !Task.isCancelled, let self else { return }
-                    self.sidecars.update(enabled: enabled, pending: pending, revision: revision)
-                }
-            } catch {
-                if !Task.isCancelled { self?.sidecars.report(error) }
-            }
+        session?.observations.observe(
+            .sidecars, in: catalog.dbPool, CatalogObservations.SidecarState.fetch,
+            onError: { [weak self] in self?.sidecars.report($0) }
+        ) { [weak self] state in
+            self?.sidecars.update(enabled: state.enabled, pending: state.pending, revision: state.revision)
         }
     }
 
