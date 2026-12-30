@@ -312,6 +312,7 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   not, the presets came from an earlier Folio, another Mac or a backup and are
   added. `Catalog.init` deletes the mark after a restore. Change presets only
   through `AppModel.writePresets`, which updates both.
+- **Catalog trust.** `CatalogTrust` keeps user-local approvals outside the package, bound to package and database file identities. A replacement needs new consent. Inspection stays read-only. This is a policy for external actions, not a sandbox for untrusted SQLite or image data.
 - **So are external developers** (`SharedDevelopers.swift`), but here the catalog's
   table is not a mere copy: `externalHandoff` refers to its rows, and `folio-cli`
   reads it. `SharedSettings.syncDevelopers` compares three states: the list, the

@@ -19,6 +19,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Behoben
 
+- Fremde und wiederhergestellte Kataloge benötigen eine Bestätigung für externe Schreibzugriffe, Programme und gemeinsame Einstellungen.
 - Beim Kopierimport vergleicht Folio die ganze Datei mit einer erreichbaren zweiten
   Datei außerhalb der Karte. Fehlende Kopien und Unterschiede in der Dateimitte
   führten bisher dazu, dass Folio ein Foto beim Kopieren überspringen konnte.

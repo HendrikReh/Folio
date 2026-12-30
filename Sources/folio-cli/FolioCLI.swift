@@ -26,9 +26,27 @@ struct CatalogOptions: ParsableArguments {
     @Option(name: .shortAndLong, help: ArgumentHelp(L10n.text("Pfad zum .folio-Katalog.", en: "Path to the .folio catalog.")))
     var catalog: String = Catalog.defaultURL.path
 
+    @Flag(help: ArgumentHelp(L10n.text(
+        "Diesem Katalog nur für diesen Aufruf externe Schreibzugriffe und Programme erlauben.",
+        en: "Allow external writes and apps for this catalog for this invocation only.")))
+    var trustCatalog = false
+
+    private var trust: CatalogTrust {
+        if let path = ProcessInfo.processInfo.environment["FOLIO_TRUST_DIR"], !path.isEmpty {
+            return CatalogTrust(directory: URL(filePath: path, directoryHint: .isDirectory))
+        }
+        return CatalogTrust()
+    }
+
+    func requireTrust() throws {
+        guard trustCatalog || trust.mode(for: url) == .trusted else {
+            throw CatalogError.restricted
+        }
+    }
+
     var url: URL { URL(typedPath: catalog) }
 
-    func openForImport() throws -> Catalog { try Catalog(url: url) }
+    func openForImport() throws -> Catalog { try trust.openOrCreate(at: url) }
     func open() throws -> Catalog { try Catalog.open(existing: url) }
     func inspect() throws -> Catalog { try Catalog.inspect(at: url) }
 }

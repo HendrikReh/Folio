@@ -63,6 +63,32 @@ struct PreviewOrder: Equatable {
 @Observable
 final class AppModel {
     private(set) var isOpeningCatalog = false
+    private(set) var catalogAccess: CatalogTrust.Mode = .restricted
+    var permitsExternalWork: Bool { catalogAccess == .trusted }
+
+    func requireTrust() -> Bool {
+        guard permitsExternalWork else {
+            errorMessage = CatalogError.restricted.localizedDescription
+            return false
+        }
+        return true
+    }
+
+    /// Called only by the confirmation button. Opening a restored catalog
+    /// starts a new session and re-evaluates the replacement database.
+    func trustCurrentCatalog() async {
+        guard let catalog, !permitsExternalWork else { return }
+        do {
+            try history.trust.trust(catalog.url)
+            catalogAccess = .trusted
+            await openSharedSettings(for: catalog)
+            registerKnownApps()
+            startOutputWork()
+            followEditedCopies()
+            handoffsDidChange(hadOpen: false)
+        } catch { errorMessage = error.localizedDescription }
+    }
+
     private(set) var catalog: Catalog?
     /// Where the presets and external developers are kept that every catalog shares.
     /// Without it, the catalog's own are used.
@@ -498,6 +524,7 @@ final class AppModel {
         self.history = history
         L10n.language = language
         catalog = supplied
+        if supplied != nil { catalogAccess = .trusted }
         self.shared = shared
         if supplied != nil { observeItems() }
         else { AppModel.current = self }
@@ -524,18 +551,20 @@ final class AppModel {
 
     private func open(_ start: CatalogHistory.Start) async {
         do {
+            let trust = history.trust
             let opened = try await Task.detached(priority: .userInitiated) {
                 switch start {
                 case .open(let url): try Catalog.open(existing: url)
-                case .create(let url): try Catalog(url: url)
+                case .create(let url): try trust.openOrCreate(at: url)
                 }
             }.value
-            await openSharedSettings(for: opened)
+            catalogAccess = trust.mode(for: opened)
+            if permitsExternalWork { await openSharedSettings(for: opened) }
             catalog = opened
             history.note(opened.url)
             recentCatalogs = history.recent
             observeCatalog()
-            registerKnownApps()
+            if permitsExternalWork { registerKnownApps() }
             // Resume edits before analysis can read stale previews.
             finishImport()
             startOutputWork()
@@ -1410,6 +1439,7 @@ final class AppModel {
         guard let preview = importPreview, preview.isReady, !isImporting else { return nil }
         let urls = preview.tickedURLs
         let destination = preview.destination
+        guard destination == nil || requireTrust() else { return nil }
         let keywords = Keyword.splitPaths(preview.keywordDraft)
         // Else they would go with the preview.
         let originals = preview.takeOriginals()

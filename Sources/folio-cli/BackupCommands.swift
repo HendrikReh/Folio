@@ -38,6 +38,7 @@ struct BackupCreate: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.open()
+        if folder.folder != nil { try options.requireTrust() }
         let directory = folder.directory(for: catalog.url)
         let url = try CatalogBackup.create(catalog, in: directory)
         print(L10n.text("Backup geschrieben: \(url.path)", en: "Backup written: \(url.path)"))

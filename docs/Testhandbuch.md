@@ -517,7 +517,7 @@ Bundle-Kennung hat. Sonst ist die Liste der letzten Kataloge die echte.
 
 | Nr. | Schritte | Erwartet |
 | --- | --- | --- |
-| KAT-1 | „Ablage › Neuer Katalog …“, Name und Ort wählen | Folio startet neu mit einem leeren Katalog; die Titelleiste nennt ihn |
+| KAT-1 | „Ablage › Neuer Katalog …“, Name und Ort wählen | Folio startet neu mit einem leeren Katalog; die Titelleiste nennt ihn Eine Kopie öffnen. Eingeschränkten Modus prüfen und vor dem Einschalten von XMP das Vertrauen bestätigen. |
 | KAT-2 | „Ablage › Letzte Kataloge“, den ersten wählen | Folio startet neu und zeigt dessen Fotos |
 | KAT-3 | Beenden, den offenen Katalog im Finder umbenennen, starten | „Katalog … nicht gefunden“; es ist kein neuer Katalog entstanden. Nach dem Zurückbenennen öffnet „Erneut versuchen“ ihn |
 | KAT-4 | Im Finder einen anderen Katalog doppelklicken, einmal bei beendetem und einmal bei laufendem Folio | Folio öffnet jedes Mal diesen Katalog |

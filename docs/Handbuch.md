@@ -277,6 +277,13 @@ wählst du den ersten und letzten Monat mit der Tastatur.
 Sammlungen gelten nur innerhalb eines Katalogs. Ein zweiter hilft, etwa Familie und
 Arbeit zu trennen.
 
+Folio vertraut lokal neu angelegten Katalogen. Andere Kataloge, auch nach
+einer Wiederherstellung, öffnen sich eingeschränkt. Änderungen und Backups im
+Katalog sind möglich. Externe Schreibzugriffe, Programme und gemeinsame
+Einstellungen erfordern **Katalog vertrauen …** und eine Bestätigung. Vertraue
+nur bekannten Quellen. In der Kommandozeile gilt `--trust-catalog` für einen
+Aufruf. Prüfende Befehle bleiben auch damit schreibgeschützt.
+
 - „Ablage › Neuer Katalog …“ fragt nach Name und Ort und legt einen leeren Katalog an.
 - „Ablage › Katalog öffnen …“, „Ablage › Letzte Kataloge“ oder ein Doppelklick auf die
   `.folio`-Datei im Finder öffnet einen anderen.

@@ -111,6 +111,7 @@ struct ImportCommand: AsyncParsableCommand {
         importer.keywords = Keyword.splitPaths(keywords ?? "")
         let result: ImportProgress
         if let copyTo {
+            try options.requireTrust()
             let destination = CopyDestination(
                 folder: URL(typedPath: copyTo), subfolders: subfolders ?? .yearAndDay, names: names)
             result = try await importer.addCopies(ofFolder: root, to: destination) { printer.print($0) }

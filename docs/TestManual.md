@@ -505,7 +505,7 @@ identifier of its own. Otherwise the list of recent catalogs is the real one.
 
 | No. | Steps | Expected |
 | --- | --- | --- |
-| KAT-1 | “File › New Catalog …”, choose a name and a place | Folio starts again with an empty catalog; the title bar names it |
+| KAT-1 | “File › New Catalog …”, choose a name and a place | Folio starts again with an empty catalog; the title bar names it Open a copy. Check restricted mode and confirm trust before enabling XMP. |
 | KAT-2 | “File › Recent Catalogs”, choose the first one | Folio starts again and shows its photos |
 | KAT-3 | Quit, rename the open catalog in the Finder, start | “Catalog … Not Found”; no new catalog has been made. After renaming it back, “Try Again” opens it |
 | KAT-4 | Double-click another catalog in the Finder, once with Folio quit and once with it running | Folio opens that catalog each time |

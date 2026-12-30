@@ -14,6 +14,7 @@ struct ContentView: View {
     @AppStorage(PanelKey.gridFilmstrip) private var showsGridFilmstrip = false
     @AppStorage("gridSize") private var gridSize = 140.0
     @State private var gridWidth: CGFloat = 0
+    @State private var confirmsTrust = false
 
     private var browsing: Bool { model.viewMode == .grid || model.viewMode == .loupe }
 
@@ -32,6 +33,22 @@ struct ContentView: View {
             if let problem = model.catalogProblem {
                 CatalogProblemView(problem: problem)
             } else {
+                if model.catalog != nil, !model.permitsExternalWork {
+                    HStack {
+                        Text(L10n.text("Eingeschränkter Katalog", en: "Restricted catalog"))
+                        Button(L10n.text("Katalog vertrauen …", en: "Trust Catalog…")) { confirmsTrust = true }
+                    }
+                    .padding(6)
+                    .alert(L10n.text("Diesem Katalog vertrauen?", en: "Trust this catalog?"),
+                           isPresented: $confirmsTrust) {
+                        Button(L10n.text("Vertrauen", en: "Trust")) { Task { await model.trustCurrentCatalog() } }
+                        Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(L10n.text(
+                            "Damit erlaubst du Sidecars, Kopien, Exporte, externe Programme und gemeinsame Einstellungen auf diesem Mac.",
+                            en: "This allows sidecars, copies, exports, external apps and shared settings on this Mac."))
+                    }
+                }
                 library
             }
             ActivityBar()

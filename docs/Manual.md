@@ -263,6 +263,13 @@ month with the keyboard.
 and collections work within one catalog only. A second one helps to keep, say, family
 and work apart.
 
+Folio trusts catalogs it creates locally. Other catalogs, including restored
+databases, open in restricted mode. You can edit the catalog and back it up
+inside its package. External writes, app launches and shared settings wait
+until you choose **Trust Catalog…** and confirm. Trust only sources you know.
+The CLI accepts `--trust-catalog` for one invocation. Inspection commands
+remain read-only even with this flag.
+
 - “File › New Catalog …” asks for a name and a place and creates an empty catalog.
 - “File › Open Catalog …”, “File › Recent Catalogs” or a double-click on the `.folio`
   file in the Finder opens another one.

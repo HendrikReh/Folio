@@ -20,6 +20,7 @@ extension CatalogOptions {
     /// changed in the app while another catalog was open.
     fileprivate func openWithDevelopers() async throws -> Catalog {
         let catalog = try open()
+        try requireTrust()
         let path = ProcessInfo.processInfo.environment["FOLIO_SHARED", default: ""]
         do {
             try SharedSettings.syncDevelopers(

@@ -56,6 +56,7 @@ struct SidecarsOn: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.open()
+        try options.requireTrust()
         try await catalog.dbPool.write { db in try SidecarQueue.setEnabled(db, true) }
         try await SidecarsCommand.write(catalog)
     }
@@ -87,6 +88,7 @@ struct SidecarsWrite: AsyncParsableCommand {
 
     func run() async throws {
         let catalog = try options.open()
+        try options.requireTrust()
         let all = all
         let enabled = try await catalog.dbPool.write { db in
             guard try SidecarQueue.isEnabled(db) else { return false }

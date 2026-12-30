@@ -22,6 +22,7 @@ import UniformTypeIdentifiers
         try FileManager.default.createDirectory(at: photos.appending(path: "DxO"), withIntermediateDirectories: true)
         place = root.appending(path: "Test.folio", directoryHint: .isDirectory)
         try Catalog.create(at: place)
+        try CatalogTrust(directory: root.appending(path: "Trust")).trust(place)
     }
 
     private func clean() {
@@ -32,7 +33,8 @@ import UniformTypeIdentifiers
     private func model() throws -> AppModel {
         AppModel(history: CatalogHistory(
             environment: ["FOLIO_SHARED": root.appending(path: "Shared.sqlite").path],
-            defaults: try #require(UserDefaults(suiteName: domain)), defaultURL: place))
+            defaults: try #require(UserDefaults(suiteName: domain)), defaultURL: place,
+            trust: CatalogTrust(directory: root.appending(path: "Trust"))))
     }
 
     @discardableResult
