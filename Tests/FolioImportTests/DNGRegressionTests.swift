@@ -21,12 +21,13 @@ extension ImporterTests {
         return url
     }
 
-    private func exportDNG(metadata: Bool = true) async throws -> ExportResult {
+    private func exportDNG(metadata: Bool = true, privately: Bool = false) async throws -> ExportResult {
         let ids = try await catalog.dbPool.read { db in try GridPhoto.fetchGrid(db).map(\.id) }
         var options = ExportOptions()
         options.format = .dng
         options.nameTemplate = "{seq}"
         options.includesMetadata = metadata
+        options.sharesPrivately = privately
         return try await Exporter(catalog: catalog).run(assetIds: ids, options: options, to: root.appending(path: "output"))
     }
 
@@ -502,7 +503,7 @@ extension ImporterTests {
         #expect(result.exported == 3, "\(result.failures)")
         let names = try result.files.compactMap { try firstIFD($0).1[50827]?.text }
         #expect(names == ["IMG_007.CR2"])
-        let privateResult = try await exportDNG(metadata: false)
+        let privateResult = try await exportDNG(privately: true)
         #expect(privateResult.exported == 3)
         for url in privateResult.files { #expect(try firstIFD(url).1[50827] == nil) }
         let id = try #require(try await catalog.dbPool.read { db in

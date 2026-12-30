@@ -85,6 +85,19 @@ public struct ExportOptions: Codable, Sendable, Equatable {
     public var nameTemplate = "{name}"
     /// A line of text in the lower right corner, none if empty.
     public var watermark = ""
+    /// Override identifying options for this export without editing the saved choices.
+    public var sharesPrivately = false
+
+    public var effective: ExportOptions {
+        guard sharesPrivately else { return self }
+        var copy = self
+        copy.includesMetadata = false
+        copy.includesLocation = false
+        copy.includesPeople = false
+        copy.nameTemplate = "{seq}"
+        copy.watermark = ""
+        return copy
+    }
 
     public init() {}
 
@@ -100,7 +113,7 @@ public struct ExportOptions: Codable, Sendable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case format, quality, pngDepth, longEdge, colorProfile, sharpening, includesMetadata, includesLocation, includesPeople
-        case nameTemplate, watermark
+        case nameTemplate, watermark, sharesPrivately
     }
 
     /// Every key may be missing: options stored by an older version lack the newer ones
@@ -119,6 +132,7 @@ public struct ExportOptions: Codable, Sendable, Equatable {
         includesPeople = try c.decodeIfPresent(Bool.self, forKey: .includesPeople) ?? standard.includesPeople
         nameTemplate = try c.decodeIfPresent(String.self, forKey: .nameTemplate) ?? standard.nameTemplate
         watermark = try c.decodeIfPresent(String.self, forKey: .watermark) ?? standard.watermark
+        sharesPrivately = try c.decodeIfPresent(Bool.self, forKey: .sharesPrivately) ?? standard.sharesPrivately
     }
 }
 
@@ -171,6 +185,7 @@ public struct Exporter: Sendable {
         assetIds: [Int64], options: ExportOptions, to folder: URL,
         progress report: @escaping @Sendable (ExportResult) -> Void = { _ in }
     ) async throws -> ExportResult {
+        let options = options.effective
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var result = ExportResult()
         result.total = assetIds.count
@@ -183,7 +198,11 @@ public struct Exporter: Sendable {
             let items = try await catalog.dbPool.read { db in
                 try AssetFile.fetch(db, assetIds: chunk).map { file in
                     // With their parents, so that other programs find the eagle under "Animals".
-                    (file, try Keyword.forFile(db, assetId: file.assetId), try NamedFace.fetch(db, assetId: file.assetId))
+                    let keywords = options.includesMetadata
+                        ? try Keyword.forFile(db, assetId: file.assetId) : FileKeywords()
+                    let people = options.includesMetadata && options.includesPeople
+                        ? try NamedFace.fetch(db, assetId: file.assetId) : []
+                    return (file, keywords, people)
                 }
             }
             for (file, keywords, people) in items {
@@ -227,6 +246,7 @@ public struct Exporter: Sendable {
 
     /// The file name without extension for one photo.
     public static func fileName(for file: AssetFile, template: String, sequence: Int) -> String {
+        if template == "{seq}" { return String(format: "%04d", sequence) }
         let base = (file.fileName as NSString).deletingPathExtension
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -262,6 +282,7 @@ public struct Exporter: Sendable {
         _ file: AssetFile, keywords: FileKeywords, people: [NamedFace] = [], from url: URL, isStandIn: Bool,
         options: ExportOptions, to destination: URL, written: (URL) -> Void = { _ in }
     ) throws {
+        let options = options.effective
         guard let source = try RenderSource(validating: url, isStandIn: isStandIn),
             var image = DevelopPipeline.image(
                 source: source, settings: file.settings, options: RenderOptions(maxPixelSize: options.longEdge))

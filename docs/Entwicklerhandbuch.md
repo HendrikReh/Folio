@@ -618,6 +618,13 @@ Metadaten gehen zweifach mit: als Eigenschaften (EXIF, TIFF, IPTC, GPS) und als 
 Personen), zusammen über `CGImageDestinationAddImageAndMetadata`. HEIC kennt keinen
 IPTC-Block; dort stehen die Stichwörter nur im XMP.
 
+Zum privaten Teilen liefert `ExportOptions.effective` eine Kopie mit laufenden
+Nummern, ohne Wasserzeichen und ohne Metadaten aus Original oder Katalog. Der
+Stapelexport nutzt sie vor der Abfrage von Personen und Stichwörtern und vor der
+Namenswahl. Auch der direkte Einzelbildexport wendet sie an. Die ursprünglichen
+Optionen bleiben erhalten. Farben und Bildkodierung ändern sich nicht. TIFFs für
+externe Programme nutzen eigene Optionen.
+
 **DNG lesen.** `ImageReader` und `RenderSource`
 nutzen beide `DNGInput`. Es blendet die klassische TIFF-Datei in den Speicher
 ein, liest ausgewählte Felder mit einer Größenbegrenzung und sucht in IFD0

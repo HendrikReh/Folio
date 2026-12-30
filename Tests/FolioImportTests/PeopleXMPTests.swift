@@ -404,6 +404,19 @@ extension ImporterTests {
         #expect(options.pngDepth == .eight)
         #expect(options.nameTemplate == "{date}_{name}")
         #expect(options.watermark == "© H")
+        #expect(!options.sharesPrivately)
+        var draft = options
+        draft.sharesPrivately = true
+        let effective = draft.effective
+        #expect(effective.format == .heic && effective.quality == 0.7)
+        #expect(effective.colorProfile == .displayP3 && effective.sharpening == 30)
+        #expect(!effective.includesMetadata && !effective.includesLocation && !effective.includesPeople)
+        #expect(effective.nameTemplate == "{seq}" && effective.watermark.isEmpty)
+        #expect(effective.effective == effective)
+        var saved = try JSONDecoder().decode(ExportOptions.self, from: JSONEncoder().encode(draft))
+        #expect(saved == draft)
+        saved.sharesPrivately = false
+        #expect(saved.effective == options)
         #expect(try JSONDecoder().decode(ExportOptions.self, from: JSONEncoder().encode(options)) == options)
     }
 }

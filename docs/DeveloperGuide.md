@@ -588,6 +588,12 @@ it. The metadata goes along twice: as properties (EXIF, TIFF, IPTC, GPS) and as 
 together through `CGImageDestinationAddImageAndMetadata`. HEIC knows no IPTC block;
 there the keywords are in the XMP only.
 
+For private sharing, `ExportOptions.effective` supplies a copy with sequential
+names, no watermark and no source or catalog metadata. The batch uses it before
+looking up people and keywords or choosing filenames. The single-image writer
+also applies it for direct callers. The original options retain the user's choices.
+Colour and image encoding stay the same. External editor TIFFs use separate options.
+
 **Reading DNG.** `ImageReader` and `RenderSource` share
 `DNGInput`. It maps classic TIFF, reads selected fields with a byte limit and
 looks for `DNGVersion` in IFD0, including in files named `.tif` and `.tiff`.
