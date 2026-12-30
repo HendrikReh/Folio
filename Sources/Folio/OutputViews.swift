@@ -22,6 +22,20 @@ struct ExportSheet: View {
                 .font(.headline)
                 .padding([.horizontal, .top], 20)
             Form {
+                Section {
+                    Toggle(L10n.text("Privat teilen", en: "Share privately"), isOn: $model.exportOptions.sharesPrivately)
+                    if model.exportOptions.sharesPrivately {
+                        Text(
+                            L10n.text(
+                                "Folio nummeriert die Dateien ab 0001 und lässt Metadaten aus Foto und Katalog sowie das Wasserzeichen weg. Gesichter und Orte können im Bild erkennbar bleiben.",
+                                en: "Folio numbers files from 0001 and omits photo and catalog metadata and the watermark. Faces and places may still be recognizable in the picture."
+                            )
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Section(L10n.text("Datei", en: "File")) {
                     Picker(L10n.text("Format", en: "Format"), selection: $model.exportOptions.format) {
                         Text("JPEG").tag(ExportOptions.Format.jpeg)
@@ -79,45 +93,47 @@ struct ExportSheet: View {
                         }
                     }
                 }
-                Section {
-                    Toggle(
-                        L10n.text("Metadaten mitgeben", en: "Include metadata"),
-                        isOn: $model.exportOptions.includesMetadata)
-                    Toggle(
-                        L10n.text("Aufnahmeort mitgeben", en: "Include the location"),
-                        isOn: $model.exportOptions.includesLocation
-                    )
-                    .disabled(!model.exportOptions.includesMetadata)
-                    Toggle(
-                        L10n.text("Personen mitgeben", en: "Include people"),
-                        isOn: $model.exportOptions.includesPeople
-                    )
-                    .disabled(!model.exportOptions.includesMetadata)
-                } header: {
-                    Text(L10n.text("Metadaten", en: "Metadata"))
-                } footer: {
-                    Text(
-                        L10n.text(
-                            "Kamera, Belichtung, Aufnahmezeit, Stichwörter, Bewertung, Titel und Beschreibung. Personen sind die benannten Gesichter, mit ihrer Lage, wenn das Foto ohne Ausschnitt und Drehung entwickelt ist.",
-                            en: "Camera, exposure, capture time, keywords, rating, title and description. People are the named faces, with where they are if the photo is developed without crop or turn."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                }
-                Section {
-                    TextField(L10n.text("Dateiname", en: "File name"), text: $model.exportOptions.nameTemplate)
-                    TextField(
-                        L10n.text("Wasserzeichen", en: "Watermark"), text: $model.exportOptions.watermark,
-                        prompt: Text(L10n.text("Kein Wasserzeichen", en: "No watermark")))
-                } header: {
-                    Text(L10n.text("Benennung", en: "Naming"))
-                } footer: {
-                    Text(
-                        L10n.text(
-                            "Platzhalter: {name} Originalname, {date} Datum, {time} Uhrzeit, {seq} laufende Nummer, {rating} Sterne. Vorhandene Dateien werden nie überschrieben.",
-                            en: "Placeholders: {name} original name, {date} date, {time} time, {seq} running number, {rating} stars. Existing files are never overwritten."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !model.exportOptions.sharesPrivately {
+                    Section {
+                        Toggle(
+                            L10n.text("Metadaten mitgeben", en: "Include metadata"),
+                            isOn: $model.exportOptions.includesMetadata)
+                        Toggle(
+                            L10n.text("Aufnahmeort mitgeben", en: "Include the location"),
+                            isOn: $model.exportOptions.includesLocation
+                        )
+                        .disabled(!model.exportOptions.includesMetadata)
+                        Toggle(
+                            L10n.text("Personen mitgeben", en: "Include people"),
+                            isOn: $model.exportOptions.includesPeople
+                        )
+                        .disabled(!model.exportOptions.includesMetadata)
+                    } header: {
+                        Text(L10n.text("Metadaten", en: "Metadata"))
+                    } footer: {
+                        Text(
+                            L10n.text(
+                                "Kamera, Belichtung, Aufnahmezeit, Stichwörter, Bewertung, Titel und Beschreibung. Personen sind die benannten Gesichter, mit ihrer Lage, wenn das Foto ohne Ausschnitt und Drehung entwickelt ist.",
+                                en: "Camera, exposure, capture time, keywords, rating, title and description. People are the named faces, with where they are if the photo is developed without crop or turn."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    }
+                    Section {
+                        TextField(L10n.text("Dateiname", en: "File name"), text: $model.exportOptions.nameTemplate)
+                        TextField(
+                            L10n.text("Wasserzeichen", en: "Watermark"), text: $model.exportOptions.watermark,
+                            prompt: Text(L10n.text("Kein Wasserzeichen", en: "No watermark")))
+                    } header: {
+                        Text(L10n.text("Benennung", en: "Naming"))
+                    } footer: {
+                        Text(
+                            L10n.text(
+                                "Platzhalter: {name} Originalname, {date} Datum, {time} Uhrzeit, {seq} laufende Nummer, {rating} Sterne. Vorhandene Dateien werden nie überschrieben.",
+                                en: "Placeholders: {name} original name, {date} date, {time} time, {seq} running number, {rating} stars. Existing files are never overwritten."))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             }
             .formStyle(.grouped)

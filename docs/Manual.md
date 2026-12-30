@@ -794,11 +794,17 @@ is selected, as they are developed.
 | Color profile | sRGB for the web and print services, Display P3 for Apple devices; not for DNG |
 | Size | Original size or a long edge in pixels |
 | Output sharpening | Makes up for the softness that scaling down brings |
+| Share privately | Number files from 0001 and omit photo and catalog metadata and the watermark. Faces and places can still be recognizable in the picture. |
 | Include metadata | Capture data, camera, keywords, rating, title and description |
 | Include the location | Switch it off before a photo goes online |
 | Include people | The names of people and, without crop or turn, where their faces are. Switch it off if strangers should not learn who is on the photo |
 | File name | A template with placeholders, see below |
 | Watermark | Text in the lower right corner of the picture |
+
+**Share privately** starts off. Switch it off again to restore your usual
+metadata, name and watermark settings. Folio remembers all choices, including
+private sharing, only after you confirm the destination folder. Cancel the
+sheet to discard changes. Reset restores the defaults in the sheet.
 
 Placeholders in the file name: `{name}` original name, `{date}` date, `{time}`
 time, `{seq}` running number, `{rating}` stars. Example: `{date}_{name}` gives

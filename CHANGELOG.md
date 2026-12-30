@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- „Privat teilen“ im Exportdialog lässt Metadaten und Wasserzeichen weg und nummeriert Dateien. Folio merkt sich die Einstellungen erst nach Bestätigung des Zielordners.
 - Beim Kopieren erklären Vorschau und Kommandozeile, ob die Kopie bestätigt wurde, fehlt oder nicht geprüft werden konnte.
 - Der Import von JPEGs und Canon-RAWs (CR2) ist auf einem Mac mit vielen Kernen bis zu
   doppelt so schnell: Folio liest bis zu zehn solcher Dateien gleichzeitig statt vier. Auf
