@@ -1244,9 +1244,15 @@ final class AppModel {
         }
         if focusedDetail?.id != id { focusedDetail = nil }
         loadFocusedFaces()
-        observe(.detail, { db in try PhotoDetail.fetch(db, assetId: id) }) { model, detail in
+        let record = InteractionStage.record
+        observe(.detail, { db -> PhotoDetail? in
+            record?(.detailRead)
+            defer { record?(.detailFetched) }
+            return try PhotoDetail.fetch(db, assetId: id)
+        }) { model, detail in
             guard model.focusedID == id else { return }
             model.focusedDetail = detail
+            record?(.detailPublished)
             if model.develop.assetId != id { model.developFocusChanged() }
         }
     }

@@ -74,6 +74,7 @@ extension InteractionTests {
                     let target = model.items[path.item]
                     start = .now
                     model.perform(next ? .next : .previous)
+                    trace.mark(.selected)
                     try await waitUntil(interval: .milliseconds(1), state: "selection \(path)") {
                         model.focusedID == target.id && visibleCell(path)?.toolTip == target.fileName
                             && view.selectionIndexPaths == [path]
@@ -91,10 +92,12 @@ extension InteractionTests {
                 }
                 let end = ContinuousClock.now
                 times.record(end - start)
-                if action != .navigation {
-                    try trace.report("window.\(action)", trial: i, from: start, to: end,
-                                     through: action == .rating ? InteractionTrace.rating : InteractionTrace.grid)
+                let stages: [InteractionStage] = switch action {
+                case .rating: InteractionTrace.rating
+                case .filter: InteractionTrace.grid
+                case .navigation: [.selected]
                 }
+                try trace.report("window.\(action)", trial: i, from: start, to: end, through: stages)
             }
         }
         try times.report("window.\(action)")

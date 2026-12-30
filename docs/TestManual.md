@@ -709,6 +709,13 @@ holds the new 2560-pixel image. `window.develop` alternates draft exposure
 between −3 and +1 EV and checks the brightness of a small patch in the
 middle of the window. The time includes drawing that patch for the check.
 
+Navigation traces separate the command from delivery to the grid. Loupe
+traces separate detail lookup and delivery, SwiftUI handoff, waiting for
+picture work and reading the preview. Cache misses also include locating
+and scheduling the original, then decoding it. Develop records the return
+from the slider change and the first observed new frame before the patch
+check. That interval includes scheduling and polling as well as rendering.
+
 Compare at least two fresh runs on the same Mac with the same build and load.
 Save each successful run separately. The report checks all 20 repeat samples
 against the printed p95 and shows the range of p95 values across runs.

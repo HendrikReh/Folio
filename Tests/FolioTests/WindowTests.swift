@@ -120,8 +120,13 @@ func temporaryCatalogRoot() -> URL {
         model.saveCaptions(title: "", caption: "")
         try await until { model.focusedDetail?.title == nil }
         model.saveCaptions(title: "Old", caption: nil)
-        model.select([ids[1]], clicked: ids[1])
+        let trace = InteractionTrace()
+        let start = ContinuousClock.now
+        trace.measure { model.select([ids[1]], clicked: ids[1]) }
         try await until { model.focusedDetail?.id == ids[1] }
+        let end = ContinuousClock.now
+        let times = try trace.durations(from: start, to: end, through: InteractionTrace.detail)
+        #expect(times.reduce(.zero, +) == end - start)
         #expect(model.focusedDetail?.title == nil)
     }
 
