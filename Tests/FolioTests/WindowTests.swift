@@ -1182,6 +1182,46 @@ import FolioRender
         try await until { grip(.bottom)?.size == 76 }
     }
 
+    @Test func rapidLoupeChangesDuringImportKeepTheLastPhoto() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let targets = root.appending(path: "Targets")
+        let batch = root.appending(path: "Batch")
+        try await PictureWork.run {
+            for folder in [targets, batch] {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            try writeImage(targets.appending(path: "first.jpg"), gray: 0.2, width: 800)
+            try writeImage(targets.appending(path: "last.jpg"), gray: 0.8, width: 1200)
+            let seed = batch.appending(path: "0.jpg")
+            try writeImage(seed, gray: 0.6, width: 1600)
+            for i in 1...65 { try FileManager.default.copyItem(at: seed, to: batch.appending(path: "\(i).jpg")) }
+        }
+        _ = try await Importer(catalog: catalog).addFolder(targets)
+        try await until { model.items.count == 4 }
+        let photos = try ["first.jpg", "last.jpg"].map { name in
+            try #require(model.items.first { $0.fileName == name })
+        }
+        let details = try await catalog.dbPool.read { db in
+            try photos.map { try PhotoDetail.fetch(db, assetId: $0.id) }
+        }
+        let view = LoupeNSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        let layer = try #require(view.subviews.compactMap { $0 as? NSScrollView }.first?.documentView?.layer)
+        let task = try #require(model.startImport([batch]))
+        for i in 0..<32 {
+            view.show(photo: photos[i % 2], detail: details[i % 2], previews: catalog.previews)
+            await Task.yield()
+        }
+        await task.value
+        await model.importCompletion?.value
+        await model.previewTask?.value
+        #expect(model.importProgress?.imported == 66)
+        try await until {
+            guard let image = layer.contents else { return false }
+            return (image as! CGImage).width == 1200
+        }
+        view.cancelLoads()
+    }
+
     @Test func loupeZoomFitAndBackgroundStayIndependent() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let url = root.appending(path: "large.jpg")

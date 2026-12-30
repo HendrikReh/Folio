@@ -136,6 +136,46 @@ import Testing
         #expect(await PictureWork.runUnlessCancelled { 7 } == 7)
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func cancelledLoupeLeavesTheQueueAndBatchGetsTheNextTurn() async throws {
+        let gate = PictureWork.Gate(limit: 1)
+        let order = Mutex<[Int]>([])
+        await gate.enter()
+        let batch = Task {
+            await gate.enter()
+            order.withLock { $0.append(2) }
+            gate.leave()
+        }
+        func request(_ id: Int) -> Task<Int?, Never> {
+            Task {
+                await gate.runForLoupe {
+                    order.withLock { $0.append(id) }
+                    return id
+                }
+            }
+        }
+        func queued(_ count: Int) async throws {
+            while gate.waitingCount != count { try await Task.sleep(for: .milliseconds(1)) }
+        }
+        try await queued(1)
+        let stale = request(0)
+        try await queued(2)
+        stale.cancel()
+        // It must finish while we still hold the only permit.
+        try await queued(1)
+        #expect(await stale.value == nil)
+        let current = request(1)
+        try await queued(2)
+        let another = request(3)
+        try await queued(3)
+        gate.leave()
+        await batch.value
+        #expect(await current.value == 1)
+        #expect(await another.value == 3)
+        #expect(order.withLock { $0 } == [1, 2, 3])
+        #expect(gate.waitingCount == 0)
+    }
+
     @Test func passesAnErrorOnAndFreesItsPlace() async throws {
         struct Failure: Error {}
         for _ in 0...PictureWork.limit {

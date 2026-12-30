@@ -337,6 +337,8 @@ Filterleiste blendet die Zeitleiste ein und aus.
 Pfeiltasten blättern. Leertaste, Z oder ein Klick wechseln zwischen eingepasst und
 100 %, Ziehen verschiebt den Ausschnitt. G oder Esc führen zurück ins Raster.
 
+Beim schnellen Blättern verwirft die Lupe wartende Aufträge für übersprungene Fotos.
+
 ![Die Lupe mit einem großen Foto, darunter die Leiste mit Bewertung, Markierung und Zoom, unten der Filmstreifen, rechts die Fotodetails](assets/screens/loupe-de.webp)
 
 Mit dem halb schwarzen Kreis in der Leiste unter dem Foto oder über Darstellung ›
