@@ -5,14 +5,8 @@ import Testing
 @testable import Folio
 
 extension InteractionTests {
-    enum Action: CaseIterable {
-        case rating, navigation, filter
-    }
-
-    @Test(.timeLimit(.minutes(5)), arguments: Action.allCases)
-    func gridResponseDuringImport(_ action: Action) async throws {
-        var times = InteractionTimes()
-        try await duringImport { model, _ in
+    func inWindowDuringImport(_ measure: (AppModel, Catalog, NSView) async throws -> Void) async throws {
+        try await duringImport { model, catalog in
             _ = NSApplication.shared
             let suite = UUID().uuidString
             let prefs = try #require(UserDefaults(suiteName: suite))
@@ -23,6 +17,19 @@ extension InteractionTests {
             window.contentView = content
             defer { window.contentView = nil }
 
+            content.layoutSubtreeIfNeeded()
+            try await measure(model, catalog, content)
+        }
+    }
+
+    enum Action: CaseIterable {
+        case rating, navigation, filter
+    }
+
+    @Test(.timeLimit(.minutes(5)), arguments: Action.allCases)
+    func gridResponseDuringImport(_ action: Action) async throws {
+        var times = InteractionTimes()
+        try await inWindowDuringImport { model, _, content in
             @MainActor func grid(in view: NSView) -> GridCollectionView? {
                 if let grid = view as? GridCollectionView, !grid.filmstrip { return grid }
                 for child in view.subviews {
