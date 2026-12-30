@@ -50,7 +50,18 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
 
     private var originalJSON: String?
 
-    public var processVersion = DevelopSettings.currentProcessVersion
+    // Keep an omitted version distinct from an explicitly saved v1. Both
+    // render identically, but Undo must restore the omission as well.
+    private var storedProcessVersion: Int? = DevelopSettings.currentProcessVersion
+    public var processVersion: Int {
+        get { storedProcessVersion ?? Process.v1.rawValue }
+        set { storedProcessVersion = newValue }
+    }
+
+    public var canRecordVersion: Bool {
+        storedProcessVersion == nil && process == .v1 && !isNeutral
+    }
+
     /// Nil keeps the white balance of the camera.
     public var whiteBalance: WhiteBalance?
     public var tone = Tone()
@@ -65,7 +76,12 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     public init() {}
 
     /// True if developing with these settings shows the picture as it came.
-    public var isNeutral: Bool { self == DevelopSettings() }
+    public var isNeutral: Bool {
+        guard process != nil else { return false }
+        var standard = DevelopSettings()
+        standard.storedProcessVersion = storedProcessVersion
+        return self == standard
+    }
 
     /// True if nothing but the geometry is set.
     public var hasColorChanges: Bool {
@@ -79,6 +95,15 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     public func keepingGeometry(of other: DevelopSettings?) -> DevelopSettings {
         var result = self
         result.crop = other?.crop
+        return result
+    }
+
+    /// Pasting or applying a preset never opts a photo into a different
+    /// process. New photos start on the current version even with old presets.
+    public func applying(to photo: DevelopSettings?) -> DevelopSettings {
+        var result = keepingGeometry(of: photo)
+        guard compatibilityError == nil else { return result }
+        result.storedProcessVersion = (photo ?? Self()).storedProcessVersion
         return result
     }
 
@@ -694,7 +719,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.recipeContainer(keyedBy: CodingKeys.self)
         // An explicit unreadable version must never fall back to a known process.
-        processVersion = c.contains(.processVersion) ? c.value(.processVersion, default: 0) : Process.v1.rawValue
+        storedProcessVersion = c.contains(.processVersion) ? c.value(.processVersion, default: 0) : nil
         whiteBalance = try? c.decodeIfPresent(WhiteBalance.self, forKey: .whiteBalance)
         tone = c.value(.tone, default: tone)
         curve = c.value(.curve, default: curve)
@@ -704,6 +729,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         crop = try? c.decodeIfPresent(Crop.self, forKey: .crop)
         if crop?.isIdentity == true { crop = nil }
         masks = c.value(.masks, default: masks)
+        if storedProcessVersion == nil && isNeutral { storedProcessVersion = Self.currentProcessVersion }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -711,7 +737,7 @@ public struct DevelopSettings: Codable, Sendable, Equatable {
         // Only the original text can safely represent an opaque recipe.
         if originalJSON != nil, let compatibilityError { throw compatibilityError }
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(processVersion, forKey: .processVersion)
+        try c.encodeIfPresent(storedProcessVersion, forKey: .processVersion)
         try c.encodeIfPresent(whiteBalance, forKey: .whiteBalance)
         try c.put(tone, .tone, unless: standard.tone)
         try c.put(curve, .curve, unless: standard.curve)

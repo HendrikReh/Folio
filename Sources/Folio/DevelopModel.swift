@@ -278,6 +278,7 @@ final class DevelopModel {
 
     /// Saves what is open and lets go of it.
     func close() {
+        reviewingVersion = false
         commit()
         loadTask?.cancel()
         // A render that is under way finishes; its picture is dropped because the
@@ -308,6 +309,22 @@ final class DevelopModel {
 
     // MARK: Changing settings
 
+    private(set) var reviewingVersion = false
+
+    func reviewVersion() {
+        guard settings.canRecordVersion, settings == committed, !isCropping else { return }
+        reviewingVersion = true
+    }
+
+    func finishVersionReview(confirm: Bool) {
+        guard reviewingVersion else { return }
+        reviewingVersion = false
+        guard confirm, settings.canRecordVersion else { return }
+        apply(L10n.text("Prozessversion festhalten", en: "Record Process Version")) {
+            $0.processVersion = DevelopSettings.Process.v1.rawValue
+        }
+    }
+
     /// Changes the settings and renders. `commit` makes the change a step of its own.
     func change(keepingMaskPreview: Bool = false, _ mutate: (inout DevelopSettings) -> Void) {
         guard settings.compatibilityError == nil else { return }
@@ -315,6 +332,7 @@ final class DevelopModel {
         mutate(&changed)
         if changed.crop?.isIdentity == true { changed.crop = nil }
         guard changed.compatibilityError == nil, changed != settings else { return }
+        reviewingVersion = false
         if skySelection != .detecting { skySelection = .idle }
         if let paintingMaskID, !changed.masks.contains(where: { $0.id == paintingMaskID && $0.kind == .brush }) {
             self.paintingMaskID = nil
@@ -467,6 +485,7 @@ final class DevelopModel {
     }
 
     private func restore(_ old: DevelopSettings, name: String?) {
+        reviewingVersion = false
         guard let assetId else { return }
         let current = settings
         if audition != nil { audition = nil }

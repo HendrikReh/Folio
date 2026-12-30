@@ -530,6 +530,12 @@ Enthält eine Auswahl ein solches Foto, bleiben beim Einfügen, Drehen und
 Zurücksetzen alle ausgewählten Fotos unverändert. Auch Vorgaben mit nicht
 unterstützten Einstellungen lassen sich nicht überschreiben.
 
+Neue Bearbeitungen speichern die aktuelle Version. Bei älteren Bearbeitungen
+ohne Nummer wähle in Entwickeln unter den Vorgaben **Version 1 festhalten …**.
+Das Bild verwendet bereits Version 1 und bleibt gleich. Abbrechen lässt die
+Bearbeitung unverändert. Bestätigen ergänzt die Nummer, ⌘Z entfernt sie wieder.
+Vorgaben und eingefügte Einstellungen behalten die Version des Zielfotos bei.
+
 Auch unbekannte Einstellungen innerhalb einer Bearbeitung sind geschützt,
 selbst bei Version 1. Der Import behält das ursprüngliche Rezept. Beim
 Ändern von Bewertungen oder Stichwörtern in einer XMP-Datei bleibt ein dort

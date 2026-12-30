@@ -887,6 +887,11 @@ their original JSON. The decoder, session cache key and final graph use
 `DevelopSettings.Process`. Export and preview jobs check compatibility before
 writing so unsupported edits stay pending and other photos can proceed.
 
+Keep the absence of a version on non-neutral legacy edits until confirmation.
+The stored marker participates in equality for undo, while the decoder cache
+uses the effective process. A future change to the actual rendering needs its
+own preview and migration. Recording v1 only makes an existing choice explicit.
+
 `Edit.adopt` only inserts missing edits on import. User writes check both
 the incoming recipe and the stored row in the write transaction. Bulk resets
 validate edited rows in chunks before updating. An incompatible recipe or a

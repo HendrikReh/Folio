@@ -28,6 +28,21 @@ struct DevelopPanel: View {
                     Divider()
                 }
                 PresetMenu()
+                if develop.settings.canRecordVersion && !develop.isCropping {
+                    if develop.reviewingVersion {
+                        Text(L10n.text(
+                            "Dieses Foto verwendet bereits Version 1. Nur die Versionsnummer wird ergänzt. Das Bild bleibt gleich.",
+                            en: "This photo already uses version 1. Only the version number will be added. The picture stays the same."))
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Button(L10n.text("Abbrechen", en: "Cancel")) { develop.finishVersionReview(confirm: false) }
+                            Button(L10n.text("Bestätigen", en: "Confirm")) { develop.finishVersionReview(confirm: true) }
+                        }
+                    } else {
+                        Button(L10n.text("Version 1 festhalten …", en: "Record Version 1…")) { develop.reviewVersion() }
+                    }
+                }
                 Divider()
                 section(.whiteBalance, isOpen: $showsWhiteBalance) { WhiteBalanceControls() }
                 section(.tone, isOpen: $showsTone) { ToneControls() }

@@ -61,7 +61,7 @@ public enum Edit {
         var changed = 0
         for assetId in assetIds {
             let current = try Edit.settings(db, assetId: assetId)
-            let pasted = settings.keepingGeometry(of: current)
+            let pasted = settings.applying(to: current)
             guard pasted != (current ?? DevelopSettings()) else { continue }
             try store(db, assetId: assetId, settings: pasted, replacing: current, now: now)
             changed += 1
