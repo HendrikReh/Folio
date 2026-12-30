@@ -1084,7 +1084,7 @@ Only `import` creates a catalog automatically. Check the path if `stats` reports
 missing catalog. Queries, export and `external send --dry-run` read the current
 database without installing a pending restore or updating the schema. Open older
 catalogs in Folio first. `external list` and the dry run show the developers saved
-in this catalog. Sending and collecting can sync the shared list.
+in this catalog. Sending and collecting can sync the shared list. The dry run resolves results to their original once for RAW developers. For editors it lists which TIFFs it would create or reopen. Unreachable files are listed separately. It creates no copies and launches no app.
 
 The `import` and `export` commands finish the batch
 and print a summary. They return status 1 if any file failed. An unreachable

@@ -129,12 +129,23 @@ struct ExternalSendCommand: AsyncParsableCommand {
                     en: "No single developer fits. “folio-cli external list” shows which are set up."))
         }
         if dryRun {
-            let photos = try await catalog.dbPool.read { db in try AssetFile.fetch(db, assetIds: ids) }
-            for photo in photos { print(photo.fileName) }
-            print(
-                L10n.text(
-                    "\(photos.count) Fotos würden an \(target.name) übergeben.",
-                    en: "\(photos.count) photos would be handed to \(target.name)."))
+            let plan = try await ExternalSender(catalog: catalog).plan(assetIds: ids, developerId: developerId)
+            for item in plan.items {
+                guard let url = item.source else {
+                    print(L10n.text("Nicht erreichbar", en: "Not reachable") + ": " + item.fileName)
+                    continue
+                }
+                let action = switch item.action {
+                case .original: L10n.text("Original", en: "Original")
+                case .createTIFF: L10n.text("TIFF erstellen aus", en: "Create TIFF from")
+                case .reopenTIFF: L10n.text("TIFF erneut öffnen", en: "Reopen TIFF")
+                }
+                print(action + ": " + url.path)
+            }
+            let count = plan.available.formatted(.number.locale(L10n.locale))
+            print(L10n.text(
+                "\(count) Fotos würden an \(target.name) übergeben.",
+                en: "\(count) photos would be handed to \(target.name)."))
             return
         }
         let result = try await ExternalSender(catalog: catalog).send(assetIds: ids, developerId: developerId)

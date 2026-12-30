@@ -26,22 +26,32 @@ private struct ExternalAlerts: ViewModifier {
                     Button(L10n.text("Übergeben", en: "Hand Over")) { model.send(order) }
                     Button(L10n.text("Abbrechen", en: "Cancel"), role: .cancel) {}
                 } message: { order in
-                    Text(
-                        order.developer.input == .developed
-                            ? L10n.text(
-                                "Folio schreibt für jedes Foto ein TIFF in voller Größe, oft über 100 MB, und \(order.developer.name) öffnet alle zugleich.",
-                                en: "Folio writes a full-size TIFF for every photo, often more than 100 MB, and \(order.developer.name) opens all of them at once.")
-                            : L10n.text(
-                                "\(order.developer.name) öffnet die Originale. Folio verändert sie nicht und holt die Ergebnisse ab, sobald sie fertig sind.",
-                                en: "\(order.developer.name) opens the originals. Folio does not change them and collects the results once they are done.")
-                    )
+                    Text(details(order))
                 }
         }
     }
 
+    private func details(_ order: HandoffOrder) -> String {
+        var parts: [String] = []
+        if order.developer.input == .developed {
+            let new = Texts.number(order.newCopies)
+            let existing = Texts.number(order.available - order.newCopies)
+            parts.append(L10n.text(
+                "Neue TIFFs: \(new) (oft über 100 MB pro Datei). Erneut öffnen: \(existing).",
+                en: "New TIFFs: \(new) (often over 100 MB each). Reopen: \(existing)."))
+        } else {
+            parts.append(L10n.text("Jedes Original wird einmal übergeben.", en: "Each original is handed over once."))
+        }
+        if order.unreachable > 0 {
+            let count = Texts.number(order.unreachable)
+            parts.append(L10n.text("Nicht erreichbar: \(count).", en: "Not reachable: \(count)."))
+        }
+        return parts.joined(separator: " ")
+    }
+
     private var title: String {
         guard let order = model.handoffPendingConfirmation else { return "" }
-        let photos = Texts.photoCount(order.assetIds.count)
+        let photos = Texts.photoCount(order.available)
         return L10n.text(
             "\(photos) an \(order.developer.name) übergeben?", en: "Hand \(photos) to \(order.developer.name)?")
     }

@@ -824,7 +824,7 @@ ImageIO schreibt verschachtelte Strukturen nur über
 `.arrayUnordered`, liest Pfade mit Punkt (`mwg-rs:Regions.mwg-rs:RegionList`) und
 schreibt Sprachvarianten (`dc:title`) nur über den Pfad `dc:title[x-default]`.
 
-**Externe Entwickler.** `ExternalSender.send` ruft `/usr/bin/open -a <App>
+**Externe Entwickler.** `ExternalSender.plan` bestimmt die Dateien für Rückfrage, Probelauf und Ausführung. Beim Ausführen wird der Plan wegen möglicher Änderungen und getrennter Laufwerke neu berechnet. `ExternalSender.send` ruft `/usr/bin/open -a <App>
 <Dateien>` und notiert die Übergabe. `ExternalCollector.collect` sieht in die
 Ergebnisordner, nimmt nur Dateien, die nach der Übergabe entstanden und seit 5
 Sekunden unverändert sind, ordnet jede einem Original zu (`ResultMatcher`),

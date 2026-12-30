@@ -135,6 +135,7 @@ depends on the camera and macOS support.
   photos and undo edits. The originals stay unchanged.
 - **Several catalogs.** Create, open and switch catalogs in the File menu. Presets
   and external developers are shared by all of them.
+- **Handoff preview.** `external send --dry-run` lists available originals once, distinguishes new and existing TIFFs and reports unavailable files without launching an app.
 - **External RAW developers.** Send photos to programs such as DxO PureRAW, or let
   PureRAW open its results in Folio. Folio imports the results and stacks them with
   the originals, whichever came first.

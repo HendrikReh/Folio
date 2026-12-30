@@ -140,6 +140,8 @@ extension ImporterTests {
 
         // A volume that is not connected: nothing is started and nothing noted.
         let offline = ExternalSender(catalog: catalog, launch: { _, files in launches.add(files) }, volumeRoot: { _ in nil })
+        let plan = try await offline.plan(assetIds: try await ids("a.jpg"), developerId: developerId)
+        #expect(plan.available == 0 && plan.items.count == 1)
         let none = try await offline.send(assetIds: try await ids("a.jpg"), developerId: developerId)
         #expect(none.sent == 0)
         #expect(none.unreachable == ["a.jpg"])
