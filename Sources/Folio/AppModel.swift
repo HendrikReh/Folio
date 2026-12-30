@@ -108,7 +108,7 @@ final class AppModel {
     private(set) var keywordTree = KeywordTree([])
     let library = LibraryWindow()
     @ObservationIgnored weak var undoManager: UndoManager?
-    @ObservationIgnored var pendingWrite: Task<Void, Never>?
+    var pendingWrite: Task<Void, Never>? { session?.writes.pending }
     @ObservationIgnored var importCompletion: Task<Void, Never>?
     var items: [GridPhoto] { library.grid.rows }
     private var indexByID: [Int64: Int] { library.grid.order.positions }
@@ -1280,16 +1280,8 @@ final class AppModel {
     }
 
     /// Runs a write once the ones before it are done. Quitting waits for it.
-    func enqueueWrite(_ write: @escaping @Sendable () async throws -> Void) {
-        let previous = pendingWrite
-        pendingWrite = Task { [weak self] in
-            await previous?.value
-            do {
-                try await write()
-            } catch {
-                self?.reportFailedWrite(error)
-            }
-        }
+    func enqueueWrite(_ write: @escaping @MainActor () async throws -> Void) {
+        session?.writes.enqueue(write) { [weak self] in self?.reportFailedWrite($0) }
     }
 
     func reportFailedWrite(_ error: any Error) {

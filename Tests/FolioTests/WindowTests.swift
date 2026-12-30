@@ -160,7 +160,8 @@ import FolioRender
         var original = DevelopSettings()
         original.tone.exposure = 1
         let before = original
-        try await catalog.dbPool.write { db in try Edit.save(db, assetId: ids[0], settings: before) }
+        // The inverse of paste must include a Develop save still in the queue.
+        model.develop.save?(ids[0], before)
         model.select(Set(ids), clicked: ids[0])
         original.tone.exposure = 2
         model.copiedSettings = original
@@ -181,6 +182,25 @@ import FolioRender
         let restored = try await catalog.dbPool.read { db in try Edit.settings(db, assetId: ids[0]) }
         #expect(restored == before)
         await model.editRenderTask?.value
+    }
+
+    @Test func aFailedWriteDoesNotBreakOrderingOrLoseAFollowUpSave() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let writes = try #require(model.session?.writes)
+        var order: [Int] = []
+        model.enqueueWrite {
+            order.append(1)
+            throw CocoaError(.fileWriteUnknown)
+        }
+        model.enqueueWrite { [model] in
+            order.append(2)
+            model.enqueueWrite { order.append(4) }
+        }
+        model.enqueueWrite { order.append(3) }
+        await writes.drain()
+        #expect(order == [1, 2, 3, 4])
+        #expect(model.errorMessage != nil)
+        #expect(model.pendingWrite == nil)
     }
 
     @Test func sidecarProgressDoesNotRestartTheWriterOrReplaceExport() async throws {
