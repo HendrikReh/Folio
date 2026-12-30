@@ -23,9 +23,12 @@ extension InteractionTests {
             window.contentView = content
             defer { window.contentView = nil }
 
-            func grid(in view: NSView) -> GridCollectionView? {
+            @MainActor func grid(in view: NSView) -> GridCollectionView? {
                 if let grid = view as? GridCollectionView, !grid.filmstrip { return grid }
-                return view.subviews.lazy.compactMap { grid(in: $0) }.first
+                for child in view.subviews {
+                    if let found = grid(in: child) { return found }
+                }
+                return nil
             }
             let first = try #require(model.items.first)
             model.select([first.id], clicked: first.id)
@@ -35,7 +38,7 @@ extension InteractionTests {
                 return grid(in: content)?.selectionIndexPaths == [zero]
             }
             let view = try #require(grid(in: content))
-            func visibleCell(_ index: IndexPath) -> NSView? {
+            @MainActor func visibleCell(_ index: IndexPath) -> NSView? {
                 content.layoutSubtreeIfNeeded()
                 guard let cell = view.item(at: index), view.visibleRect.intersects(cell.view.frame) else { return nil }
                 return cell.view
