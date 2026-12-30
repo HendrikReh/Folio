@@ -493,6 +493,11 @@ D opens the develop view for the selected photo. Every change is only a setting 
 the catalog: the original stays as it is, and every step can be undone (⌘Z) or
 reset altogether.
 
+Folio uses process version 1 for edits, including older edits without a
+version number. If an edit needs another version, Folio cannot render it.
+Export reports that photo and continues with the others. Open the catalog
+with a version of Folio that supports the edit to export it.
+
 ![The Develop view with the photo in the middle and the histogram and controls on the right](assets/screens/develop-en.webp)
 
 Open **Curve Points** to add and remove points and adjust input and output with

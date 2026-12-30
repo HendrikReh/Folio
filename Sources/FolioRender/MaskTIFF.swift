@@ -10,6 +10,7 @@ extension RenderEngine {
     public func writeMask(
         _ id: UUID, source: RenderSource, settings: DevelopSettings, to url: URL
     ) throws {
+        try settings.requireSupportedProcess()
         guard url.resolvingSymlinksInPath() != source.url.resolvingSymlinksInPath(),
             settings.masks.contains(where: { $0.id == id }),
             let decoded = DevelopPipeline.decode(source: source, settings: settings, scale: 1, draft: false)

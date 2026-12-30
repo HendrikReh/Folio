@@ -31,6 +31,26 @@ extension ImporterTests {
         #expect(errors.map(\.localizedDescription) == [text, text, text])
     }
 
+    @Test func unsupportedProcessSkipsOnlyThatExportAndKeepsTheEditPending() async throws {
+        try await importPhotos(2)
+        let first = try await assetId(named: "IMG_0000.jpg")
+        let second = try await assetId(named: "IMG_0001.jpg")
+        let json = #"{"process_version":99,"future":{"tone":42}}"#
+        try await catalog.dbPool.write { db in
+            try db.execute(sql: "INSERT INTO edit (assetId, settingsJSON, isNeutral, updatedAt) VALUES (?, ?, 0, ?)",
+                           arguments: [first, json, Date.now])
+        }
+        let result = try await Exporter(catalog: catalog).run(assetIds: [first, second], options: ExportOptions(), to: exportFolder)
+        #expect(result.files.map(\.lastPathComponent) == ["IMG_0001.jpg"])
+        #expect(result.failed == 1)
+        #expect(result.errors.messages.first?.contains("99") == true)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: exportFolder.path) == ["IMG_0001.jpg"])
+        let previews = try await EditRenderer(catalog: catalog).run()
+        #expect(previews.failed == 1 && previews.rendered == 0)
+        let pending = try await catalog.dbPool.read { db in try Edit.pending(db, limit: 1) }
+        #expect(pending.first?.settingsJSON == json)
+    }
+
     @Test func exportWritesDevelopedFilesWithWhatTheCatalogKnows() async throws {
         try await importPhotos(2)
         let first = try await assetId(named: "IMG_0000.jpg")

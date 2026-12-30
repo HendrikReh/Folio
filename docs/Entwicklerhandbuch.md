@@ -939,6 +939,11 @@ ein Kamera-RAW behandeln würde.
 `DevelopSettings` ist versioniertes JSON (`process_version`). Beim Speichern
 bleibt weg, was dem Standard entspricht, sodass ein unberührtes Foto fast nichts
 speichert.
+Ohne Versionsangabe gilt dauerhaft v1. Unbekannte oder ungültige Versionen
+behalten ihr ursprüngliches JSON. Decoder, Cache-Schlüssel der Sitzung und
+abschließende Verarbeitung nutzen `DevelopSettings.Process`. Export und
+Vorschauaufträge prüfen die Kompatibilität vor dem Schreiben. Nicht unterstützte
+Bearbeitungen bleiben offen, die übrigen Fotos werden weiterverarbeitet.
 
 **Himmelsmasken (seit 0.11.0).** `DevelopModel.selectSky()`
 prüft die aktuelle Quelle über `PictureWork`, bevor es eine neutrale Maske

@@ -241,16 +241,18 @@ public struct PreviewGenerator: Sendable {
                     "\(request.fileName): Original nicht gefunden", en: "\(request.fileName): original not found"))
         }
         do {
+            let settings = request.settings
+            try settings?.requireSupportedProcess()
             var standardBytes: Int64 = 0
             if needsStandard {
-                guard let image = PreviewRenderer.render(original, level: .standard, settings: request.settings) else {
+                guard let image = PreviewRenderer.render(original, level: .standard, settings: settings) else {
                     throw ImportError.unreadableImage(original)
                 }
                 let url = try PreviewRenderer.store(image, as: .standard, for: request.uuid, in: previews)
                 standardBytes = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
             }
             if needsFull {
-                guard let image = PreviewRenderer.render(original, level: .full, settings: request.settings) else {
+                guard let image = PreviewRenderer.render(original, level: .full, settings: settings) else {
                     throw ImportError.unreadableImage(original)
                 }
                 try PreviewRenderer.store(image, as: .full, for: request.uuid, in: previews)

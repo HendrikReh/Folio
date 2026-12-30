@@ -283,9 +283,11 @@ public struct Exporter: Sendable {
         options: ExportOptions, to destination: URL, written: (URL) -> Void = { _ in }
     ) throws {
         let options = options.effective
+        let settings = file.settings
+        try settings.requireSupportedProcess()
         guard let source = try RenderSource(validating: url, isStandIn: isStandIn),
             var image = DevelopPipeline.image(
-                source: source, settings: file.settings, options: RenderOptions(maxPixelSize: options.longEdge))
+                source: source, settings: settings, options: RenderOptions(maxPixelSize: options.longEdge))
         else {
             throw ImportError.unreadableImage(url)
         }

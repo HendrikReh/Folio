@@ -53,7 +53,7 @@ public enum DevelopPipeline {
         return min(1, Double(maxPixelSize) / longEdge)
     }
 
-    /// The whole graph. Nil if the file cannot be read.
+    /// The whole graph. Nil for unreadable files or unsupported recipes.
     public static func image(source: RenderSource, settings: DevelopSettings, options: RenderOptions = RenderOptions())
         -> CIImage?
     {
@@ -69,6 +69,7 @@ public enum DevelopPipeline {
     /// What of the settings changes the decoded picture. A session that keeps the
     /// decoded picture decodes again only when this changes.
     struct DecodeKey: Equatable, Sendable {
+        var process: DevelopSettings.Process?
         var scale: Double
         var draft: Bool
         var exposure = 0.0
@@ -77,6 +78,7 @@ public enum DevelopPipeline {
         var colorNoiseReduction = 0.0
 
         init(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) {
+            self.process = settings.process
             self.scale = scale
             self.draft = draft
             // Only a RAW takes these while it is decoded. Other files get them as
@@ -92,6 +94,7 @@ public enum DevelopPipeline {
 
     /// The picture upright at `scale`, in linear light.
     static func decode(source: RenderSource, settings: DevelopSettings, scale: Double, draft: Bool) -> CIImage? {
+        guard settings.process == .v1 else { return nil }
         if source.isRaw {
             return decodeRaw(source: source, settings: settings, scale: scale, draft: draft)
         }
@@ -206,6 +209,8 @@ public enum DevelopPipeline {
         _ decoded: CIImage, source: RenderSource, settings: DevelopSettings, scale: Double, options: RenderOptions,
         maskPreviewID: UUID? = nil, maskDisplay: MaskDisplay = .grayscale
     ) throws -> CIImage {
+        // A DevelopSession can reuse an earlier decode.
+        try settings.requireSupportedProcess()
         var image = decoded
         if !source.isRaw {
             image = adjustRaster(image, source: source, settings: settings)

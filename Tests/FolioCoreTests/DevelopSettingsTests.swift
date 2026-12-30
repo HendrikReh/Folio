@@ -12,6 +12,19 @@ import Testing
         #expect(DevelopSettings(json: "{}") == settings)
     }
 
+    @Test func onlyMissingVersionsDefaultToTheOriginalProcess() throws {
+        #expect(DevelopSettings(json: "{}")?.process == .v1)
+        #expect(DevelopSettings(json: #"{"process_version":1}"#)?.process == .v1)
+        for version in ["2", "-1", "0", "null", "true", "1.5", #""1""#] {
+            let text = #"{"process_version":\#(version),"future":{"mode":42}}"#
+            let recipe = try #require(DevelopSettings(json: text))
+            #expect(recipe.process == nil)
+            #expect(!recipe.isNeutral)
+            #expect(recipe.json == text)
+            #expect(throws: DevelopSettings.CompatibilityError.self) { try recipe.requireSupportedProcess() }
+        }
+    }
+
     @Test func luminositySettingsAreBoundedAndCompatibleWithOlderMasks() throws {
         let settings = try #require(DevelopSettings(json: """
             {"masks":[{"kind":"brush"},{"kind":"luminosity","tones":"midtones","level":999,"invert":true},
