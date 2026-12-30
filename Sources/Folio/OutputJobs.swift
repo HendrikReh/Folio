@@ -10,6 +10,8 @@ final class OutputJob {
     var note: OutputNote?
     private(set) var running = false
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var paused = false
+    @ObservationIgnored private var generation = 0
 
     /// Runs `work` and shows what it returns. While it runs, the note says `text`, then
     /// what `work` reports. An error becomes the note, a cancelled job leaves `cancelled`.
@@ -18,7 +20,9 @@ final class OutputJob {
         _ text: String, cancelled: OutputNote, finished: @escaping @MainActor () -> Void = {},
         work: @escaping @Sendable (_ report: @escaping @Sendable (String) -> Void) async throws -> OutputNote
     ) {
-        guard !running else { return }
+        guard !paused, !running else { return }
+        generation += 1
+        let id = generation
         running = true
         note = OutputNote(text: text, isRunning: true)
         task = Task { [weak self] in
@@ -26,7 +30,7 @@ final class OutputJob {
             do {
                 end = try await work { text in
                     Task { @MainActor in
-                        guard let self, self.running else { return }
+                        guard let self, self.running, self.generation == id else { return }
                         self.note = OutputNote(text: text, isRunning: true)
                     }
                 }
@@ -40,6 +44,13 @@ final class OutputJob {
             finished()
         }
     }
+
+    func pause() {
+        paused = true
+        cancel()
+    }
+
+    func resume() { paused = false }
 
     func cancel() {
         task?.cancel()

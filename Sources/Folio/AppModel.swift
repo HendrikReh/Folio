@@ -114,9 +114,9 @@ final class AppModel {
     private var indexByID: [Int64: Int] { library.grid.order.positions }
     /// How many photos are rejected, how many are duplicates and how many are damaged.
     private(set) var cleanup = CleanupSummary()
-    private(set) var importProgress: ImportProgress?
-    private(set) var isImporting = false
-    @ObservationIgnored private var importTask: Task<Void, Never>?
+    let jobs = CatalogJobs()
+    var importProgress: ImportProgress? { jobs.importProgress }
+    var isImporting: Bool { jobs.isImporting }
     /// There for the tests.
     @ObservationIgnored var isOnMemoryCard: (URL) -> Bool = MemoryCard.holds
     /// There for the tests.
@@ -196,7 +196,7 @@ final class AppModel {
     var isCollecting = false
     var activeHandoffs = 0
     var refreshingCopies = false
-    var isFinishing = false
+    var isFinishing: Bool { jobs.isFinishing }
     /// A hand-over of many photos that waits for the user's go-ahead.
     var handoffPendingConfirmation: HandoffOrder?
     @ObservationIgnored var folderWatcher: FolderWatcher?
@@ -205,7 +205,7 @@ final class AppModel {
     /// True if results were asked for while a look was under way, so another follows.
     @ObservationIgnored var collectWasAsked = false
     /// Making TIFFs for an image editor, and what came of them.
-    let editing = OutputJob()
+    var editing: OutputJob { jobs.editing }
     @ObservationIgnored let copyFollower = EditedCopyFollower()
     @ObservationIgnored var followTask: Task<Void, Never>?
     /// The tests hand in a sender that starts no app.
@@ -255,8 +255,8 @@ final class AppModel {
     /// The analysis that finds similar photos and faces: whether the catalog asks for
     /// it, how far it has got, and what it has to say.
     var analysisEnabled = false
-    var analysisProgress: AnalysisResult?
-    var isAnalysing = false
+    var analysisProgress: AnalysisResult? { jobs.analysisProgress }
+    var isAnalysing: Bool { jobs.analysis != nil }
     var insightNote: String?
     /// Asks whether to switch the analysis on, when a command needs it.
     var showsAnalysisOffer = false
@@ -264,7 +264,6 @@ final class AppModel {
     var mapPoints: [GeoPoint] = []
     var isLoadingMap = false
     var analysisCounts: (analysed: Int, pending: Int)?
-    @ObservationIgnored var analysisTask: Task<Void, Never>?
 
     /// Everyone whose face was named, with their number of photos.
     var people: [PersonSummary] = []
@@ -297,7 +296,7 @@ final class AppModel {
     /// The photos the export sheet is about: the command targets when it opened.
     var exportTargets: [Int64] = []
     /// What export, smart previews, sidecars and backups have to say.
-    let output = OutputJob()
+    var output: OutputJob { jobs.output }
     var outputNote: OutputNote? {
         get { output.note }
         set { output.note = newValue }
@@ -307,7 +306,7 @@ final class AppModel {
     var smartPreviewsPendingConfirmation: [Int64]?
     var smartPreviewUsage: PreviewStore.Usage?
     /// Whether Folio writes XMP sidecars. The catalog keeps this, so folio-cli follows it.
-    let sidecars = SidecarJob()
+    var sidecars: SidecarJob { jobs.sidecars }
     var backupSchedule = AppModel.storedBackupSchedule {
         didSet { UserDefaults.standard.set(backupSchedule.rawValue, forKey: AppModel.backupScheduleKey) }
     }
@@ -1403,7 +1402,7 @@ final class AppModel {
     /// Adds or copies the photos ticked in the preview and closes it.
     @discardableResult
     func importTicked() -> Task<Void, Never>? {
-        guard let preview = importPreview, preview.isReady, !isImporting else { return nil }
+        guard let preview = importPreview, preview.isReady, !isFinishing, !isImporting else { return nil }
         let urls = preview.tickedURLs
         let destination = preview.destination
         guard destination == nil || requireTrust() else { return nil }
@@ -1421,12 +1420,12 @@ final class AppModel {
     }
 
     func dismissImport() {
-        if !isImporting { importProgress = nil }
+        jobs.dismissImport()
     }
 
     /// Ends the import after the photos it is working on. What is in the catalog stays there,
     /// and the same import again brings in the rest.
-    func cancelImport() { importTask?.cancel() }
+    func cancelImport() { jobs.cancelImport() }
 
     /// The returned task finishes after the last batch and the handoff to
     /// `importCompletion`. Preview generation runs separately in `previewTask`.
@@ -1442,44 +1441,14 @@ final class AppModel {
         showing shown: [URL] = [],
         _ work: @escaping @Sendable (Importer, @escaping @Sendable (ImportProgress) -> Void) async throws -> ImportProgress
     ) -> Task<Void, Never>? {
-        guard let catalog, !isFinishing, !isImporting else { return nil }
-        isImporting = true
-        analysisTask?.cancel()
-        importProgress = ImportProgress()
-
-        let previewLevel = importPreviewLevel
-        let task = Task { [self] in
-            await analysisTask?.value
-            var importer = Importer(catalog: catalog)
-            importer.previewLevel = previewLevel
-            do {
-                let result = try await work(importer) { [weak self] progress in
-                    Task { @MainActor in
-                        guard let self, self.isImporting else { return }
-                        self.importProgress = progress
-                    }
-                }
-                importProgress = result
-                if case .failed(let reason) = result.stop {
-                    errorMessage = L10n.text("Import angehalten: \(reason)", en: "Import stopped: \(reason)")
-                }
-            } catch is CancellationError {
-                importProgress?.isScanning = false
-                importProgress?.stop = .cancelled
-            } catch {
-                errorMessage = L10n.text(
-                    "Import fehlgeschlagen: \(error.localizedDescription)",
-                    en: "Import failed: \(error.localizedDescription)"
-                )
-            }
-            isImporting = false
+        guard let catalog else { return nil }
+        return jobs.startImport(catalog: catalog, previewLevel: importPreviewLevel, work: work) { [self] failure in
+            if let failure { errorMessage = failure }
             // A later failure can still leave earlier batches committed.
             finishImport()
             if !shown.isEmpty, !Task.isCancelled { await showImported(shown) }
             importOpenedPhotos()
         }
-        importTask = task
-        return task
     }
 
     /// Reimport replaces previews at the same URLs. Finish pending edits before
@@ -1487,10 +1456,10 @@ final class AppModel {
     func finishImport() {
         thumbnailsChanged()
         importCompletion?.cancel()
-        analysisTask?.cancel()
+        jobs.analysis?.cancel()
         startEditRendering()
         importCompletion = Task { [weak self] in
-            await self?.analysisTask?.value
+            await self?.jobs.analysis?.value
             await self?.editRenderTask?.value
             guard !Task.isCancelled, let self else { return }
             self.startPreviewWork()
