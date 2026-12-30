@@ -19,7 +19,8 @@ final class InteractionTrace: Sendable {
     }
 
     static let grid: [InteractionStage] = [.invalidated, .reading, .fetched, .indexing, .indexed, .published]
-    static let rating: [InteractionStage] = [.enqueued, .dequeued, .writing, .changed, .committed] + grid
+    static let write: [InteractionStage] = [.enqueued, .dequeued, .writing, .changed]
+    static let rating = write + [.committed] + grid
 
     /// Keep a whole row for each response, including the first use. Never
     /// estimate the slowest response by adding independent percentiles.
@@ -36,8 +37,13 @@ final class InteractionTrace: Sendable {
 
     func report(_ name: String, trial: Int, from start: ContinuousClock.Instant, to end: ContinuousClock.Instant,
                 through stages: [InteractionStage]) throws {
-        let values = try durations(from: start, to: end, through: stages)
-        let fields = zip(stages.map(\.rawValue) + ["visible"], values).map { label, duration in
+        // A running import observation can display the committed rating before
+        // the writer resumes. Never wait for or splice in its later refresh.
+        let observed = stages == Self.rating && !published
+        let path = observed ? Self.write : stages
+        let values = try durations(from: start, to: end, through: path)
+        let labels = path.map(\.rawValue) + [observed ? "observed" : "visible"]
+        let fields = zip(labels, values).map { label, duration in
             "\(label)=\(duration / .milliseconds(1))"
         }
         print("trace \(name) \(trial) ms \(fields.joined(separator: " "))")
