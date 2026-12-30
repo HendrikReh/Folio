@@ -521,7 +521,7 @@ aus DxO PureRAW oder Adobes DNG Converter trägt dieselbe MakerNote in
 - **Wer ein Original dekodiert, muss die Lage anwenden**, sonst zeigen zwei
   Ansichten dasselbe Foto verschieden. Für Bilder aus ImageIO tut das
   `CameraOrientation.upright(_:from:)` (Miniatur, Vorschauen, Motivmaske), für den
-  RAW-Decoder setzen `RenderSource` und `DevelopPipeline` `CIRAWFilter.orientation`.
+  RAW-Decoder setzen `RenderSource` und `CoreImageRawDecoder` `CIRAWFilter.orientation`.
 - Geprüft an CR2 aus EOS-1D X und 5D Mark III und den PureRAW-DNGs daraus. Eine
   Datei, deren EXIF-Lage stimmt, belegt die Zuordnung der Werte.
 
@@ -787,7 +787,7 @@ linearem Rec. 2020 nach sRGB deckend wurde, wichen die Messwerte schon vor
 der Kompression um bis zu 44,4 Stufen ab. Selbst eine gleichmäßig graue
 Fläche konnte einen dunklen Rand bekommen.
 
-`DevelopPipeline.decodeRaw` wählt den nächsten Maßstab mit zwei ganzzahligen
+`CoreImageRawDecoder.decode` wählt den nächsten Maßstab mit zwei ganzzahligen
 Seitenlängen (Vielfache des Kehrwerts des größten gemeinsamen Teilers von
 Breite und Höhe). Für 1024 × 683 Pixel dekodiert Folio 1026 × 684 Pixel,
 setzt die Randpixel nach außen fort und verkleinert das gesamte Bild vor
@@ -896,6 +896,12 @@ ein Ausschnitt bis in dessen rechte untere Ecke reicht, und stürzt dabei ab und
 ab.
 
 ## 6. Die Entwicklungs-Pipeline
+
+`RenderSource` prüft Datei und Decoder-Fähigkeiten. Nur RAW-Dateien
+laufen über `RawDecoding`. Eingaben sind die Quelle und der `DecodeKey`
+der Sitzung. Neue Decoder-Eingaben gehören in diesen Schlüssel.
+`CoreImageRawDecoder` liefert das aufrechte lineare Bild vor Masken und
+Geometrie. Rasterdateien wie Smart-Vorschauen bleiben bei ImageIO.
 
 `DevelopPipeline.image` baut aus einer `RenderSource` und ihren `DevelopSettings`
 einen Core-Image-Graphen, immer in derselben Reihenfolge:

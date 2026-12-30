@@ -495,7 +495,7 @@ DNG from DxO PureRAW or Adobe's DNG Converter carries the same MakerNote in
 - **Whoever decodes an original must apply the orientation**, or two views show the
   same photo differently. For pictures from ImageIO,
   `CameraOrientation.upright(_:from:)` does that (thumbnail, previews, subject
-  mask); for the RAW decoder, `RenderSource` and `DevelopPipeline` set
+  mask); for the RAW decoder, `RenderSource` and `CoreImageRawDecoder` set
   `CIRAWFilter.orientation`.
 - Checked on CR2 from the EOS-1D X and the 5D Mark III and the PureRAW DNGs made from
   them. A file whose EXIF orientation is right confirms which value means which
@@ -737,7 +737,7 @@ made opaque before or after conversion from linear Rec. 2020 to sRGB, readings
 differed by up to 44.4 steps before compression. Even a uniform grey image could
 have a dark edge.
 
-`DevelopPipeline.decodeRaw` requests the next scale with two integral sides
+`CoreImageRawDecoder.decode` requests the next scale with two integral sides
 (multiples of 1 divided by the greatest common divisor of width and height).
 For 1024 × 683 it decodes 1026 × 684, extends the edge pixels and resamples
 the whole frame before masks, sharpening and crop. Straightening also extends
@@ -836,6 +836,12 @@ itself: ImageIO reads past the end of a decoded 10-bit HEIC when a crop reaches 
 bottom right corner, and now and then crashes.
 
 ## 6. The develop pipeline
+
+`RenderSource` probes the file and decoder capabilities. Only RAW sources
+go through `RawDecoding`. Its inputs are the source and the session’s
+`DecodeKey`. Add any new decoder input to that key. `CoreImageRawDecoder`
+returns the upright linear frame before masks or geometry. Raster smart
+previews keep their ImageIO path.
 
 `DevelopPipeline.image` builds a Core Image graph from a `RenderSource` and its
 `DevelopSettings`, always in the same order:
