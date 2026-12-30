@@ -206,7 +206,9 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   `GridPhoto` liest seine Spalten nach ihrer Stelle (`init(row:)`), in der Folge
   von `columns`: Wer das eine ändert, ändert das andere mit. Das Lesen nach Namen
   kostete die Hälfte der 225 ms, die das ganze Raster bei 100.000 Fotos brauchte,
-  und die App liest das Raster nach jeder Änderung neu.
+  bevor die Abfrage optimiert wurde. Das Raster liest Kennzeichen und
+  Renderzeit mit einem gemeinsamen Join und zählt Stapelmitglieder nur bei
+  gestapelten Fotos. Die reine ID-Abfrage spart den Join aus.
 - **`LocatedFile` sagt, wo ein Original liegt.** Jeder Datensatz mit `volumeUUID`,
   `folderPath` und `fileName` erfüllt das Protokoll und bekommt `relativePath` von
   dort. Seine Abfrage nimmt Spalten und Joins aus `FileLocation`, statt sie

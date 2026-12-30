@@ -73,19 +73,28 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
     private static let columns = """
         asset.id, asset.uuid, asset.captureTime, asset.rating, asset.flag, file.name AS fileName,
         asset.stackId,
-        (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId) AS stackCount,
+        CASE WHEN asset.stackId IS NULL THEN 0 ELSE
+            (SELECT COUNT(*) FROM asset AS member WHERE member.stackId = asset.stackId)
+        END AS stackCount,
         COALESCE(asset.id = stack.coverAssetId, 0) AS isStackCover,
-        EXISTS(SELECT 1 FROM edit WHERE edit.assetId = asset.id AND NOT edit.isNeutral) AS isEdited,
-        (SELECT CAST(edit.renderedAt AS TEXT) FROM edit WHERE edit.assetId = asset.id) AS renderStamp,
+        COALESCE(NOT gridEdit.isNeutral, 0) AS isEdited,
+        CAST(gridEdit.renderedAt AS TEXT) AS renderStamp,
         asset.colorLabel
+        """
+
+    /// One edit at most per asset. Read the badge and stamp together, and
+    /// leave this join out of the ID-only query.
+    private static let gridSource = """
+        \(PhotoFilter.source)
+        LEFT JOIN edit AS gridEdit ON gridEdit.assetId = asset.id
         """
 
     /// The photos `condition` leaves, sorted as the grid shows them with open stacks.
     /// The id comes last, so that photos with the same time and name keep one order
     /// whichever columns a query asks for.
-    private static func inGridOrder(_ condition: String) -> String {
+    private static func inGridOrder(_ condition: String, from source: String = PhotoFilter.source) -> String {
         """
-        \(PhotoFilter.source)
+        \(source)
         LEFT JOIN stack ON stack.id = asset.stackId
         LEFT JOIN asset AS cover ON cover.id = stack.coverAssetId
         LEFT JOIN file AS coverFile ON coverFile.id = cover.fileId
@@ -119,7 +128,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
                 db,
                 sql: """
                     SELECT \(columns)
-                    \(inGridOrder(condition.sql))
+                    \(inGridOrder(condition.sql, from: gridSource))
                     """,
                 arguments: condition.arguments
             )
@@ -131,7 +140,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
             db,
             sql: """
                 SELECT \(columns)
-                \(PhotoFilter.source)
+                \(gridSource)
                 LEFT JOIN stack ON stack.id = asset.stackId
                 \(single.sql)
                 UNION ALL
@@ -142,7 +151,7 @@ public struct GridPhoto: Decodable, Sendable, Hashable, Identifiable, FetchableR
                                PARTITION BY asset.stackId
                                ORDER BY asset.id <> stack.coverAssetId, asset.captureTime, asset.id
                            ) AS position
-                    \(PhotoFilter.source)
+                    \(gridSource)
                     LEFT JOIN stack ON stack.id = asset.stackId
                     \(stacked.sql)
                 ) WHERE position = 1

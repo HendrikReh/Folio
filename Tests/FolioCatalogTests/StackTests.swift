@@ -1,3 +1,4 @@
+import FolioCore
 import Foundation
 import GRDB
 import Testing
@@ -103,6 +104,24 @@ import Testing
         #expect(shown.first?.isStackCover == true)
         #expect(shown.first?.stackCount == 2)
         #expect(try grid(collapsed: true).map(\.fileName) == ["a-dxo.dng"])
+
+        // The representative carries its own edit, even in a filtered stack.
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        try catalog.dbPool.write { db in
+            var settings = DevelopSettings()
+            settings.tone.exposure = 1
+            try Edit.save(db, assetId: original, settings: settings, now: now)
+            try Edit.markRendered(db, assetId: original, updatedAt: now)
+        }
+        let filter = PhotoFilter(text: "a.cr2", minimumRating: 5)
+        let edited = try #require(grid(filter, collapsed: true).first)
+        #expect(edited.id == original && edited.isEdited && edited.renderStamp != nil)
+        #expect(try grid(filter, collapsed: false).first?.renderStamp == edited.renderStamp)
+        let cover = try #require(grid(collapsed: true).first)
+        #expect(cover.id == result && !cover.isEdited && cover.renderStamp == nil)
+        try catalog.dbPool.write { db in try Edit.save(db, assetId: original, settings: DevelopSettings()) }
+        let pending = try #require(grid(filter, collapsed: true).first)
+        #expect(!pending.isEdited && pending.renderStamp == edited.renderStamp)
     }
 
     @Test func groupingTakesWholeStacksAlongAndUngroupingDissolvesThem() throws {
