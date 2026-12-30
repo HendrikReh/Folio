@@ -27,7 +27,7 @@ struct ThumbnailGrid: NSViewRepresentable {
     /// The width wanted for a tile, see `GridTiles`.
     var gridSize: CGFloat = 140
     /// Makes the standard preview of a photo whose tile is too large for the thumbnail.
-    var makePreview: (Int64) async -> Void = { _ in }
+    var makePreview: (Int64, PreviewLevel) async -> Void = { _, _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -85,7 +85,7 @@ struct ThumbnailGrid: NSViewRepresentable {
     final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate {
         weak var collectionView: GridCollectionView?
         var onSelect: ((Set<Int64>, Int64?) -> Void)?
-        var makePreview: (Int64) async -> Void = { _ in }
+        var makePreview: (Int64, PreviewLevel) async -> Void = { _, _ in }
 
         private var snapshot = GridSnapshot()
         private var items: [GridPhoto] { snapshot.rows }
@@ -361,7 +361,7 @@ final class ThumbnailItem: NSCollectionViewItem {
     private var photo: (uuid: String, id: Int64, stamp: String?, previews: PreviewStore)?
     /// The long edge asked for when the picture was loaded last, nil for the thumbnail.
     private var loadedPixels: Int?
-    var makePreview: (Int64) async -> Void = { _ in }
+    var makePreview: (Int64, PreviewLevel) async -> Void = { _, _ in }
 
     override func loadView() {
         let container = NSView()
@@ -483,13 +483,18 @@ final class ThumbnailItem: NSCollectionViewItem {
             }
             var image = hasImage ? await sharp() : nil
             if image == nil {
-                let thumbnail = await loader.image(for: photo.previews.thumbnailURL(for: photo.uuid), stamp: photo.stamp)
+                let url = photo.previews.thumbnailURL(for: photo.uuid)
+                var thumbnail = await loader.image(for: url, stamp: photo.stamp)
+                if thumbnail == nil, !Task.isCancelled {
+                    await makePreview(photo.id, .thumbnail)
+                    thumbnail = await loader.image(for: url, stamp: photo.stamp)
+                }
                 guard !Task.isCancelled else { return }
                 self?.original = thumbnail
                 image = await sharp()
             }
             if image == nil, pixels != nil, !Task.isCancelled {
-                await makePreview(photo.id)
+                await makePreview(photo.id, .standard)
                 image = await sharp()
             }
             guard !Task.isCancelled, let image else { return }

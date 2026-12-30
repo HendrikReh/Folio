@@ -247,7 +247,7 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   acknowledges successful asset ID and revision pairs only. Errors stay queued.
   `SidecarJob` responds to the clock and volume mounts. Completion alone never
   schedules another pass.
-- **Backups.** `CatalogBackup` publishes finished SQLite files atomically.
+- **Backups.** `RestorePreviews.swift` compares source size, timestamp, partial hash and edit state in the archived and staged snapshots before replacement. The grid requests missing thumbnails on demand. `CatalogBackup` publishes finished SQLite files atomically.
   Only regular files with matching receipts in the catalog's own subdirectory
   qualify for pruning. The identity combines `.backup-id` with the package
   directory's volume and file number. After copying to a new volume, older

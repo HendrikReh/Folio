@@ -144,7 +144,7 @@ struct ContentView: View {
             contextMenu: { model.makeGridContextMenu() },
             filmstrip: filmstrip,
             gridSize: gridSize,
-            makePreview: { await model.makeGridPreview(of: $0) }
+            makePreview: { await model.makeGridPreview(of: $0, level: $1) }
         )
     }
 

@@ -928,15 +928,15 @@ final class AppModel {
         }
     }
 
-    /// Makes the standard preview of a photo that the grid shows large, if it is missing.
+    /// Fills a missing thumbnail or the standard preview of a large tile.
     /// The tile gives up when it scrolls away, so photos passed quickly cost nothing.
-    func makeGridPreview(of id: Int64) async {
+    func makeGridPreview(of id: Int64, level: PreviewLevel = .standard) async {
         guard let catalog else { return }
         try? await Task.sleep(for: .milliseconds(300))
         await gridPreviewGate.enter()
         defer { gridPreviewGate.leave() }
         guard !Task.isCancelled else { return }
-        await PreviewGenerator(catalog: catalog).ensure(.standard, assetIds: [id])
+        await PreviewGenerator(catalog: catalog).ensure(level, assetIds: [id])
     }
 
     // MARK: Keywords

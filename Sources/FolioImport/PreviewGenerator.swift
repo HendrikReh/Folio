@@ -191,10 +191,34 @@ public struct PreviewGenerator: Sendable {
         var roots = VolumeRoots(locate: volumeRoot)
         for request in requests ?? [] {
             guard !Task.isCancelled else { return }
+            if level == .thumbnail {
+                let root = roots.root(for: request.volumeUUID)
+                let previews = catalog.previews
+                await PictureWork.run { Self.repairThumbnail(request, root: root, previews: previews) }
+                continue
+            }
             // The other photos can lie on a volume that is connected.
             guard let root = roots.root(for: request.volumeUUID) else { continue }
             let previews = catalog.previews
             _ = await PictureWork.run { Self.make(request, root: root, previews: previews) }
+        }
+    }
+
+    /// A restored catalog can have no edit row at all. Repair only visible
+    /// thumbnails, from the original or the matching, unedited smart preview.
+    private static func repairThumbnail(_ request: PreviewRequest, root: URL?, previews: PreviewStore) {
+        guard !previews.has(.thumbnail, for: request.uuid) else { return }
+        let original = root?.appending(path: request.relativePath, directoryHint: .notDirectory)
+        let source: (url: URL, isStandIn: Bool)
+        if let original, FileManager.default.fileExists(atPath: original.path) {
+            source = (original, false)
+        } else if previews.hasSmart(for: request.uuid) {
+            source = (previews.smartURL(for: request.uuid), true)
+        } else { return }
+        if let settings = request.settings {
+            try? EditRenderer.writeDeveloped(uuid: request.uuid, settings: settings, from: source, previews: previews)
+        } else if let reader = try? ImageReader(source.url) {
+            try? ImageReader.writeThumbnail(from: reader.source, url: source.url, to: previews.thumbnailURL(for: request.uuid))
         }
     }
 
