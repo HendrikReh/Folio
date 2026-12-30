@@ -342,9 +342,9 @@ extension AppModel {
     }
 
     func backUpNow() {
-        guard integrityNote?.isRunning != true else { return }
+        guard !isFinishing, jobs.maintenance == nil, !isPreparingRestore else { return }
         integrityNote = OutputNote(text: L10n.text("Schreibe Backup …", en: "Writing backup …"), isRunning: true)
-        Task { [weak self] in
+        jobs.startMaintenance { [weak self] in
             guard let self else { return }
             if await self.writeBackup() {
                 self.integrityNote = OutputNote(text: L10n.text("Backup geschrieben", en: "Backup written"))
@@ -359,9 +359,9 @@ extension AppModel {
 
     /// Runs SQLite's own check on the catalog.
     func checkCatalog() {
-        guard let catalog, integrityNote?.isRunning != true else { return }
+        guard let catalog, !isFinishing, jobs.maintenance == nil, !isPreparingRestore else { return }
         integrityNote = OutputNote(text: L10n.text("Prüfe den Katalog …", en: "Checking the catalog …"), isRunning: true)
-        Task { [weak self] in
+        jobs.startMaintenance { [weak self] in
             do {
                 let problems = try await Task.detached(priority: .userInitiated) {
                     try CatalogBackup.problems(of: catalog)

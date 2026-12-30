@@ -1018,10 +1018,11 @@ sidecars.
   `GridSnapshot` builds the ID index off the main thread. The grid and model
   share it while order stays unchanged. The loupe observes the focused ID.
   Excluding rejected photos waits for a matching query generation and search string.
-- **Jobs.** `ActivityBar` shows independent job notes. Export, smart previews,
-  thumbnails, the check for damage and opening photos in an image editor run through
-  `OutputJob.start`, each one at a time: it keeps the note while the
-  job runs, and when it ends, fails or is cancelled.
+- **Jobs.** `CatalogJobs` coordinates the single catalog's background work.
+  Import waits for analysis to stop before replacing thumbnails. Output and editor
+  jobs can run independently. Progress from a previous run is ignored.
+  On quit, cancellable batches stop and maintenance finishes before the final
+  saves, sidecars and backup. A failed relaunch reopens the queues.
   Each session orders saves, undo and redo through `CatalogWrites`.
   `LibraryChange` captures prior values for the original IDs in its transaction.
   Undo registers immediately and reads that inverse when its turn arrives.

@@ -1097,10 +1097,12 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   teilen ihn, solange die Reihenfolge gleich bleibt. Die Lupe beobachtet die
   aktuelle Foto-ID. Das Ausschließen abgelehnter Fotos wartet auf eine passende
   Generation und den aktuellen Suchtext.
-- **Aufträge.** `ActivityBar` zeigt getrennte Meldungen der Aufträge an. Export,
-  Smart-Vorschauen, Miniaturen, die Prüfung auf Schäden und das Öffnen in einer
-  Bildbearbeitung laufen über `OutputJob.start`, jeweils nur einer zugleich: Es führt die
-  Meldung, solange der Auftrag läuft und wenn er endet, scheitert oder abgebrochen wird.
+- **Aufträge.** `CatalogJobs` koordiniert die Hintergrundarbeit des Katalogs.
+  Der Import wartet vor dem Ersetzen der Miniaturen auf das Ende der Analyse.
+  Ausgabe und Bildbearbeitung laufen unabhängig. Verspätete Fortschrittsmeldungen
+  früherer Läufe werden verworfen. Beim Beenden brechen laufende Stapel ab.
+  Wartungsaufträge enden vor den letzten Änderungen, Sidecars und dem Backup.
+  Bei einem fehlgeschlagenen Neustart werden die Warteschlangen wieder geöffnet.
   `CatalogWrites` ordnet Speichern, Rückgängig und Wiederholen je Sitzung.
   `LibraryChange` erfasst die bisherigen Werte der ursprünglichen IDs in derselben
   Transaktion. Rückgängig wird sofort registriert und liest diese Werte erst,

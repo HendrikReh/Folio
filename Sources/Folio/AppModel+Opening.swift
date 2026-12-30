@@ -30,7 +30,7 @@ extension AppModel {
     /// At launch the photos wait for the catalog, and later for an import that is under way:
     /// the other app may hand over one after the other.
     func importOpenedPhotos() {
-        guard catalog != nil, !isImporting, !openedPhotos.isEmpty else { return }
+        guard catalog != nil, !isFinishing, !isImporting, !openedPhotos.isEmpty else { return }
         let photos = openedPhotos
         openedPhotos = []
         startImport(photos, showing: true)

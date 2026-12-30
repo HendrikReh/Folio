@@ -39,5 +39,15 @@ import Testing
         late?("1 of 2")
         for _ in 0..<20 { await Task.yield() }
         #expect(job.note == OutputNote(text: "Done"))
+        let (gate, resume) = AsyncStream.makeStream(of: Void.self)
+        job.start("Next", cancelled: OutputNote(text: "Cancelled")) { _ in
+            for await _ in gate {}
+            return OutputNote(text: "Complete")
+        }
+        late?("Old progress")
+        for _ in 0..<20 { await Task.yield() }
+        #expect(job.note == OutputNote(text: "Next", isRunning: true))
+        resume.finish()
+        while job.running { await Task.yield() }
     }
 }

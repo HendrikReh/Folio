@@ -191,9 +191,11 @@ import Testing
         model.refreshingCopies = true
         #expect(model.preventsSwitching)
         model.refreshingCopies = false
-        model.integrityNote = OutputNote(text: "Backup", isRunning: true)
+        let (backup, release) = AsyncStream.makeStream(of: Void.self)
+        model.jobs.startMaintenance { for await _ in backup {} }
         #expect(model.preventsSwitching)
-        model.integrityNote = nil
+        release.finish()
+        await model.jobs.maintenance?.value
         // An export that goes on until it is cancelled.
         model.output.start("Exporting", cancelled: OutputNote(text: "Cancelled")) { _ in
             try await Task.sleep(for: .seconds(60))
@@ -247,6 +249,44 @@ import Testing
         await model.pendingWrite?.value
     }
 
+    @Test func quittingCancelsBatchesButWaitsForMaintenance() async throws {
+        defer { clean() }
+        let model = model()
+        model.skipsBackupOnQuit = true
+        await model.openCatalog()
+        await model.importCompletion?.value
+        let jobs = model.jobs
+        let catalog = try #require(model.catalog)
+        let (backup, release) = AsyncStream.makeStream(of: Void.self)
+        defer { release.finish() }
+        jobs.startMaintenance { for await _ in backup {} }
+        jobs.startMaintenance { Issue.record("Overlapping maintenance") }
+        let stopped = OutputNote(text: "Cancelled")
+        for job in [jobs.output, jobs.editing] {
+            job.start("Working", cancelled: stopped) { _ in
+                try await Task.sleep(for: .seconds(60))
+                return OutputNote(text: "Done")
+            }
+        }
+        let batch = jobs.startImport(catalog: catalog, previewLevel: .thumbnail, work: { _, _ in
+            try await Task.sleep(for: .seconds(60))
+            return ImportProgress()
+        }) { _ in }
+        #expect(batch != nil && jobs.busy && jobs.isImporting)
+        jobs.startAnalysis(catalog: catalog) { _ in Issue.record("Analysis overlapped import") }
+        #expect(jobs.analysis == nil)
+        let finish = Task { await model.finishForTermination() }
+        try await waitUntil { jobs.isFinishing && !jobs.output.running && !jobs.editing.running && !jobs.isImporting }
+        #expect(jobs.importProgress?.stop == .cancelled)
+        #expect(jobs.output.note == stopped && jobs.editing.note == stopped)
+        #expect(jobs.busy && model.session != nil)
+        jobs.output.start("Late", cancelled: stopped) { _ in OutputNote(text: "Unexpected") }
+        #expect(!jobs.output.running)
+        release.finish()
+        #expect(await finish.value)
+        #expect(!jobs.busy && model.session == nil)
+    }
+
     @Test func aFailedRestartKeepsTheOpenCatalog() async throws {
         defer { clean() }
         let open = try makeCatalog("Open")
@@ -279,6 +319,8 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: flushed.path))
         #expect(!model.isFinishing && !model.preventsSwitching)
         #expect(model.editing.note?.text == "Stopped")
+        model.editing.start("Again", cancelled: OutputNote(text: "Cancelled")) { _ in OutputNote(text: "Resumed") }
+        try await waitUntil { model.editing.note?.text == "Resumed" }
         let marker = root.appending(path: "still-open")
         model.enqueueWrite { try Data().write(to: marker) }
         await model.pendingWrite?.value

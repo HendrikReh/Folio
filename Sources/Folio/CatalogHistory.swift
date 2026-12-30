@@ -107,8 +107,8 @@ extension AppModel {
     }
 
     private var busy: Bool {
-        isOpeningCatalog || isImporting || isWorkingOnOutput || isExcluding || isPreparingRestore
-            || integrityNote?.isRunning == true || editing.running || isCollecting || checkingDuplicates
+        isOpeningCatalog || jobs.busy || isExcluding || isPreparingRestore
+            || isCollecting || checkingDuplicates
             || refreshingCopies || activeHandoffs > 0
     }
 
@@ -116,26 +116,23 @@ extension AppModel {
     /// job lifetimes, including cleanup and non-cancellable writes.
     func finishForTermination() async -> Bool {
         guard !isFinishing, !isPreparingRestore else { return false }
-        isFinishing = true
+        jobs.beginFinishing()
         switching?.cancel()
         develop.commit()
-        cancelImport()
-        editing.cancel()
-        output.cancel()
-        analysisTask?.cancel()
-        await analysisTask?.value
+        await jobs.analysis?.value
         while busy {
             await withCheckedContinuation { done in
                 _ = withObservationTracking { busy } onChange: { done.resume() }
             }
         }
+        await importCompletion?.value
         await session?.writes.drain()
         await editRenderTask?.value
         await sidecars.finish()
         if isBackupDue { await backUpBeforeQuitting() }
         guard await relaunchForNextCatalog() else {
-            isFinishing = false
-            sidecars.resume()
+            jobs.resume()
+            importOpenedPhotos()
             startAnalysis()
             followEditedCopies()
             if handoffs.open > 0 { scheduleCollect(after: 1) }

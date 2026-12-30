@@ -21,7 +21,7 @@ extension AppModel {
         guard let catalog else { return }
         analysisEnabled = enabled
         if !enabled {
-            analysisTask?.cancel()
+            jobs.analysis?.cancel()
             if filter.hasFaces != nil { filter.hasFaces = nil }
         }
         Task { [weak self] in
@@ -36,18 +36,9 @@ extension AppModel {
 
     /// Looks at the photos that were not looked at yet, in the background.
     func startAnalysis() {
-        guard let catalog, !isFinishing, analysisEnabled, !isAnalysing, !isImporting, importCompletion == nil else { return }
-        isAnalysing = true
-        analysisTask = Task { [weak self] in
-            let result = try? await PhotoAnalyzer(catalog: catalog).run { progress in
-                Task { @MainActor in
-                    guard let self, self.isAnalysing else { return }
-                    self.analysisProgress = progress
-                }
-            }
+        guard let catalog, analysisEnabled, importCompletion == nil else { return }
+        jobs.startAnalysis(catalog: catalog) { [weak self] result in
             guard let self else { return }
-            isAnalysing = false
-            analysisProgress = nil
             refreshAnalysisState()
             loadFocusedFaces()
             if let result, result.analysed + result.failed > 0, !Task.isCancelled {
