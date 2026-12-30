@@ -687,6 +687,15 @@ A measurement always comes with: the number and kind of files, where they lie
 (internal, external, network), release or debug build, and whether it was the
 first run. A second run is faster because macOS still holds the files in memory.
 
+**Weekly checks.** Every Monday at 04:17 UTC, or manually under Actions →
+Weekly Folio regressions, the hosted Mac runs `python3 -B scripts/weekly_checks.py`.
+The job summary shows selected timings and cache memory, plus results for
+bounded cache eviction, parallel picture work and backup recovery. The same
+command prints Markdown locally. Each Release suite uses a separate temporary
+directory. The scale case creates 100,000 photos and keeps the 1000 ms limit.
+Only synthetic inputs are used. Compare timings on the same machine under
+similar load. This tests cache pressure without exhausting system memory.
+
 ### Image cache while browsing
 
 Run `FOLIO_CACHE_PROFILE=1 swift test -c release -Xswiftc -enable-testing --filter CacheProfileTests`

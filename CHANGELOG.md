@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Wöchentliche Release-Tests messen 100.000 erzeugte Fotos und Cache-Speicher und prüfen Parallelität sowie Wiederherstellung.
 - Pull Requests führen die lokalen Prüfungen auf einem GitHub-Mac mit erzeugten Testdaten aus. Die Release-Prüfung bleibt getrennt.
 - Handbücher erläutern die Grenzen reproduzierbarer RAW-Entwicklung und die Vergleichsprüfung bei einem Systemwechsel.
 - Referenzmessungen prüfen Farbe, Masken, Schwarzweiß und lineare DNGs. Ein zusätzlicher Vergleich für private Kamera-RAWs bleibt lokal.
