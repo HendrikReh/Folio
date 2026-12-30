@@ -1,0 +1,31 @@
+name: Folio PR checks
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folio-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generated-fixtures:
+    name: macOS checks with generated fixtures
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the local gate without private camera samples
+        shell: bash
+        run: |
+          if [[ -d /Applications/Xcode_27.2.app/Contents/Developer ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          fi
+          xcodebuild -version
+          swift --version
+          FOLIO_ASSETS="$(mktemp -d "$RUNNER_TEMP/folio-assets.XXXXXXXX")"
+          export FOLIO_ASSETS
+          ./scripts/check-local.sh

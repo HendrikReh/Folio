@@ -143,6 +143,11 @@ Stand der Prüfung mit echten RAW-Dateien:
 
 ## 4. Automatische Tests
 
+Im Pull Request unter **Checks → macOS checks with generated fixtures**
+steht der erste fehlgeschlagene Befehl. Der Lauf prüft Dokumentation und
+Kommandozeile sowie die Debug- und Release-Tests. Für Kameradateien und
+optionale Lasttests sind eigene lokale Läufe nötig.
+
 Vor dem Push `./scripts/check-local.sh` ausführen. Das Skript
 [vergleicht zuerst die Grafiken](Entwicklerhandbuch.md#icon-und-logo-ändern)
 mit den eingecheckten Dateien. In temporären Git-Repositories testet es die
