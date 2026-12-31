@@ -1410,11 +1410,12 @@ final class AppModel {
     func observe<Value: Sendable & Equatable>(
         _ key: CatalogObservations.Key,
         in source: (any DatabaseReader)? = nil,
+        tracking: CatalogObservations.Tracking = .sameTables,
         _ fetch: @escaping @Sendable (Database) throws -> Value,
         onChange: @escaping @MainActor (AppModel, Value) -> Void
     ) {
         guard let source = source ?? catalog?.dbPool else { return }
-        session?.observations.observe(key, in: source, fetch, onError: { [weak self] in
+        session?.observations.observe(key, in: source, tracking: tracking, fetch, onError: { [weak self] in
             self?.errorMessage = $0.localizedDescription
         }) { [weak self] value in
             if let self { onChange(self, value) }
@@ -1426,7 +1427,8 @@ final class AppModel {
     }
 
     private func observeCollections() {
-        observe(.collections, CollectionList.fetch) { $0.collectionsDidChange($1) }
+        // The rules of the smart collections name the tables their counts read.
+        observe(.collections, tracking: .everyCommit, CollectionList.fetch) { $0.collectionsDidChange($1) }
     }
 
     private func collectionsDidChange(_ list: CollectionList) {

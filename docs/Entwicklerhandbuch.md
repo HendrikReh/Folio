@@ -1072,6 +1072,13 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   gleiche Ergebnisse und erstellt Raster-Snapshots abseits des Hauptthreads.
   `AppModel` leitet Ergebnisse an Fenster und Aufträge weiter. Sidecar-Fehler
   haben eine eigene Statusmeldung.
+  Beobachtete Abfragen laufen nach einer Änderung auf einer Leseverbindung, nie im
+  Commit. Ohne festen Bereich führt GRDB sie auf der Schreibverbindung aus. Bei
+  100.000 Fotos warteten ein Import und jede Bewertung daneben dann auf Zeitleiste,
+  Menüs und Zähler der Seitenleiste. `CatalogObservations.Tracking` legt fest,
+  welchen Commits eine Abfrage folgt. `sameTables` passt, wenn sie unabhängig vom
+  Inhalt immer dieselben Tabellen liest. Bestimmen ihre Zeilen, was sie als Nächstes
+  liest, wie die Regeln intelligenter Sammlungen, braucht sie `everyCommit`.
   Während des Imports merkt sich das Raster nur die letzte Meldung über
   Datenbankänderungen und wartet vor der nächsten SQL-Abfrage. Filterwechsel,
   erfolgreiche Schreibaufträge und der Beginn oder das Ende eines Imports

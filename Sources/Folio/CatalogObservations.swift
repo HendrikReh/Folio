@@ -10,6 +10,18 @@ final class CatalogObservations {
         case targetKeywords, items, timeline, facets, detail, presets, people, sidecars
     }
 
+    /// Which commits make a query run again. Either way it runs on a reader, after the
+    /// commit. `ValueObservation.tracking(_:)` without a region would run it on the writer,
+    /// inside the commit: with 100,000 photos every batch of an import, and every rating
+    /// between two of them, waited for all queries of the sidebar one after another.
+    enum Tracking: Sendable, CaseIterable {
+        /// Commits to the tables the first run read. Only for a query that reads the same
+        /// tables whatever it finds in them.
+        case sameTables
+        /// Every commit, for a query whose rows decide what it reads next.
+        case everyCommit
+    }
+
     private var current: [Key: Int] = [:]
     private var tasks: [Int: Task<Void, Never>] = [:]
     private var nextID = 0
@@ -18,14 +30,18 @@ final class CatalogObservations {
     /// Every stream has the same replacement, deduplication and error policy.
     /// Callbacks that suspend must check cancellation again before publishing.
     func observe<Value: Sendable & Equatable>(
-        _ key: Key, in source: any DatabaseReader,
+        _ key: Key, in source: any DatabaseReader, tracking: Tracking = .sameTables,
         _ fetch: @escaping @Sendable (Database) throws -> Value,
         onError: @escaping @MainActor (any Error) -> Void,
         onChange: @escaping @MainActor (Value) async -> Void
     ) {
+        let observation = switch tracking {
+        case .sameTables: ValueObservation.trackingConstantRegion(fetch)
+        case .everyCommit: ValueObservation.tracking(region: .fullDatabase, fetch: fetch)
+        }
         replace(key) {
             do {
-                for try await value in ValueObservation.tracking(fetch).removeDuplicates().values(in: source) {
+                for try await value in observation.removeDuplicates().values(in: source) {
                     guard !Task.isCancelled else { return }
                     await onChange(value)
                 }

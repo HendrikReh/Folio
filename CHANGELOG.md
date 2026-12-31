@@ -8,6 +8,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ### Geändert
 
+- Bewertungen und Filterwechsel reagieren während eines Imports schneller. Abfragen für
+  Zeitleiste, Filtermenüs und Seitenleiste halten das Schreiben in den Katalog nicht mehr
+  auf. Bei 100.000 Fotos auf einem M4 Pro erscheint eine Bewertung nach rund 235 statt
+  640 bis 705 ms (p95).
 - Wöchentliche Release-Tests messen 100.000 erzeugte Fotos und Cache-Speicher und prüfen Parallelität sowie Wiederherstellung.
 - Pull Requests führen die lokalen Prüfungen auf einem GitHub-Mac mit erzeugten Testdaten aus. Die Release-Prüfung bleibt getrennt.
 - Handbücher erläutern die Grenzen reproduzierbarer RAW-Entwicklung und die Vergleichsprüfung bei einem Systemwechsel.
