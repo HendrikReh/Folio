@@ -703,6 +703,16 @@ Zu einer Messung gehört immer: Zahl und Art der Dateien, wo sie liegen (intern,
 extern, Netz), Release- oder Debug-Build, und ob es der erste Lauf war. Ein zweiter
 Lauf ist schneller, weil macOS die Dateien noch im Speicher hält.
 
+**Wöchentliche Prüfungen.** Montags um 04:17 UTC oder manuell unter Actions →
+Weekly Folio regressions startet der GitHub-Mac `python3 -B scripts/weekly_checks.py`.
+Die Zusammenfassung nennt ausgewählte Zeiten, Cache-Speicher und Ergebnisse
+für die Verdrängung bei knappem Cache, parallele Bildarbeit und Wiederherstellung.
+Derselbe Befehl gibt lokal Markdown aus. Jede Release-Testsuite erhält einen
+eigenen temporären Ordner. Der Lasttest erzeugt 100.000 Fotos mit der Grenze
+von 1000 ms. Alle Daten sind künstlich. Zeiten auf demselben Rechner bei
+ähnlicher Last vergleichen. Die Prüfung belastet den Cache, ohne den
+Arbeitsspeicher des Systems auszuschöpfen.
+
 ### Bildcache beim Blättern
 
 Starte `FOLIO_CACHE_PROFILE=1 swift test -c release -Xswiftc -enable-testing --filter CacheProfileTests`

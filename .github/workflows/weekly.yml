@@ -1,0 +1,27 @@
+name: Weekly Folio regressions
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: folio-weekly-regressions
+
+jobs:
+  synthetic:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Measure synthetic catalogs and exercise recovery
+        shell: bash
+        run: |
+          if [[ -d /Applications/Xcode_27.2.app/Contents/Developer ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          fi
+          python3 -B scripts/weekly_checks.py >> "$GITHUB_STEP_SUMMARY"
