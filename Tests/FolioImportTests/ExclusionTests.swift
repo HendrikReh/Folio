@@ -151,16 +151,17 @@ extension ImporterTests {
         #expect(try await excluded().isEmpty)
     }
 
-    /// Folio has no way to remove a photo from the disk, and none may come back.
-    @Test func noCodeMovesFilesToTheTrash() throws {
-        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appending(path: "Sources")
-        let paths = try FileManager.default.subpathsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") }
-        #expect(paths.count > 50)
-        for path in paths {
-            let code = try String(contentsOf: sources.appending(path: path), encoding: .utf8)
-            #expect(!code.contains("trashItem") && !code.contains(".recycle("), "\(path)")
-        }
+    @Test func retryingExclusionLeavesOriginalAndSidecarAlone() async throws {
+        try makeJPEG(named: "one.jpg", date: "2016:08:14 10:00:00")
+        try sidecar(["Island"]).write(to: photos.appending(path: "one.jpg.xmp"))
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        try await reject("one.jpg")
+        let ids = try await grid().map(\.id)
+        let before = try files()
+        #expect(try await catalog.excludeRejected(assetIds: ids) == 1)
+        #expect(try await catalog.excludeRejected(assetIds: ids) == 0)
+        #expect(try files() == before)
+        #expect(try await excluded() == ["one.jpg"])
     }
 
     @Test func copiesOfAFileAreFoundAsDuplicates() async throws {

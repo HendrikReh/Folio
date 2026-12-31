@@ -1413,8 +1413,13 @@ How the tests run and what they cover is in the
 - Swift Testing: `import Testing`, `@Suite`, `@Test`, `#expect`.
 - Every test works in a temporary folder with a catalog of its own. The importer
   tests make their JPEGs with EXIF themselves.
-- `noCodeMovesFilesToTheTrash` fails when code in `Sources` calls
-  `FileManager.trashItem`.
+- Run `./scripts/check-architecture.sh` with full Xcode. The local and PR
+  checks run it automatically. SwiftPM supplies the target graph. Xcode’s
+  SwiftParser and SwiftSyntax inspect imports and direct calls, including
+  trash operations, moving or deleting named source URLs, blocking picture
+  work in tasks, required keys in stored settings and literal SwiftUI titles.
+  Positive and negative snippets run first. This cannot trace aliases or
+  indirect calls. Keep the disk comparisons in `ExclusionTests.swift`.
 - No test starts a program. `ExternalSender` gets a `launch` closure of its own.
 - Faces are written with `People.keep` and hand-made feature prints
   (`PhotoAnalysis.pack`) instead of running Vision.

@@ -107,7 +107,7 @@ Folio cannot repair such a file. Put an intact copy in its place and choose **Ch
 
 # Checking a change
 
-Use disposable copies for AUF-1 through AUF-9. AUF-2 confirms that files, XMP files and the macOS Trash stay as they were. `noCodeMovesFilesToTheTrash` guards this in the source code.[^plan][^tests]
+Use disposable copies for AUF-1 through AUF-9. AUF-2 confirms that files, XMP files and the macOS Trash stay as they were. The cited revision used `noCodeMovesFilesToTheTrash`.[^plan][^tests] The current [architecture check](../../scripts/architecture.swift) inspects calls, and [exclusion tests](../../Tests/FolioImportTests/ExclusionTests.swift) compare files on disk.
 [^manual]: [docs/Manual.md lines 434–478](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/Manual.md?plain=1#L434-L478)
 [^hash]: [Sources/FolioImport/ImageReader.swift lines 410–430](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ImageReader.swift#L410-L430)
 [^verify]: [Sources/FolioCatalog/DuplicateVerification.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/DuplicateVerification.swift)

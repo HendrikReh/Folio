@@ -1524,8 +1524,14 @@ Wie die Tests laufen und was sie abdecken, steht im
 - Swift Testing: `import Testing`, `@Suite`, `@Test`, `#expect`.
 - Jeder Test arbeitet in einem temporären Ordner mit einem eigenen Katalog. Die
   Importer-Tests erzeugen ihre JPEGs mit EXIF selbst.
-- `noCodeMovesFilesToTheTrash` schlägt fehl, wenn Code in `Sources`
-  `FileManager.trashItem` aufruft.
+- Mit vollständigem Xcode `./scripts/check-architecture.sh` aufrufen.
+  Die lokale Prüfung und Pull Requests starten das Skript automatisch.
+  SwiftPM liefert den Abhängigkeitsgraphen. SwiftParser und SwiftSyntax
+  aus Xcode prüfen Importe und direkte Aufrufe für Papierkorb, Verschieben
+  oder Löschen benannter Quelldateien, blockierende Bildarbeit in Tasks,
+  Pflichtfelder in gespeicherten Einstellungen und feste SwiftUI-Titel.
+  Positive und negative Beispiele laufen zuerst. Indirekte Aufrufe und
+  Aliase bleiben unerkannt. Dateivergleiche in `ExclusionTests.swift` beibehalten.
 - Kein Test startet ein Programm. `ExternalSender` bekommt einen eigenen
   `launch`-Abschluss.
 - Gesichter werden mit `People.keep` und selbst gebauten Merkmalsvektoren
