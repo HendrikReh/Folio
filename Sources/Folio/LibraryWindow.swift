@@ -16,15 +16,36 @@ final class GridSnapshot: Sendable {
 
     let rows: [GridPhoto]
     let order: Order
+    /// When the read of the rows began. What was committed later may be missing in them.
+    let readAt: ContinuousClock.Instant
 
-    init(_ rows: [GridPhoto] = [], previous: GridSnapshot? = nil) {
+    init(_ rows: [GridPhoto] = [], previous: GridSnapshot? = nil, readAt: ContinuousClock.Instant = .now) {
         self.rows = rows
+        self.readAt = readAt
         if let previous, rows.count == previous.rows.count,
            zip(rows, previous.rows).allSatisfy({ $0.id == $1.id }) {
             order = previous.order
         } else {
             order = Order(rows)
         }
+    }
+
+    /// The same photos in the same order, with the badges a command has just written.
+    /// Whether they still belong here is for the next read to say.
+    func showing(_ change: LibraryChange) -> GridSnapshot {
+        var rows = rows
+        func set<Value>(_ values: [Int64: Value], _ badge: WritableKeyPath<GridPhoto, Value>) {
+            for (id, value) in values {
+                if let index = order.positions[id] { rows[index][keyPath: badge] = value }
+            }
+        }
+        switch change {
+        case .rating(let values): set(values, \.rating)
+        case .flag(let values): set(values, \.flag)
+        case .colorLabel(let values): set(values, \.colorLabel)
+        case .paste, .rotate, .settings, .collectionPlace, .groupPlace: return self
+        }
+        return GridSnapshot(rows, previous: self, readAt: readAt)
     }
 }
 
@@ -48,6 +69,8 @@ final class LibraryWindow {
     @ObservationIgnored private var successors: [Int64: Int64] = [:]
     @ObservationIgnored var photosToSelect: [ImportedPhotos.Photo] = []
     private(set) var grid = GridSnapshot()
+    /// Badges written here that a read begun before their commit does not know yet.
+    @ObservationIgnored private var written: [(change: LibraryChange, at: ContinuousClock.Instant)] = []
     private(set) var generation = 0
     private var displayedGeneration: Int?
     var isCurrent: Bool { generation == displayedGeneration && searchText == filter.text }
@@ -62,10 +85,20 @@ final class LibraryWindow {
 
     func accept(_ result: GridSnapshot, generation: Int, mode: ViewMode = .grid) -> Bool {
         guard generation == self.generation else { return false }
-        grid = result
+        written.removeAll { $0.at <= result.readAt }
+        grid = written.reduce(result) { $0.showing($1.change) }
         displayedGeneration = generation
         reconcileSelection(in: mode)
         return true
+    }
+
+    /// Shows a committed command at once. Reading 100,000 rows again takes several times
+    /// as long as the command. That read follows and decides about filters and stacks.
+    func show(_ change: LibraryChange, committed: ContinuousClock.Instant = .now) {
+        let shown = grid.showing(change)
+        guard shown !== grid else { return }
+        written.append((change, committed))
+        grid = shown
     }
 
     var focusedPhoto: GridPhoto? {

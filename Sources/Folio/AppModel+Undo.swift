@@ -22,6 +22,7 @@ extension AppModel {
                 return try change.apply(db)
             }
             record?(.committed)
+            self?.library.show(change)
             if change.needsRendering { self?.startEditRendering() }
         }
         undoManager?.registerUndo(withTarget: self) { model in

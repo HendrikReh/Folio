@@ -51,6 +51,14 @@ final class CatalogObservations {
         }
     }
 
+    /// Rows with the time their read began. Equal rows are the same result.
+    private struct GridRead: Sendable, Equatable {
+        let rows: [GridPhoto]
+        let start: ContinuousClock.Instant
+
+        static func == (a: Self, b: Self) -> Bool { a.rows == b.rows }
+    }
+
     /// Build the ID index away from the main actor. Only the current query
     /// may publish the result, even if a replacement arrived during indexing.
     func observeGrid(
@@ -61,16 +69,17 @@ final class CatalogObservations {
     ) {
         let record = InteractionStage.record
         var previous = initial
-        let fetch: @Sendable (Database) throws -> [GridPhoto] = { db in
+        let fetch: @Sendable (Database) throws -> GridRead = { db in
             record?(.reading)
             defer { record?(.fetched) }
-            return try GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing)
+            let start = ContinuousClock.now
+            return try GridRead(rows: GridPhoto.fetchGrid(db, filter: filter, collapsingStacks: collapsing), start: start)
         }
-        let publish: @MainActor ([GridPhoto]) async -> Void = { rows in
+        let publish: @MainActor (GridRead) async -> Void = { read in
             let snapshot = await Task.detached { [previous] in
                 record?(.indexing)
                 defer { record?(.indexed) }
-                return GridSnapshot(rows, previous: previous)
+                return GridSnapshot(read.rows, previous: previous, readAt: read.start)
             }.value
             guard !Task.isCancelled else { return }
             previous = snapshot

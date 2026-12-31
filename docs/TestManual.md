@@ -752,8 +752,8 @@ commit including return to the main actor. Both commands then wait for
 the first observation signal and reader, fetch rows, dispatch and build
 the snapshot, publish it and update the window. Each field names the end
 of its interval. The last interval includes polling.
-If an existing import observation shows the badge before the new subscription
-publishes, `observed` covers the whole interval from the transaction body’s
+Folio normally shows the badge right after the commit, before the new subscription
+publishes. `observed` then covers the whole interval from the transaction body’s
 end to the badge. The benchmark keeps that sample without waiting for the
 writer to resume or attributing the later query to the visible change.
 
