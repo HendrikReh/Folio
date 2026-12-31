@@ -921,7 +921,9 @@ steht, ist bekannt und kein Fehler.
 ## 11. Freigabe vor einem Release
 
 - [ ] `swift build -c release` läuft ohne Fehler.
-- [ ] Mit `python3 scripts/release.py build` das Paket bauen. Für die folgenden
+- [ ] `python3 scripts/release_report.py` ausführen und `.build/release-report.json` sichern.
+      Commit und fehlende Prüfungen kontrollieren. Nach Veröffentlichung
+      `python3 scripts/release_report.py --verify vX.Y.Z` vom sauberen Release-Tag ausführen. Für die folgenden
       Tests die entpackte App verwenden. Nach Veröffentlichung das Mac-ZIP und
       `SHA256SUMS` herunterladen und im Download-Ordner mit
       `shasum -a 256 -c SHA256SUMS` prüfen.
