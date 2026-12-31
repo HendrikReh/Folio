@@ -1689,6 +1689,46 @@ func temporaryCatalogRoot() -> URL {
         #expect(seen == [0, 2])
     }
 
+    /// GRDB can read an observed query again on the writer, inside the commit that
+    /// changed it. A rating then waited for the timeline and the menus of an import.
+    @Test func observedQueriesLeaveTheWriterFree() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let onReader = Mutex<[Bool]>([])
+        for tracking in CatalogObservations.Tracking.allCases {
+            onReader.withLock { $0 = [] }
+            var seen: [Int] = []
+            model.observe(.people, tracking: tracking, { db in
+                onReader.withLock { $0.append(db.configuration.readonly) }
+                return try Int.fetchOne(db, sql: "SELECT SUM(rating) FROM asset") ?? 0
+            }) { seen.append($1) }
+            try await until { seen == [0] }
+            try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = 2") }
+            try await until { seen.last == 4 }
+            #expect(onReader.withLock { $0.count >= 2 && $0.allSatisfy { $0 } })
+            try await catalog.dbPool.write { db in try db.execute(sql: "UPDATE asset SET rating = 0") }
+            try await until { seen.last == 0 }
+        }
+    }
+
+    /// The rule of a smart collection decides which tables its count reads.
+    @Test func aCollectionFollowsTablesItsNewRuleReads() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let id = ids[0]
+        let smart = try await catalog.dbPool.write { db in
+            try PhotoCollection.create(db, name: "Smart", rule: PhotoFilter(minimumRating: 1))
+        }
+        model.observeCatalog()
+        try await until { model.collections.map(\.photoCount) == [0] }
+        let keyword = try await catalog.dbPool.write { db in
+            let keyword = try #require(try Keyword.findOrCreate(db, name: "Harbour"))
+            try PhotoCollection.update(db, id: smart, name: "Smart", rule: PhotoFilter(keywordId: keyword))
+            return keyword
+        }
+        try await until { model.collections.first?.rule?.keywordId == keyword }
+        try await catalog.dbPool.write { db in try Keyword.assign(db, keywordId: keyword, to: [id]) }
+        try await until { model.collections.map(\.photoCount) == [1] }
+    }
+
     @Test func aNewObservationEndsTheOneBefore() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let count: @Sendable (Database) throws -> Int = { try Int.fetchOne($0, sql: "SELECT SUM(rating) FROM asset") ?? 0 }

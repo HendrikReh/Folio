@@ -998,6 +998,12 @@ These rules came out of bugs, and the code does not show them by itself.
   This service runs the GRDB streams, skips identical results and builds grid
   snapshots off the main actor. `AppModel` connects those results to the window
   and jobs. Sidecar errors go to their own status message.
+  Observed queries run again on a reader, never inside a commit. Without a fixed
+  region GRDB would run them on the writer. With 100,000 photos an import and every
+  rating beside it then waited for the timeline, the menus and the sidebar counts.
+  `CatalogObservations.Tracking` names the commits a query follows. `sameTables`
+  suits a query that reads the same tables whatever it finds. If its rows decide
+  what it reads next, as the rules of smart collections do, it needs `everyCommit`.
   During import the grid observes database changes as signals and keeps only
   the latest one. It waits between reads before running SQL. A new filter,
   a successful queued write or an import state change replaces the reader
