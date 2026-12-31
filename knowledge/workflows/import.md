@@ -5,6 +5,9 @@ description: "Trace how photos are chosen, copied and read, why a repeated impor
 tags: [import, copying, memory-card, apple-photos, keywords, exif, xmp, volumes, thumbnails, dng]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-29T17:30:00Z" }
 sources:
+  - id: candidates
+    resource: "https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/FolioImport/ImportCandidates.swift"
+    title: "Sources/FolioImport/ImportCandidates.swift at f605d0e"
   - id: scan
     resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/Scanner.swift"
     title: "Sources/FolioImport/Scanner.swift"
@@ -108,7 +111,7 @@ Keywords in the field at the bottom go to every photo this import reads, besides
 
 For a memory card the preview has **Copy** chosen already. That is a removable medium or a volume with a `DCIM` folder at its root. `PhotoCopier` groups a RAW, the JPEG of the same name and their XMP files into one shot that shares folder and name.[^copier][^copying]
 
-1. `KnownContent` compares size, beginning and end of a file with the whole catalog. Photos it knows are not ticked, whatever they are called. It misses damage in between, and a photo known only from the card itself does not count. If the file in the catalog is marked as [damaged](cleanup.md), an intact photo counts as new.[^known][^copying]
+1. `KnownContent` uses size and the beginning and end of the file to find candidates. Folio confirms a copy only after comparing every byte with a separate, reachable catalog file outside the card. An offline drive or a difference in the middle leaves the photo suggested for copying unless it was excluded.[^candidates]
 2. Each copy is written as `Folio-<UUID>.partial`, read back and compared by SHA-256 with what was read from the source. A copy that differs is discarded and reported.[^copier][^copying]
 3. Only then does it get its name. Folio never replaces a file. If another photo has that name, the whole shot gets a number, such as `IMG_0001-2`.[^copier][^manual]
 4. After every 64 photos the copies go through the same import as other files.[^work][^copying]
@@ -175,3 +178,4 @@ A RAW that lacks its end still comes in, because what is left of it may be all t
 [^photos]: [Sources/FolioImport/ApplePhotos.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioImport/ApplePhotos.swift)
 [^photosguide]: [docs/DeveloperGuide.md lines 398–420](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L398-L420)
 [^check]: [Sources/FolioRender/OriginalCheck.swift](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioRender/OriginalCheck.swift)
+[^candidates]: [Sources/FolioImport/ImportCandidates.swift at f605d0e](https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/FolioImport/ImportCandidates.swift)

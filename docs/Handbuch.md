@@ -1212,6 +1212,9 @@ Formaten Metadaten aus Foto und Katalog weg. Dabei ignoriert Folio `--name`
 und `--watermark`. Gesichter und Orte können erkennbar bleiben. Mit
 `--no-metadata` allein bleiben Dateinamen und Wasserzeichen wie gewählt.
 
+Setze für die Backup-Beispiele `backup` auf den von `backup create` ausgegebenen Dateipfad.
+Beende Folio vor der Wiederherstellung. Übergib Fotos nur aus einem vertrauenswürdigen Katalog.
+
 ```bash
 folio-cli import /Volumes/Fotos/2016            # Ordner einlesen, mit Zeitmessung
 folio-cli import --include-excluded /Volumes/Fotos/2016   # auch ausgeschlossene Fotos
@@ -1231,8 +1234,9 @@ folio-cli export --to ~/Desktop/PNG --picked --format png --png-depth 16   # PNG
 folio-cli sidecars on                           # Sidecars einschalten
 folio-cli sidecars write --all                  # alle Sidecars neu schreiben
 folio-cli backup create --keep 10               # Backup schreiben, zehn behalten
-folio-cli backup verify                         # Katalog prüfen
-folio-cli backup restore <Datei>                # Backup zurückholen
+folio-cli backup verify                         # laufenden Katalog prüfen
+folio-cli backup verify "$backup"               # Backupdatei prüfen
+folio-cli backup restore "$backup"              # bei beendetem Folio wiederherstellen
 folio-cli analyze                               # Bildanalyse für alle Fotos
 folio-cli similar IMG_0042.CR2                  # ähnliche Fotos nennen
 folio-cli people faces IMG_0042.CR2             # Gesichter eines Fotos, nummeriert
@@ -1242,6 +1246,7 @@ folio-cli people list                           # alle Personen
 folio-cli caption IMG_0042.CR2 --title "Am Strand"   # Titel setzen, ohne Option zeigen
 folio-cli export --to ~/Desktop/Netz --picked --no-location --no-people   # ohne Ort und Personen
 folio-cli external list                         # externe Entwickler und offene Übergaben
+folio-cli external send --developer Affinity --picked --dry-run   # Vorschau ohne Start von Affinity
 folio-cli external send --developer Affinity --picked   # entwickelte Fotos in Affinity öffnen
 folio-cli external collect                      # Ergebnisse abholen, gesicherte TIFFs neu lesen
 folio-cli external collect --all                # auch ältere Ergebnisse suchen

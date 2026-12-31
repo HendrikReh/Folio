@@ -6,6 +6,15 @@ resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba
 tags: [cli, argument-parser, automation, uuid, export, backups, locking]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-29T17:30:00Z" }
 sources:
+  - id: private
+    resource: "https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/ExportCommands.swift"
+    title: "Sources/folio-cli/ExportCommands.swift at f605d0e"
+  - id: handoff
+    resource: "https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/ExternalCommands.swift"
+    title: "Sources/folio-cli/ExternalCommands.swift at f605d0e"
+  - id: opening
+    resource: "https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/FolioCLI.swift"
+    title: "Sources/folio-cli/FolioCLI.swift at f605d0e"
   - id: root
     resource: "https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/FolioCLI.swift"
     title: "Sources/folio-cli/FolioCLI.swift"
@@ -74,7 +83,7 @@ sources:
     title: "Sources/folio-cli/ImportCommands.swift lines 128–169"
 ---
 
-Run `swift run -c release folio-cli` followed by a command, or use the built executable. Pass `--catalog` after the command and any subcommand on each invocation to work with an [isolated package](../playbooks/setup.md). Without the option every command uses `~/Pictures/Folio/Folio.folio`, whichever [catalog](../catalog/switching.md) the app has open. The app’s `FOLIO_CATALOG` variable does not select a CLI database. Check the path you type: where no catalog is, the CLI makes an empty one. `FOLIO_LANGUAGE=en` or `de` selects output language.[^root][^manual][^build][^init]
+Run `swift run -c release folio-cli` followed by a command, or use the built executable. Pass `--catalog` after the command and any subcommand on each invocation to work with an [isolated package](../playbooks/setup.md). Without the option every command uses `~/Pictures/Folio/Folio.folio`, whichever [catalog](../catalog/switching.md) the app has open. The app’s `FOLIO_CATALOG` variable does not select a CLI database. Only `import` creates a missing catalog. Queries and exports leave pending restores and schema upgrades to Folio.[^opening] `FOLIO_LANGUAGE=en` or `de` selects output language.[^root][^manual][^build][^init]
 
 # Command map
 
@@ -112,7 +121,7 @@ For `import` and `export`, read the summary **and** the exit status. Folio finis
 | `--png-depth` other than 8 or 16 | 64, before any file is written [^tests] |
 | `--subfolders` or `--rename` without `--copy-to`, `--start` or `--digits` without `{seq}` | 64, before anything is read [^importcmd] |
 
-The `external` commands first take over changes from the [list of developers shared by all catalogs](../catalog/switching.md), but only for a catalog the app has already joined to it. `FOLIO_SHARED` names another list. If the list cannot be read, the command says so and uses the developers in the catalog.[^external][^shared]
+`external list` and `external send --dry-run` use the developers already in the catalog. Sending requires a narrowing filter such as `--picked`, even for a dry run. A real send and `external collect` require trust and can sync changes from the [list of developers shared by all catalogs](../catalog/switching.md), but only for a catalog the app has already joined to it. `FOLIO_SHARED` names another list. If the list cannot be read, the command says so and uses the developers in the catalog.[^external][^shared][^handoff]
 
 # When a restore reports that the catalog is in use
 
@@ -129,11 +138,11 @@ swift run folio-cli export --catalog "$catalog" --all --to "$output" \
 swift run folio-cli sidecars status --catalog "$catalog"
 ```
 
-To export only picked photos as [DNG](dng.md) files with numbered names and source metadata omitted, mark the photos as picked first.[^manual][^exportcmd]
+To export only picked photos as [DNG](dng.md) files with numbered names and metadata and watermarks omitted, mark the photos as picked first.[^private]
 
 ```bash
 swift run folio-cli export --catalog "$catalog" --picked --to "$output" \
-  --format dng --no-metadata --name '{seq}'
+  --format dng --private
 ```
 
 To copy a memory card into folders by day and number the photos, set `card` to its `DCIM` folder and `archive` to an existing folder of yours. Folio only reads the card.[^importcmd][^manual]
@@ -193,3 +202,6 @@ swift run folio-cli backup verify --catalog "$catalog"
 [^init]: [Sources/FolioCatalog/Catalog.swift lines 18–64](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/FolioCatalog/Catalog.swift#L18-L64)
 [^shared]: [docs/DeveloperGuide.md lines 315–326](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/docs/DeveloperGuide.md?plain=1#L315-L326)
 [^checkcmd]: [Sources/folio-cli/ImportCommands.swift lines 128–169](https://github.com/HendrikReh/Folio/blob/2b26be9e31a99a8d2574c7abcaba64fda65225c4/Sources/folio-cli/ImportCommands.swift#L128-L169)
+[^opening]: [Sources/folio-cli/FolioCLI.swift at f605d0e](https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/FolioCLI.swift)
+[^handoff]: [Sources/folio-cli/ExternalCommands.swift at f605d0e](https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/ExternalCommands.swift)
+[^private]: [Sources/folio-cli/ExportCommands.swift at f605d0e](https://github.com/HendrikReh/Folio/blob/f605d0eed581a37bbe177d4448c8166d19b18f65/Sources/folio-cli/ExportCommands.swift)

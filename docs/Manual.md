@@ -1147,6 +1147,9 @@ metadata in all formats. It overrides `--name` and `--watermark`. Faces and
 places may still be recognizable. Use `--no-metadata` alone to keep your chosen
 filenames and watermark.
 
+For the backup examples, set `backup` to the file path printed by `backup create`.
+Quit Folio before restoring. Only send photos from a catalog you trust.
+
 ```bash
 folio-cli import /Volumes/Photos/2016           # import a folder, timed
 folio-cli import --include-excluded /Volumes/Photos/2016   # excluded photos as well
@@ -1166,8 +1169,9 @@ folio-cli export --to ~/Desktop/PNG --picked --format png --png-depth 16   # PNG
 folio-cli sidecars on                           # switch sidecars on
 folio-cli sidecars write --all                  # write every sidecar again
 folio-cli backup create --keep 10               # write a backup, keep ten
-folio-cli backup verify                         # check the catalog
-folio-cli backup restore <file>                 # bring a backup back
+folio-cli backup verify                         # check the live catalog
+folio-cli backup verify "$backup"               # check the backup file
+folio-cli backup restore "$backup"              # restore with Folio closed
 folio-cli analyze                               # image analysis for all photos
 folio-cli similar IMG_0042.CR2                  # list similar photos
 folio-cli people faces IMG_0042.CR2             # a photo's faces, numbered
@@ -1177,6 +1181,7 @@ folio-cli people list                           # everyone named
 folio-cli caption IMG_0042.CR2 --title "At the beach"   # set the title, show it without options
 folio-cli export --to ~/Desktop/Web --picked --no-location --no-people   # without place and people
 folio-cli external list                         # external developers and open hand-overs
+folio-cli external send --developer Affinity --picked --dry-run   # preview without launching Affinity
 folio-cli external send --developer Affinity --picked   # open developed photos in Affinity
 folio-cli external collect                      # collect results, read saved TIFFs again
 folio-cli external collect --all                # look for older results too
