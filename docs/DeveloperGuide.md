@@ -1124,12 +1124,21 @@ sidecars.
   `@AppStorage` keys that views and menus share. The filmstrip has two of them, one
   for Grid (off by default) and one for Loupe and Develop. Use `BarButtonStyle` for
   the buttons in these bars and check each bar at 900 × 600 in German.
-- **Sidebar rows need ids of their own.** All sections share one `List`, and every
+- **Sidebar rows need ids of their own.** All sections share one list, and every
   catalog table counts from 1. Give each `ForEach` the row's `SidebarSelection` as
   id (`sidebarRow`), or a collection takes the place of the folder with the same
   number. Show counts with `countBadge`, because `badge(_: Int)` groups digits as in
   the Mac's region. Groups of collections nest `DisclosureGroup`s, and which ones are
   folded is stored for each catalog under its path (`collapsedCollectionGroups`).
+- **Use `SteadyList` instead of `List`.** SwiftUI lets NSTableView estimate row heights.
+  The table reads them in batches of at most 200 neighbouring rows, and after each batch
+  it needs the height of the last row to resize itself. If that one is still unknown, the
+  table reads it from within the first look-up. macOS 27.3 logs “reentrant operation in
+  its NSTableView delegate” and announces an assertion failure for a future version. This
+  happens when a list starts with more than 200 rows, for example when the sidebar of a
+  large catalog is shown again, and when rows come in at the end and elsewhere at once.
+  `SteadyList` starts with an empty last row that is measured before the others come in.
+  `ListReentryTests` reads the process's log for the warning.
 - **Dragging in the sidebar** uses `.itemProvider`, which leaves a click to the list,
   and one `CollectionDrop` for each row. `CollectionDrag.item` remembers what was picked
   up, so a row can refuse it while the pointer is still moving. macOS drops a drag whose
@@ -1435,7 +1444,8 @@ How the tests run and what they cover is in the
   checks run it automatically. SwiftPM supplies the target graph. Xcode’s
   SwiftParser and SwiftSyntax inspect imports and direct calls, including
   trash operations, moving or deleting named source URLs, blocking picture
-  work in tasks, required keys in stored settings and literal SwiftUI titles.
+  work in tasks, required keys in stored settings, literal SwiftUI titles and
+  `List` outside `SteadyList`.
   Positive and negative snippets run first. This cannot trace aliases or
   indirect calls. Keep the disk comparisons in `ExclusionTests.swift`.
 - No test starts a program. `ExternalSender` gets a `launch` closure of its own.

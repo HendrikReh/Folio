@@ -202,7 +202,7 @@ struct LibrarySidebar: View {
                 NavigatorPreview()
             }
             // Folding the selected row out of sight must not clear the scope.
-            List(selection: Binding(get: { model.selection }, set: { if let scope = $0 { model.selection = scope } })) {
+            SteadyList(selection: Binding(get: { model.selection }, set: { if let scope = $0 { model.selection = scope } })) {
                 LibrarySection(title: L10n.text("Katalog", en: "Catalog"), expanded: $catalog) {
                     Label(L10n.text("Alle Fotos", en: "All Photos"), systemImage: "photo.on.rectangle")
                         .countBadge(model.totalCount)

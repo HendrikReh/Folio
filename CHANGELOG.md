@@ -69,6 +69,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   geht nur nach Größe, erstem und letztem Megabyte; eine der Dateien kann dazwischen
   beschädigt sein. Die ganzen Dateien vergleicht erst „Überzählige ablehnen“; das sagt
   jetzt auch die Rückfrage.
+- Lange Listen lösen in macOS 27 keine Warnung vor verschachtelten Zugriffen mehr aus, etwa
+  beim Wiedereinblenden der Seitenleiste mit mehr als 200 Zeilen. Apple kündigt an, dass
+  Programme an dieser Stelle künftig abbrechen.
 
 ## [0.13.0] – 2026-12-29
 
