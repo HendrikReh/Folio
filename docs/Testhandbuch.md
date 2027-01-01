@@ -774,8 +774,8 @@ Beide Befehle warten dann auf das erste Beobachtungssignal und die
 Leseverbindung, lesen die Zeilen, starten und erstellen den Snapshot,
 veröffentlichen ihn und aktualisieren das Fenster. Jedes Feld benennt das
 Ende seines Abschnitts. Der letzte enthält auch die Abfrage der Anzeige.
-Zeigt die laufende Importbeobachtung die Sterne vor dem neuen Abonnement,
-umfasst `observed` die gesamte Zeit vom Ende des Transaktionsinhalts bis zur
+Normalerweise zeigt Folio die Sterne gleich nach dem Commit, vor dem neuen Abonnement.
+Dann umfasst `observed` die gesamte Zeit vom Ende des Transaktionsinhalts bis zur
 Anzeige. Der Versuch zählt mit, ohne auf die Rückkehr des Schreibvorgangs zu
 warten oder die spätere Abfrage der sichtbaren Änderung zuzurechnen.
 

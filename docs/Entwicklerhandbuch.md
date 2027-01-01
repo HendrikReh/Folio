@@ -1086,7 +1086,11 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   Auswahl erhalten.
   Eine neue Abfrage bricht die vorige ab. Nach Abbruch
   werden Ergebnisse und Fehler verworfen. Das Raster prüft nach dem Aufbau des
-  Snapshots zusätzlich die Fenstergeneration. Erst nach erfolgreichem Neustart
+  Snapshots zusätzlich die Fenstergeneration. Bewertungen, Markierungen und
+  Farbetiketten warten nicht auf diese Abfrage: `LibraryWindow.show` setzt sie gleich
+  nach ihrem Commit in den Snapshot ein und behält sie auf Ergebnissen, deren Abfrage
+  früher begann. Welche Fotos der Filter zeigt, entscheidet weiterhin die nächste
+  Abfrage. Erst nach erfolgreichem Neustart
   wartet Folio beim Beenden auf alle Leser, auch auf ersetzte Tasks. Die Freigabe
   der Sitzung bricht die Tasks ebenfalls ab.
 - **Wie viel gleichzeitig läuft, entscheidet sonst der Aufrufer.** Der
@@ -1166,7 +1170,7 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   `CatalogWrites` ordnet Speichern, Rückgängig und Wiederholen je Sitzung.
   Der Importtest setzt `InteractionStage.record` für einen einzelnen Befehl.
   Bei GRDB und abgelösten Tasks muss der tasklokale Callback explizit
-  übergeben werden. Nur der Test erfasst Zeitstempel.
+  übergeben werden. Zeiten für diese Abschnitte erfasst nur der Test.
   `LibraryChange` erfasst die bisherigen Werte der ursprünglichen IDs in derselben
   Transaktion. Rückgängig wird sofort registriert und liest diese Werte erst,
   wenn es an der Reihe ist. Rendern wartet auf offene Schreibvorgänge, Beenden

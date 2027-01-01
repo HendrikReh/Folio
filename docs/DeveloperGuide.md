@@ -1010,7 +1010,10 @@ These rules came out of bugs, and the code does not show them by itself.
   immediately. Refreshing the same query preserves its selection generation.
   Replacing a query cancels the previous task. Callbacks discard cancelled results
   and errors, and the grid also checks the window generation after building its
-  snapshot. Shutdown waits for all readers, including replaced tasks, only after
+  snapshot. Ratings, flags and color labels do not wait for that read:
+  `LibraryWindow.show` puts them on the snapshot right after their commit and keeps
+  them on top of results whose read began earlier. The next read still decides which
+  photos the filter lets through. Shutdown waits for all readers, including replaced tasks, only after
   a successful relaunch. Dropping the session also cancels the tasks.
 - **Beyond that, the caller decides how much runs at once.** The preview generator,
   making thumbnails again, smart previews and the analysis work in groups of at
@@ -1081,7 +1084,7 @@ sidecars.
   Each session orders saves, undo and redo through `CatalogWrites`.
   The import benchmark scopes `InteractionStage.record` to a single command.
   Capture this task-local callback explicitly across GRDB and detached tasks.
-  Only the test takes timestamps.
+  Only the test records times for these stages.
   `LibraryChange` captures prior values for the original IDs in its transaction.
   Undo registers immediately and reads that inverse when its turn arrives.
   Rendering awaits pending saves. Termination also drains follow-up writes. `finishImport` refreshes
