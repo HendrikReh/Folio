@@ -108,6 +108,93 @@ func temporaryCatalogRoot() -> URL {
         #expect(window.focusedID == last && window.selectedIDs == [last])
     }
 
+    /// Once the command is saved nothing waits for the grid any more, also when undone.
+    @Test func savedBadgesNeedNoNewRead() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.library.isCurrent }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        model.undoManager = manager
+        let id = ids[0]
+        model.select([id], clicked: id)
+        // Without observations only the command itself can change what the window shows.
+        await model.session?.observations.finish()
+        manager.beginUndoGrouping()
+        model.perform(.rate(4))
+        manager.endUndoGrouping()
+        await model.pendingWrite?.value
+        #expect(model.items.map(\.rating) == [4, 0] && model.focusedPhoto?.rating == 4)
+        manager.undo()
+        await model.pendingWrite?.value
+        #expect(model.items.map(\.rating) == [0, 0])
+        #expect(try await catalog.dbPool.read { try Asset.fetchOne($0, key: id)?.rating } == 0)
+    }
+
+    @Test func aCommandShowsBeforeTheGridIsReadAgain() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await until { model.library.isCurrent }
+        let window = LibraryWindow()
+        let start = ContinuousClock.now
+        let old = GridSnapshot(model.library.grid.rows, readAt: start)
+        #expect(window.accept(old, generation: window.beginQuery()))
+        let (first, second) = (ids[0], ids[1])
+        func ratings() -> [Int?] { [first, second].map { window.photo(withID: $0)?.rating } }
+
+        window.show(.rating([first: 5]), committed: start + .seconds(1))
+        window.show(.flag([first: .picked, -1: .picked]), committed: start + .seconds(1))
+        window.show(.colorLabel([first: .red]), committed: start + .seconds(1))
+        #expect(ratings() == [5, 0])
+        #expect(window.photo(withID: first)?.flag == .picked && window.photo(withID: first)?.colorLabel == .red)
+        // The same photos in the same order: the grid keeps its selection and position.
+        #expect(window.grid.order === old.order)
+
+        // This read began between the two commits, so it lacks the second one.
+        window.show(.rating([second: 3]), committed: start + .seconds(3))
+        let between = GridSnapshot(old.showing(.rating([first: 5])).rows, previous: old, readAt: start + .seconds(2))
+        #expect(window.accept(between, generation: window.generation))
+        #expect(ratings() == [5, 3])
+
+        // The catalog has the last word, here after a change by another program.
+        let latest = GridSnapshot(old.showing(.rating([first: 1, second: 2])).rows, previous: old,
+                                  readAt: start + .seconds(4))
+        #expect(window.accept(latest, generation: window.generation))
+        #expect(ratings() == [1, 2])
+        window.show(.collectionPlace(1, group: nil))
+        #expect(window.grid === latest)
+    }
+
+    /// The window shows the new stars at once. Whether the photo still matches the filter,
+    /// and which one then stands for its stack, is up to the read that follows.
+    @Test func theNextReadDecidesAboutFiltersAndStacks() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ids = ids
+        try await catalog.dbPool.write { db in
+            try db.execute(sql: "UPDATE asset SET rating = 5")
+            _ = try PhotoStack.group(db, assetIds: ids)
+        }
+        model.stacksExpanded = false
+        model.filter.minimumRating = 4
+        try await until { model.library.isCurrent && model.items.map(\.id) == [ids[0]] }
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        model.undoManager = manager
+        model.select([ids[0]], clicked: ids[0])
+
+        manager.beginUndoGrouping()
+        model.perform(.rate(2))
+        manager.endUndoGrouping()
+        await model.pendingWrite?.value
+        try await until { model.items.map(\.id) == [ids[1]] }
+        #expect(model.items.map(\.rating) == [5])
+        // In the grid a photo that leaves the filter leaves the selection too.
+        #expect(model.library.focusedID == nil && model.selectedIDs.isEmpty)
+
+        manager.undo()
+        await model.pendingWrite?.value
+        try await until { model.items.map(\.id) == [ids[0]] }
+        #expect(model.items.map(\.rating) == [5])
+    }
+
     @Test func loupeObservesCaptionSavesAndFollowsFocus() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try await until { model.library.isCurrent }
