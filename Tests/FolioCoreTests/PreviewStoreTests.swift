@@ -82,6 +82,22 @@ import Testing
         #expect(store.has(.full, for: "aa000000-1"))
     }
 
+    @Test func onlyAnotherFileHasAnotherNumber() throws {
+        let file = try put("aa000000-1", .standard, daysAgo: 10)
+        let number = try #require(store.fileNumber(.standard, for: "aa000000-1"))
+        store.markUsed(file)
+        #expect(store.fileNumber(.standard, for: "aa000000-1") == number)
+        #expect(store.fileNumber(.full, for: "aa000000-1") == nil)
+
+        // The way every preview is written: under another name, then renamed.
+        let next = file.deletingLastPathComponent().appending(path: "next.tmp")
+        try Data(contentsOf: file).write(to: next)
+        try #require(rename(next.path, file.path) == 0)
+        #expect(store.fileNumber(.standard, for: "aa000000-1") != number)
+        store.remove(for: "aa000000-1")
+        #expect(store.fileNumber(.standard, for: "aa000000-1") == nil)
+    }
+
     @Test func shrinkingRemovesWhatWasUsedLongestAgo() throws {
         try put("aa000000-1", .standard, bytes: 400, daysAgo: 3)
         try put("bb000000-2", .standard, bytes: 400, daysAgo: 30)

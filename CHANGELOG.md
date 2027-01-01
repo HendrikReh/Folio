@@ -22,6 +22,9 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 - Folio bewahrt unbekannte Einstellungen auch in verschachtelten Masken und in XMP-Dateien bei Änderungen der Bewertung.
 - Nicht unterstützte Bearbeitungen bleiben beim Öffnen, Einfügen, Drehen und Zurücksetzen geschützt. Entwickeln zeigt den Grund an.
 - Folio prüft die Prozessversion vor dem Rendern und meldet nicht unterstützte Bearbeitungen beim Export.
+- Die Lupe zeigt Fotos mit vorhandener Vorschau schneller. Sie liest die Vorschau gleich
+  beim Bildwechsel und dekodiert sie nur noch einmal. Beschädigte Vorschauen erkennt
+  Folio dabei und erstellt sie neu.
 - Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
 - Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
 - Sterne, Markierungen und Farbetiketten erscheinen im Raster, sobald sie gespeichert sind.

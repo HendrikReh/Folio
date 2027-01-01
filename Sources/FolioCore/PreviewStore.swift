@@ -99,6 +99,14 @@ public struct PreviewStore: Sendable, Hashable {
         FileManager.default.fileExists(atPath: url(for: assetUUID, level: level).path)
     }
 
+    /// Tells one preview file from the one that replaced it: every preview is written
+    /// under another name and renamed, so a new one never has the number of the old.
+    /// Noting its use leaves the number as it is. Nil if there is no such preview.
+    public func fileNumber(_ level: PreviewLevel, for assetUUID: String) -> UInt64? {
+        var info = stat()
+        return stat(url(for: assetUUID, level: level).path, &info) == 0 ? info.st_ino : nil
+    }
+
     /// Notes that a preview was used just now.
     public func markUsed(_ url: URL) {
         try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: url.path)

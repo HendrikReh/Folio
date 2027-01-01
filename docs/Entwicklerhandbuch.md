@@ -1115,6 +1115,15 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   Auflösung. Beim Bildwechsel entfallen wartende Aufträge. Warten beide
   Gruppen, kommen Lupe und übrige Arbeit abwechselnd zum Zug. Laufende
   Dekodierungen enden regulär. Die Ansicht verwirft veraltete Ergebnisse.
+  Die Lupe liest die Standardvorschau schon, bevor die Fotodetails da sind, und zeigt
+  sie, sobald diese sie als aktuell ausweisen. `PreviewStore.fileNumber` zeigt, ob
+  noch dieselbe Datei im Cache liegt. Wenn nicht, liest die Lupe sie neu. Das setzt
+  die Reihenfolge beim Schreiben voraus: Die neue Vorschau liegt bereit, bevor
+  `Edit.markRendered` das Foto als gerendert vermerkt.
+  `PreviewRenderer.cached` dekodiert in ein IOSurface. Ein HEIC direkt aus ImageIO
+  dekodiert Core Animation beim Übergeben der Ebene noch einmal. Das hielt den
+  Hauptthread bei jedem Foto 20 bis 30 ms auf. Bleibt ein Bild dabei leer, ist die
+  Vorschau beschädigt und wird neu erstellt.
 - **Eine verdeckte App wird gebremst, was auch immer `qos` sagt.** App Nap drosselt den
   ganzen Prozess. Bisher hält ihn nur die Arbeit für eine Bildbearbeitung fern
   (`AppNapPause`); Import, Vorschauen und Export hinter einem anderen Fenster tun es

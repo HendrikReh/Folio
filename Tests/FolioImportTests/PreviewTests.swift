@@ -365,6 +365,45 @@ extension ImporterTests {
         try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
     }
 
+    /// A layer takes this form as it is. Anything else Core Animation would decode or
+    /// convert once more on the main thread.
+    @Test func aPreviewComesReadyForTheLayerWithThePixelsOfTheFile() async throws {
+        let uuid = "0a1b2c3d-0000-4000-8000-000000000001"
+        let previews = catalog.previews
+        let picture = try drawing()
+        let see = try drawing(isTransparent: true)
+        func pixels(_ image: CGImage) throws -> Data {
+            let space = try #require(image.colorSpace)
+            let context = try #require(CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let data = try #require(context.data)
+            return Data(bytes: data, count: image.width * 4 * image.height)
+        }
+
+        let url = try await PictureWork.run {
+            try PreviewRenderer.store(picture, as: .standard, for: uuid, in: previews)
+        }
+        let file = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let expected = try #require(CGImageSourceCreateImageAtIndex(file, 0, nil))
+        let cached = await PictureWork.run { PreviewRenderer.cached(.standard, for: uuid, in: previews) }
+        let ready = try #require(cached).image
+        #expect(ready.byteOrderInfo == .order32Little && ready.alphaInfo == .premultipliedFirst)
+        #expect(ready.colorSpace == expected.colorSpace)
+        #expect(try pixels(ready) == pixels(expected))
+
+        // See-through pictures keep their form: nothing drawn is no damage there.
+        _ = try await PictureWork.run { try PreviewRenderer.store(see, as: .standard, for: uuid, in: previews) }
+        #expect(await PictureWork.run { PreviewRenderer.cached(.standard, for: uuid, in: previews) } != nil)
+        #expect(previews.has(.standard, for: uuid))
+
+        // ImageIO hands out a picture for this file too, but it draws nothing.
+        #expect(await PictureWork.run { Self.encodeSpoiled(picture.image, quality: 0.8, to: url) })
+        #expect(await PictureWork.run { PreviewRenderer.cached(.standard, for: uuid, in: previews) } == nil)
+        #expect(!previews.has(.standard, for: uuid))
+    }
+
     @Test func aThumbnailThatCannotBeDecodedIsWrittenAgain() async throws {
         let picture = try drawing()
         // ImageIO does not say that it cannot decode the file. The image draws nothing.

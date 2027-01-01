@@ -1352,6 +1352,56 @@ func temporaryCatalogRoot() -> URL {
         view.cancelLoads()
     }
 
+    /// Reading the preview needs only the photo, so it does not wait for the catalog. What
+    /// was read counts only if no other preview has taken its place by then.
+    @Test(arguments: ["kept", "replaced", "removed"])
+    func loupeReadsThePreviewBeforeTheDetailsArrive(_ change: String) async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appending(path: "photo.jpg")
+        try writeImage(url, gray: 0.4, width: 1200)
+        await model.startImport([url])?.value
+        await model.importCompletion?.value
+        await model.previewTask?.value
+        try await until { model.items.contains { $0.fileName == "photo.jpg" } }
+        let photo = try #require(model.items.first { $0.fileName == "photo.jpg" })
+        let detail = try #require(try await catalog.dbPool.read { try PhotoDetail.fetch($0, assetId: photo.id) })
+        let previews = catalog.previews
+        let file = previews.url(for: photo.uuid, level: .standard)
+        func storePreview(width: Int) async throws {
+            let picture = root.appending(path: "\(width).png")
+            try writeImage(picture, gray: 0.6, width: width)
+            try await PictureWork.run {
+                let source = try #require(CGImageSourceCreateWithURL(picture as CFURL, nil))
+                let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+                try PreviewRenderer.store(DecodedImage(image), as: .standard, for: photo.uuid, in: previews)
+            }
+        }
+        func lastUse() -> Date? {
+            (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        }
+        try await storePreview(width: 640)
+        try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: file.path)
+        let before = try #require(lastUse())
+
+        let view = LoupeNSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        defer { view.cancelLoads() }
+        let layer = try #require(view.subviews.compactMap { $0 as? NSScrollView }.first?.documentView?.layer)
+        func shownWidth() -> Int? { layer.contents.map { ($0 as! CGImage).width } }
+        view.show(photo: photo, detail: nil, previews: previews)
+        try await until { lastUse().map { $0 > before } ?? false }
+        // Whether the preview is up to date is for the details to say.
+        #expect(shownWidth() != 640)
+
+        switch change {
+        case "replaced": try await storePreview(width: 480)
+        case "removed": previews.remove([.standard], for: photo.uuid)
+        default: break
+        }
+        view.show(photo: photo, detail: detail, previews: previews)
+        let expected = ["kept": 640, "replaced": 480, "removed": 1200][change]
+        try await until { shownWidth() == expected }
+    }
+
     @Test func loupeZoomFitAndBackgroundStayIndependent() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let url = root.appending(path: "large.jpg")

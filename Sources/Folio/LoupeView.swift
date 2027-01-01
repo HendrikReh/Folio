@@ -104,6 +104,8 @@ final class LoupeNSView: NSView {
     /// True once the real pixel size is known. Until then the document has a stand-in size.
     private var hasRealSize = false
     private var loadTask: Task<Void, Never>?
+    /// Runs from the moment the photo is known until `loadLarge` takes it over.
+    private var earlyRead: Task<PreviewRead?, Never>?
     private var thumbnailTask: Task<Void, Never>?
     private var fullSizeTask: Task<Void, Never>?
     private var status = LoupeStatus.loading
@@ -151,6 +153,8 @@ final class LoupeNSView: NSView {
     func cancelLoads() {
         thumbnailTask?.cancel()
         loadTask?.cancel()
+        earlyRead?.cancel()
+        earlyRead = nil
         fullSizeTask?.cancel()
         fullSizeTask = nil
         warningTask?.cancel()
@@ -175,6 +179,11 @@ final class LoupeNSView: NSView {
             report(.loading)
 
             if let previews {
+                let uuid = photo.uuid
+                // Off the main actor, which is busy with the new photo for a while.
+                earlyRead = Task.detached(priority: .userInitiated) {
+                    await PictureWork.runForLoupe { PreviewRead(of: uuid, in: previews) }
+                }
                 let id = photo.id
                 let url = previews.thumbnailURL(for: photo.uuid)
                 let stamp = photo.renderStamp
@@ -216,6 +225,23 @@ final class LoupeNSView: NSView {
     // supplies the callback on this instance and each load keeps its own.
     var recordLoad: (@Sendable (InteractionStage) -> Void)?
 
+    /// The standard preview, read before the catalog has said whether it is up to date.
+    private struct PreviewRead: Sendable {
+        let image: DecodedImage?
+        private let file: UInt64?
+
+        init(of uuid: String, in previews: PreviewStore) {
+            // The number comes first: a preview replaced while it is read counts as old.
+            file = previews.fileNumber(.standard, for: uuid)
+            image = file == nil ? nil : PreviewRenderer.cached(.standard, for: uuid, in: previews)
+        }
+
+        /// The picture, if the cache still holds the file it was read from.
+        func current(for uuid: String, in previews: PreviewStore) -> DecodedImage? {
+            previews.fileNumber(.standard, for: uuid) == file ? image : nil
+        }
+    }
+
     /// The image that fills the view: the standard preview from the cache, else a
     /// decode of the original, which then goes into the cache for the next time.
     private func loadLarge(_ detail: PhotoDetail) {
@@ -228,12 +254,19 @@ final class LoupeNSView: NSView {
         // The cached previews of a photo that was just developed still show it as it
         // was. Until they are made again the loupe renders from the original itself.
         let isPending = detail.editPending
+        let early = earlyRead
+        earlyRead = nil
         loadTask = Task { [weak self] in
-            // The cached preview needs no volume, so it comes first.
+            // The cached preview needs no volume, so it comes first. Reading it began with
+            // the photo. A preview made since then is read again: before the catalog calls
+            // a photo rendered, its new preview is in place.
+            record?(.cacheRead)
+            let read = await withTaskCancellationHandler { await early?.value } onCancel: { early?.cancel() }
             var cached: DecodedImage? = await PictureWork.runForLoupe {
-                record?(.cacheRead)
                 defer { record?(.cacheReady) }
-                return previews.flatMap { PreviewRenderer.cached(.standard, for: uuid, in: $0) }
+                guard let previews else { return nil }
+                return read?.current(for: uuid, in: previews)
+                    ?? PreviewRenderer.cached(.standard, for: uuid, in: previews)
             }
             guard let self, !Task.isCancelled, self.photoID == id else { return }
             if let shown = cached, !isPending {

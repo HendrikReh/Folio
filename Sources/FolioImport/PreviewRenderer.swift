@@ -1,9 +1,11 @@
 import CoreGraphics
+import CoreVideo
 import FolioCore
 import FolioRender
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+import VideoToolbox
 
 /// CGImage is immutable, so handing it across threads is safe.
 public struct DecodedImage: @unchecked Sendable {
@@ -155,14 +157,16 @@ public enum PreviewRenderer {
     ) -> DecodedImage? {
         let url = store.url(for: assetUUID, level: level)
         guard FileManager.default.fileExists(atPath: url.path), let source = openSource(url) else { return nil }
-        var options: [CFString: Any] = [kCGImageSourceShouldCacheImmediately: true]
         let image: CGImage?
         if let maxPixelSize {
-            options[kCGImageSourceCreateThumbnailFromImageAlways] = true
-            options[kCGImageSourceThumbnailMaxPixelSize] = maxPixelSize
+            let options: [CFString: Any] = [
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            ]
             image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         } else {
-            image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary)
+            image = readyForLayer(source)
         }
         guard let image else {
             // Half a file or not an image: out with it, so it is made again.
@@ -171,6 +175,64 @@ public enum PreviewRenderer {
         }
         store.markUsed(url)
         return DecodedImage(image)
+    }
+
+    /// Decodes the picture once, into memory a layer shows as it is. Nil if it is damaged.
+    ///
+    /// Core Animation (macOS 27.3) cannot use what ImageIO keeps of a decoded HEIC. It
+    /// decoded the file again when the layer was committed, on the main thread: 20 to
+    /// 30 ms for a standard preview, in which the window did nothing else. An IOSurface
+    /// takes it less than a millisecond. The pixels are the same as ImageIO's. Core Image
+    /// would fill the surface faster, but blends the colors at edges in another way, and
+    /// the clipping warnings go by the exact values.
+    private static func readyForLayer(_ source: CGImageSource) -> CGImage? {
+        guard let image = CGImageSourceCreateImageAtIndex(
+            source, 0, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        if let space = image.colorSpace, space.model == .rgb, image.bitsPerComponent == 8,
+            [.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo),
+            let surface = surface(width: image.width, height: image.height, space: space),
+            let wasDrawn = draw(image, into: surface, space: space)
+        {
+            // ImageIO hands out a picture for half a file too. It only draws nothing.
+            guard wasDrawn else { return nil }
+            var ready: CGImage?
+            VTCreateCGImageFromCVPixelBuffer(surface, options: nil, imageOut: &ready)
+            if let ready { return ready }
+        }
+        // More than 8 bits, grey, see-through or no memory for a surface: as ImageIO has
+        // it. None of this is damage, so the preview stays.
+        return CGImageSourceCreateImageAtIndex(
+            source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+    }
+
+    private static func surface(width: Int, height: Int, space: CGColorSpace) -> CVPixelBuffer? {
+        let attributes: [CFString: Any] = [
+            kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
+            kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+        ]
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, attributes as CFDictionary, &buffer)
+        if let buffer { CVBufferSetAttachment(buffer, kCVImageBufferCGColorSpaceKey, space, .shouldPropagate) }
+        return buffer
+    }
+
+    /// Whether the opaque `image` left anything in `buffer`. Nil if there is no drawing into it.
+    private static func draw(_ image: CGImage, into buffer: CVPixelBuffer, space: CGColorSpace) -> Bool? {
+        guard CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else { return nil }
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        guard let pixels = CVPixelBufferGetBaseAddress(buffer),
+            let context = CGContext(
+                data: pixels, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        let whole = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        // The first pixel in memory is the one at the top left.
+        context.clear(CGRect(x: 0, y: whole.maxY - 1, width: 1, height: 1))
+        context.setBlendMode(.copy)
+        context.interpolationQuality = .none
+        context.draw(image, in: whole)
+        return pixels.load(fromByteOffset: 3, as: UInt8.self) == 255
     }
 
     /// The preview at `url` as faces are looked for on it and cut out of it. Both must
