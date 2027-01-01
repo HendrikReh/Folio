@@ -1031,6 +1031,15 @@ These rules came out of bugs, and the code does not show them by itself.
   A selection change removes queued requests. The shared gate alternates
   loupe and regular work when both are waiting. Decodes already under way
   finish and the view discards results for an earlier selection.
+  The loupe starts reading the standard preview before the photo's details are there,
+  and shows it once they say that it is up to date. `PreviewStore.fileNumber` tells
+  whether the file is still the one that was read. If not, the loupe reads it again.
+  This relies on the order of writes: a new preview is in place before
+  `Edit.markRendered` calls the photo rendered.
+  `PreviewRenderer.cached` decodes into an IOSurface. Core Animation decodes a HEIC
+  that comes straight from ImageIO once more when it commits the layer, which held
+  the main thread for 20 to 30 ms with every photo. A picture that stays undrawn is
+  damaged, and its preview is made again.
 - **A covered app is slowed down whatever `qos` says.** App Nap lowers the whole process.
   Only work for an image editor holds it off so far (`AppNapPause`); import, previews
   and export behind another window do not.
