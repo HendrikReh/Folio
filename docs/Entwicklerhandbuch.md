@@ -1216,12 +1216,22 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   einen für Lupe und Entwickeln. Knöpfe in diesen Leisten nutzen `BarButtonStyle`.
   Jede Leiste bei 900 × 600 auf Deutsch prüfen.
 - **Zeilen der Bibliothek brauchen eigene Kennungen.** Alle Abschnitte teilen sich
-  eine `List`, und jede Tabelle des Katalogs zählt ab 1. Jedes `ForEach` bekommt
+  eine Liste, und jede Tabelle des Katalogs zählt ab 1. Jedes `ForEach` bekommt
   deshalb die `SidebarSelection` der Zeile als Kennung (`sidebarRow`), sonst
   verdrängt eine Sammlung den Ordner mit derselben Nummer. Anzahlen zeigt
   `countBadge`, denn `badge(_: Int)` gliedert Ziffern nach der Region des Macs.
   Sammlungsgruppen verschachteln `DisclosureGroup`; welche zugeklappt sind, steht für
   jeden Katalog unter seinem Pfad (`collapsedCollectionGroups`).
+- **`SteadyList` statt `List` verwenden.** SwiftUI lässt NSTableView die Zeilenhöhen
+  schätzen. Die Tabelle liest sie in Blöcken von höchstens 200 benachbarten Zeilen und
+  braucht nach jedem Block die Höhe der letzten Zeile, um ihre Größe anzupassen. Ist diese
+  noch unbekannt, liest die Tabelle sie mitten in der ersten Abfrage. macOS 27.3
+  protokolliert dann „reentrant operation in its NSTableView delegate“ und kündigt für
+  eine spätere Version einen Abbruch an. Das geschieht, wenn eine Liste mit mehr als 200
+  Zeilen beginnt, etwa beim Wiedereinblenden der Seitenleiste eines großen Katalogs, und
+  wenn Zeilen zugleich am Ende und an anderer Stelle dazukommen. `SteadyList` beginnt mit
+  einer leeren letzten Zeile, deren Höhe feststeht, bevor die anderen dazukommen.
+  `ListReentryTests` sucht die Warnung im Protokoll des Prozesses.
 - **Ziehen in der Seitenleiste** nutzt `.itemProvider`, das der Liste den Klick lässt,
   und ein `CollectionDrop` für jede Zeile. `CollectionDrag.item` merkt sich, was
   aufgenommen wurde, damit eine Zeile es schon ablehnen kann, während der Zeiger sich
@@ -1549,7 +1559,8 @@ Wie die Tests laufen und was sie abdecken, steht im
   SwiftPM liefert den Abhängigkeitsgraphen. SwiftParser und SwiftSyntax
   aus Xcode prüfen Importe und direkte Aufrufe für Papierkorb, Verschieben
   oder Löschen benannter Quelldateien, blockierende Bildarbeit in Tasks,
-  Pflichtfelder in gespeicherten Einstellungen und feste SwiftUI-Titel.
+  Pflichtfelder in gespeicherten Einstellungen, feste SwiftUI-Titel und `List`
+  außerhalb von `SteadyList`.
   Positive und negative Beispiele laufen zuerst. Indirekte Aufrufe und
   Aliase bleiben unerkannt. Dateivergleiche in `ExclusionTests.swift` beibehalten.
 - Kein Test startet ein Programm. `ExternalSender` bekommt einen eigenen

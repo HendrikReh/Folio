@@ -490,34 +490,36 @@ private struct ImportFolderList: View {
     }
 
     var body: some View {
-        List(rows, selection: selection) { row in
-            let summary = preview.summary(of: row.folder)
-            HStack(spacing: 5) {
-                if let folder = row.folder {
-                    let isOpen = expanded.contains(folder)
-                    Button {
-                        if isOpen { expanded.remove(folder) } else { expanded.insert(folder) }
-                    } label: {
-                        Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12)
+        SteadyList(selection: selection) {
+            ForEach(rows) { row in
+                let summary = preview.summary(of: row.folder)
+                HStack(spacing: 5) {
+                    if let folder = row.folder {
+                        let isOpen = expanded.contains(folder)
+                        Button {
+                            if isOpen { expanded.remove(folder) } else { expanded.insert(folder) }
+                        } label: {
+                            Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12)
+                        }
+                        .buttonStyle(.borderless)
+                        .opacity(row.hasChildren ? 1 : 0)
+                        .disabled(!row.hasChildren)
+                        .accessibilityHidden(!row.hasChildren)
+                        .accessibilityLabel(isOpen ? L10n.text("Unterordner schließen", en: "Close the subfolders")
+                                                   : L10n.text("Unterordner zeigen", en: "Show the subfolders"))
                     }
-                    .buttonStyle(.borderless)
-                    .opacity(row.hasChildren ? 1 : 0)
-                    .disabled(!row.hasChildren)
-                    .accessibilityHidden(!row.hasChildren)
-                    .accessibilityLabel(isOpen ? L10n.text("Unterordner schließen", en: "Close the subfolders")
-                                               : L10n.text("Unterordner zeigen", en: "Show the subfolders"))
+                    let name = row.folder.map { preview.candidates.folders[$0].name }
+                        ?? L10n.text("Alle Fotos", en: "All Photos")
+                    MixedCheckbox(state: summary.state, isEnabled: summary.canTick, label: name) {
+                        preview.toggle(folder: row.folder)
+                    }
+                    .fixedSize()
+                    Text(name).lineLimit(1).truncationMode(.middle).help(name)
+                    Spacer(minLength: 4)
+                    Text(Texts.number(summary.count)).foregroundStyle(.secondary).monospacedDigit()
                 }
-                let name = row.folder.map { preview.candidates.folders[$0].name }
-                    ?? L10n.text("Alle Fotos", en: "All Photos")
-                MixedCheckbox(state: summary.state, isEnabled: summary.canTick, label: name) {
-                    preview.toggle(folder: row.folder)
-                }
-                .fixedSize()
-                Text(name).lineLimit(1).truncationMode(.middle).help(name)
-                Spacer(minLength: 4)
-                Text(Texts.number(summary.count)).foregroundStyle(.secondary).monospacedDigit()
+                .padding(.leading, row.folder.map { CGFloat(preview.candidates.folders[$0].depth) * 14 } ?? 0)
             }
-            .padding(.leading, row.folder.map { CGFloat(preview.candidates.folders[$0].depth) * 14 } ?? 0)
         }
         .listStyle(.sidebar)
         .onAppear { expanded = Set(preview.candidates.folders.indices.filter { preview.candidates.folders[$0].depth == 0 }) }

@@ -119,8 +119,10 @@ struct KeywordEditor: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 60)
             } else {
-                List(model.targetKeywords) { keyword in
-                    KeywordRow(keyword: keyword, targetCount: targetCount)
+                SteadyList {
+                    ForEach(model.targetKeywords) { keyword in
+                        KeywordRow(keyword: keyword, targetCount: targetCount)
+                    }
                 }
                 .listStyle(.bordered)
                 .frame(minHeight: 120, maxHeight: 220)

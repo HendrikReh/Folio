@@ -51,6 +51,10 @@ final class Rules: SyntaxVisitor {
         return false
     }
 
+    private func isInside(_ type: String, _ call: FunctionCallExprSyntax) -> Bool {
+        sequence(first: Syntax(call), next: \.parent).contains { $0.as(StructDeclSyntax.self)?.name.text == type }
+    }
+
     override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
         let name = node.calledExpression.trimmedDescription
         let method = node.calledExpression.as(MemberAccessExprSyntax.self)?.declName.baseName.text
@@ -79,6 +83,9 @@ final class Rules: SyntaxVisitor {
                 next = parent.parent
             }
         }
+        if module == "Folio", name == "List", !isInside("SteadyList", node) {
+            fail("Use SteadyList instead of List")
+        }
         if module == "Folio", ["Text", "Label", "Button", "Toggle", "Picker"].contains(name),
            let literal = node.arguments.first?.expression.as(StringLiteralExprSyntax.self),
            let text = literal.representedLiteralValue, text.contains(where: { $0.isLetter }),
@@ -97,7 +104,7 @@ for source in [
     "func work() async { RenderEngine.shared.develop(raw) }",
     "manager.trashItem(at: photo)", "manager.removeItem(at: original)",
     "struct PhotoFilter { func read() { c.decode(Int.self, forKey: .stars) } }",
-    #"Button("Delete") {}"#,
+    #"Button("Delete") {}"#, "List(rows) { Row($0) }",
 ] {
     let rules = Rules(module: source.hasPrefix("import") ? "FolioRender" : "Folio")
     rules.walk(Parser.parse(source: source))
@@ -112,6 +119,7 @@ manager.removeItem(at: temporary)
 Text(verbatim: "{name}")
 struct PhotoFilter { func read() { c.decodeIfPresent(Int.self, forKey: .stars) } }
 Button(L10n.text("Löschen", en: "Delete")) {}
+struct SteadyList { var body: some View { List { rows() } } }
 """#))
 precondition(safe.failures.isEmpty)
 
