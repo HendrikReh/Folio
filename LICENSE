@@ -1,44 +1,74 @@
-Folio Noncommercial License 1.0
+Folio Noncommercial License 1.1
 
 Copyright © 2026 Hendrik Reh
 
 Scope
 
-This license covers the original Folio software,
-documentation and artwork distributed with these terms.
-Each copyright holder grants permission only for material they have the
-right to license. Third-party material and separately licensed files retain
-their own terms. This license does not revoke permissions previously granted
-under another license.
+This license covers the original Folio software, documentation and artwork
+in this repository, on the Folio website and in the release downloads (the
+"Software"). Each copyright holder grants the permissions below for the
+portions of the Software they have the right to license.
+Third-party materials and separately licensed files are governed by their
+own terms. This includes the MIT-licensed sky model in
+Sources/FolioRender/SkyModel, the Swift packages Folio is built with and
+the CC0 photographs listed in docs/assets/screens/README.md.
+This license does not revoke permissions previously granted under other
+terms.
 
-You keep your rights in your photographs, metadata and edits. The
-commercial use restriction applies to how you use Folio, including
-work for paying clients.
+Noncommercial permission
 
-Permission
+Subject to these terms, you may use, copy, modify, and distribute the
+Software, in source or compiled form, for noncommercial purposes. This
+includes organizing, developing and exporting photographs for personal
+use, giving them away or showing them free of charge, personal study and
+unpaid instruction offered free of charge.
+When distributing original or modified copies, include this license,
+retain copyright and license notices, identify any changes you made, and
+pass on the covered Software under these terms.
 
-Subject to these terms, you may use, copy, modify and distribute the
-covered material, in source or compiled form, for noncommercial purposes
-only. When distributing original or modified copies, include this license,
-retain copyright and license notices and pass on the covered material
-under these terms. Identify any changes you make.
+Commercial use, paid photography and paid instruction
 
-Commercial use
+You may not use, copy, modify, or distribute the Software for commercial
+purposes, including selling copies, charging for access, using it in
+business operations, incorporating it into a paid product or service, or
+using it to provide a paid service. Giving away the Software as part of a
+paid offering does not make that use noncommercial.
 
-You may not use, copy, modify or distribute the covered material for
-commercial advantage or financial compensation. This includes selling
-copies, charging for access, using the material in business operations
-or incorporating it into a paid product or service. Giving away the
-software as part of a paid offering does not make that use noncommercial.
+You may not use the Software to import, organize, select, develop, convert
+or export photographs for paid work or photographs intended for sale, paid
+licensing or paid access. This includes commissioned portraits, weddings
+and events, press, product and advertising photography, stock images,
+prints, calendars and photo books. This applies even when someone else
+sells the photographs, you receive no payment, or you finish them in
+another program.
+
+You may not use the Software to create or test presets, color profiles,
+tutorials, recordings or other material intended for sale, paid licensing
+or paid access.
+
+You may not use the Software to prepare, conduct or record paid courses,
+lectures, lessons, workshops, photo tours, coaching or training sessions.
+This applies to live and recorded instruction, for individuals and groups.
+Instruction is paid if participants are charged for it or an instructor
+or provider receives compensation for it from another party. This includes
+payment through tuition, subscriptions, or membership fees. The restriction
+applies to individuals, clubs, nonprofits, and educational institutions,
+even when the Software itself is free or is used only during preparation.
+
+Your photographs
+
+These conditions govern use of the Software. They do not transfer rights
+in your photographs, metadata, catalogs, edits or independently created
+material to the authors.
 
 Other rights
 
-The copyright holders reserve all rights they have not expressly granted.
+Copyright holders reserve all rights they have not expressly granted.
 Nothing in this license limits rights you have under applicable law
 independently of this license.
 
 Warranty and liability
 
 To the extent permitted by applicable law, the copyright holders provide
-the covered material as is, without warranties of any kind, and accept no
-liability for damages arising from its use or distribution.
+the Software as is, without warranties of any kind, and accept no liability
+for damages arising from its use or distribution.
