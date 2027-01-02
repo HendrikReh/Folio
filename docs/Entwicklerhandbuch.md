@@ -5,7 +5,7 @@
 Für alle, die am Code von Folio arbeiten. Das Handbuch erklärt den Aufbau, die
 Regeln, die im Code nicht von selbst zu sehen sind, und die üblichen Handgriffe:
 ein Feld im Katalog, ein Filter, ein Regler, ein Text, ein Release. Es gilt für
-Version 0.13.0.
+Version 0.14.0.
 
 Wie Folio bedient wird, steht im [Handbuch](Handbuch.md). Wie geprüft wird, steht
 im [Testhandbuch](Testhandbuch.md). Kompakte Regeln und Einstiegspunkte für
@@ -336,7 +336,7 @@ schreibt `Catalog.init` ein Backup `…-pre-migration.sqlite`.
   Mac oder aus einem Backup und kommen hinzu. `Catalog.init` löscht den Vermerk nach
   einer Wiederherstellung. Vorgaben nur über `AppModel.writePresets` ändern, das beide
   Orte nachführt.
-- **Katalogvertrauen.** `CatalogTrust` speichert die Zustimmung außerhalb des Pakets für die Identitäten von Paket und Datenbank. Nach Austausch ist eine neue Zustimmung nötig. Prüfungen bleiben lesend. Der Schutz externer Aktionen ist keine Sandbox für SQLite oder Bilddaten.
+- **Katalogvertrauen.** `CatalogTrust` speichert die Zustimmung außerhalb des Pakets für die Identitäten von Paket und Datenbank. Nach Austausch ist eine neue Zustimmung nötig, ebenso wenn macOS einem Laufwerk beim erneuten Anschließen eine andere Gerätenummer gibt. Prüfungen bleiben lesend. Der Schutz externer Aktionen ist keine Sandbox für SQLite oder Bilddaten.
 - **Externe Entwickler ebenso** (`SharedDevelopers.swift`), aber hier ist die Tabelle
   des Katalogs keine bloße Kopie: `externalHandoff` verweist auf ihre Zeilen, und
   `folio-cli` liest sie. `SharedSettings.syncDevelopers` vergleicht drei Stände: die
@@ -1236,7 +1236,10 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   Zeilen beginnt, etwa beim Wiedereinblenden der Seitenleiste eines großen Katalogs, und
   wenn Zeilen zugleich am Ende und an anderer Stelle dazukommen. `SteadyList` beginnt mit
   einer leeren letzten Zeile, deren Höhe feststeht, bevor die anderen dazukommen.
-  `ListReentryTests` sucht die Warnung im Protokoll des Prozesses.
+  `ListReentryTests` sucht die Warnung im Protokoll des Prozesses. Die Liste übernimmt
+  ihre Zeilen fertig, wie `List`. Hielte sie die Closure fest und riefe sie erst später
+  auf, entgingen der umgebenden Ansicht Änderungen an einem `@State`, das nur die Zeilen
+  lesen.
 - **Ziehen in der Seitenleiste** nutzt `.itemProvider`, das der Liste den Klick lässt,
   und ein `CollectionDrop` für jede Zeile. `CollectionDrag.item` merkt sich, was
   aufgenommen wurde, damit eine Zeile es schon ablehnen kann, während der Zeiger sich
@@ -1534,7 +1537,7 @@ eine Datei. Nimm die neu auf, die etwas zeigen, was du geändert hast, immer in 
 
    Bei einem Dialog schneide das Bild auf den Dialog und einen schmalen Rand zu. Das
    Importfenster in `import-de.webp` gehört zu einem Katalog, der nur einen Teil der Ordner
-   kennt. So zeigt es neue Fotos und einige „Im Katalog“.
+   kennt, und zwar von einem anderen Ort. So zeigt es neue Fotos und einige „Kopie bestätigt“.
 5. Die Nummern in `window-de.webp` und `window-en.webp` entsprechen der Liste in
    Abschnitt 3 des Handbuchs. Ändere beides zusammen.
 
@@ -1652,6 +1655,8 @@ Checkouts ab.
 
 1. Aktualisiere das deutsche Changelog, `AppInfo.version`, das README-Badge,
    die Links zur App und zur Prüfsumme sowie alle Handbücher in beiden Sprachen.
+   Hat sich [LICENSE](../LICENSE) geändert, passe auch `AppInfo.license` und die
+   Zusammenfassungen im README und in beiden Handbüchern für Anwender an.
    Arbeite die [Prüfliste](Testhandbuch.md#11-freigabe-vor-einem-release) ab.
 2. Wähle das vollständige Xcode und starte `python3 scripts/release_report.py`.
    Das Skript führt `./scripts/check-local.sh` mit erzeugten Daten aus und verlangt

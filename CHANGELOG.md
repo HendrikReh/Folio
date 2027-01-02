@@ -6,61 +6,74 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
 
 ## [Unveröffentlicht]
 
+## [0.14.0] – 2027-01-02
+
+Beim ersten Öffnen mit 0.14.0 ist ein vorhandener Katalog eingeschränkt, weil Folio nur
+Katalogen vertraut, die es selbst angelegt hat. „Katalog vertrauen …“ gibt Export, Sidecars,
+externe Programme und gemeinsame Einstellungen wieder frei. Das Datenbankschema ist
+dasselbe wie in 0.13.0.
+
+### Hinzugefügt
+
+- „Privat teilen“ im Exportdialog nummeriert die Dateien und lässt Metadaten aus Foto und
+  Katalog sowie das Wasserzeichen weg. Im Terminal geht es mit `folio-cli export --private`.
+  Folio merkt sich die Einstellungen erst, wenn der Zielordner bestätigt ist.
+- Fremde und wiederhergestellte Kataloge öffnen sich eingeschränkt. Externe
+  Schreibzugriffe, Programme und gemeinsame Einstellungen brauchen erst „Katalog
+  vertrauen …“, im Terminal `--trust-catalog` für einen Aufruf.
+- Bei älteren Bearbeitungen lässt sich die bisher implizite Prozessversion 1 nach
+  Bestätigung festhalten und mit ⌘Z wieder entfernen. Das Bild ändert sich dabei nicht.
+- Der Probelauf `folio-cli external send --dry-run` zeigt Originale, neue und vorhandene
+  TIFFs sowie unerreichbare Fotos, ohne etwas zu schreiben oder ein Programm zu starten.
+
 ### Geändert
 
-- Bewertungen und Filterwechsel reagieren während eines Imports schneller. Abfragen für
-  Zeitleiste, Filtermenüs und Seitenleiste halten das Schreiben in den Katalog nicht mehr
-  auf. Bei 100.000 Fotos auf einem M4 Pro erscheint eine Bewertung nach rund 235 statt
-  640 bis 705 ms (p95).
-- Wöchentliche Release-Tests messen 100.000 erzeugte Fotos und Cache-Speicher und prüfen Parallelität sowie Wiederherstellung.
-- Pull Requests führen die lokalen Prüfungen auf einem GitHub-Mac mit erzeugten Testdaten aus. Die Release-Prüfung bleibt getrennt.
-- Handbücher erläutern die Grenzen reproduzierbarer RAW-Entwicklung und die Vergleichsprüfung bei einem Systemwechsel.
-- Referenzmessungen prüfen Farbe, Masken, Schwarzweiß und lineare DNGs. Ein zusätzlicher Vergleich für private Kamera-RAWs bleibt lokal.
-- Bei älteren Bearbeitungen lässt sich die bisher implizite Prozessversion 1 nach Bestätigung festhalten und mit ⌘Z wieder entfernen.
-- Die lokalen und automatischen Prüfungen kontrollieren Modulgrenzen und ausgewählte Swift-Aufrufe anhand des Syntaxbaums.
-- Die native RAW-Dekodierung erhält eine eigene Schnittstelle mit denselben Eingaben wie der Vorschau-Cache.
-- Folio bewahrt unbekannte Einstellungen auch in verschachtelten Masken und in XMP-Dateien bei Änderungen der Bewertung.
-- Nicht unterstützte Bearbeitungen bleiben beim Öffnen, Einfügen, Drehen und Zurücksetzen geschützt. Entwickeln zeigt den Grund an.
-- Folio prüft die Prozessversion vor dem Rendern und meldet nicht unterstützte Bearbeitungen beim Export.
-- Die Lupe zeigt Fotos mit vorhandener Vorschau schneller. Sie liest die Vorschau gleich
-  beim Bildwechsel und dekodiert sie nur noch einmal. Beschädigte Vorschauen erkennt
-  Folio dabei und erstellt sie neu.
-- Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
 - Das Raster scrollt flüssiger. Folio dekodiert jede Miniatur nur noch einmal und zeichnet
   den Text auf einer Kachel nur neu, wenn er sich ändert. Auf einem M4 Pro scrollt ein
   bildschirmfüllendes Fenster (3840 × 2160) mit kleinen Kacheln mit 60 Bildern pro Sekunde.
   Auch beim schnellen Scrollen erreicht es sie meistens, vorher waren es rund 21. Nach
   langem Scrollen belegt das Raster dafür bis zu 250 MB mehr Speicher.
-- Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
-- Sterne, Markierungen und Farbetiketten erscheinen im Raster, sobald sie gespeichert sind.
-  Folio liest dafür nicht mehr zuerst alle Fotos neu ein. Bei 100.000 Fotos auf einem
-  M4 Pro sinkt die Zeit bis zur sichtbaren Bewertung während eines Imports damit weiter
-  auf unter 40 ms (p95).
-- „Privat teilen“ im Exportdialog lässt Metadaten und Wasserzeichen weg und nummeriert Dateien. Folio merkt sich die Einstellungen erst nach Bestätigung des Zielordners.
-- Der lokale Release-Bericht erfasst Commit, Umgebung, Prüfungen und offene Punkte ohne Veröffentlichung.
-- Die Testhandbücher verknüpfen sechs Zusagen mit den zugehörigen Prüfungen und ihren Kennungen im Testprotokoll.
-- Beim Kopieren erklären Vorschau und Kommandozeile, ob die Kopie bestätigt wurde, fehlt oder nicht geprüft werden konnte.
+- Sterne, Markierungen und Farbetiketten erscheinen im Raster, sobald sie gespeichert sind,
+  auch während eines Imports. Bei 100.000 Fotos auf einem M4 Pro dauerte das bisher 640 bis
+  705 ms, jetzt unter 40 ms (p95). Abfragen für Zeitleiste, Filtermenüs und Seitenleiste
+  halten das Schreiben in den Katalog nicht mehr auf.
+- Die Lupe zeigt Fotos mit vorhandener Vorschau schneller. Sie liest die Vorschau gleich
+  beim Bildwechsel und dekodiert sie nur noch einmal. Beschädigte Vorschauen erkennt Folio
+  dabei und erstellt sie neu. Beim schnellen Blättern entfallen überholte Leseaufträge.
 - Der Import von JPEGs und Canon-RAWs (CR2) ist auf einem Mac mit vielen Kernen bis zu
   doppelt so schnell: Folio liest bis zu zehn solcher Dateien gleichzeitig statt vier. Auf
   einem M4 Pro kamen 141 statt 70 CR2 pro Sekunde herein, ohne dass die Lupe daneben
   spürbar langsamer wurde. RAWs, die dekodiert werden müssen, und HEICs bleiben bei vier,
   weil mehr davon nichts bringt. Auf Macs mit acht Kernen ändert sich nichts.
-- `folio-cli export --private` nummeriert die Dateien und lässt Metadaten und Wasserzeichen weg.
-- Beide Handbücher zeigen die Prüfung einer Backupdatei und die Übergabe im Probelauf. Die Beispiele werden gegen die CLI geprüft.
-- Der Probelauf für externe Programme zeigt Originale, neue und vorhandene TIFFs sowie unerreichbare Fotos.
 - Der Import von RAWs, die nur ein kleines Bild einbetten, etwa von Sony und Fujifilm,
   dauert etwa dreimal so lange, weil Folio für die Miniatur das RAW dekodiert. Bei Canon
   ändert sich nichts.
+- Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene
+  Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
+- Beim Kopieren erklären Vorschau und Kommandozeile, ob eine Kopie bestätigt wurde, fehlt
+  oder nicht geprüft werden konnte.
+- Folio prüft die Prozessversion vor dem Rendern. Nicht unterstützte Bearbeitungen bleiben
+  beim Öffnen, Einfügen, Drehen und Zurücksetzen geschützt, „Entwickeln“ zeigt den Grund an,
+  und der Export meldet sie und fährt mit den anderen Fotos fort.
+- Folio bewahrt unbekannte Einstellungen auch in verschachtelten Masken und in XMP-Dateien,
+  wenn sich eine Bewertung ändert.
+- Folio steht jetzt unter der Folio Noncommercial License 1.1. Sie nennt ausdrücklich, was
+  eine gesonderte Erlaubnis braucht: bezahlte Aufträge, Fotos für den Verkauf oder für
+  bezahlte Lizenzen und bezahlte Kurse. Für frühere Versionen gilt weiter die Lizenz, mit
+  der sie erschienen sind.
+- Die Handbücher erläutern, wie weit sich eine RAW-Entwicklung nach einem Systemwechsel
+  wiederholen lässt und wie man das prüft. Die CLI-Beispiele beider Sprachen werden
+  automatisch gegen das Programm geprüft.
+- Für die Entwicklung: Pull Requests laufen auf einem GitHub-Mac mit erzeugten Testdaten.
+  Ein wöchentlicher Lauf misst 100.000 erzeugte Fotos und prüft Cache, Parallelität und
+  Wiederherstellung. Ein lokaler Release-Bericht erfasst Commit, Umgebung, Prüfungen und
+  offene Punkte. Modulgrenzen und ausgewählte Swift-Aufrufe werden am Syntaxbaum geprüft.
 
 ### Behoben
 
-- Fremde und wiederhergestellte Kataloge benötigen eine Bestätigung für externe Schreibzugriffe, Programme und gemeinsame Einstellungen.
 - Beim Kopierimport vergleicht Folio die ganze Datei mit einer erreichbaren zweiten
   Datei außerhalb der Karte. Fehlende Kopien und Unterschiede in der Dateimitte
   führten bisher dazu, dass Folio ein Foto beim Kopieren überspringen konnte.
-- Nach einer Wiederherstellung zeigt Folio keine Vorschauen späterer Bearbeitungen mehr.
-- Eine Miniatur, die sich nicht dekodieren lässt, erstellt Folio neu, sobald das Raster
-  das Foto zeigt und das Original erreichbar ist. Bisher blieb die Kachel leer.
 - Raster und Lupe zeigen ein RAW gleich hell. Die Miniatur kam bisher aus dem Bild, das
   die Kamera einbettet. Sony und Fujifilm hellen es auf, manchmal auf fast das Doppelte.
   Für Fotos, die schon im Katalog sind: „Foto › Vorschauen › Miniaturen neu erstellen“.
@@ -68,14 +81,18 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   waren in Lupe, Entwicklung und Export eine Dreiviertelblende zu dunkel. macOS übergeht
   dort die Belichtung, die in der Datei steht; Folio setzt sie jetzt selbst. Solche Fotos
   sehen auch mit vorhandener Entwicklung heller aus als bisher.
-- Nur `folio-cli import` legt bei Bedarf einen neuen Katalog an. Ein Tippfehler im
-  Pfad ließ `stats` bisher einen leeren Katalog anzeigen. Lesende Befehle ändern
-  das Schema nicht und führen keine vorgemerkte Wiederherstellung aus.
-- Beim Katalogwechsel berücksichtigt Folio auch TIFFs, externe Programme und Sidecars. Beim Beenden wartet es auf laufende Schreibvorgänge.
 - Die Ansicht „Duplikate“ spricht von möglichen Duplikaten statt von gleichem Inhalt. Sie
   geht nur nach Größe, erstem und letztem Megabyte; eine der Dateien kann dazwischen
   beschädigt sein. Die ganzen Dateien vergleicht erst „Überzählige ablehnen“; das sagt
   jetzt auch die Rückfrage.
+- Nach einer Wiederherstellung zeigt Folio keine Vorschauen späterer Bearbeitungen mehr.
+- Eine Miniatur, die sich nicht dekodieren lässt, erstellt Folio neu, sobald das Raster
+  das Foto zeigt und das Original erreichbar ist. Bisher blieb die Kachel leer.
+- Nur `folio-cli import` legt bei Bedarf einen neuen Katalog an. Ein Tippfehler im
+  Pfad ließ `stats` bisher einen leeren Katalog anzeigen. Lesende Befehle ändern
+  das Schema nicht und führen keine vorgemerkte Wiederherstellung aus.
+- Beim Katalogwechsel berücksichtigt Folio auch TIFFs, externe Programme und Sidecars. Beim
+  Beenden wartet es auf laufende Schreibvorgänge.
 - Lange Listen lösen in macOS 27 keine Warnung vor verschachtelten Zugriffen mehr aus, etwa
   beim Wiedereinblenden der Seitenleiste mit mehr als 200 Zeilen. Apple kündigt an, dass
   Programme an dieser Stelle künftig abbrechen.
@@ -716,7 +733,8 @@ Erste Veröffentlichung. Sie enthält alle sechs Meilensteine des Plans.
 - Gesichter werden gezählt, Personen nicht benannt.
 - Sidecars ohne Titel, Sammlungen ohne Sätze, Stichwörter ohne Hierarchie.
 
-[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.13.0...HEAD
+[Unveröffentlicht]: https://github.com/HendrikReh/Folio/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.14.0
 [0.13.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.13.0
 [0.12.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.12.0
 [0.11.0]: https://github.com/HendrikReh/Folio/releases/tag/v0.11.0

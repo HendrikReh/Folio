@@ -4,14 +4,15 @@
 
 Folio verwaltet einen großen Bestand an Fotos auf dem Mac: sichten, bewerten,
 verschlagworten, entwickeln und exportieren. Die Originale bleiben dabei, wo sie
-liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.13.0.
+liegen, und werden nie verändert. Dieses Handbuch beschreibt Version 0.14.0.
 
 Wer Folio prüft oder am Code arbeitet, findet im [Testhandbuch](Testhandbuch.md)
 und im [Entwicklerhandbuch](Entwicklerhandbuch.md), was hier fehlt.
 
-Die [Lizenz des aktuellen Quellstands](../LICENSE) erlaubt nur die
-nichtkommerzielle Nutzung. Die Rechte an deinen Fotos bleiben bei dir.
-Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
+Die [Folio Noncommercial License](../LICENSE) erlaubt nur die nichtkommerzielle
+Nutzung. Bezahlte Aufträge, Fotos für den Verkauf oder für bezahlte Lizenzen und
+bezahlte Kurse brauchen eine gesonderte Erlaubnis. Die Rechte an deinen Fotos
+bleiben bei dir.
 
 ## Inhalt
 
@@ -50,7 +51,10 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
   Katalog noch öffnen, kennt aber ausgeschlossene Fotos nicht und nimmt sie wieder auf,
   wenn du ihren Ordner importierst. Smart-Sammlungen, die nach beschädigten Dateien
   suchen, zeigt es leer, siehe
-  [Abschnitt 6](#6-ordnen-sammlungen-stichwörter-stapel).
+  [Abschnitt 6](#6-ordnen-sammlungen-stichwörter-stapel). Ein Katalog, den du mit
+  Version 0.13.0 oder älter benutzt hast, öffnet sich beim ersten Mal als
+  **Eingeschränkter Katalog**. Wähle einmal **Katalog vertrauen …**, damit Export,
+  Sidecars und externe Programme wieder gehen, siehe [Abschnitt 3](#3-das-fenster).
 - **Laufwerke dürfen fehlen.** Folio merkt sich jedes Laufwerk an seiner Kennung,
   nicht an seinem Namen oder Pfad. Ist eines nicht angeschlossen, bleiben seine
   Fotos im Katalog sichtbar und lassen sich sichten. Wofür das Original nötig ist,
@@ -59,7 +63,7 @@ Für bezahlte Auftragsarbeiten mit Folio ist eine gesonderte Erlaubnis nötig.
 
 ## 2. Erste Schritte
 
-**[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS)
+**[Folio für Mac laden](https://github.com/HendrikReh/Folio/releases/download/v0.14.0/Folio-0.14.0-macOS-arm64.zip)** · [SHA-256-Prüfsumme](https://github.com/HendrikReh/Folio/releases/download/v0.14.0/SHA256SUMS)
 
 Du brauchst einen Mac mit Apple Silicon und macOS 15 oder neuer. Entpacke die
 ZIP-Datei und ziehe `Folio.app` in den Ordner „Programme“. Die Mac-App ist mit einer Developer ID signiert und von Apple beglaubigt.
@@ -283,7 +287,9 @@ einer Wiederherstellung, öffnen sich eingeschränkt. Änderungen und Backups im
 Katalog sind möglich. Externe Schreibzugriffe, Programme und gemeinsame
 Einstellungen erfordern **Katalog vertrauen …** und eine Bestätigung. Vertraue
 nur bekannten Quellen. In der Kommandozeile gilt `--trust-catalog` für einen
-Aufruf. Prüfende Befehle bleiben auch damit schreibgeschützt.
+Aufruf. Prüfende Befehle bleiben auch damit schreibgeschützt. Ein Katalog auf einem
+externen Laufwerk kann wieder eingeschränkt sein, wenn du das Laufwerk neu anschließt.
+Bestätige ihn dann noch einmal.
 
 - „Ablage › Neuer Katalog …“ fragt nach Name und Ort und legt einen leeren Katalog an.
 - „Ablage › Katalog öffnen …“, „Ablage › Letzte Kataloge“ oder ein Doppelklick auf die
@@ -870,7 +876,7 @@ Das Menü „Personen“ in der Filterleiste zeigt Fotos mit oder ohne Gesichter
 „Ablage › Exportieren …“ (⇧⌘E) exportiert die ausgewählten Fotos, ohne Auswahl alle
 gezeigten, so wie sie entwickelt sind.
 
-![Der Exportdialog mit Format, Qualität, Größe und Metadaten](assets/screens/export-de.webp)
+![Der Exportdialog mit „Privat teilen“, Format, Qualität, Größe und Metadaten](assets/screens/export-de.webp)
 
 | Einstellung | Bedeutung |
 | --- | --- |

@@ -69,6 +69,8 @@ swift run folio-cli stats --catalog "$catalog"
 - **Atomic writes:** Write thumbnails, previews (`PreviewRenderer.writeHEIC`), exports, and sidecars to a temporary file and rename.
 - **Append-only schema:** Change the database only via a new `registerMigration` step; leave existing migrations untouched. Keep `asset.stackId` and `asset.derivedFromId` off the `Asset` record so re-import cannot clear them.
 - **Backward-compatible JSON:** Decode every new key in `PhotoFilter` / `ExportOptions` with `decodeIfPresent` and in `DevelopSettings` with `value(_:default:)` (omitting defaults on encode).
+- **Catalog trust:** Every external effect (writes outside the package, launching apps, shared settings) needs a trusted catalog: `AppModel.requireTrust()` in the app, `--trust-catalog` in `folio-cli`. Only `CatalogTrust.openOrCreate` may trust a catalog without asking.
+- **Process version & unknown settings:** Check the process version before rendering, and never drop or overwrite recipe fields you do not know, in the catalog, in presets or in XMP.
 - **SQLite & locks:** Keep `GridPhoto.columns` and positional `init(row:)` in lockstep. Run integrity checks on a fresh read-only connection, never `dbPool.read`. Keep `CatalogLock` alive until the last SQLite connection closes. Keep SQLite `localtime` and `TimelineBucket.calendar` aligned.
 
 ### Concurrency, rendering & UI
@@ -77,13 +79,17 @@ swift run folio-cli stats --catalog "$catalog"
 - **100k-photo UI:** Keep `ThumbnailGrid` and the filmstrip on AppKit `NSCollectionView` sharing `GridSnapshot`. Handle unmodified single-key shortcuts (`0`–`5`, `P`, `X`, `U`, `K`, `T`, Delete) in view `keyDown`, not menu key equivalents, so search input keeps working. Call `AppModel.thumbnailsChanged` whenever thumbnails are rewritten in place, and route undoable writes through `LibraryChange`.
 - **Measured workarounds (DNG, Sky, tonal masks):** Before modifying DNG I/O, resizing, metadata, Sky segmentation (`Folio_FolioRender.bundle`), or tonal/luminosity masks, read [Developer Guide §§5–6](docs/DeveloperGuide.md#5-from-folder-to-picture-the-flows)—they document measured Core Image/RawTherapee/LibRaw constraints that must stay intact.
 
+### License
+- **One license, several places:** [LICENSE](LICENSE) is the source. When its title or terms change, update `AppInfo.license` (`AppInfoTests` compares the title), the summary in `README.md` and the introductions of `docs/Manual.md`/`Handbuch.md`. `release.py` copies the file into the app and `site/build.py` copies it to the website, so edit neither copy. Change the terms only when the user asks.
+- **Third-party material keeps its own terms:** Before adding a dependency, model, font or picture, check that its license allows redistribution, ship its notice and mention it under “Scope” if it lives in the repository. Published pictures show only the CC0 photographs in [assets/screens](docs/assets/screens/README.md).
+
 ### Testing
 - Use Swift Testing (`import Testing`, `@Suite`, `@Test`, `#expect`), not XCTest.
 - Isolate every test in a temp folder and catalog; inject a `launch` closure for `ExternalSender` (never launch real apps); stub Vision/SubjectMask where applicable; run renders through `PictureWork.run`. Keep both copies of `RawSamples` in sync.
 
 ## Releases
 
-Every release ships a signed, notarized `Folio-X.Y.Z-macOS-arm64.zip` and `SHA256SUMS`. Rehearse locally with `python3 scripts/release.py build`, then publish from the clean tagged commit with `python3 scripts/release.py publish vX.Y.Z --notes /path/to/notes.md`. Follow [Making a release](docs/DeveloperGuide.md#13-making-a-release) for version sync (`AppInfoTests`), verification, and rebuilding `gh-pages`.
+Every release ships a signed, notarized `Folio-X.Y.Z-macOS-arm64.zip` and `SHA256SUMS`. Rehearse locally with `python3 scripts/release.py build`, then publish from the clean tagged commit with `python3 scripts/release.py publish vX.Y.Z --notes /path/to/notes.md`. Follow [Making a release](docs/DeveloperGuide.md#13-making-a-release) for version sync (`AppInfoTests`), the evidence report (`python3 scripts/release_report.py`), verification, rebuilding `gh-pages` and updating the knowledge base.
 
 ## Stack Overflow for Agents (SOFA)
 

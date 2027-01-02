@@ -4,14 +4,14 @@
 
 Folio manages a large library of photos on the Mac: viewing, rating, tagging,
 developing and exporting. The originals stay where they are and are never
-changed. This manual describes version 0.13.0.
+changed. This manual describes version 0.14.0.
 
 Anyone who tests Folio or works on the code finds what is missing here in the
 [Test Manual](TestManual.md) and the [Developer Guide](DeveloperGuide.md).
 
-The [license for the current source tree](../LICENSE) allows noncommercial
-use only. You keep your rights in your photos. Using Folio for paid client
-work requires separate permission.
+The [Folio Noncommercial License](../LICENSE) allows noncommercial use only.
+Paid client work, photos meant for sale or paid licensing, and paid courses
+require separate permission. You keep your rights in your photos.
 
 ## Contents
 
@@ -49,7 +49,10 @@ work requires separate permission.
   backup and then updates the database. Folio 0.12.0 can still open the updated
   catalog, but does not know excluded photos and adds them again when you import their
   folder. It shows smart collections that look for damaged files as empty, see
-  [section 6](#6-organising-collections-keywords-stacks).
+  [section 6](#6-organising-collections-keywords-stacks). A catalog you used with
+  version 0.13.0 or older opens as a **restricted catalog** the first time. Choose
+  **Trust Catalog…** once to allow exports, sidecars and external programs again, see
+  [section 3](#3-the-window).
 - **Volumes may be missing.** Folio remembers every volume by its identifier, not
   by its name or path. If one is not connected, its photos stay visible in the
   catalog and can be viewed. What needs the original is listed in
@@ -58,7 +61,7 @@ work requires separate permission.
 
 ## 2. First steps
 
-**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS)
+**[Download Folio for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.14.0/Folio-0.14.0-macOS-arm64.zip)** · [SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.14.0/SHA256SUMS)
 
 You need Apple Silicon and macOS 15 or later. Unzip the download and drag
 `Folio.app` to Applications. The Mac app is signed with Developer ID and notarized by Apple.
@@ -269,7 +272,8 @@ databases, open in restricted mode. You can edit the catalog and back it up
 inside its package. External writes, app launches and shared settings wait
 until you choose **Trust Catalog…** and confirm. Trust only sources you know.
 The CLI accepts `--trust-catalog` for one invocation. Inspection commands
-remain read-only even with this flag.
+remain read-only even with this flag. A catalog on an external volume can become
+restricted again after you reconnect the volume. Confirm it once more in that case.
 
 - “File › New Catalog …” asks for a name and a place and creates an empty catalog.
 - “File › Open Catalog …”, “File › Recent Catalogs” or a double-click on the `.folio`
@@ -817,7 +821,7 @@ The “People” menu in the filter bar shows photos with or without faces.
 “File › Export …” (⇧⌘E) exports the selected photos, or every photo shown if none
 is selected, as they are developed.
 
-![The export dialog with format, quality, size and metadata](assets/screens/export-en.webp)
+![The export dialog with private sharing, format, quality, size and metadata](assets/screens/export-en.webp)
 
 | Setting | Meaning |
 | --- | --- |

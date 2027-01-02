@@ -4,7 +4,7 @@
 
 For everyone who works on Folio's code. This guide explains how it is built, the
 rules that the code does not show by itself, and the usual recipes: a field in the
-catalog, a filter, a control, a text, a release. It covers version 0.13.0.
+catalog, a filter, a control, a text, a release. It covers version 0.14.0.
 
 How Folio is used is in the [Manual](Manual.md). How it is checked is in the
 [Test Manual](TestManual.md). Concise rules and navigation pointers for coding
@@ -320,7 +320,7 @@ Migrations run when a catalog is opened. Before it migrates a catalog that has d
   not, the presets came from an earlier Folio, another Mac or a backup and are
   added. `Catalog.init` deletes the mark after a restore. Change presets only
   through `AppModel.writePresets`, which updates both.
-- **Catalog trust.** `CatalogTrust` keeps user-local approvals outside the package, bound to package and database file identities. A replacement needs new consent. Inspection stays read-only. This is a policy for external actions, not a sandbox for untrusted SQLite or image data.
+- **Catalog trust.** `CatalogTrust` keeps user-local approvals outside the package, bound to package and database file identities. A replacement needs new consent, and so does a volume that macOS gives another device number when it is connected again. Inspection stays read-only. This is a policy for external actions, not a sandbox for untrusted SQLite or image data.
 - **So are external developers** (`SharedDevelopers.swift`), but here the catalog's
   table is not a mere copy: `externalHandoff` refers to its rows, and `folio-cli`
   reads it. `SharedSettings.syncDevelopers` compares three states: the list, the
@@ -1143,7 +1143,9 @@ sidecars.
   happens when a list starts with more than 200 rows, for example when the sidebar of a
   large catalog is shown again, and when rows come in at the end and elsewhere at once.
   `SteadyList` starts with an empty last row that is measured before the others come in.
-  `ListReentryTests` reads the process's log for the warning.
+  `ListReentryTests` reads the process's log for the warning. The list takes its rows
+  ready made, as `List` does. If it kept the closure and called it later, the view around
+  it would miss changes to a `@State` that only the rows read.
 - **Dragging in the sidebar** uses `.itemProvider`, which leaves a click to the list,
   and one `CollectionDrop` for each row. `CollectionDrag.item` remembers what was picked
   up, so a row can refuse it while the pointer is still moving. macOS drops a drag whose
@@ -1419,8 +1421,8 @@ per language. Retake the ones that show something you changed, always in both la
    ```
 
    For a dialog, crop the picture to the dialog and a narrow margin. The import window in
-   `import-en.webp` belongs to a catalog that has only some of the folders, so that it
-   shows new photos and some “In the catalog”.
+   `import-en.webp` belongs to a catalog that has only some of the folders, imported from
+   another place, so that it shows new photos and some “Copy verified”.
 5. The numbers in `window-en.webp` and `window-de.webp` match the list in section 3 of
    the manual. Change both together.
 
@@ -1530,8 +1532,9 @@ Starting with 0.10.1, every release includes `Folio-X.Y.Z-macOS-arm64.zip` and
 GitHub CLI. Keep the release notes outside the checkout.
 
 1. Update the German changelog, `AppInfo.version`, README badge, app and
-   checksum links, and both languages of all manuals. Follow the
-   [test checklist](TestManual.md#11-sign-off-before-a-release).
+   checksum links, and both languages of all manuals. If [LICENSE](../LICENSE) changed,
+   also update `AppInfo.license` and the summaries in the README and both user manuals.
+   Follow the [test checklist](TestManual.md#11-sign-off-before-a-release).
 2. With full Xcode selected, run `python3 scripts/release_report.py`. It runs
    `./scripts/check-local.sh` on generated inputs and requires evidence of migration,
    restore, privacy, originals, offline export, rendering and documentation in
