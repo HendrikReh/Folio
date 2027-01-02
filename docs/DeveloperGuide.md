@@ -1172,6 +1172,12 @@ sidecars.
   2560 px (`GridTiles.pixels`). These lie in a memory of their own, bounded by bytes. If
   the standard preview is missing, `AppModel.makeGridPreview` makes it, few at once and
   only for tiles that stay in view. The filmstrip keeps to thumbnails.
+- **Text on tiles** belongs in a `TileLabel`, not in an `NSTextField`. Whenever
+  scrolling reaches rows that were not shown before, AppKit redraws every view in the
+  document that draws itself, even one that stays in full view (measured on macOS 27.3).
+  With 667 tiles that was 2,000 labels for each frame. `TileLabel` fills its layer in
+  `updateLayer`, which AppKit leaves alone until the text, color or size changes. A view
+  with `draw(_:)` on a tile brings the cost back.
 - **Faces in memory.** `FaceCrops` holds the last 300 faces, each drawn into a small
   picture of its own. A crop from `cropping(to:)` alone keeps the whole preview
   alive: 240 faces held 5 GB. Faces of one photo share the decoding of its preview.

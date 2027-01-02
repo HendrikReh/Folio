@@ -2521,7 +2521,7 @@ func temporaryCatalogRoot() -> URL {
         let position = try #require(working.library.grid.order.positions[photo.id])
         let index = IndexPath(item: position, section: 0)
         let cell = coordinator.collectionView(grid, itemForRepresentedObjectAt: index)
-        let label = try #require(cell.view.subviews.compactMap { $0 as? NSTextField }.first)
+        let label = try #require(cell.view.subviews.compactMap { $0 as? TileLabel }.first)
         #expect(label.stringValue.contains(RatingText.stars(final)))
         let elapsed = ContinuousClock.now - start
         print("Grid rows \(working.items.count), JPEG width \(imageWidth), rating burst to offscreen badge \(elapsed)")
