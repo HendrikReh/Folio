@@ -325,7 +325,7 @@ final class ThumbnailItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("ThumbnailItem")
 
     private let thumbnailView = NSImageView()
-    private let badgeLabel = NSTextField(labelWithString: "")
+    private let badgeLabel = TileLabel()
     private let colorMark = NSView()
     private var original: NSImage? { didSet { showImage() } }
     private var warningTask: Task<Void, Never>?
@@ -346,7 +346,7 @@ final class ThumbnailItem: NSCollectionViewItem {
         }
     }
 
-    private let nameLabel = NSTextField(labelWithString: "")
+    private let nameLabel = TileLabel()
     private var imageTop: NSLayoutConstraint!
     var filmstrip = false {
         didSet {
@@ -355,7 +355,7 @@ final class ThumbnailItem: NSCollectionViewItem {
         }
     }
     fileprivate let stackPill = NSView()
-    fileprivate let stackLabel = NSTextField(labelWithString: "")
+    fileprivate let stackLabel = TileLabel()
     private var loadTask: Task<Void, Never>?
     private var photo: (uuid: String, id: Int64, stamp: String?, previews: PreviewStore)?
     /// The long edge asked for when the picture was loaded last, nil for the thumbnail.
@@ -515,17 +515,18 @@ final class ThumbnailItem: NSCollectionViewItem {
 }
 
 extension ThumbnailItem {
+    /// One image for all tiles, so that macOS draws the symbol only once.
+    private static let stackSymbol = NSImage(systemSymbolName: "square.stack.fill", accessibilityDescription: nil)?
+        .withSymbolConfiguration(
+            .init(pointSize: 10, weight: .semibold).applying(.init(paletteColors: [.white])))
+
     /// Marks a photo that is in a stack. The cover carries the number of photos.
     func showStack(count: Int, isCover: Bool) {
         stackPill.isHidden = count < 2
         guard count >= 2 else { return }
         let font = NSFont.systemFont(ofSize: 10, weight: .semibold)
         let text = NSMutableAttributedString()
-        let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
-            .applying(.init(paletteColors: [.white]))
-        if let symbol = NSImage(systemSymbolName: "square.stack.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration)
-        {
+        if let symbol = Self.stackSymbol {
             let attachment = NSTextAttachment()
             attachment.image = symbol
             text.append(NSAttributedString(attachment: attachment))

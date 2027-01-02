@@ -1269,6 +1269,12 @@ schreibt seine HEIC-Dateien darüber. `XMPList` kodiert Listen für Export und S
   einem eigenen, nach Bytes begrenzten Speicher. Fehlt die Standard-Vorschau, erstellt
   `AppModel.makeGridPreview` sie, wenige zugleich und nur für Kacheln, die im Blick
   bleiben. Der Filmstreifen bleibt bei Miniaturen.
+- **Text auf Kacheln** gehört in ein `TileLabel`, nicht in ein `NSTextField`. Sobald das
+  Scrollen Zeilen erreicht, die noch nicht zu sehen waren, zeichnet AppKit jede View des
+  Dokuments neu, die sich selbst zeichnet, auch wenn sie ganz im Blick bleibt (gemessen
+  unter macOS 27.3). Bei 667 Kacheln waren das 2.000 Beschriftungen pro Bild. `TileLabel`
+  füllt seinen Layer in `updateLayer`. Solche Views lässt AppKit in Ruhe, bis sich Text,
+  Farbe oder Größe ändern. Eine View mit `draw(_:)` auf einer Kachel bringt die Kosten zurück.
 - **Gesichter im Speicher.** `FaceCrops` hält die letzten 300 Gesichter, jedes in ein
   eigenes kleines Bild gezeichnet. Ein Ausschnitt nur aus `cropping(to:)` hält die
   ganze Vorschau im Speicher: 240 Gesichter belegten 5 GB. Gesichter eines Fotos

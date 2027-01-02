@@ -26,10 +26,11 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   beim Bildwechsel und dekodiert sie nur noch einmal. Beschädigte Vorschauen erkennt
   Folio dabei und erstellt sie neu.
 - Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
-- Das Raster scrollt flüssiger, weil Folio jede Miniatur nur noch einmal dekodiert. Auf
-  einem M4 Pro schafft ein bildschirmfüllendes Fenster (3840 × 2160) mit kleinen Kacheln
-  beim schnellen Scrollen rund 28 statt 21 Bilder pro Sekunde. Nach langem Scrollen belegt
-  das Raster dafür bis zu 250 MB mehr Speicher.
+- Das Raster scrollt flüssiger. Folio dekodiert jede Miniatur nur noch einmal und zeichnet
+  den Text auf einer Kachel nur neu, wenn er sich ändert. Auf einem M4 Pro scrollt ein
+  bildschirmfüllendes Fenster (3840 × 2160) mit kleinen Kacheln mit 60 Bildern pro Sekunde.
+  Auch beim schnellen Scrollen erreicht es sie meistens, vorher waren es rund 21. Nach
+  langem Scrollen belegt das Raster dafür bis zu 250 MB mehr Speicher.
 - Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
 - Sterne, Markierungen und Farbetiketten erscheinen im Raster, sobald sie gespeichert sind.
   Folio liest dafür nicht mehr zuerst alle Fotos neu ein. Bei 100.000 Fotos auf einem
