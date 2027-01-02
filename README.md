@@ -1,7 +1,7 @@
 # ![Folio – RAW photo manager for macOS](docs/assets/folio-banner.png)
 
 <p align="center">
-  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.13.0"><img src="https://img.shields.io/badge/Version-0.13.0-9B5DE5" alt="Version 0.13.0"></a>
+  <a href="https://github.com/HendrikReh/Folio/releases/tag/v0.14.0"><img src="https://img.shields.io/badge/Version-0.14.0-9B5DE5" alt="Version 0.14.0"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-263041?logo=apple&amp;logoColor=white" alt="macOS 15 or later">
   <img src="https://img.shields.io/badge/Mac-Apple%20Silicon-263041?logo=apple&amp;logoColor=white" alt="Apple Silicon">
   <img src="https://img.shields.io/badge/Swift-6-F08A4B?logo=swift&amp;logoColor=white" alt="Swift 6">
@@ -18,9 +18,9 @@ Your originals stay in their folders. Folio saves edits in a local catalog,
 and smart previews let you keep working when a drive is disconnected. Folio
 was designed around a library of about 100,000 Canon and Sony RAW files.
 
-**[Download Folio 0.13.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/Folio-0.13.0-macOS-arm64.zip)** ·
-[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.13.0/SHA256SUMS) ·
-[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.13.0)
+**[Download Folio 0.14.0 for Mac](https://github.com/HendrikReh/Folio/releases/download/v0.14.0/Folio-0.14.0-macOS-arm64.zip)** ·
+[SHA-256 checksum](https://github.com/HendrikReh/Folio/releases/download/v0.14.0/SHA256SUMS) ·
+[Release notes](https://github.com/HendrikReh/Folio/releases/tag/v0.14.0)
 
 ![Folio's library with folders and collections on the left, photos in the middle and the details of the selected photo on the right](docs/assets/screens/library-en.webp)
 
@@ -36,9 +36,13 @@ You only need Xcode if you [build from source](#requirements).
 
 ## License
 
-The [Folio Noncommercial License](LICENSE) permits personal use, modification
-and noncommercial sharing. Using Folio for paid client work requires separate
-permission. You keep your rights in your photographs and edits.
+The [Folio Noncommercial License 1.1](LICENSE) permits personal use, modification and
+noncommercial sharing. You need separate permission to use Folio for paid client work, for
+photographs meant for sale or paid licensing, for presets or tutorials you sell, and for
+paid courses or workshops. You keep your rights in your photographs and edits.
+
+The sky model, the Swift packages Folio uses and the photographs in the screenshots keep
+[their own terms](LICENSE).
 
 ## Requirements
 
@@ -49,7 +53,7 @@ before building. The app needs the SwiftUI macros that ship with Xcode.
 
 ## Try Folio with a temporary catalog
 
-Download the [0.13.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.13.0)
+Download the [0.14.0 source](https://github.com/HendrikReh/Folio/releases/tag/v0.14.0)
 or clone the repository. Open Terminal in the project folder and keep the same
 shell open for the CLI examples.
 
@@ -191,34 +195,39 @@ or other identifying details before sharing.
 
 ## Status
 
-[Version 0.13.0](CHANGELOG.md) shows you the photos before it adds them, copies them
-from memory cards and Apple Photos, and finds damaged originals.
+[Version 0.14.0](CHANGELOG.md) scrolls more smoothly, shows ratings right after you
+press the key, and can share copies without your metadata.
 
-- **Choose before importing.** Add a folder, look at its photos and untick the ones or
-  the subfolders you do not want. Type keywords for all of them in the same window.
-  During import the grid groups updates once a second while progress stays live.
-  The loupe skips queued loads for photos you have already passed.
-- **Copy from a memory card.** Folio puts copies into your folder, by day if you like, and
-  names them by a pattern of yours. It compares every copy with the card, keeps RAW, JPEG
-  and XMP files together and never replaces a file. See
-  [first steps](docs/Manual.md#2-first-steps).
-- **Copy from Apple Photos.** **File › Copy from Apple Photos** fetches the unedited
-  originals of the photos you pick, from iCloud if need be.
-- **Find damaged originals.** Import marks RAW files that are incomplete. **Photo › Check
-  Originals for Damage** also reads the RAW data of CR2 and losslessly compressed DNG
-  files. The sidebar gathers what it finds.
-- **Larger thumbnails.** Drag the slider until four photos fill the grid.
-- **Quicker to sort and search.** Drag collections and groups in the sidebar. Searching for
-  “Places” also finds photos with the keyword “Iceland” below it.
-- **Rejected photos stay on your drive.** Folio no longer moves files to the Trash. It
-  takes rejected photos out of the catalog and leaves them out of the next import.
+- **Smoother grid.** On an M4 Pro, a 3840 × 2160 window full of small thumbnails scrolls at
+  60 frames per second. It mostly keeps that up when you scroll fast, where 0.13.0 managed
+  about 21. After long scrolling the grid uses up to 250 MB more memory for this.
+- **Faster ratings and loupe.** Stars, flags and color labels appear in the grid as soon as
+  they are saved, even while an import is running. With 100,000 photos on an M4 Pro that
+  takes less than 40 ms instead of more than 600 ms (p95). The loupe opens photos that have
+  a preview sooner.
+- **Quicker import.** JPEG and CR2 files come in up to twice as fast on a Mac with many
+  cores. RAW files that embed only a small picture, such as those from Sony and Fujifilm,
+  take about three times as long, because Folio now develops the thumbnail from the RAW.
+- **Share privately.** One switch in the export window numbers the files and leaves out
+  metadata and the watermark. See [exporting](docs/Manual.md#11-exporting).
+- **Safer copies and catalogs.** Before Folio skips a photo on a memory card, it compares
+  the whole file with the copy you already have. Catalogs from elsewhere open restricted
+  until you trust them.
+- **The same brightness everywhere.** A RAW now looks the same in the grid and the loupe.
+  DNGs made from Canon photos with Highlight Tone Priority are no longer too dark. They
+  also look brighter with edits you made earlier.
 
-The first time 0.13.0 opens a catalog from an earlier version, Folio backs up the
-database and then upgrades it. Folio 0.12.0 can still open that catalog. It adds excluded
+**Upgrading from 0.13.0 or older.** Your existing catalog opens as a **restricted catalog**
+the first time, because Folio only trusts catalogs it created itself. Choose **Trust
+Catalog…** once to allow exports, sidecars and external programs again. To update the
+thumbnails of RAW files you imported earlier, choose **Photo › Previews › Make Thumbnails
+Again**.
+
+The database format is the same as in 0.13.0. A catalog from an earlier version is backed
+up before Folio upgrades it. Folio 0.12.0 can still open that catalog. It adds excluded
 photos again when you import their folder, and shows smart collections that look for
-damaged files as empty. Use
-0.11.0 or later for photos with sky masks, because 0.10.1 can interpret them
-as gradients. Luminosity masks need 0.10.0 or later.
+damaged files as empty. Use 0.11.0 or later for photos with sky masks, because 0.10.1 can
+interpret them as gradients. Luminosity masks need 0.10.0 or later.
 
 Folio tracks backups per catalog and keeps failed XMP writes
 queued for retry. Keep [catalog backups](docs/Manual.md#14-backups-and-restoring)
@@ -235,6 +244,8 @@ even with sidecars enabled. Names alone cannot restore face regions after a crop
 - Copying was tried with FAT32 and exFAT disk images, not with a real card in a reader.
   From Apple Photos, two JPEGs were copied. RAW and JPEG pairs, Live Photos and downloads
   from iCloud are untested with a real library.
+- A trusted catalog on an external drive can open restricted again after you reconnect the
+  drive. Confirm it once more.
 - Smart previews use HEIC at 2560 px.
 - A DNG export contains the developed picture. Keep the original RAW for the
   sensor data. Apple's RAW decoder can mute saturated colours. In RawTherapee
