@@ -116,4 +116,22 @@ import Testing
             #expect(preview.shownFolder == 2)
         }
     }
+
+    /// `onAppear` opens the folder before the list shows its rows. They must still follow.
+    @Test func theImportWindowStartsWithTheSubfoldersShown() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let chosen = root.appending(path: "Import", directoryHint: .isDirectory)
+        for day in 1...3 {
+            let folder = chosen.appending(path: "Day \(day)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try writeImage(folder.appending(path: "one.jpg"), gray: 0.2 * Double(day))
+        }
+        let preview = ImportPreview([chosen], catalog: catalog)
+        await preview.scan()
+        try await withList(in: ImportPreviewSheet(preview: preview), size: NSSize(width: 900, height: 500)) { list in
+            // The folder, the three below it and the empty last row.
+            try await waitUntil { list()?.numberOfRows == 5 }
+            #expect(list()?.numberOfRows == 5)
+        }
+    }
 }

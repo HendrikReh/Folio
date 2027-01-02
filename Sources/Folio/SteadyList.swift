@@ -12,14 +12,22 @@ import SwiftUI
 ///
 /// So this list starts with one empty row, and that stays the last one: its height is known
 /// before any other row comes in.
+///
+/// The rows are made at once and not when they are shown, as with `List`. Otherwise the view
+/// around it would not notice a change to a `@State` that only its rows read.
 struct SteadyList<Selection: Hashable, Rows: View>: View {
     let selection: Binding<Selection?>?
-    @ViewBuilder let rows: () -> Rows
+    let rows: Rows
     @State private var hasLastRow = false
+
+    init(selection: Binding<Selection?>?, @ViewBuilder rows: () -> Rows) {
+        self.selection = selection
+        self.rows = rows()
+    }
 
     var body: some View {
         List(selection: selection) {
-            if hasLastRow { rows() }
+            if hasLastRow { rows }
             Color.clear.frame(height: 0)
                 .accessibilityHidden(true)
                 .sectionHeadingRow()
@@ -30,7 +38,7 @@ struct SteadyList<Selection: Hashable, Rows: View>: View {
 
 extension SteadyList where Selection == Never {
     /// A list without a choice.
-    init(@ViewBuilder rows: @escaping () -> Rows) {
+    init(@ViewBuilder rows: () -> Rows) {
         self.init(selection: nil, rows: rows)
     }
 }
