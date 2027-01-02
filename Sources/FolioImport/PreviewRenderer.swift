@@ -177,11 +177,20 @@ public enum PreviewRenderer {
         return DecodedImage(image)
     }
 
+    /// Reads a thumbnail, decoded and ready for a layer. Nil if there is none or it is
+    /// damaged. Unlike with `cached` the file stays: `PreviewGenerator.ensure` replaces it
+    /// once the new one is written, and the original may be out of reach.
+    public static func thumbnail(at url: URL) -> DecodedImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return readyForLayer(source).map(DecodedImage.init)
+    }
+
     /// Decodes the picture once, into memory a layer shows as it is. Nil if it is damaged.
     ///
     /// Core Animation (macOS 27.3) cannot use what ImageIO keeps of a decoded HEIC. It
     /// decoded the file again when the layer was committed, on the main thread: 20 to
-    /// 30 ms for a standard preview, in which the window did nothing else. An IOSurface
+    /// 30 ms for a standard preview, in which the window did nothing else, and a quarter
+    /// of the main thread's work when scrolling fast through the grid. An IOSurface
     /// takes it less than a millisecond. The pixels are the same as ImageIO's. Core Image
     /// would fill the surface faster, but blends the colors at edges in another way, and
     /// the clipping warnings go by the exact values.

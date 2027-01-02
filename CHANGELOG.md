@@ -26,6 +26,10 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   beim Bildwechsel und dekodiert sie nur noch einmal. Beschädigte Vorschauen erkennt
   Folio dabei und erstellt sie neu.
 - Beim schnellen Blättern entfernt die Lupe überholte Leseaufträge aus der Warteschlange.
+- Das Raster scrollt flüssiger, weil Folio jede Miniatur nur noch einmal dekodiert. Auf
+  einem M4 Pro schafft ein bildschirmfüllendes Fenster (3840 × 2160) mit kleinen Kacheln
+  beim schnellen Scrollen rund 28 statt 21 Bilder pro Sekunde. Nach langem Scrollen belegt
+  das Raster dafür bis zu 250 MB mehr Speicher.
 - Beim Import liest Folio das Raster höchstens einmal pro Sekunde neu ein. Eigene Änderungen und Filterwechsel lösen sofort eine Abfrage aus.
 - Sterne, Markierungen und Farbetiketten erscheinen im Raster, sobald sie gespeichert sind.
   Folio liest dafür nicht mehr zuerst alle Fotos neu ein. Bei 100.000 Fotos auf einem
@@ -54,6 +58,8 @@ Alle nennenswerten Änderungen an Folio stehen in dieser Datei. Der Aufbau folgt
   Datei außerhalb der Karte. Fehlende Kopien und Unterschiede in der Dateimitte
   führten bisher dazu, dass Folio ein Foto beim Kopieren überspringen konnte.
 - Nach einer Wiederherstellung zeigt Folio keine Vorschauen späterer Bearbeitungen mehr.
+- Eine Miniatur, die sich nicht dekodieren lässt, erstellt Folio neu, sobald das Raster
+  das Foto zeigt und das Original erreichbar ist. Bisher blieb die Kachel leer.
 - Raster und Lupe zeigen ein RAW gleich hell. Die Miniatur kam bisher aus dem Bild, das
   die Kamera einbettet. Sony und Fujifilm hellen es auf, manchmal auf fast das Doppelte.
   Für Fotos, die schon im Katalog sind: „Foto › Vorschauen › Miniaturen neu erstellen“.

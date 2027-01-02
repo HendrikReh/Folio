@@ -256,6 +256,33 @@ extension ImporterTests {
         #expect(previews.has(.thumbnail, for: b.uuid))
     }
 
+    /// The grid asks for this when a thumbnail shows nothing.
+    @Test func aDamagedThumbnailIsMadeAgainOnceTheOriginalIsInReach() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
+        _ = try await Importer(catalog: catalog).addFolder(photos)
+        let photo = try await self.photo("a.jpg")
+        let thumbnail = catalog.previews.thumbnailURL(for: photo.uuid)
+        let whole = try Data(contentsOf: thumbnail)
+        let light = try brightness(of: thumbnail)
+
+        // A whole one is left alone.
+        let generator = PreviewGenerator(catalog: catalog)
+        try FileManager.default.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: thumbnail.path)
+        let written = try FileManager.default.attributesOfItem(atPath: thumbnail.path)[.modificationDate] as? Date
+        await generator.ensure(.thumbnail, assetIds: [photo.id])
+        #expect(try FileManager.default.attributesOfItem(atPath: thumbnail.path)[.modificationDate] as? Date == written)
+        #expect(try Data(contentsOf: thumbnail) == whole)
+
+        try clearPictureData(of: thumbnail)
+        let damaged = try Data(contentsOf: thumbnail)
+        await PreviewGenerator(catalog: catalog, volumeRoot: { _ in nil }).ensure(.thumbnail, assetIds: [photo.id])
+        #expect(try Data(contentsOf: thumbnail) == damaged)
+
+        await generator.ensure(.thumbnail, assetIds: [photo.id])
+        #expect(try abs(brightness(of: thumbnail) - light) < 2)
+    }
+
     @Test func aDevelopedPhotoGetsItsDevelopedThumbnailAgain() async throws {
         try makeJPEG(named: "a.jpg", date: "2016:08:14 10:00:00")
         _ = try await Importer(catalog: catalog).addFolder(photos)

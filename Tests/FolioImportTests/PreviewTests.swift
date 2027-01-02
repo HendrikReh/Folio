@@ -367,7 +367,8 @@ extension ImporterTests {
 
     /// A layer takes this form as it is. Anything else Core Animation would decode or
     /// convert once more on the main thread.
-    @Test func aPreviewComesReadyForTheLayerWithThePixelsOfTheFile() async throws {
+    @Test(arguments: [PreviewLevel.thumbnail, .standard])
+    func aPreviewComesReadyForTheLayerWithThePixelsOfTheFile(_ level: PreviewLevel) async throws {
         let uuid = "0a1b2c3d-0000-4000-8000-000000000001"
         let previews = catalog.previews
         let picture = try drawing()
@@ -381,27 +382,34 @@ extension ImporterTests {
             let data = try #require(context.data)
             return Data(bytes: data, count: image.width * 4 * image.height)
         }
-
-        let url = try await PictureWork.run {
-            try PreviewRenderer.store(picture, as: .standard, for: uuid, in: previews)
+        // The grid reads its thumbnails by their address, the loupe its previews by the photo.
+        func read() async -> DecodedImage? {
+            await PictureWork.run {
+                level == .thumbnail
+                    ? PreviewRenderer.thumbnail(at: previews.thumbnailURL(for: uuid))
+                    : PreviewRenderer.cached(level, for: uuid, in: previews)
+            }
         }
+
+        #expect(await read() == nil)
+        let url = try await PictureWork.run { try PreviewRenderer.store(picture, as: level, for: uuid, in: previews) }
         let file = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
         let expected = try #require(CGImageSourceCreateImageAtIndex(file, 0, nil))
-        let cached = await PictureWork.run { PreviewRenderer.cached(.standard, for: uuid, in: previews) }
-        let ready = try #require(cached).image
+        let ready = try #require(await read()).image
         #expect(ready.byteOrderInfo == .order32Little && ready.alphaInfo == .premultipliedFirst)
         #expect(ready.colorSpace == expected.colorSpace)
         #expect(try pixels(ready) == pixels(expected))
 
         // See-through pictures keep their form: nothing drawn is no damage there.
-        _ = try await PictureWork.run { try PreviewRenderer.store(see, as: .standard, for: uuid, in: previews) }
-        #expect(await PictureWork.run { PreviewRenderer.cached(.standard, for: uuid, in: previews) } != nil)
-        #expect(previews.has(.standard, for: uuid))
+        _ = try await PictureWork.run { try PreviewRenderer.store(see, as: level, for: uuid, in: previews) }
+        #expect(await read() != nil)
+        #expect(previews.has(level, for: uuid))
 
         // ImageIO hands out a picture for this file too, but it draws nothing.
         #expect(await PictureWork.run { Self.encodeSpoiled(picture.image, quality: 0.8, to: url) })
-        #expect(await PictureWork.run { PreviewRenderer.cached(.standard, for: uuid, in: previews) } == nil)
-        #expect(!previews.has(.standard, for: uuid))
+        #expect(await read() == nil)
+        // A thumbnail stays until the new one is there: the original may be out of reach.
+        #expect(previews.has(level, for: uuid) == (level == .thumbnail))
     }
 
     @Test func aThumbnailThatCannotBeDecodedIsWrittenAgain() async throws {

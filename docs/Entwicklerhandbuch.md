@@ -589,7 +589,8 @@ bekannt ist.
 überspringt unveränderte Dateien, und kein Aufräumen fasst Miniaturen an. Wer eine
 Miniatur ersetzen will, deren Datei sich nicht geändert hat, braucht deshalb
 diesen Weg: für die gestauchten Miniaturen, die 0.6.0 von Sony-ARW geschrieben
-hat, oder für eine beschädigte.
+hat, oder für eine, die das falsche Bild zeigt. Eine, die sich nicht dekodieren lässt,
+lässt das Raster von selbst neu erstellen (`PreviewGenerator.ensure`).
 
 - Ein Foto, wie es aufgenommen wurde, bekommt die Miniatur, die ein Import
   schreibt (`ImageReader.writeThumbnail`).
@@ -1124,6 +1125,10 @@ Diese Regeln sind aus Fehlern entstanden und im Code nicht von selbst zu sehen.
   dekodiert Core Animation beim Übergeben der Ebene noch einmal. Das hielt den
   Hauptthread bei jedem Foto 20 bis 30 ms auf. Bleibt ein Bild dabei leer, ist die
   Vorschau beschädigt und wird neu erstellt.
+  `PreviewRenderer.thumbnail` macht dasselbe für das Raster. Dort kostete das zweite
+  Dekodieren bei schnellem Scrollen ein Viertel der Arbeit des Hauptthreads. Normaler
+  Speicher statt eines IOSurface hilft nicht: Core Animation kopiert ihn, was nach
+  schnellem Scrollen 1 GB mehr belegte.
 - **Eine verdeckte App wird gebremst, was auch immer `qos` sagt.** App Nap drosselt den
   ganzen Prozess. Bisher hält ihn nur die Arbeit für eine Bildbearbeitung fern
   (`AppNapPause`); Import, Vorschauen und Export hinter einem anderen Fenster tun es

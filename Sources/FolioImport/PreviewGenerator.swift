@@ -207,7 +207,8 @@ public struct PreviewGenerator: Sendable {
     /// A restored catalog can have no edit row at all. Repair only visible
     /// thumbnails, from the original or the matching, unedited smart preview.
     private static func repairThumbnail(_ request: PreviewRequest, root: URL?, previews: PreviewStore) {
-        guard !previews.has(.thumbnail, for: request.uuid) else { return }
+        // One that is there but damaged would leave its cell empty for good.
+        guard PreviewRenderer.thumbnail(at: previews.thumbnailURL(for: request.uuid)) == nil else { return }
         let original = root?.appending(path: request.relativePath, directoryHint: .notDirectory)
         let source: (url: URL, isStandIn: Bool)
         if let original, FileManager.default.fileExists(atPath: original.path) {

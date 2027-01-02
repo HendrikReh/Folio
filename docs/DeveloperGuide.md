@@ -560,7 +560,8 @@ error and not a crash. A read error says nothing about the file and does not cha
 **Making thumbnails again** (`ThumbnailRebuilder.run(assetIds:)`). An import skips
 unchanged files, and no tidying up touches thumbnails. To replace a thumbnail whose
 file has not changed, you therefore need this route: for the squeezed thumbnails
-that 0.6.0 wrote of Sony ARW, or for a damaged one.
+that 0.6.0 wrote of Sony ARW, or for one that shows the wrong picture. One that cannot be
+decoded the grid has made again by itself (`PreviewGenerator.ensure`).
 
 - A photo as it was taken gets the thumbnail that an import writes
   (`ImageReader.writeThumbnail`).
@@ -1043,6 +1044,10 @@ These rules came out of bugs, and the code does not show them by itself.
   that comes straight from ImageIO once more when it commits the layer, which held
   the main thread for 20 to 30 ms with every photo. A picture that stays undrawn is
   damaged, and its preview is made again.
+  `PreviewRenderer.thumbnail` does the same for the grid, where the second decode took a
+  quarter of the main thread's work when scrolling fast. Ordinary memory instead of an
+  IOSurface is no way out: Core Animation copies it, which took 1 GB more after fast
+  scrolling.
 - **A covered app is slowed down whatever `qos` says.** App Nap lowers the whole process.
   Only work for an image editor holds it off so far (`AppNapPause`); import, previews
   and export behind another window do not.

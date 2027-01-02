@@ -3,7 +3,6 @@ import FolioCatalog
 import FolioCore
 import FolioImport
 import FolioRender
-import ImageIO
 import SwiftUI
 
 /// The thumbnail grid, built on `NSCollectionView` so it stays smooth with 100,000+ items.
@@ -569,6 +568,8 @@ final class ThumbnailLoader {
 
     private let cache: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
+        // Each is an IOSurface. A process gets 16,384 of them (macOS 27.3), and without one
+        // ImageIO cannot decode a HEIC either.
         cache.countLimit = 3_000
         return cache
     }()
@@ -587,7 +588,7 @@ final class ThumbnailLoader {
     /// same file name as before. Nil if the task is cancelled before the thumbnail's
     /// turn comes, so cells that were scrolled past cost no decoding.
     func image(for url: URL, stamp: String? = nil) async -> NSImage? {
-        await image(under: "\(url.path)#\(stamp ?? "")", in: cache) { Self.decode(url) }
+        await image(under: "\(url.path)#\(stamp ?? "")", in: cache) { PreviewRenderer.thumbnail(at: url) }
     }
 
     /// The standard preview of a photo, `pixels` along its long edge. Nil if there is none.
@@ -625,17 +626,5 @@ final class ThumbnailLoader {
         generation += 1
         cache.removeAllObjects()
         largeCache.removeAllObjects()
-    }
-
-    private nonisolated static func decode(_ url: URL) -> DecodedImage? {
-        guard
-            let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let image = CGImageSourceCreateImageAtIndex(
-                source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
-            )
-        else {
-            return nil
-        }
-        return DecodedImage(image)
     }
 }
