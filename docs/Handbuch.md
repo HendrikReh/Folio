@@ -1018,7 +1018,9 @@ hat; es kann heller sein. Stimmt eine Miniatur nicht, etwa weil sie gestaucht
 oder beschädigt ist oder auf der Seite liegt, erstellt „Foto › Vorschauen ›
 Miniaturen neu erstellen“ sie aus dem Original neu: für die Auswahl oder, wenn kein
 Foto ausgewählt ist, nach einer Rückfrage für alle gezeigten Fotos. Das Raster zeigt
-die neuen Miniaturen sofort.
+die neuen Miniaturen sofort. Eine Miniatur, die sich gar nicht dekodieren lässt,
+erstellt Folio von selbst neu, wenn das Raster das Foto zeigt und das Original
+erreichbar ist.
 
 - Die Originale werden dafür gelesen und nicht verändert.
 - Ein entwickeltes Foto bekommt wieder die Miniatur seiner Entwicklung.

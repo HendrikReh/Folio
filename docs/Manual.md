@@ -959,7 +959,8 @@ which can be brighter. If a thumbnail is wrong, for instance because it
 is squeezed or damaged or lies on its side, “Photo › Previews › Make Thumbnails
 Again” makes it again from the original: for the selection or, if no photo is
 selected, after a confirmation for every photo shown. The grid shows the new
-thumbnails at once.
+thumbnails at once. A thumbnail that cannot be decoded at all Folio makes again by
+itself when the grid shows the photo and the original can be reached.
 
 - The originals are read for this and not changed.
 - A developed photo gets the thumbnail of its develop settings again.

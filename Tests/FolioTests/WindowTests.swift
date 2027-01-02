@@ -1919,6 +1919,23 @@ func temporaryCatalogRoot() -> URL {
         #expect(await loader.image(for: url) === shown)
     }
 
+    /// Straight from ImageIO, Core Animation would decode every thumbnail once more on the
+    /// main thread while the grid scrolls (`PreviewRenderer.thumbnail`).
+    @Test func aThumbnailReachesTheGridReadyForItsLayer() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let picture = root.appending(path: "picture.jpg")
+        try writeImage(picture, gray: 0.5, width: 320)
+        let uuid = "0a1b2c3d-0000-4000-8000-000000000001"
+        let previews = catalog.previews
+        let url = try await PictureWork.run {
+            let image = try #require(PreviewRenderer.render(picture, level: .thumbnail))
+            return try PreviewRenderer.store(image, as: .thumbnail, for: uuid, in: previews)
+        }
+        let shown = try #require(await ThumbnailLoader().image(for: url))
+        let image = try #require(shown.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #expect(image.byteOrderInfo == .order32Little && image.alphaInfo == .premultipliedFirst)
+    }
+
     @Test func importPanelAcceptsPhotosAndFolders() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let panel = AppModel.makeImportPanel()
